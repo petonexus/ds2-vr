@@ -1,0 +1,30 @@
+# Out-of-source builds and local IDE state
+/build*/
+/out/
+/cmake-build-*/
+/.vs/
+/.idea/
+/.vscode/
+/CMakeUserPresets.json
+/compile_commands.json
+
+# Local configuration and test artifacts
+.env
+.env.*
+local.toml
+*.log
+*.dmp
+*.mdmp
+*.pdb
+*.obj
+*.lib
+*.exe
+*.dll
+*.bin
+*.zip
+*.7z
+*.sav
+*.save
+/captures/
+/dumps/
+/saves/

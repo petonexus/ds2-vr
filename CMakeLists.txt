@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.20)
+project(ds2vr_core LANGUAGES CXX)
+
+set(CMAKE_CXX_EXTENSIONS OFF)
+add_library(core STATIC
+    src/core/eyes.cpp
+    src/core/hand_grab.cpp
+    src/core/hand_smoothing.cpp
+    src/core/head_anchor.cpp
+)
+target_include_directories(core PUBLIC src)
+target_compile_features(core PUBLIC cxx_std_20)
+
+include(CTest)
+if(BUILD_TESTING)
+    # Keep assertions active in the library and tests without conflicting /D and /U flags.
+    foreach(config IN ITEMS RELEASE RELWITHDEBINFO MINSIZEREL)
+        string(REGEX REPLACE "(^| )[/-]DNDEBUG( |$)" " " CMAKE_CXX_FLAGS_${config} "${CMAKE_CXX_FLAGS_${config}}")
+    endforeach()
+
+    foreach(suite IN ITEMS core projection head_anchor snap_turn hand_smoothing hand_grab)
+        add_executable(${suite}_tests tests/unit/core/${suite}_tests.cpp)
+        target_link_libraries(${suite}_tests PRIVATE core)
+        add_test(NAME ${suite} COMMAND ${suite}_tests)
+    endforeach()
+endif()
