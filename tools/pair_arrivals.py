@@ -97,7 +97,12 @@ def session(status):
     return (status.get("pair_path") or {}).get("xr_session_generation")
 
 
-def stretches(statuses, after=0):
+def changed_between(before, now):
+    """A short switch out of stereo or a new board camera can fall entirely between two polls."""
+    return [key for key in ("flat_or_fading", "board_visit") if before.get(key) != now.get(key)]
+
+
+def stretches(statuses, after=0, uncertain=None):
     """Keep each ring entry once. A menu, new clock or restart breaks the link to the preceding camera."""
     batch, clock, last, epoch = [], None, after or 0, None
     for status in statuses:
@@ -105,10 +110,18 @@ def stretches(statuses, after=0):
         playing = status.get("on", True) and status.get("state", "eyes") == "eyes"
         current = (status.get("display_period_ns") or 0, status.get("pair_limit_hz") or 0) if playing else None
         restart = number is not None and number < last
-        if restart or current != clock or session(status) != epoch:
+        # There is no timestamp for the exact switch in the retained ring. Do not assume it was at the
+        # start of the poll. Keep the whole ambiguous interval separately, including any real pauses.
+        detour = (batch and current and not restart and session(status) == epoch
+                  and changed_between(batch[-1], status))
+        if detour and uncertain is not None:
+            uncertain.extend(p for p in join([batch[-1], status]) if p.number > max(after, last))
+        if restart or current != clock or session(status) != epoch or detour:
             if batch:
                 yield clock, new_pairs(batch, after), batch
             batch, clock, after = [], current, 0 if restart else last
+            if detour and number is not None:
+                after = number
             epoch = session(status)
         if current:
             batch.append(status)
@@ -181,9 +194,10 @@ def matched_hitches(statuses, gaps):
 
 def summary(statuses, after=0):
     all_pairs, shown, counts = [], [], collections.Counter()
+    uncertain = []
     clocks, hitches = collections.defaultdict(list), []
     gaps = missing = 0
-    for (period_ns, rate), pairs, batch in stretches(statuses, after):
+    for (period_ns, rate), pairs, batch in stretches(statuses, after, uncertain):
         all_pairs.extend(pairs)
         missing += lost(pairs)
         gaps += sum(b.number != a.number + 1 for a, b in zip(pairs, pairs[1:]))
@@ -211,7 +225,8 @@ def summary(statuses, after=0):
                          observed=sum(map(len, stretches_at_rate)), late=late, seconds=round(seconds, 3),
                          late_per_minute=round(60 * late / seconds, 2), recovered=len(restored),
                          unfinished=unfinished, recovery_ms=milliseconds(restored)))
-    return dict(pairs=len(all_pairs), gaps_in_record=gaps,
+    return dict(pairs=len(all_pairs), gaps_in_record=gaps, uncertain_pairs=len(uncertain),
+                interrupted_camera_ms=milliseconds([p.since for p in uncertain if p.since and p.since > 0]),
                 camera_to_camera_ms=milliseconds([p.since for p in all_pairs if p.since and p.since > 0 and p.previous != 0]),
                 camera_to_present_ms=milliseconds([p.present for p in all_pairs if p.present > 0]),
                 camera_to_finished_ms=milliseconds([p.finished for p in all_pairs if p.finished > 0]),
@@ -246,6 +261,7 @@ def portion(samples):
         why.append("xr_session_generation")
     if any(not vr.get("on", True) or vr.get("state") != "eyes" for vr in statuses):
         why.append("outside gameplay")
+    why.extend(sorted({key for vr in statuses[1:] for key in changed_between(statuses[0], vr)}))
     if not settings["display_period_ns"] or elapsed <= 0:
         why.append("clock unavailable")
     if counts["pairs"] is None or counts["frames"] is None or delta(loads, "last_pair") is None:

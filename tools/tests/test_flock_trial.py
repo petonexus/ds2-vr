@@ -177,6 +177,26 @@ class Moves(unittest.TestCase):
             flock.drive("steer.jsonl")
         self.assertEqual(done, [("mount", "flock"), ("steer", "steer.jsonl")])
 
+    def test_the_walk_uses_a_live_path_after_measuring_the_neutral_height(self):
+        stage = mock.Mock(context={"scene": "flock"}, pid=0)
+        events = []
+
+        def measure():
+            stage.ask("path", "start")
+            stage.ask("path", "stop")
+            return 1.7
+
+        def mount(bike):
+            self.assertEqual(events[-1], "start", "a stopped path repeats the same position on every step")
+            raise stages.Unknown("the motorcycle is not here")
+
+        stage.neutral_height.side_effect = measure
+        stage.ask.side_effect = lambda command, word: events.append(word)
+        flock = flock_trial.Flock(stage)
+        with mock.patch.object(flock_trial.Bike, "mount", mount), self.assertRaises(stages.Unknown):
+            flock.drive("unreached")
+        self.assertEqual(events, ["start", "stop", "start", "stop"])
+
 
 class Portion(unittest.TestCase):
     def test_gpu_camera_numbers_are_not_shared_across_game_or_headset_restarts(self):

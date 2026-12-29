@@ -15,6 +15,33 @@ ROWS = [[0, 17000, 40000, 90000], [33333, 17000, 41000, 90000], [35000, 17000, 3
 
 
 class PairArrivals(unittest.TestCase):
+    def test_a_flat_detour_between_two_stereo_observations_keeps_its_pause_out_of_the_steady_rate(self):
+        cells = [[us, 12000, 22000, 52000] for us in (0, 33333, 33333, 838000, 33333, 33333, 33333)]
+
+        def capture(n, **changes):
+            return dict(status(n, cells[:n]), state="eyes", frames=n*3, pairs=n, pair_limit_hz=30, **changes)
+
+        for key, before, after in (("flat_or_fading", 17, 109), ("board_visit", 4, 6), ("flat_or_fading", 17, 0)):
+            with self.subTest(key=key, after=after):
+                a, b, c = [capture(n, **{key: value}) for n, value in ((2, before), (5, after), (7, after))]
+                report = pair_arrivals.portion([(0, a, 1), (1, b, 2), (1.1, c, 3)])
+                self.assertIsNone(report["pairs_hz"])
+                self.assertIn(key, report["interruptions"])
+                self.assertEqual(report["arrivals"]["first_shown_ms"]["max"], 33.3)
+                self.assertEqual(report["arrivals"]["uncertain_pairs"], 3)
+                self.assertEqual(report["arrivals"]["interrupted_camera_ms"]["max"], 838)
+                self.assertEqual(pair_arrivals.summary([a, b, c])["refreshes"], {3: 2})
+                recovered = pair_arrivals.portion([(1, b, 2), (1.1, c, 3)])
+                self.assertFalse(recovered["interruptions"])
+                self.assertEqual(recovered["arrivals"]["interrupted_camera_ms"]["max"], None)
+
+        # The same stall with uninterrupted stereo belongs in the comparison.
+        ordinary = [capture(n, flat_or_fading=4, board_visit=2) for n in (2, 5, 7)]
+        report = pair_arrivals.portion([(i, row, i) for i, row in enumerate(ordinary)])
+        self.assertEqual(report["arrivals"]["first_shown_ms"]["max"], 838)
+        self.assertEqual(report["arrivals"]["uncertain_pairs"], 0)
+        self.assertEqual(report["pairs_hz"], 2.5)
+
     def test_a_headset_reopening_between_polls_starts_a_new_clock_even_if_the_game_counter_continues(self):
         def capture(n, epoch):
             return dict(status(n, ROWS[:n]), state="eyes", pairs=n, frames=3 * n, pair_limit_hz=30,

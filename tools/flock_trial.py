@@ -113,9 +113,10 @@ class Flock:
     def drive(self, path):
         """The motorcycle that the player changed to, and off with the gas and the steering of their session, as the pad gets them: the walk to
         its seat goes by what the game says of it, since recorded steps on foot missed it (S115)."""
+        bike = Bike(self.stage)  # neutral_height reads and closes its own short path
         self.stage.ask("path", "start")
         try:
-            Bike(self.stage).mount()
+            bike.mount()
         finally:
             self.stage.ask("path", "stop")
         self.moves(path)
