@@ -27,7 +27,9 @@ The full campaign remains untested.
 No minimum GPU is confirmed. The RTX 5070 and Radeon still need testing. Intel graphics are unsupported.
 Some scenes cut off choice text, even in Window mode. If only the D-pad appears, try the steps below.
 Avoid confirming a choice you cannot read.
-If a menu ignores the left stick, let it return to center. Hold your left hand beside your left ear
+At the main menu, close the VR Guide with B if it is open. Keep your left hand down, move the left stick
+up or down and press A on the right controller to confirm.
+If a menu needs the D-pad, let the left stick return to center. Hold your left hand beside your left ear
 and move the same stick as a D-pad. No Grip needed.
 The Player starts in Portuguese on Portuguese Windows systems and in English elsewhere.
 Use the language selector at the top to change it. The Player remembers your choice.

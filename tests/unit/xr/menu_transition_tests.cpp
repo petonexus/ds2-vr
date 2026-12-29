@@ -10,7 +10,7 @@ struct Rig {
     xr::ControllerFrame hands;
     unsigned time = 1000;
 
-    explicit Rig(bool world) {
+    explicit Rig(bool world, core::MenuStick menu = core::MenuStick::List) {
         game.first_person = world;
         game.menu_open = !world;
         hands.focused = hands.input.left.active = hands.input.right.active = true;
@@ -18,7 +18,7 @@ struct Rig {
         hands.pose.right.grip = {true, true, {{}, {.2f, 1.2f, -.4f}}};
         std::string why;
         Check(feed.Begin(time, 4000, why, true), "begin while navigating");
-        if (!world) feed.OnMenu(core::MenuStick::List);
+        if (!world) feed.OnMenu(menu);
         Step();
         Step();
         Check(feed.head_taken() == world, "start in the chosen world or menu");
@@ -82,6 +82,23 @@ bool StillLeased() {
     if (!list || !select || !quiet || !world)
         std::fprintf(stderr, "leased page list %d confirm %d return %d world %d\n", list, select, quiet, world);
     return list && select && quiet && world;
+}
+
+void MainMenu() {
+    Rig r(false, core::MenuStick::Other);
+    auto& left = r.hands.input.left;
+    left.stick_y = .5f;
+    r.Step();
+    Check(Sent(r.game, "pad xr").ends_with(" 0 16384 0 0") && !Buttons(r.game),
+          "the title receives a partial push with the hand down");
+    left.stick_y = -1;
+    r.Step();
+    Check(Sent(r.game, "pad xr").ends_with(" 0 -32768 0 0") && !Buttons(r.game),
+          "a full push down sends only the native axis, without a D-pad press");
+    left.stick_y = 0;
+    r.hands.input.right.primary = true;
+    r.Step();
+    Check(Buttons(r.game) == core::kPadA, "right A confirms without a direction");
 }
 
 void KeepAnalog() {
@@ -265,6 +282,7 @@ int main() {
     ok &= StartWhilePanning(true);
     ok &= NoFire();
     ListExit();
+    MainMenu();
     KeepAnalog();
     return ok ? 0 : 1;
 }

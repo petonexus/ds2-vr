@@ -78,7 +78,8 @@ struct MenuTransitions {
     bool DirectionalList() const {
         if (mode != 1 || !Ready()) return false;
         if (TerminalPage()) return !TerminalMap() && !RouteMap();
-        if (count == 1) return Top() == kTitle || Top() == 17 || Top() == 19;
+        // Keep the native stick on the title screen. Its Options page still uses directions.
+        if (count == 1) return Top() == 17 || Top() == 19;
         return count == 2 && ((stack[0].id == kTitle && Top() == 33) ||
                               ((stack[0].id == 17 || stack[0].id == 19) && Top() == 18));
     }

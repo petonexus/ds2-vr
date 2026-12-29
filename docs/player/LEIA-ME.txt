@@ -28,7 +28,9 @@ Ainda falta testar a campanha completa.
 Ainda não há uma placa mínima confirmada. A RTX 5070 e as Radeon precisam de testes. Intel ainda sem suporte.
 Em algumas cenas, o texto das escolhas pode ficar cortado até em Janela. Se só aparecer o direcional,
 siga os passos abaixo. Evite confirmar uma opção sem conseguir ler.
-Se o menu não responder, solte o analógico esquerdo. Mantenha a mão esquerda junto à orelha esquerda
+No menu principal, feche o Guia do VR com B se estiver aberto. Com a mão baixa, mova o analógico esquerdo
+para cima ou para baixo e aperte A no controle direito para confirmar.
+Se um menu pedir o direcional, solte o analógico esquerdo. Mantenha a mão esquerda junto à orelha esquerda
 e mova o mesmo analógico para usar o direcional (D-pad). Não precisa apertar o Grip.
 O Player usa português no Windows em português e inglês nos demais casos. Troque no topo. A escolha fica salva.
 

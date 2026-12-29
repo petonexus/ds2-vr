@@ -12,7 +12,7 @@ struct ControlTranslation {
 
 constexpr ControlTranslation kPortuguese[] = {
     {"On foot", {"A pé", "A pé", "Nenhuma ação."}},
-    {"Left stick", {"Analógico esquerdo", "Anda na direção do olhar. Clique para correr ou balance os dois braços.", "Move o mapa e as listas. Travou? Solte e use na orelha esquerda como D-pad."}},
+    {"Left stick", {"Analógico esquerdo", "Anda na direção do olhar. Clique para correr ou balance os dois braços.", "Menu principal, listas e mapa. Para o D-pad, solte e leve à orelha esquerda."}},
     {"Right stick", {"Analógico direito", "Gire para os lados. Clique para pular. Empurre para baixo ou abaixe a cabeça para agachar.", "Equivale ao analógico direito do controle."}},
     {"Right A", {"A da direita", "Pegue, colete ou entregue um item.", "A"}},
     {"Crystals", {"Cristais", "Continue andando com uma mão aberta, abaixada e afastada do corpo.", "Nenhuma ação."}},
@@ -172,7 +172,7 @@ std::vector<core::ControlRow> GuideWords(core::UiLanguage language) {
         {"Centralizar", "Na posição de jogo, olhe em frente. Use o gatilho direito em Ajustes e depois em Centralizar. Aguarde Centralizado e feche com B.", ""},
         {"Altura", "Para ajustar a vista a pé, abra Ajustes, Conforto e Altura da câmera.", ""},
         {"Este painel", "Ao andar, toque em Menu no controle esquerdo. Segure para abrir o menu do jogo. Nas cenas, o jogo recebe o botão.", "Segure Menu por 1 s para abrir o painel. Faça o mesmo ao interagir no quarto."},
-        {"Menus do jogo", "Se o menu não responder, solte o analógico. Mantenha a mão junto à orelha do mesmo lado e mova o analógico como direcional (D-pad), sem apertar o Grip.", ""},
+        {"Menus do jogo", "No menu principal, use o analógico esquerdo com a mão baixa e confirme com A.", "Para o D-pad, solte o analógico e use junto à orelha, sem apertar o Grip."},
         {"Cinco gestos", "", ""},
         {"Orelha direita", "Encoste nela para acionar o sensor e ver o terreno.", ""},
         {"Pulso esquerdo", "Veja a vida, o objetivo e a carga no pulso. Sem desviar o olhar, mova o analógico direito para cima para ver armas ou para baixo para ver ferramentas.", ""},
@@ -185,7 +185,7 @@ std::vector<core::ControlRow> GuideWords(core::UiLanguage language) {
         {"Recenter", "Sit or stand as you will play. Look ahead. Use the right trigger on Settings, then Recenter. Wait for Recentered and press B to close.", ""},
         {"Height", "To adjust your view on foot, open Settings, Comfort, then Camera height.", ""},
         {"This panel", "While walking, tap Menu on the left controller. Hold it for the game's menu. During cutscenes, the game handles Menu.", "Hold Menu for 1 s to open this panel. Do the same when interacting in your room."},
-        {"Game menus", "If a menu ignores the stick, center it. Hold your hand beside the ear on the same side and move that stick again to use the D-pad without pressing Grip.", ""},
+        {"Game menus", "In the main menu, keep your hand down, use the left stick and press A to confirm.", "For the D-pad, center the stick and use it by your ear without pressing Grip."},
         {"Five gestures", "", ""},
         {"Right ear", "Touch it to scan the ground around you.", ""},
         {"Left wrist", "Check your health, objective and cargo. While looking at your wrist, push the right stick up for weapons or down for tools.", ""},

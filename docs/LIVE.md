@@ -8,7 +8,9 @@ Find illustrated gestures under **Controls** in VR or **How to play** in the Pla
 
 ## Menus and the D-pad
 
-Start with your left hand down. The left stick moves through lists and pans the interactive map.
+At the main menu, close the VR Guide with **B** if it is open. Keep your hand down, move the left stick
+up or down to highlight an option and press **A** on the right controller to confirm.
+The left stick also moves through lists and pans the interactive map.
 If a menu calls for the D-pad, try this sequence.
 
 1. Let the left stick return to center.
@@ -66,7 +68,7 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | Control | In the world | In a menu |
 |---|---|---|
 | On foot | Situation | Nothing |
-| Left stick | Walks where you look. Click to sprint or swing both arms | Lists and map. If stuck, center the stick and use it by your left ear as a D-pad |
+| Left stick | Walks where you look. Click to sprint or swing both arms | Main menu, lists and map. For the D-pad, center it and use it by your left ear |
 | Right stick | Turns you left or right. Click to jump. Push down or lower your head to crouch | Same as the right stick on a gamepad |
 | Right A | Pick up, collect or hand over an item | A |
 | Crystals | Keep walking with one hand open, low and out to the side | Nothing |

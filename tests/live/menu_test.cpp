@@ -166,6 +166,8 @@ int wmain(int argc, wchar_t** argv) {
     Check(Has(text, "\"mode\": 1") && Has(text, "\"depth\": 1") && Has(text, "\"top\": 37") &&
               Has(text, "\"pages\": [37]") && Has(text, "\"opening\": 0") && Has(text, "\"next\": -1") &&
               Has(text, "\"ready\": true"), "the title is the top page");
+    Check(Has(text, "\"directional_list\": false") && Has(text, "\"terminal_map\": false") && Has(text, "\"route_map\": false"),
+          "the main menu passes through the analog stick");
     Check(std::memcmp(&before, &state, sizeof state) == 0, "asking changes nothing in the controller");
 
     state.opening = 1;

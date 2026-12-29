@@ -42,7 +42,8 @@ int main() {
         for (const auto id : pages) page.stack[page.count++].id = id;
         return page.DirectionalList();
     };
-    check(list({37}) && list({37, 33}) && list({19}) && list({2, 16, 28, 19}) &&
+    check(!list({37}) && !list({37, 39}), "the main menu and New Game confirmation keep the native stick");
+    check(list({37, 33}) && list({19}) && list({2, 16, 28, 19}) &&
           list({2, 16, 28, 19, 18}) && list({2, 16, 28, 19, 33}), "known lists take directions");
     check(!list({2, 16, 28}) && page.TerminalMap(), "the map must keep analog pan");
     check(list({4}) && !page.TerminalMap(), "the delivery counter takes directions without a hand at the ear");
