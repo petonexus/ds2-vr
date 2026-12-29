@@ -12,6 +12,7 @@
 #include "ds2/pair_load.h"
 #include "ds2/picture_form.h"
 #include "ds2/qpc.h"
+#include "ds2/scene_show.h"
 #include "ds2/subtitles.h"
 #include "render/frame_ring.h"
 #include "render/region_ring.h"
@@ -124,7 +125,8 @@ void VrSession::ServeHud(const live::Presented& picture, const core::PictureHead
         }
         const bool hidden = part == 0 && subtitles_hold_.load() == static_cast<int>(render::Holds::Nothing) &&
                             subtitles_light_.load() == 0;
-        ring->Push(shot->picture.Get(), shot->state, boxes[part], hidden, part == 1 ? wrist_request : 0, head);
+        ring->Push(shot->picture.Get(), shot->state, boxes[part], hidden, part == 1 ? wrist_request : 0, head,
+                   part == 3 && SceneIsClear());
     }
 }
 

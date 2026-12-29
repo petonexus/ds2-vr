@@ -187,7 +187,7 @@ set_target_properties(frame_bridge_layer PROPERTIES OUTPUT_NAME XR_APILAYER_XRFr
 add_executable(vr_return_test vr_return_test.cpp)
 target_include_directories(vr_return_test PRIVATE ${PROJECT_SOURCE_DIR}/lab)
 target_link_libraries(vr_return_test PRIVATE render)
-foreach(case menus stops layer own_scene)
+foreach(case menus stops layer own_scene choice_window choice_around credits fps_plain fps_native fps_external)
     add_test(NAME live_vr_return_${case} COMMAND vr_return_test $<TARGET_FILE:fake_game> $<TARGET_FILE:vr_eyes_mod> ${case}
              $<TARGET_FILE:frame_bridge_layer>)
     test_build(live_vr_return_${case} sim vr_return_test fake_game fake_game_host vr_eyes_mod frame_bridge_layer)
@@ -197,6 +197,8 @@ foreach(case menus stops layer own_scene)
 endforeach()
 # The two failed camera paths with the player's default queue, apart from the existing plain test.
 set_property(TEST live_vr_return_own_scene APPEND PROPERTY ENVIRONMENT "DS2VR_OWN_FRAMES=1")
+set_property(TEST live_vr_return_choice_around APPEND PROPERTY ENVIRONMENT "DS2VR_OWN_FRAMES=1")
+set_property(TEST live_vr_return_fps_native APPEND PROPERTY ENVIRONMENT "DS2VR_OWN_FRAMES=1")
 # Returning to first person checks a wall-clock deadline from the first camera sample.
 timed_alone(live_vr_return_own_scene live_vr_return_menus live_vr_return_stops live_vr_return_layer)
 # The mod's own frames between two pairs.

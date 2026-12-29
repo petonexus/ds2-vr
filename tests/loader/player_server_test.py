@@ -160,6 +160,10 @@ def picture_and_controls(page):
     for item in ("R47 · Alpha 1", "Back up your saves", "cópia dos saves", "choice text", "texto das escolhas",
                  'id="menu-guide"', "launches the game in VR", "abre o jogo em VR"):
         assert item in home, item
+    menu_help = page.split('id="menu-tip"', 1)[1].split("</div>", 1)[0]
+    for hint in ("flat picture", "imagem plana", "stick centered", "analógico centralizado", "without Grip", "sem apertar o Grip"):
+        assert hint in menu_help, hint
+    assert "cannot restore the text" not in page and "não recupera o texto" not in page
     assert 'aria-describedby="message blocker"' in re.search(r'<button id="recheck"[^>]*>', footer)[0]
     for hint in ("$('install').hidden=installed || dirty", "$('play').hidden=!installed || dirty",
                  "$('discard').hidden=!dirty", "Changes discarded", "Alterações descartadas"):
@@ -188,7 +192,7 @@ def picture_and_controls(page):
                           (pt, ("Solte o analógico", "orelha esquerda", "D-pad", "Não precisa apertar o Grip"))):
         assert all(phrase in text for phrase in phrases), text
     for phrase in ("RTX 4080 SUPER", "No minimum GPU", "GPU mínima", "RTX 5070", "Radeon", "Intel",
-                   "cannot restore the text", "não recupera o texto", "Review the ZIP", "Revise o ZIP"):
+                   "real-time scenes", "cenas em tempo real", "Review the ZIP", "Revise o ZIP"):
         assert phrase in page, phrase
     for text, hints in (
         (pt, ("Guia", "gatilho direito", "Ajustes → Centralizar", "Centralizado", "B",
@@ -348,11 +352,17 @@ def exercise(server):
     assert "VR requires NVIDIA or AMD" in page and "O VR requer NVIDIA ou AMD" in page
     assert before.get("record_unavailable") is False and "record_unavailable" in page
     fields = dict(pt=True, picture=0, quality=2, triple=False, own_scale=80, other_scale=100)
-    auto = action("save", frames=0, revision=before["revision"], **fields)
+    counter = lambda snapshot: next(item for item in snapshot["fields"] if item["key"] == "fps_overlay")
+    assert counter(before)["toggle"] and counter(before)["value"] == 0
+    assert 'data-keys="fps_overlay"' in page.split('id="picture"', 1)[1].split('id="comfort"', 1)[0]
+    auto = action("save", frames=0, revision=before["revision"], fps_overlay=1, **fields)
+    assert counter(auto)["label"] == "Mostrar FPS em VR" and counter(action("state"))["value"] == 1
     off = action("save", frames=1, revision=auto["revision"], **fields)
+    assert counter(off)["value"] == 1, "switching generators keeps the in-game meter"
     assert (off["frames"], off["own_scale"], off["other_scale"]) == (1, 80, 100)
     fields.update(own_scale=50, other_scale=75)
-    small = action("save", frames=0, preferred_hz=72, revision=off["revision"], **fields)
+    small = action("save", frames=0, preferred_hz=72, revision=off["revision"], fps_overlay=0, **fields)
+    assert counter(action("state"))["value"] == 0
     loaded = action("state")
     assert (loaded["own_scale"], loaded["other_scale"], loaded["preferred_hz"]) == (50, 75, 72)
     assert loaded["hz"] == before["hz"] and loaded["revision"] == small["revision"]

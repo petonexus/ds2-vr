@@ -1,16 +1,25 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 1   |   A free, unofficial mod for Death Stranding 2 on Steam
+Alpha 1 · Scene test   |   A free, unofficial mod for Death Stranding 2 on Steam
 Instruções em português no arquivo LEIA-ME.txt
 
 WHAT TO EXPECT
 The first hour on R47 included a delivery, combat, the map and a manual save. Full campaign progress is untested.
 The R47 reference setup used an RTX 4080 SUPER 16 GB, Quest 3 at 90 Hz, Virtual Desktop OpenXR and Touch controls.
 No minimum GPU is confirmed. The RTX 5070 and Radeon still need testing. Intel graphics are unsupported.
-Some scenes cut off choice text even in Window mode. Avoid confirming choices you cannot read.
+Some scenes cut off choice text, even in Window mode. If only the D-pad appears, try the steps below.
+Avoid confirming a choice you cannot read.
 If a menu ignores the left stick, let it return to center. Hold your left hand beside your left ear
 and move the same stick as a D-pad. No Grip needed.
 The Player starts in Portuguese on Portuguese Windows systems and in English elsewhere.
 Use the language selector at the top to change it. The Player remembers your choice.
+
+READING A CHOICE
+In a live scene, this test build can show the whole picture automatically when it detects clipped labels.
+If only the D-pad appears, face forward and keep the stick centered. Hold either hand beside the ear
+on the same side without Grip. Wait a moment for the flat picture. Raising your hand alone sends no direction.
+Once you can read the options, move the stick on that side. Let it return to center and lower your hand.
+Your scene view should return a few seconds after the labels disappear. If the text stays hidden, report
+the scene mode, which eye was affected and whether turning your head helped. Leave out story details.
 
 Check the ZIP's SHA-256 against the release notes. The executable and DLL are unsigned.
 If the value differs or Windows blocks a file, stop. Leave system protections enabled.
@@ -82,6 +91,15 @@ In the headset, under Settings → Frame stats, “Measured · 1 view” shows t
 On Radeon, the only picture type is stereo FSR, at 80% scale and up to 1792 × 2016 per eye.
 Testing on Radeon hardware is still pending.
 
+FPS WHILE PLAYING
+In Player, go to Picture → Show FPS in VR. In the headset, use Settings → Frame stats → Show FPS in VR.
+The counter is off by default. It follows your head at the top right during first-person play.
+Close the panel and wait one second. The counter hides in menus and starts a new reading when you return.
+Original counts stereo pairs from the game. Generated counts new frames made by Native Framegen.
+Submitted counts stereo frames the mod sent to OpenXR, including repeats. Hz is the reported refresh rate.
+Do not add Original and Generated. A newly generated frame can already use the latest original.
+With OFXR, Generated shows --. Press F6 to check the external layer's own output.
+
 DLSS ON GEFORCE
 The Player shows the installed version. DLSS 310.9.16 with the Default preset worked in previous tests.
 Newer versions may still be untested. If the image looks stable, keep your current version.
@@ -131,7 +149,7 @@ While walking, tap Menu on the left controller for the VR panel. Hold it for the
 In the game's menus or while interacting in your room, hold Menu for a second to open the VR panel.
 During an active cutscene, the game handles Menu. Wait until the cutscene ends to open the panel.
 In menus, either stick can act as the D-pad when held beside the ear on the same side.
-Center the stick before raising or lowering your hand. This changes the input and cannot restore missing text.
+Center the stick before raising or lowering your hand. For missing labels in scenes, see READING A CHOICE above.
 At a delivery terminal, lower your hand and use the left stick for lists and confirmation dialogs.
 The map preview beside the orders stays still. In Final Preparations, tap up from the top row to highlight Exit.
 On the interactive map, the left stick pans the view. For D-pad options, raise your left hand to your ear
@@ -141,6 +159,8 @@ With the repair spray equipped, the left wrist shows case condition. Compare the
 A full bar means the case is intact. Cargo contents and the amount left in the can are separate readings.
 A dash means no case reading. Putting the spray away hides the bar.
 In the Player, choose Comfort, then Snap turn for the angle per push or Smooth turn for the speed.
+To climb vertical ropes and ladders with the stick, turn off Ropes and ladders by hand in Comfort.
+In VR, find the same switch under Settings → Comfort. Two hands on ledges applies only to pulling up over an edge.
 Some game graphics options are limited during VR. The mod keeps the installed version of DLSS.
 
 ALPHA LIMITATIONS

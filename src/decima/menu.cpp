@@ -87,11 +87,8 @@ std::optional<bool> ExplorationMenuClear(const void* ui_load, const void* contro
     return idle == true ? Playing() : idle;
 }
 
-std::optional<bool> SceneClear(const void* ui_load, const void* controller_update) {
-    const auto idle = RootMenuIdle(ui_load, controller_update);
-    if (idle != true) return idle;
-    const auto states = ReadGameStates();
-    return states ? std::optional(states->OnlyActs()) : std::nullopt;
+SceneFront ReadSceneFront(const void* ui_load, const void* controller_update, const GameStates& states) {
+    return states.Front(RootMenuIdle(ui_load, controller_update));
 }
 
 InRoom ReadInRoom(const void* ui_load, const void* controller_update) {

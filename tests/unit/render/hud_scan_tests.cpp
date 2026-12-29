@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/prompt.h"
+#include "../../scene_choice_image.h"
 
 namespace {
 
@@ -122,6 +123,86 @@ std::vector<std::uint8_t> Prompt(bool line) {
     if (line) Paint(pixels, 126, 302, 958, 7, 120);
     pixels[342 * kPitch + 275 * 4] = 25;
     return pixels;
+}
+
+void Detached() {
+    using Image = fixture::SceneChoiceImage;
+    for (auto [w, h] : {std::pair{1280u, 720u}, {1600u, 900u}, {1920u, 1080u}, {2049u, 1153u}, {2560u, 1440u}, {3440u, 1440u}, {4096u, 2304u}}) {
+        const auto strip = core::PromptRect(w, h);
+        const unsigned pitch = w * 4 + 61;
+        std::vector<std::uint8_t> rows(pitch * strip.height, 255);
+        Image image(w, h);
+        const auto detect = [&] {
+            for (unsigned i = 0; i < strip.height; ++i) {
+                auto first = reinterpret_cast<const std::uint8_t*>(image.pixels.data() + (strip.top + i) * w);
+                std::copy_n(first, w * 4, rows.data() + pitch * i);
+            }
+            const auto narrow = render::ScanChoice(rows.data() + 4 * strip.left, strip.width, pitch, strip, w);
+            const auto full = render::ScanChoice(rows.data(), w, pitch, strip, w);
+            Check(narrow.button == full.button && !narrow.detached, "the same button test applies before extending the sample");
+            return full.detached;
+        };
+        const auto box = [&] { return render::PromptBox(rows.data() + 4 * strip.left, strip.width, strip.height, pitch); };
+        const auto x = image.x, y = image.y, u = image.unit;
+        image.Pad();
+        Check(!detect(), "a lone button has no answers beside it");
+        const auto middle = box();
+        Check(middle.width && middle.left && middle.left + middle.width < strip.width, "the button reaches neither edge of the crop");
+        image.Four();
+        const bool separated = detect();
+        Check(box() == middle, "the usual crop cannot tell a four-way choice from a lone D-pad");
+        Check(separated, "an isolated central button has readable labels beyond both edges of the strip");
+        image.Label(x, y - 6 * u, Image::kUp);
+        image.Label(x, y + 6 * u, Image::kDown);
+        Check(detect(), "closer labels above and below the D-pad also fall inside the strip");
+        // A cross can be one pixel wider than half the middle rows. Cropping away the top and bottom answers
+        // must not make its horizontal arm look like a divider.
+        const auto middle_rows = strip.height - 2 * (strip.height / 4), arm = middle_rows / 2 + 1;
+        image.Fill(x - arm / 2, y - u / 2, arm, u, Image::kWhite);
+        Check(detect(), "the horizontal arm of a four-way button survives the second pass");
+        image.Fill(0, y, w, 1, 0x000000ab);
+        for (auto& p : image.pixels) p &= 0x00ffffff;
+        Check(detect(), "a thin rule and zero alpha preserve the choices in the colour channels");
+        image = Image(w, h);
+        image.Pad();
+        image.Label(w / 4, y, Image::kLeft);
+        Check(!detect(), "a single notice on the left cannot change a scene");
+        image.Label(w * 68 / 100, y, Image::kRight);
+        Check(detect(), "one label can still lie within the strip while the other one is outside");
+        image = Image(w, h);
+        image.Pad();
+        image.Label(w * 41 / 100, y, Image::kLeft);
+        image.Label(w * 65 / 100, y, Image::kRight);
+        Check(!detect(), "a complete row of three items needs no change");
+        image = Image(w, h);
+        image.Label(w / 4, y, Image::kLeft);
+        image.Label(w * 89 / 100, y, Image::kRight);
+        Check(!detect(), "two groups of credits alone are not a choice");
+        image.Label(x, y, Image::kWhite);
+        Check(!detect(), "a credit in the middle is not a button");
+        image.Label(x, y - 6 * u, Image::kUp);
+        image.Label(x, y + 6 * u, Image::kDown);
+        Check(!detect(), "several consecutive credit lines do not make a central button");
+        image = Image(w, h);
+        image.Fill(x - 2 * u, y - 7 * u, 4 * u, 14 * u, Image::kWhite);
+        image.Label(w / 4, y, Image::kLeft);
+        image.Label(w * 89 / 100, y, Image::kRight);
+        Check(!detect(), "a tall central bar cannot be trimmed into a button");
+        image = Image(w, h);
+        image.Pad();
+        image.Label(w / 4, y - 6 * u, Image::kLeft);
+        image.Label(w * 89 / 100, y, Image::kRight);
+        Check(!detect(), "a different row on the left is not a label of this button");
+        image = Image(w, h);
+        image.Fill(x + 3 * u, y, 2 * u, 2 * u, Image::kWhite);
+        image.Label(x + 12 * u, y, Image::kWhite);
+        image.Fill(0, y, w, 1, Image::kWhite);
+        Check(!detect(), "the action name, its button and rule need the regular prompt layer");
+        Check(!render::ScanChoice(nullptr, w, pitch, strip, w).button && !render::ScanChoice(rows.data(), w, w * 4 - 1, strip, w).button &&
+              !render::ScanChoice(rows.data(), w, pitch, {w, 0, 1, strip.height}, w).button &&
+              !render::ScanChoice(rows.data(), w, pitch, {1, 0, w - 1, 0}, w).button &&
+              !render::ScanChoice(rows.data(), strip.width - 1, pitch, strip, w).button, "invalid views never read the rows");
+    }
 }
 
 void Box() {
@@ -300,6 +381,7 @@ int main() {
     FirstLit();
     Text();
     LowerPrompt();
+    Detached();
     Box();
     ObjectiveArea();
     return 0;

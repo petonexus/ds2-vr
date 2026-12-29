@@ -85,6 +85,16 @@ int main() {
     Check(letters(title) == 20 && !letters(commands), "Take its cargo off first, whole and with no button");
     ui.InteractionGuide(SceneNoPause);
     Check(letters(title) == 18 && !letters(commands), "No pause in this scene, whole");
+    const auto read_hint = [&](unsigned words, unsigned hint) {
+        ui.InteractionGuide(SceneRead);
+        Check(letters(title) == words && letters(commands) == hint, "a refused pause during a prompt also explains how to read it");
+        for (const auto* list : ui.draw_data()->CmdLists)
+            for (const auto& v : list->VtxBuffer)
+                if (v.col == title || v.col == commands)
+                    Check(v.pos.x >= 0 && v.pos.x <= render::kRideWidth && v.pos.y >= 0 && v.pos.y <= kFoot,
+                          "both lines of the reading hint fit the visible card");
+    };
+    read_hint(18, 20);  // Hand by ear for full view
     ui.InteractionGuide(RingTerminal);
     Check(letters(title) == 14 && letters(commands) == 14, "TOUCH YOUR WRIST, and Access terminal");
     ui.SetLanguage(core::UiLanguage::Portuguese);
@@ -96,6 +106,7 @@ int main() {
     Check(letters(title) == 19 && !letters(commands), "Tire a carga dele antes");
     ui.InteractionGuide(SceneNoPause);
     Check(letters(title) == 16 && !letters(commands), "Esta cena não pausa");
+    read_hint(16, 22);  // Mão na orelha para ver tudo
     ui.InteractionGuide(RopeRelease);
     Check(letters(title) == 12 && letters(commands) == 5, "TOQUE, and soltar a corda");
     for (const auto* list : ui.draw_data()->CmdLists)

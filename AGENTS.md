@@ -17,7 +17,7 @@ This is the source repository. The [distribution repository](https://github.com/
 
 ## Verify and hand off
 
-- No game or headset needed for the [six portable suites](README.md#build-and-test). They cover a subset of core.
+- No game or headset needed for the [eight portable suites](README.md#build-and-test). They cover a subset of core, including `fps_meter` for frame counts and `screen` for choice placement.
 - On Windows, follow [BUILD.md](docs/BUILD.md). Select a case with `python tools/vrdev.py test '^snap_turn$'`. Use `python tools/vrdev.py check` for regression coverage and `check all` for a fresh pass. Identify skipped, cached and failed checks.
 - Review the diff and run `git diff --check`. Hand off using the [pull request template](.github/pull_request_template.md). Report the build, commands, evidence and remaining risks. Separate unit, simulator and physical headset results.
 - Write contributions in English. Keep them spoiler-free. Preserve attribution and use the contributor’s Git identity.

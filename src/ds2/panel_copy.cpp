@@ -66,9 +66,9 @@ constexpr ControlTranslation kPortuguese[] = {
     {"Truck lever", {"Alavanca do caminhão", "Com a mão direita, segure a alavanca à frente da coxa. Mova para os lados para dirigir ou use o analógico esquerdo.", "Nenhuma ação."}},
     {"Take a vehicle apart", {"Desmontar um veículo", "Fique ao lado do veículo e mantenha os dois analógicos pressionados.", "Nenhuma ação."}},
     {"Climbing", {"Escalada", "Escalada", "Nenhuma ação."}},
-    {"Edge of a rock or a wall", {"Quina de pedra ou muro", "Segure a borda e puxe para baixo. A arma é guardada automaticamente. Com Escalar com as duas mãos, segure a borda com as duas.", "Nenhuma ação."}},
+    {"Edge of a rock or a wall", {"Quina de pedra ou muro", "Segure a borda e puxe para baixo. A arma é guardada automaticamente. Ative Duas mãos nas bordas para exigir as duas mãos.", "Nenhuma ação."}},
     {"Top of a ladder, rock ahead", {"Topo da escada, com pedra na frente", "Olhe para a pedra, segure o último degrau com as duas mãos e puxe para baixo para pular na pedra.", "Nenhuma ação."}},
-    {"Climbing rope", {"Corda de escalada", "Para subir, segure mais alto e puxe para baixo. Para descer, segure mais baixo e empurre para cima. Com Escalada imersiva, o analógico só desce a corda.", "Nenhuma ação."}},
+    {"Climbing rope", {"Corda de escalada", "Para subir, segure mais alto e puxe para baixo. Para descer, segure mais baixo e empurre para cima. Com a opção Cordas e escadas com as mãos ligada, o analógico esquerdo só desce a corda.", "Nenhuma ação."}},
     {"Menus", {"Menus", "Menus", "Nenhuma ação."}},
     {"Menu button, short press", {"Botão Menu, toque curto", "Abre e fecha este painel. Nos pontos de interação do quarto privado, abre o terminal. Durante as cenas, abre o menu do jogo.", "Fecha o menu do jogo (Start)."}},
     {"Menu button, held about 1 s", {"Botão Menu, segure por cerca de 1 s", "Abre o menu do jogo (Start). Nos pontos de interação do quarto privado, abre este painel.", "Abre este painel."}},
@@ -100,8 +100,8 @@ FitCopy FitWords(core::FitKey key, core::UiLanguage language) {
         case GlovesOnly: return {"Só luvas", "A pé, o corpo fica oculto e as mãos continuam visíveis."};
         case PunchOnB: return {"Soco no B também", "Desative para dar socos só com o movimento das mãos."};
         case MagazineOnB: return {"Ejetar só com B", "Desative para soltar o carregador vazio automaticamente."};
-        case ClimbWithBoth: return {"Escalar com as duas mãos", "Desative para subir segurando a borda e puxando com uma mão."};
-        case ImmersiveClimbing: return {"Escalada imersiva", "Suba escadas e cordas com as mãos. O analógico ainda desce cordas e sai no topo da escada."};
+        case ClimbWithBoth: return {"Duas mãos nas bordas", "Segure a borda com as duas mãos e puxe para baixo. Desative para usar só uma."};
+        case ImmersiveClimbing: return {"Cordas e escadas com as mãos", "Desative para subir com o analógico. Com a opção ligada, ele ainda desce cordas e sai no topo da escada."};
         case LeanLight: return {"Mostrar o lado que puxa", "Ao perder o equilíbrio, uma luz indica para que lado a carga puxa."};
         case SoonerHands: return {"Mãos adiantadas", "Experimental. Reduz o atraso da mão livre, mas pode deixar o movimento menos fluido."};
         case WatchBuzz: return {"Relógio vibra", "O controle esquerdo vibra ao receber mensagens, chamadas ou alertas de perigo"};
@@ -114,6 +114,7 @@ FitCopy FitWords(core::FitKey key, core::UiLanguage language) {
         case ShouldersLower: return {"Ombros mais baixos", "Abaixe os ombros em relação à cabeça."};
         case BreathPace: return {"Velocidade agachado sem respirar", "Aumento da velocidade ao andar agachado com a respiração presa"};
         case RunPace: return {"Correr com os braços", "Aumento da velocidade ao correr balançando os braços"};
+        case FpsOverlay: return {"Mostrar FPS em VR", "No canto superior direito, veja os FPS originais, gerados e enviados. Para ver a saída do OFXR, pressione F6."};
         default: break;
         }
     }

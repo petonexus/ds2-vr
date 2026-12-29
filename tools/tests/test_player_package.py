@@ -97,14 +97,34 @@ class PlayerPackage(unittest.TestCase):
             for direction in directions:
                 self.assertIn(direction, guide)
 
+    def test_reading_a_choice_precedes_sending_a_direction_in_both_guides(self):
+        files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
+        for name, heading, steps, obsolete in (
+            ("README.txt", "READING A CHOICE", ("centered", "ear", "without Grip", "flat picture",
+                                                   "read the options", "move the stick", "lower your hand"), "cannot restore missing text"),
+            ("LEIA-ME.txt", "COMO LER UMA ESCOLHA", ("centralizado", "orelha", "sem apertar o Grip", "imagem plana",
+                                                      "ler as opções", "mova o analógico", "abaixe a mão"), "não recupera textos cortados"),
+        ):
+            text = files[name].decode("utf-8-sig").replace("\r\n", "\n")
+            self.assertNotIn(obsolete, text)
+            self.assertIn(heading, text)
+            section = " ".join(text.split(heading, 1)[1].split("\n\n", 1)[0].split())
+            for step in steps:
+                self.assertIn(step, section)
+                section = section.split(step, 1)[1]
+
     def test_player_guides_follow_the_headset_panel(self):
         files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
         for name, expected, stale in (
             ("LEIA-ME.txt", ("Ajustes → Centralizar", "Centralizado", "Conforto → Altura da câmera",
-                             "Ajustes → Relatório → Marcar problema agora", "Desempenho",
+                             "Ajustes → Relatório → Marcar problema agora", "Ajustes → Desempenho → Mostrar FPS em VR",
+                             "Imagem → Mostrar FPS em VR", "Não some Originais e Gerados", "Enviados", "Gerados mostra --",
+                             "Cordas e escadas com as mãos", "Duas mãos nas bordas",
                              "Próxima sessão vale uma vez", "sessão atual", "até 200 MB"), "abra Básico"),
             ("README.txt", ("Settings → Recenter", "Recentered", "Comfort → Camera height",
-                            "Settings → Report → Mark problem now", "Frame stats",
+                            "Settings → Report → Mark problem now", "Settings → Frame stats → Show FPS in VR",
+                            "Picture → Show FPS in VR", "Do not add Original and Generated", "Submitted", "Generated shows --",
+                            "Ropes and ladders by hand", "Two hands on ledges",
                             "Next session applies once", "current session", "up to 200 MB"), "open Basic"),
         ):
             guide = files[name].decode("utf-8-sig")

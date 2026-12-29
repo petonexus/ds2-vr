@@ -57,8 +57,12 @@ class Handler(BaseHTTPRequestHandler):
         for name, value in (("Content-Type", kind), ("Content-Length", len(body)), ("Cache-Control", "no-store"),
                             ("X-Content-Type-Options", "nosniff"), ("Content-Security-Policy", POLICY)):
             self.send_header(name, str(value))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            # Closing or reloading the page can cancel a status poll while the reply is on its way.
+            self.close_connection = True
 
     def refuse(self, status, why):
         self.reply(status, {"ok": False, "why": why})

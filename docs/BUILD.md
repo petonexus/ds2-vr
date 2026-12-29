@@ -44,7 +44,7 @@ The full simulator checks use [xr-sim](../tools/simulator.py) from a non-elevate
 
 | Command or path | What it covers |
 | --- | --- |
-| [Standalone suites](../README.md#build-and-test) | Six portable suites using synthetic inputs. No dependency fetch. |
+| [Standalone suites](../README.md#build-and-test) | Eight portable suites cover core behavior with synthetic inputs, including FPS and screen placement. No dependency fetch. |
 | `python tools/vrdev.py test --list` | Configures the full Windows build and lists available cases. |
 | `python tools/vrdev.py test '^core$'` | Builds and runs the selected native test. |
 | `python tools/vrdev.py check unit` | Partial project check without a simulator or live session. |

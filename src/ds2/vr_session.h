@@ -19,6 +19,7 @@
 
 #include "core/eye_size.h"
 #include "core/fit.h"
+#include "core/fps_meter.h"
 #include "core/gear_list.h"
 #include "core/gun_events.h"
 #include "core/gun_feel.h"
@@ -129,6 +130,7 @@ private:
     void Close();
     bool ReleasePictures();
     void Say(State state, std::string why = {});
+    void NoteReadingFrame(FullScene reading);
     void ServeHud(const live::Presented& picture, const core::PictureHead& head);
     void PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, bool menu);
     void OpenPanel();
@@ -183,6 +185,8 @@ private:
     std::atomic<bool> on_ = false, stop_ = false, done_ = true, soon_ = false;
     std::atomic<State> state_ = State::Off;
     std::atomic<std::uint64_t> pairs_ = 0, frames_ = 0, rate_ = 0, started_ = 0, eyes_after_ = 0;
+    std::atomic<core::FpsReading> fps_rates_{};
+    std::atomic<std::uint64_t> fps_frames_ = 0;
     std::atomic<std::uint64_t> named_ = 0, guessed_ = 0;  // pairs whose head the picture named, and those whose head was guessed
     std::atomic<std::uint64_t> repeated_ = 0;  // frames that showed the image drawn last again: no new pair had come
     // Count submitted source IDs separately from XR frames, including transitions between status polls.
@@ -197,6 +201,8 @@ private:
     PairEnd pair_end_;
     SceneLead scene_;
     std::atomic<std::uint64_t> scene_failed_ = 0, scene_flat_ = 0;
+    std::atomic<FullScene> reading_shown_ = FullScene::No;
+    std::atomic<std::uint64_t> reading_frames_ = 0;
     ReturnWatch back_;
     std::uint64_t interrupted_at_ = 0;  // first person was taken back in the world, and no menu has come yet
     PageWatch page_;

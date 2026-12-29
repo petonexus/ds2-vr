@@ -37,6 +37,38 @@ void Place() {
     }
 }
 
+void ReadChoice() {
+    constexpr auto normal = 16.f / 9;
+    const auto ahead = Eyes({});
+    const auto original = core::ChoiceScreen(ahead, {}, normal);
+    Check(Near(original.pose.position, core::ScreenBefore(ahead, core::kScreenAway).position) &&
+          std::abs(original.width - core::ScreenWidth(normal)) < 1e-5f, "ample room keeps the normal viewing size");
+    // Turn 18 degrees, look down, and use canted views with different limits at each nose and eyelid.
+    const core::Quat yaw{0, .1564345f, 0, .9876883f}, pitch{-.258819f, 0, 0, .9659258f};
+    const auto look = core::Multiply(yaw, pitch);
+    auto eyes = Eyes(look);
+    eyes.left.orientation = core::Multiply(look, {0, .035f, 0, .9993873f});
+    eyes.right.orientation = core::Multiply(look, {0, -.035f, 0, .9993873f});
+    const std::array<core::Frustum, 2> fields{{{-1.15f, .76f, -.51f, .38f}, {-.67f, 1.08f, -.31f, .52f}}};
+    for (const float aspect : {4.f / 3, normal, 21.f / 9, 32.f / 9}) {
+        const auto panel = core::ChoiceScreen(eyes, fields, aspect);
+        Check(panel.width > core::ScreenWidth(aspect) * .5f && panel.width < core::ScreenWidth(aspect) &&
+              std::abs(panel.width / panel.height - aspect) < 1e-5f, "shrink just enough, without stretching the image");
+        Check(Near(panel.pose.position, core::HeadFromEyes(eyes).position + core::Rotate(look, {0, 0, -core::kScreenAway})),
+              "the choice opens where both eyes are looking");
+        for (int i : {0, 1}) {
+            const auto eye = i ? eyes.right : eyes.left;
+            const auto f = fields[i];
+            for (float x : {-.5f, .5f}) for (float y : {-.5f, .5f}) {
+                const auto corner = panel.pose.position + core::Rotate(panel.pose.orientation, {panel.width * x, panel.height * y, 0});
+                const auto p = core::Rotate(core::Conjugate(eye.orientation), corner - eye.position);
+                Check(p.z < 0 && p.x / -p.z > f.left && p.x / -p.z < f.right && p.y / -p.z > f.down && p.y / -p.z < f.up,
+                      "all four corners inside each eye, including the inner edge");
+            }
+        }
+    }
+}
+
 // S015, 37:54 to 38:24 of the voice: the menu opened 18 degrees to the left of where the headset had its front, he turned
 // away, loaded, and pressed the headset's button while he looked at the front.
 void CentredWhileLoading() {
@@ -188,6 +220,7 @@ void BoardCameras() {
 
 int main() {
     Place();
+    ReadChoice();
     CentredWhileLoading();
     FadeOver();
     ConfirmedReturn();

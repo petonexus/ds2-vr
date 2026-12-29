@@ -4,10 +4,24 @@ Use the left stick first in game menus. If a menu ignores it, let the stick retu
 Keep your left hand beside your left ear and move the same stick again. It now acts as the D-pad.
 The right hand and stick work the same way beside your right ear. You do not need to squeeze Grip.
 
-If only the D-pad icon appears and the choices are missing, the text may be cropped.
-The gesture sends input but cannot restore missing labels. Report where it happened without spoiling the scene.
+If only the D-pad icon appears in a real-time scene, face forward and hold either hand beside the ear on that side.
+Keep the stick centered and leave Grip released. In this test build the scene can switch to a flat picture
+automatically or after a short hold. Wait until you can read the choices before moving the stick.
+Center it again and lower your hand. The previous view should return a few seconds after the options disappear.
+If text stays hidden, report the build, scene mode and viewing direction without story details.
 
 Tap Menu on the left controller while walking to open the VR panel. Open **Controls** for illustrated gestures.
+In Player, use **Settings → Comfort** for **Ropes and ladders by hand** and **Two hands on ledges**.
+Turn off the first to climb with the stick. The second changes the grip required on an edge.
+
+Choose **Settings → Frame stats → Show FPS in VR** in the Player headset panel or **Picture → Show FPS in VR**
+in the launcher. In the Dev panel the switch is under **Picture and text**. Close the panel to see the counter at the top right.
+It samples during first-person play and resets when hidden. The first reading takes one second.
+In session status, `fps_original` counts game pairs per second, `fps_generated` counts fresh Native Framegen
+images submitted per second and `fps_submitted` includes every successful stereo submission, even repeats.
+These rates overlap. Use `fps_submitted` to check delivery to OpenXR. The runtime may display a different rate.
+An unavailable reading is `null` in status and `--` on screen. For OFXR generation, check F6.
+
 The table below uses Touch button names. Grip is the side button under your middle finger.
 
 <!-- CMake reads the following table. Keep the markers, header and column order intact. -->
@@ -70,9 +84,9 @@ The table below uses Touch button names. Grip is the side button under your midd
 | Coffin board | Crouch while accelerating to boost. To jump, bend your knees and rise with both arms, or click the right stick | Nothing |
 | Take a vehicle apart | Stand beside the vehicle, press both sticks and hold them down | Nothing |
 | Climbing | Situation | Nothing |
-| Edge of a rock or a wall | Grip the edge and pull it down. Weapons stow automatically. With Climb with both hands enabled, grip the edge with both hands | Nothing |
+| Edge of a rock or a wall | Grip the edge and pull it down. Weapons stow automatically. Enable Two hands on ledges to require both hands | Nothing |
 | Top of a ladder, rock ahead | Look at the rock, grab the top rung with both hands and pull down to jump onto it | Nothing |
-| Climbing rope | Grip higher and pull it down to climb. Grip lower and push up to descend. With Immersive climbing on, the left stick only moves you down the rope | Nothing |
+| Climbing rope | Grip higher and pull it down to climb. Grip lower and push up to descend. With Ropes and ladders by hand enabled, the left stick only moves you down the rope | Nothing |
 | Menus | Situation | Nothing |
 | Menu button, short press | Toggle this panel. At an interaction point in your private room, open the terminal. During cutscenes, open the game's menu | Close the game's menu (Start) |
 | Menu button, held about 1 s | Open the game's menu (Start). At an interaction point in your private room, open this panel | Open this panel |

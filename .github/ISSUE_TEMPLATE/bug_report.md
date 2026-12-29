@@ -24,7 +24,8 @@ How often does it happen? What makes it stop?
 - Mod version or commit, game build, Player or Dev
 - Headset, connection, OpenXR runtime, GPU, VRAM and driver
 - For image issues, include actual Hz, Framegen mode, multiplier, profile, render scale, output limit and affected eye
-- For cropped choices, include scene mode, direction of view and whether the icon or text was missing
+- If using the FPS counter, copy the three readings together. Note when a value was missing or stayed unchanged.
+- For cropped choices, include scene mode, affected eye, direction of view and whether the icon or text was missing. On the scene test build, did the flat picture appear by itself or with a hand by your ear?
 - For controls, include the controller, hand, button and menu or action. Did centering the stick and raising it to the same-side ear help?
 - For the standalone core, include the suite, compiler and sample inputs with units
 

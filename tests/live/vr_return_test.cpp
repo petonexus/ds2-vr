@@ -2,12 +2,17 @@
 // Whatever came before, the session must end with both eyes up a short while after the game is playable and draws again.
 //   menus    a scene at startup, refused and interrupted cameras, a change of route, quick menus and overlapping loads
 //   own_scene  the two failed cameras and the mod's own frames after each return
+//   choice_window, choice_around   reading a separated choice and asking for the full frame at either ear
+//   credits   a film contains its own text, a menu still needs the separate prompt
+//   fps_plain, fps_native, fps_external   the optional counter inside both eyes and the source of its numbers
 //   stops    pictures that stop for half a second, two and twenty, with first person held and with both eyes up
 //   layer    the short ones again with the frame-generation layer's module in the process
 //   vr_return_test <stand-in> <mod> <case> <the layer's module>
 #include <windows.h>
 
 #include "vr_eyes_bench.h"
+#include "core/pad_lease.h"
+#include "../scene_choice_image.h"
 
 using namespace livetest;
 
@@ -113,6 +118,84 @@ void MorePictures(Player& player) {
     }, 4 * kPatience);
 }
 
+// A dark card with bright cyan lettering, in the top right of both composited eyes.
+void CheckCounter(const Look& look) {
+    Check(look.projection() && !look.uncovered(), "a separate counter above the eyes");
+    for (const auto* eye : {&*look.left, &*look.right}) {
+        // On this asymmetric headset, straight ahead is at 62% in the left image and 38% in the right.
+        const auto ahead = eye->width() * (eye == &*look.left ? .62 : .38);
+        unsigned dark = 0, ink = 0, first = eye->width(), last = 0, top = eye->height(), bottom = 0;
+        for (UINT y = 0; y < eye->height() / 2; ++y) {
+            for (UINT x = 0; x < eye->width(); ++x) {
+                const auto p = eye->at(x, y);
+                if (p.red >= 64 || p.green >= 64 || p.blue >= 64) continue;
+                ++dark;
+                first = std::min(first, x), last = std::max(last, x);
+                top = std::min(top, y), bottom = std::max(bottom, y);
+            }
+        }
+        Check(dark > 2000 && first > ahead && last < eye->width() - 8 && top > 8 && bottom < eye->height() / 2 - 8,
+              "the counter is wholly above and to the right of the aiming point in each eye");
+        for (UINT y = top; y <= bottom; ++y) for (UINT x = first; x <= last; ++x) ink += Near(eye->at(x, y), 90, 210, 240, 38);
+        Check(ink > 4, "the counter has visible captions");
+    }
+}
+
+void FrameCounter(Player& player, bool native, bool external) {
+    auto& bench = player.bench;
+    const auto start = bench.Status();
+    Check(Has(start, "\"fps_overlay_frames\": 0") && Has(start, "\"fps_original\": null"), "off until requested");
+    Check(Shot(bench, "fps-off").uncovered(), "no counter at first");
+    if (native) player.Do("motion on");
+    player.Do("panel set ui_language 0");
+    player.Do("panel set fps_overlay 1");
+    player.game.Until("rates from the running session", [&] {
+        const auto s = bench.Status();
+        if (bench.Failed(s)) Fail(s);
+        if (Number(s, "fps_overlay_frames") < 5 || Has(s, "\"fps_original\": null") || !Number(s, "fps_original")) return false;
+        if (Has(s, "\"fps_submitted\": null") || !Number(s, "fps_submitted")) return false;
+        if (external) return Has(s, "\"fps_generated\": null") && Has(s, "\"frame_generation\": true");
+        return !Has(s, "\"fps_generated\": null") && (Number(s, "fps_generated") > 0) == native &&
+               Number(s, "fps_generated") <= Number(s, "fps_submitted");
+    });
+    CheckCounter(Shot(bench, "fps-en"));
+    player.Do("panel set ui_language 1");
+    bench.Sim("head pose 0 1.7 0 18 0 0");
+    MorePictures(player);
+    CheckCounter(Shot(bench, "fps-pt"));
+    if (native) {
+        // The configured multiplier stays the same while the generator loses and regains its inputs.
+        player.Do("motion off");
+        player.game.Until("fresh generations to fall to zero", [&] {
+            const auto s = bench.Status();
+            return Has(s, "\"fps_generated\": 0") && Number(s, "fps_original") > 0 && Number(s, "fps_submitted") > 0;
+        });
+        CheckCounter(Shot(bench, "fps-no-motion"));
+        player.Do("motion on");
+        player.game.Until("new generations to be counted again", [&] {
+            const auto s = bench.Status();
+            return !Has(s, "\"fps_generated\": null") && Number(s, "fps_generated") > 0;
+        });
+    }
+    player.Do("leave world");
+    bench.WaitScreen();
+    MorePictures(player);
+    const auto hidden = bench.Status();
+    Check(Has(hidden, "\"fps_original\": null") && Has(hidden, "\"fps_generated\": null") && Has(hidden, "\"fps_submitted\": null"),
+          "no stale values in a menu");
+    const auto before = Number(hidden, "fps_overlay_frames");
+    MorePictures(player);
+    Check(Number(bench.Status(), "fps_overlay_frames") == before, "the menu has the whole view");
+    player.Do("enter world");
+    player.Playing("the menu with the counter on");
+    player.game.Until("the counter to return", [&] { return Number(bench.Status(), "fps_overlay_frames") > before; });
+    CheckCounter(Shot(bench, "fps-back"));
+    player.Do("panel set fps_overlay 0");
+    MorePictures(player);
+    Check(Shot(bench, "fps-clear").uncovered() && Has(bench.Status(), "\"fps_original\": null"), "no card after switching off");
+    Check(Number(bench.Status(), "xr_failures") == 0, "the counter did not cost a frame");
+}
+
 // A pair on the screen has one quad per eye. Neither eye sees the entire native picture.
 unsigned CheckWindow(const Look& look, double row) {
     Check(!look.projection() && Has(look.record, "\"type\": \"quad\"") && Number(look.record, "layerCount") == 2,
@@ -123,6 +206,132 @@ unsigned CheckWindow(const Look& look, double row) {
     Check(FirstColour(l) && r.blue >= 250 && LeftFrame(l) != 0 && LeftFrame(l) == RightFrame(r) &&
           Near(l, left.at(0.9, row)) && Near(r, right.at(0.1, row)), "each eye sees its own half of one scene frame");
     return LeftFrame(l);
+}
+
+// Look for each group's strokes at their own positions. The gaps in the synthetic lettering survive different headset resolutions.
+void CheckLabels(const Look& look) {
+    using Image = fixture::SceneChoiceImage;
+    Check(!look.projection() && Number(look.record, "layerCount") == 1, "a single native screen with no duplicate HUD layers");
+    for (const auto* eye : {&*look.left, &*look.right}) {
+        const Screen screen(*eye);
+        Check(screen.bounded(), "the complete native picture lies inside the eye");
+        const auto seen = [&](double x, double y, unsigned colour) {
+            unsigned hits = 0;
+            for (int i = -20; i <= 20; ++i)
+                for (int j = -2; j <= 2; ++j)
+                    hits += Near(screen.at(x + .0015 * i, y + .0025 * j), colour & 255, (colour >> 8) & 255, (colour >> 16) & 255, 24);
+            return hits >= 8;
+        };
+        Check(seen(.5, .73, Image::kWhite), "the central D-pad is visible");
+        Check(seen(.25, .73, Image::kLeft) && seen(.89, .73, Image::kRight), "both separated side labels are visible");
+        Check(seen(.5, .73 - 84. / 720, Image::kUp) && seen(.5, .73 + 84. / 720, Image::kDown), "both vertical labels are visible");
+    }
+}
+
+void Credits(Player& player) {
+    auto& bench = player.bench;
+    bench.WaitEyes();
+    player.Do("panel set fps_overlay 1");
+    MorePictures(player);
+    player.Do("chart film");
+    bench.WaitScreen();
+    player.game.Until("the title in the HUD sample", [&] { return Number(bench.Status(), "prompt_width") > 50; });
+    MorePictures(player);
+    const auto film = Shot(bench, "film-title");
+    Check(!film.projection() && Number(film.record, "layerCount") == 1 && Double(bench.Status(), "prompt_light") == 0,
+          "a film carries its own title with no extra copy");
+    for (const auto* eye : {&*film.left, &*film.right}) {
+        const Screen screen(*eye);
+        unsigned ink = 0;
+        for (int x = 465; x <= 535; ++x) ink += Near(screen.at(x / 1000., .73), 224, 224, 224, 24);
+        Check(ink > 8, "the title itself remains visible in each eye");
+    }
+    player.Do("chart menu");
+    player.game.Until("the ordinary menu prompt", [&] { return Double(bench.Status(), "prompt_light") > .9; });
+    MorePictures(player);
+    const auto menu = Shot(bench, "film-menu");
+    Check(!menu.projection() && Number(menu.record, "layerCount") == 2, "the menu can show its prompt as a separate layer");
+    Check(Has(bench.Status(), "\"scene_read_frames\": 0"), "a film never counts as an answer");
+    Check(Has(bench.Status(), "\"fps_overlay_frames\": 0"), "the optional counter stays out of the scene, film and menu");
+    player.Do("enter world");
+    player.Playing("the film and the menu");
+    player.game.Until("the counter at the start of play", [&] { return Number(bench.Status(), "fps_overlay_frames") > 0; });
+}
+
+void Choices(Player& player, bool window) {
+    auto& bench = player.bench;
+    const std::string tag = window ? "win" : "around";
+    std::uint64_t read_frames = 0;
+    const auto in_depth = [&](unsigned expected, const std::string& name) {
+        player.game.Until("the requested stereo mode", [&] {
+            return Number(bench.Heard(), "scene_runs") >= expected && Has(bench.Status(), "\"scene_read\": \"none\"");
+        }, 7 * kPatience);
+        if (window) bench.WaitScreen();
+        else bench.WaitEyes();
+        MorePictures(player);
+        const auto look = Shot(bench, tag + name);
+        Check(core::JsonString(bench.Status(), "scene_read_shown") == "none", "the last complete view is in depth");
+        if (window) CheckWindow(look, 0.6);
+        else CheckPair(look, "the surrounding scene");
+        return Array(look.record, "pose");
+    };
+    const auto whole = [&](const std::string& reason) {
+        player.game.Until("full scene for " + reason, [&] {
+            const auto status = bench.Status();
+            return core::JsonString(status, "scene_read") == reason && Has(status, "\"state\": \"screen\"") &&
+                   Double(status, "prompt_light") == 0;
+        }, 5 * kPatience);
+        MorePictures(player);
+        const auto look = Shot(bench, tag + "-" + reason);
+        CheckLabels(look);
+        const auto status = bench.Status();
+        Check(core::JsonString(status, "scene_read_shown") == reason && Number(status, "scene_read_frames") > read_frames,
+              "the headset submitted new fully lit reading frames for this reason");
+        read_frames = Number(status, "scene_read_frames");
+        Check(!player.game.state().pad_buttons && !player.game.state().pad_axes, "the labels are complete before any input");
+        return Array(look.record, "pose");
+    };
+    const auto original = in_depth(1, "-before");
+    bench.Sim("input clear\nhand l grip pose -0.2 1.3 -0.4 0 0 0\nhand r grip pose 0.2 1.3 -0.4 0 0 0");
+    bench.Sim(window ? "head pose 0 1.7 0 18 0 0" : "head pose 0 1.7 0 -18 0 0");
+    MorePictures(player);
+    player.Do("chart labels");
+    const auto reading = whole("labels");
+    Check(reading.size() == 3 && std::abs(reading[0]) > .7, "the screen moves to the initial turn");
+    bench.Sim("head pose 0 1.7 0 0 0 0");
+    MorePictures(player);
+    const auto glance = Shot(bench, tag + "-glance");
+    Check(Array(glance.record, "pose") == reading && Array(glance.record, "ypr").at(0) == 0, "a glance does not drag the reading screen");
+    player.Do("chart blank");
+    const auto back = in_depth(2, "-after-labels");
+    if (window) Check(original.size() == 3 && back == original, "the choice leaves the original window where it stood");
+    player.Do("chart pad");
+    player.game.Until("an isolated button in the headset", [&] { return Double(bench.Status(), "prompt_light") > .9; }, 4 * kPatience);
+    const auto button = Shot(bench, tag + "-pad");
+    Check(button.projection() != window && Number(button.record, "layerCount") >= (window ? 3 : 2), "a single icon preserves depth");
+    if (!window) {
+        player.Do("chart hidden");
+        player.game.Until("an empty HUD sample", [&] {
+            const auto status = bench.Status();
+            return Number(status, "prompt_width") == 0 && Double(status, "prompt_light") == 0;
+        });
+        MorePictures(player);
+        CheckPair(Shot(bench, tag + "-hidden"), "the scene with no visible icon or labels");
+    }
+    bench.Sim(window ? "hand l grip pose -0.14 1.66 0.07 0 0 0" : "hand r grip pose 0.14 1.66 0.07 0 0 0");
+    whole("ear");
+    bench.Sim(window ? "stick l 0 1" : "stick r 0 1");
+    player.game.Until("only D-pad up", [&] { return player.game.state().pad_buttons == core::kPadUp; });
+    Check(!player.game.state().pad_axes, "no analog push behind the direction");
+    bench.Sim("input clear\nhand l grip pose -0.2 1.3 -0.4 0 0 0\nhand r grip pose 0.2 1.3 -0.4 0 0 0");
+    player.game.Until("a neutral gamepad", [&] { return !player.game.state().pad_buttons && !player.game.state().pad_axes; });
+    player.Do("chart blank");
+    const auto after = in_depth(3, "-after-ear");
+    if (window) Check(after == original, "the ear gesture leaves the original window in place too");
+    Check(Number(bench.Status(), "scene_failed") == 0 && Number(bench.Status(), "xr_failures") == 0 &&
+          Number(bench.Heard(), "scene_runs") == 3, "exactly two normal returns, without a camera failure");
+    player.Do("enter world");
+    player.Playing("reading the scene");
 }
 
 void RefusedAtStartup(Player& player, double row) {
@@ -359,16 +568,24 @@ int wmain(int argc, wchar_t** argv) {
     sim::Ok(CoInitializeEx(nullptr, COINIT_MULTITHREADED), "COM");
     const std::wstring name = argv[3];
     const bool own = name == L"own_scene";
-    Bench bench(argv[1], argv[2], 110, own);
+    const bool native = name == L"fps_native", external = name == L"fps_external";
+    const bool choices = name == L"choice_window" || name == L"choice_around";
+    Bench bench(argv[1], argv[2], 110, own || native);
     Player player(bench);
-    if (own) player.Do("pictures every 2");
-    if (name == L"layer") player.Do("layer load " + fs::path(argv[4]).string());
+    if (own || native) player.Do("pictures every 2");
+    if (name == L"layer" || external) player.Do("layer load " + fs::path(argv[4]).string());
     if (own || name == L"menus") player.Do("scene window refused");
+    if (choices) player.Do(name == L"choice_window" ? "chart window" : "chart around");
+    if (name == L"credits") player.Do("chart around");
     player.Do("vr on");
-    if (own || name == L"menus") SceneFailure(player, true, own);
+    if (choices) Choices(player, name == L"choice_window");
+    else if (name == L"credits") Credits(player);
+    else if (own || name == L"menus") SceneFailure(player, true, own);
     else player.Playing("the start");
     if (own) {
         SceneFailure(player, false, true);
+    } else if (native || external || name == L"fps_plain") {
+        FrameCounter(player, native, external);
     } else if (name == L"menus") {
         SceneFailure(player, false);
         Quick(player);
@@ -382,7 +599,7 @@ int wmain(int argc, wchar_t** argv) {
         Quick(player);
         Loads(player);
         StopOnTheWay(player, 2500);
-    } else {
+    } else if (!choices && name != L"credits") {
         Fail("no such case");
     }
     Check(Has(bench.game().Ask("vr off"), "\"state\": \"off\""), "VR stops when asked");

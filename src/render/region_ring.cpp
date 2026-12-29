@@ -95,11 +95,12 @@ bool RegionRing::Fit(Slot& slot, const Shape& shape, UINT width, UINT height) {
 
 // The buffer that the next verdict is copied into. Never called while one is on its way.
 bool RegionRing::Prepare(const Shape& shape) {
-    const auto texture = TextureOf(shape.box.width, shape.box.height, shape.format);
+    // A possible D-pad warrants a wider look at the next sample. The display texture never changes for this.
+    const auto texture = TextureOf(inspect_sides_ ? shape.scene_width : shape.box.width, shape.box.height, shape.format);
     D3D12_PLACED_SUBRESOURCE_FOOTPRINT layout{};  // its row pitch is aligned to 256
     UINT64 bytes = 0;
     device_->GetCopyableFootprints(&texture, 0, 1, 0, &layout, nullptr, nullptr, &bytes);
-    if (!readback_.buffer || readback_.bytes != bytes) {
+    if (!readback_.buffer || readback_.capacity < bytes) {
         const D3D12_HEAP_PROPERTIES heap{D3D12_HEAP_TYPE_READBACK};
         D3D12_RESOURCE_DESC buffer{};
         buffer.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
@@ -109,11 +110,12 @@ bool RegionRing::Prepare(const Shape& shape) {
         buffer.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
         if (FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &buffer, D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
                                                     IID_PPV_ARGS(&readback_.buffer)))) {
-            readback_.bytes = 0;
+            readback_.capacity = 0;
             return false;
         }
-        readback_.bytes = bytes;
+        readback_.capacity = bytes;
     }
+    readback_.bytes = bytes;
     readback_.layout = layout;
     return true;
 }
@@ -157,7 +159,17 @@ void RegionRing::Collect() {
     const auto* first = static_cast<const std::uint8_t*>(pixels) + readback_.layout.Offset;
     bool text = false;
     if (use_ == RegionUse::Prompt) {
-        box_ = render::PromptBox(first, footprint.Width, footprint.Height, footprint.RowPitch, &text);
+        const auto* rows = first;
+        const auto& strip = shape_.box;
+        if (footprint.Width > strip.width) first += 4 * strip.left;
+        box_ = render::PromptBox(first, strip.width, footprint.Height, footprint.RowPitch, &text);
+        // A blank strip, a side prompt or an action already reaching the edge needs no wider read.
+        const auto left = strip.left + box_.left, centre = shape_.scene_width / 2;
+        const bool candidate = box_.left && box_.left + box_.width < strip.width && left < centre &&
+                               centre < left + box_.width && box_.height >= strip.height / 8;
+        const auto marks = candidate ? ScanChoice(rows, footprint.Width, footprint.RowPitch, strip, shape_.scene_width) : ChoiceMarks{};
+        inspect_sides_ = marks.button;
+        detached_ = marks.detached;
         boxed_ = std::move(sampled);
     } else {
         const bool objective = use_ == RegionUse::Wrist && sampled &&
@@ -185,14 +197,14 @@ void RegionRing::Collect() {
 }
 
 bool RegionRing::Push(ID3D12Resource* source, D3D12_RESOURCE_STATES state, const core::PixelRect& box,
-                      bool subtitle_hidden, unsigned tag, const core::PictureHead& head) {
+                      bool subtitle_hidden, unsigned tag, const core::PictureHead& head, bool inspect_sides) {
     const std::unique_lock lock(lock_, std::try_to_lock);
     const auto desc = source ? source->GetDesc() : D3D12_RESOURCE_DESC{};
     const bool wanted = lock && box.width && box.height && desc.Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE2D &&
                         desc.SampleDesc.Count == 1 && desc.DepthOrArraySize == 1 && desc.MipLevels == 1 &&
                         std::uint64_t{box.left} + box.width <= desc.Width && std::uint64_t{box.top} + box.height <= desc.Height;
     Slot* slot = nullptr;
-    const Shape shape{box, CopyFormat(desc.Format)};
+    const Shape shape{box, CopyFormat(desc.Format), inspect_sides && use_ == RegionUse::Prompt ? static_cast<UINT>(desc.Width) : 0u};
     const auto now = Clock::now();
     if (wanted) {
         Collect();
@@ -200,6 +212,7 @@ bool RegionRing::Push(ID3D12Resource* source, D3D12_RESOURCE_STATES state, const
             shape_ = shape;
             holds_ = Holds::Unknown;
             probe_only_ = false;
+            inspect_sides_ = detached_ = false;
             box_ = {};
             boxed_.reset();
             crop_content_ = 0;
@@ -235,7 +248,12 @@ bool RegionRing::Push(ID3D12Resource* source, D3D12_RESOURCE_STATES state, const
     if (read) {
         D3D12_TEXTURE_COPY_LOCATION into{readback_.buffer.Get(), D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT, {}};
         into.PlacedFootprint = readback_.layout;
-        list->CopyTextureRegion(&into, 0, 0, 0, &from, &region);
+        auto sample = region;
+        if (into.PlacedFootprint.Footprint.Width > box.width) {
+            sample.left = 0;
+            sample.right = shape.scene_width;
+        }
+        list->CopyTextureRegion(&into, 0, 0, 0, &from, &sample);
     }
     Change(list, source, D3D12_RESOURCE_STATE_COPY_SOURCE, state);
     if (FAILED(list->Close())) {
@@ -271,7 +289,7 @@ RegionNewest RegionRing::Newest(const RegionNewest& previous) const {
     if (!lock) return previous;
     // A positive result normally gets fresh colour in the same Push. Do not relight stale pixels if that push failed.
     const auto holds = probe_only_ && holds_ == Holds::Text ? Holds::Unknown : holds_;
-    return {boxed_ ? boxed_ : newest_ ? newest_->picture : nullptr, holds, box_, crop_content_};
+    return {boxed_ ? boxed_ : newest_ ? newest_->picture : nullptr, holds, box_, crop_content_, detached_};
 }
 
 bool RegionRing::Finished(const RegionPicture& picture) const {

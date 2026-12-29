@@ -16,9 +16,9 @@ Read [AGENTS.md](../../../AGENTS.md), [CONTRIBUTING.md](../../../CONTRIBUTING.md
 
 ## Example
 
-A player sees a D-pad icon with no choice labels. Track this as a possible crop. Ask whether the labels return when the player faces forward and whether Window mode was active. Avoid plot details or guesses about the missing text.
+A player sees a D-pad icon with no choice labels. Track this as a possible crop. Check the build, scene mode, affected eye and direction of view. The original Alpha 1 lacks the experimental full picture gesture. On the scene test build, ask whether the picture appears automatically or with a hand held by the same ear, stick centered and Grip released. Avoid plot details or guesses about the missing text.
 
-A visible menu that ignores the stick is a separate input report. Ask whether centering the stick, holding the same hand beside that ear and moving the stick again sends directions. Grip is unnecessary. The gesture cannot restore missing labels. Avoid advising anyone to confirm unreadable choices.
+A visible menu that ignores the stick is a separate input report. Ask whether centering the stick, holding the same hand beside that ear and moving the stick again sends directions. Grip is unnecessary. Avoid advising anyone to confirm unreadable choices.
 
 ## Deliver a draft
 

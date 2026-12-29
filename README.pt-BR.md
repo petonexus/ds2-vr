@@ -32,9 +32,11 @@ O teste em uma compilação anterior da R47 (`aa9eb66`) cobriu cerca de uma hora
 
 ### Controles e problemas conhecidos
 
+- **Para ver os FPS durante o jogo**, ative **Imagem → Mostrar FPS em VR** no Player ou **Ajustes → Desempenho → Mostrar FPS em VR** no visor. No canto superior direito, veja os pares originais, os quadros gerados pelo mod e os enviados ao OpenXR. O [guia do Player](docs/player/LEIA-ME.txt) explica como ler os números. A opção é desta versão de teste e ainda não existe no pacote original da Alpha 1.
+- Para subir com o analógico, desative **Cordas e escadas com as mãos** em **Ajustes → Conforto** nesta versão. **Duas mãos nas bordas** só afeta a subida pela borda de um obstáculo.
 - A pé, toque em Menu no controle esquerdo para abrir o painel de VR. Segure para abrir o menu do jogo. Dentro de um menu, segure Menu por um segundo para abrir o painel de VR.
 - **O menu não responde ao analógico?** Deixe o analógico esquerdo voltar ao centro, mantenha a mão esquerda junto à orelha esquerda e mova o mesmo analógico. Ele vira o direcional (D-pad). Não precisa apertar o Grip. Nos menus, o mesmo vale para a mão e o analógico direitos.
-- **Apareceu só o ícone do direcional?** O gesto não recupera o texto das opções. Conte se olhar para a frente muda o corte, sem dar spoilers.
+- **Apareceu só o ícone do direcional?** Esta versão experimental pode mostrar a cena inteira em uma tela plana ao detectar opções cortadas. Em cenas em tempo real, você também pode pedir essa imagem. Olhe para a frente e mantenha a mão junto à orelha do mesmo lado, com o analógico centralizado e sem apertar o Grip. Espere conseguir ler as opções antes de mexer no analógico. Solte-o e abaixe a mão. O modo anterior deve voltar alguns segundos depois que as opções sumirem. O recurso ainda precisa de teste no visor e não faz parte do pacote original da Alpha 1.
 - A imagem pode ficar cortada em alguns ângulos e a água pode parecer mais escura em um dos olhos. **Performance** usa o modo experimental One Eye e pode gerar falhas de imagem em movimento.
 
 No Player, abra **Como jogar** para pesquisar gestos em português. Veja também a [lista de problemas conhecidos](https://github.com/petonexus/ds2-vr-releases/blob/main/README.pt-BR.md).
@@ -45,7 +47,7 @@ No Player, abra **Como jogar** para pesquisar gestos em português. Veja também
 | --- | --- |
 | Relatar uma falha ou sugerir uma melhoria | [Issues](https://github.com/petonexus/ds2-vr/issues) e [guia de contribuição](CONTRIBUTING.md) |
 | Entender os controles | [Tabela usada pelo painel VR](docs/LIVE.md) |
-| Testar sem jogo ou visor | [Seis testes independentes](README.md#build-and-test) sobre visão, mãos e movimento |
+| Testar sem jogo ou visor | [Oito testes independentes](README.md#build-and-test) sobre visão, mãos, movimento, FPS e enquadramento |
 | Compilar o mod ou o Player | [Guia de desenvolvimento para Windows](docs/BUILD.md) |
 | Encontrar a parte certa do código | [Organização das camadas](src/README.md) |
 | Fazer a primeira contribuição ou usar um agente | [Fluxo de desenvolvimento](docs/DEVELOPMENT.pt-BR.md), [AGENTS.md](AGENTS.md) e [quatro skills opcionais](docs/DEVELOPMENT.pt-BR.md#skills-opcionais) |

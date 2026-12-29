@@ -28,9 +28,9 @@ constexpr std::array<FitRange, static_cast<std::size_t>(FitKey::Count)> kRanges{
     {"motorcycle_seat_cm", "Motorcycle seat", "cm", "Adjust your eye height on the motorcycle", -20, 20, 1, -9, 0},
     {"gloves_only", "Gloves only", "", "Hide your body on foot. Your hands stay visible.", 0, 1, 1, 0, 0},
     {"magazine_on_b", "Eject only with B", "", "When off, an empty magazine drops automatically.", 0, 1, 1, 0, 0},
-    {"climb_with_both", "Climb with both hands", "", "When off, grip a ledge with one hand and pull down.", 0, 1, 1, 0, 0},
+    {"climb_with_both", "Two hands on ledges", "", "Grip a ledge with both hands and pull down. Turn off to use one hand.", 0, 1, 1, 0, 0},
     {"throw_strength_percent", "Throw strength", "%", "At 100%, an immersive throw matches your hand speed.", 100, 300, 10, 210, 0},
-    {"immersive_climbing", "Immersive climbing", "", "Climb ladders and ropes by hand. The stick can still descend ropes and exit at the top of a ladder.", 0, 1, 1, 1, 0},
+    {"immersive_climbing", "Ropes and ladders by hand", "", "Turn off to climb with the stick. When on, the stick still lets you descend ropes and exit at the top of a ladder.", 0, 1, 1, 1, 0},
     {"own_render_scale_percent", "Render scale", "%", "Render resolution per eye before upscaling.", 50, 100, 5, 80, 0},
     {"lean_light", "Show the side that pulls", "", "A light shows which way the load pulls when you lose balance.", 0, 1, 1, 0, 0},
     {"sooner_hands", "Sooner hands", "", "Experimental. Reduces free-hand lag but may make movement less smooth.", 0, 1, 1, 0, 0},
@@ -45,6 +45,7 @@ constexpr std::array<FitRange, static_cast<std::size_t>(FitKey::Count)> kRanges{
     {"shoulders_lower_cm", "Lower shoulders", "cm", "Lower the shoulders relative to your head.", 0, 8, 1, 0, 0},
     {"breath_pace_percent", "Crouch speed while holding breath", "%", "Extra crouch speed while holding your breath", 0, 60, 10, 30, 0},
     {"run_pace_percent", "Run with your arms", "%", "Extra running speed while swinging your arms", 0, 60, 10, 20, 0},
+    {"fps_overlay", "Show FPS in VR", "", "Top right in VR. Original, generated and submitted frames per second. For OFXR output, press F6.", 0, 1, 1, 0, 0},
 }};
 
 std::size_t Index(FitKey key) { return static_cast<std::size_t>(key); }

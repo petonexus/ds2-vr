@@ -13,6 +13,7 @@
 
 namespace {
 
+using decima::SceneFront;
 using ds2::SceneLead;
 using ds2::SceneWay;
 
@@ -105,6 +106,107 @@ void Strip() {
     Check(ds2::CutOff({900, 0, kStrip - 900, 368}, kStrip) && ds2::CutOff({0, 0, kStrip, 368}, kStrip), "and others past its right end, or both");
 }
 
+void Reading() {
+    using ds2::FullScene;
+    for (const bool icon : {true, false}) {
+        ds2::ScenePrompts prompts;
+        ds2::ScenePrompts::Frame frame{.front = SceneFront::Live, .offered = icon};
+        const auto run = [&](std::uint64_t now) { return prompts.Follow(frame, now); };
+        for (unsigned t = 1000; t < 5000; t += 10)
+            Check(run(t).full == FullScene::No, "a compact action or an empty strip alone preserves depth");
+        frame.ear = true;
+        for (unsigned t = 5000; t < 5250; t += 10)
+            Check(run(t).full == FullScene::No, "a passing hand does not take over the scene");
+        frame.ear = false;
+        run(5250);
+        frame.ear = true;
+        for (unsigned t = 5300; t < 5600; t += 10)
+            Check(run(t).full == FullScene::No, "a second visit needs its own continuous hold");
+        const auto asked = run(5600);
+        Check(asked.full == FullScene::Ear && asked.overlay, "the D-pad hand requests the full scene even when every label missed the strip");
+        frame.native = true;
+        for (unsigned t = 5700; t <= 11000; t += 100) {
+            const auto shown = run(t);
+            Check(shown.full == FullScene::Ear && !shown.overlay, "the native screen alone carries all the labels while reading");
+        }
+        frame.ear = false;
+        Check(run(13999).full == FullScene::Ear, "there is time to lower the hand and read");
+        const auto returning = run(14000);
+        Check(returning.full == FullScene::No && !returning.overlay, "no stray crop over the last native frame when depth is requested");
+        frame.native = false;
+        Check(run(14011).overlay, "the stereo window and the surrounding view both need their HUD layers again");
+    }
+    ds2::ScenePrompts prompts;
+    ds2::ScenePrompts::Frame frame{.front = SceneFront::Live, .offered = true, .cut = true};
+    for (unsigned t = 0; t < 1000; t += 10)
+        Check(prompts.Follow(frame, t).full == FullScene::No, "a brief cut stays in depth");
+    Check(prompts.Follow(frame, 1000).full == FullScene::Crop, "a sustained edge reaches the native frame after one second");
+    frame.front = SceneFront::Covered;
+    frame.ear = frame.native = true;
+    for (unsigned t = 1010; t < 6000; t += 10) {
+        const auto result = prompts.Follow(frame, t);
+        Check(!result.asks && result.full == FullScene::No && result.overlay, "exploration and menus own their controls and their own layers");
+    }
+    frame.front = SceneFront::Live;
+    Check(prompts.Follow(frame, 6000).full == FullScene::No, "a new scene inherits no old request");
+}
+
+void SideLabels() {
+    using ds2::FullScene;
+    for (const auto wanted : {SceneWay::Window, SceneWay::Around}) {
+        ds2::ScenePrompts prompts;
+        ds2::ScenePrompts::Frame f{.front = SceneFront::Live, .offered = true, .labels = 7};
+        const auto read = [&](unsigned t) { return prompts.Follow(f, t); };
+        for (unsigned t = 0; t < 2000; t += 10)
+            Check(read(t).full == FullScene::No, "one old HUD sample seen by many headset frames is not evidence of a choice");
+        ++f.labels;
+        Check(read(2000).full == FullScene::No, "a fresh sample starts a new observation");
+        f.labels = 0;
+        read(2100);
+        f.labels = 9;
+        Check(read(2200).full == FullScene::No, "a disappearing label cancels an unfinished observation");
+        f.labels = 10;
+        Check(read(2300).full == FullScene::No, "a short flash of aligned text stays in depth");
+        f.labels = 11;
+        const auto next = read(2400);
+        Check(next.full == FullScene::Labels && next.overlay && ds2::WayOfScene(wanted, true, next.asks, next.full != FullScene::No) == SceneWay::Flat,
+              "sustained labels on both sides request the complete game picture before input");
+        f.native = true;
+        for (unsigned t = 2410; t < 5400; t += 10) {
+            const auto shown = read(t);
+            Check(shown.full == FullScene::Labels && !shown.overlay, "do not draw the button again over the native image");
+        }
+        const auto back = read(5400);
+        Check(back.full == FullScene::No && !back.overlay && ds2::WayOfScene(wanted, true, back.asks, back.full != FullScene::No) == wanted,
+              "a stale sample cannot keep the scene flat, even with a compact action on screen");
+        f.native = false;
+        f.offered = false;
+        for (unsigned t = 5410; t < 9000; t += 50) {
+            ++f.labels;
+            Check(read(t).full == FullScene::No, "no change from a box with no prompt to show");
+        }
+    }
+}
+
+void FilmTitles() {
+    ds2::ScenePrompts prompts;
+    ds2::ScenePrompts::Frame frame{.front = SceneFront::Film, .offered = true, .cut = true, .ear = true};
+    Check(prompts.Follow(frame, 0).overlay, "keep the last stereo frame complete before the film arrives");
+    frame.native = true;
+    for (unsigned t = 10; t < 6000; t += 10) {
+        frame.labels = t;
+        const auto shown = prompts.Follow(frame, t);
+        Check(!shown.overlay && !shown.asks && shown.full == ds2::FullScene::No, "film titles draw once and never change the scene mode");
+    }
+    for (const auto front : {SceneFront::Covered, SceneFront::Unknown, SceneFront::Room}) {
+        frame.front = front;
+        Check(prompts.Follow(frame, 6000).overlay, "leave the native menu and room controls alone");
+    }
+    ds2::SettleScene(SceneWay::Flat, SceneFront::Film);
+    Check(!ds2::SceneIsClear() && !ds2::SceneHasButton(false), "film detection does not acquire menu input");
+    ds2::ForgetScene();
+}
+
 // A press that begins while the answers stand on the flat screen (R41-35 of the review of 26 December 2026): one Start for the game, and never
 // the mod's panel. The page of the game that lies over a scene is seen as flat, and there a held press is the panel's as ever.
 void Button() {
@@ -118,15 +220,15 @@ void Button() {
         }
         return made;
     };
-    ds2::SettleScene(ds2::WayOfScene(SceneWay::Window, true, true, true), true);
+    ds2::SettleScene(ds2::WayOfScene(SceneWay::Window, true, true, true), SceneFront::Live);
     Check(ds2::WantedScene() == SceneWay::Flat && ds2::SceneIsClear(), "an answer to choose is a scene that is shown flat");
     Check(press(130) == std::pair(1, 0) && press(2000) == std::pair(1, 0), "and the menu button is the game's in it, pressed once, short or held");
     Check(!ds2::SceneHasButton(true), "but not in the world");
-    ds2::SettleScene(ds2::WayOfScene(SceneWay::Window, false), false);
+    ds2::SettleScene(ds2::WayOfScene(SceneWay::Window, false), SceneFront::Covered);
     Check(ds2::WantedScene() == SceneWay::Flat && press(2000) == std::pair(0, 1), "over a menu of the game a held one is the panel's");
-    ds2::SettleScene(SceneWay::Flat, false, true);
+    ds2::SettleScene(SceneWay::Flat, SceneFront::Room);
     Check(!ds2::SceneIsClear() && press(130) == std::pair(1, 0) && press(2000) == std::pair(1, 0), "a scene of his room has the button too, once, for a repeat would end its pause");
-    ds2::SettleScene(SceneWay::Window, true, true);
+    ds2::SettleScene(SceneWay::Window, SceneFront::Live);
     ds2::ForgetScene();
     Check(!ds2::SceneHasButton(false), "and nothing of a scene is left after it");
 }
@@ -135,17 +237,17 @@ void Button() {
 void NoPause() {
     const core::EyePair eyes{{{}, {-.03f, 1.6f, 0}}, {{}, {.03f, 1.6f, 0}}};
     const auto card = [&](std::uint64_t now, bool may = true, bool exploring = false) { return ds2::NoPauseCard(may, exploring, 5000, eyes, now); };
-    ds2::SettleScene(SceneWay::Around, true);
+    ds2::SettleScene(SceneWay::Around, SceneFront::Live);
     const auto shown = card(5100);
     Check(shown && shown->pose.position.y > 1.6f + shown->height && shown->pose.position.z < -1, "it stands before him, over the middle, clear of the words below");
     Check(card(7000) && !card(7001), "for two seconds");
     Check(!ds2::NoPauseCard(true, false, 0, eyes, 5100) && !card(5100, false) && !card(5100, true, true), "not without a refused press, with nothing to draw it on, or in the world");
-    ds2::NoteSceneAsks(true, true);
+    ds2::NoteSceneAsks(true, ds2::FullScene::Crop);
     Check(!card(5100), "an answer to choose stands alone");
-    ds2::NoteSceneAsks(false, false);
-    ds2::SettleScene(SceneWay::Flat, false);
+    ds2::NoteSceneAsks(false, ds2::FullScene::No);
+    ds2::SettleScene(SceneWay::Flat, SceneFront::Covered);
     Check(!card(5100), "and a menu of the game over the scene takes it away");
-    ds2::SettleScene(SceneWay::Flat, false, true);
+    ds2::SettleScene(SceneWay::Flat, SceneFront::Room);
     Check(card(5100).has_value(), "a scene of his room has it too");
     ds2::ForgetScene();
 }
@@ -267,6 +369,9 @@ int main() {
     WithoutDepth();
     Asks();
     Strip();
+    Reading();
+    SideLabels();
+    FilmTitles();
     Button();
     NoPause();
     Lead();

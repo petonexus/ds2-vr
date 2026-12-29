@@ -33,11 +33,13 @@
 #include "live_contract.h"
 #include "render/gpu_work.h"
 #include "render/sky_motion.h"
+#include "scene_chart.h"
 
 namespace {
 
 const live::Host* g_host = nullptr;
 constinit ds2::VrControlSlot g_vr;
+fixture::SceneChart g_chart;
 std::atomic<ds2::Drawn> g_showing = ds2::Drawn::Pair;
 std::atomic<bool> g_fault = false;
 std::atomic<core::Motors> g_motors{};  // what the game asks of its gamepad
@@ -453,8 +455,13 @@ void OnPresented(live::Original<void(const live::Presented*)>& original, const l
     g_shows = GetCurrentThreadId();
     g_card = picture->device;
     g_draw = g_guides.Give(*picture);
+    auto shown = *picture;
+    if (g_chart.page != fixture::SceneChart::Off) {
+        if (ds2::SceneReading() != ds2::FullScene::No) g_camera.running = false;
+        if (!g_chart.Present(shown, !g_camera.running)) return;
+    }
     QueryPerformanceCounter(&start);
-    g_vr->session().Show(*picture);
+    g_vr->session().Show(shown);
     QueryPerformanceCounter(&end);
     QueryPerformanceFrequency(&rate);
     const auto us = static_cast<std::uint64_t>((end.QuadPart - start.QuadPart) * 1000000 / rate.QuadPart);
@@ -485,7 +492,7 @@ bool Start(const live::Host& host, char* why, std::size_t size) {
             return g_showing == ds2::Drawn::Pair && !g_camera.running && !g_camera.queued_halves ? ds2::Drawn::Flat : g_showing.load();
         },
         .scene = [] {
-            if (!g_camera.scene) return ds2::SceneWay::Flat;
+            if (!g_camera.scene || ds2::SceneReading() != ds2::FullScene::No) return ds2::SceneWay::Flat;
             return g_camera.window ? ds2::SceneWay::Window : ds2::SceneWay::Around;
         },
         .on_screen = [] { return g_camera.window.load(); },
@@ -512,6 +519,7 @@ bool Start(const live::Host& host, char* why, std::size_t size) {
 
 void Stop() {
     g_vr.Stop();
+    g_chart.Close();
     g_guides.Release();
     for (auto* call : {&g_no_queue, &g_no_list, &g_no_shader}) call->Forget();
     if (const HANDLE witness = g_exit_witness.exchange(nullptr)) CloseHandle(witness);
@@ -556,6 +564,26 @@ bool Command(const char* request, char* answer, std::size_t size) {
         reply = core::Json().Add("count", ++calls).Text();
     } else if (text == "heard") {
         reply = Heard();
+    } else if (text == "chart window" || text == "chart around") {
+        if (g_vr->session().on() || g_chart.page != fixture::SceneChart::Off) reply = Refuse("open the scene chart once before VR");
+        else {
+            g_camera.window = text == "chart window";
+            g_camera.scene = g_in_menu = true;
+            g_chart.Open(*g_host, g_camera.window ? ds2::SceneWay::Window : ds2::SceneWay::Around);
+            reply = Ok();
+        }
+    } else if ((text == "chart film" || text == "chart menu") && g_chart.page != fixture::SceneChart::Off) {
+        g_chart.page = text == "chart film" ? fixture::SceneChart::Film : fixture::SceneChart::Menu;
+        g_camera.scene = g_camera.running = false;
+        ds2::SettleScene(ds2::SceneWay::Flat, text == "chart film" ? decima::SceneFront::Film : decima::SceneFront::Covered);
+        reply = Ok();
+    } else if (text == "chart pad" || text == "chart labels" || text == "chart hidden" || text == "chart blank") {
+        if (g_chart.page == fixture::SceneChart::Off) reply = Refuse("no scene chart");
+        else {
+            using Chart = fixture::SceneChart;
+            g_chart.page = text == "chart pad" ? Chart::Pad : text == "chart labels" ? Chart::Labels : text == "chart hidden" ? Chart::Hidden : Chart::Blank;
+            reply = Ok();
+        }
     } else if (text == "scene window refused" || text == "scene around") {
         g_camera.window = text == "scene window refused";
         g_camera.unavailable = g_camera.window.load();
@@ -581,6 +609,7 @@ bool Command(const char* request, char* answer, std::size_t size) {
         g_showing = ds2::Drawn::Flat;
         reply = Ok();
     } else if (text == "enter world" || text == "enter world changed") {
+        if (g_chart.page.exchange(fixture::SceneChart::Off) != fixture::SceneChart::Off) ds2::SettleScene(ds2::SceneWay::Flat, decima::SceneFront::Covered);
         g_camera.stale_route = text == "enter world changed";
         g_camera.scene = false;
         g_camera.window = false;

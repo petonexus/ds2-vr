@@ -9,7 +9,8 @@ Start at the repo root. Read [AGENTS.md](../../../AGENTS.md) and inspect `git st
 
 ## Match the test to the change
 
-- For eye projection, head anchoring, hand tracking or snap turn, use the portable path below. Its six cases are `core`, `projection`, `head_anchor`, `snap_turn`, `hand_smoothing` and `hand_grab`.
+- For eye projection, head anchoring, hand tracking or snap turn, use `core`, `projection`, `head_anchor`, `snap_turn`, `hand_smoothing` or `hand_grab` below.
+- For FPS timing and placement, use `fps_meter`. For the temporary choice screen, use `screen`. Both run on the portable path. The full Windows checks cover drawing, detection and OpenXR submissions.
 - For other native code, use the [Windows setup](../../../docs/BUILD.md), then `python tools/vrdev.py test --list`. Match a name exactly. For example, run `python tools/vrdev.py test '^fit$'` and `python tools/vrdev.py test '^fit$' asan`.
 - For launcher changes, follow the [launcher checks](../ds2-vr-player/SKILL.md). For Python, select the matching `test_*.py` modules under `tools/tests`.
 
@@ -30,4 +31,4 @@ ctest --test-dir out/core -C Release --no-tests=error --output-on-failure
 1. For a bug, demonstrate a failure with synthetic data when possible. Rerun the same command after the change. Keep assertions enabled and investigate a zero-test selection.
 2. Expand coverage on a configured Windows machine. `python tools/vrdev.py check unit` runs a subset. `python tools/vrdev.py check` includes simulator cases and can reuse prior results. `python tools/vrdev.py check all` forces a fresh pass. The full build may fetch pinned dependencies. Keep the lab separate and never point a test at real saves.
 3. For a failure record the first failing assertion, configuration, exit status and a command to reproduce it. Separate missing prerequisites from observed regressions. If results vary, use [bench](../ds2-vr-bench/SKILL.md) to inspect past runs.
-4. Report the revision, diff scope, compiler, fresh and cached results, skips and remaining checks. Mention when only the six portable cases ran. Avoid extrapolating simulator success to physical hardware.
+4. Report the revision, diff scope, compiler, fresh and cached results, skips and remaining checks. Mention when only the portable cases ran. Avoid extrapolating simulator success to physical hardware.

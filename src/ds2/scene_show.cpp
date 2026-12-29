@@ -21,7 +21,9 @@ namespace {
 
 std::atomic<SceneWay> g_way = SceneWay::Flat;
 std::atomic<float> g_focus = SceneView::kSubject;
-std::atomic<bool> g_asks = false, g_wide = false, g_clear = false, g_room = false;
+std::atomic<bool> g_asks = false;
+std::atomic<decima::SceneFront> g_front = decima::SceneFront::Covered;
+std::atomic<FullScene> g_full = FullScene::No;
 const std::atomic<double>* g_asks_window = nullptr;
 std::mutex g_lock;
 std::optional<SceneHead> g_head;
@@ -49,16 +51,40 @@ SceneWay WayOfScene(const core::Fit& fit, std::optional<bool> clear, bool asks, 
 
 void StartSceneShow(const live::Host& host) { g_asks_window = host.value("scene.asks_window", 0); }
 
-void NoteSceneAsks(bool asks, bool wide) noexcept { g_asks = asks, g_wide = wide; }
-bool SceneIsClear() noexcept { return g_clear; }
-bool SceneHasButton(bool exploring) noexcept { return !exploring && (g_clear || g_room); }
+ScenePrompts::Result ScenePrompts::Follow(const Frame& frame, std::uint64_t now) {
+    if (frame.front != decima::SceneFront::Live) {
+        *this = ScenePrompts{};
+        return {false, FullScene::No, !frame.native || frame.front != decima::SceneFront::Film};
+    }
+    // Empty space between the D-pad and its labels can leave no evidence at either edge of the strip.
+    // Keep reading available without any pixel match, before the player moves a stick.
+    if (!frame.ear) ear_.Interrupt();
+    const bool by_hand = ear_.Follow(frame.ear, now);
+    const bool wide = wide_.Follow(frame.offered && frame.cut, now);
+    // Headset frames can reuse the same game image. Only new samples count toward sustained side labels.
+    const auto sample = frame.offered ? frame.labels : 0;
+    if (!sample) labels_.Interrupt();
+    const bool labels = labels_.Follow(sample && sample != last_labels_, now);
+    last_labels_ = sample;
+    const auto full = labels ? FullScene::Labels : wide ? FullScene::Crop : by_hand ? FullScene::Ear : FullScene::No;
+    // The native frame includes the entire interface. Follow the actual picture through both directions of the fade.
+    return {ask_.Follow(frame.offered, now), full, !frame.native};
+}
+
+void NoteSceneAsks(bool asks, FullScene full) noexcept { g_asks = asks, g_full = full; }
+FullScene SceneReading() noexcept { return g_full.load(); }
+decima::SceneFront FrontOfScene() noexcept { return g_front; }
+bool SceneHasButton(bool exploring) noexcept {
+    const auto front = FrontOfScene();
+    return !exploring && (front == decima::SceneFront::Live || front == decima::SceneFront::Room);
+}
 std::optional<core::PanelPlane> NoPauseCard(bool may, bool exploring, std::uint64_t refused_at, const core::EyePair& eyes, std::uint64_t now) {
     constexpr float kAbove = 12;  // degrees
     static core::SubtitlePlace place{core::SubtitlePlace::kDistance, -kAbove};
-    if (!may || !refused_at || now > refused_at + kNoPauseMs || g_wide || !SceneHasButton(exploring)) return place.Restart(), std::nullopt;
+    if (!may || !refused_at || now > refused_at + kNoPauseMs || SceneReading() != FullScene::No || !SceneHasButton(exploring)) return place.Restart(), std::nullopt;
     return core::PanelPlane{place.Follow(eyes, now), render::kInteractionWidth, render::kInteractionWidth * render::kRideHeight / render::kRideWidth};
 }
-void SettleScene(SceneWay way, bool clear, bool room) noexcept { g_clear = clear, g_room = room, g_way = way; }
+void SettleScene(SceneWay way, decima::SceneFront front) noexcept { g_front = front, g_way = way; }
 
 void SampleScene(const live::Host& host, bool wanted, const void* menu_ui, const void* menu_update) {
     static std::uint64_t told = 0;
@@ -66,27 +92,30 @@ void SampleScene(const live::Host& host, bool wanted, const void* menu_ui, const
     const auto states = wanted ? decima::ReadGameStates() : std::nullopt;
     const bool acts = states && states->Acts();
     SampleScenePause(host, wanted, acts, acts && states->Paused(), acts && states->Cutscene(), GetTickCount64());
+    const auto front = states && (acts || states->Film()) ? decima::ReadSceneFront(menu_ui, menu_update, *states) : decima::SceneFront::Covered;
     if (!acts) {
-        SettleScene(SceneWay::Flat, false);
+        SettleScene(SceneWay::Flat, front);
         ForgetSceneBody();
         told = 0, told_way = SceneWay::Flat;
         return;
     }
     static const void* const views = Find(host, decima::kCutEveryView);
-    const auto clear = decima::SceneClear(menu_ui, menu_update);
-    const bool wide = g_wide;
-    const auto way = WayOfScene(PlayerFit(), clear, g_asks, core::kScenesInDepth, wide, g_asks_window && *g_asks_window != 0);
+    const std::optional<bool> clear = front == decima::SceneFront::Unknown ? std::nullopt : std::optional(front == decima::SceneFront::Live);
+    const auto full = SceneReading();
+    const auto way = WayOfScene(PlayerFit(), clear, g_asks, core::kScenesInDepth, full != FullScene::No, g_asks_window && *g_asks_window != 0);
     if (const auto camera = way != SceneWay::Flat ? decima::ReadTopCamera(views) : std::nullopt) g_focus = SubjectOf(camera->focus);
-    SettleScene(way, clear == true, states->InRoom() && states->Cutscene() && !states->Paused());
+    SettleScene(way, front);
     SampleSceneBody(host, way, GetTickCount64());
     // By numbers alone: which states the game raises in a scene was read in its file, and only his play shows it.
     if (told == states->low && told_way == way) return;
     told = states->low, told_way = way;
     char line[200];
     std::snprintf(line, sizeof line, "VR: a scene, states 0x%llX and 0x%llX, menu %s: %s%s", static_cast<unsigned long long>(states->low),
-                  static_cast<unsigned long long>(states->high), !clear ? "unknown" : *clear ? "clear" : "or something else has it",
+                  static_cast<unsigned long long>(states->high), !clear ? "unknown" : *clear ? "clear" :
+                  front == decima::SceneFront::Film ? "clear during a film" : "or something else has it",
                   way == SceneWay::Eyes ? "through his eyes" : way == SceneWay::Around ? "around him" : way == SceneWay::Window ? "in the window" : "flat",
-                  wide && clear == true ? ", for an answer to choose" : "");
+                  clear != true ? "" : full == FullScene::Labels ? ", for an answer to choose (separate labels)" :
+                  full == FullScene::Crop ? ", for an answer to choose (strip edge)" : full == FullScene::Ear ? ", hand at ear" : "");
     host.log(line);
 }
 
@@ -94,8 +123,8 @@ SceneWay WantedScene() noexcept { return g_way; }
 float SceneFocus() noexcept { return g_focus; }
 
 void ForgetScene() noexcept {
-    SettleScene(SceneWay::Flat, false);
-    g_asks = g_wide = false;
+    SettleScene(SceneWay::Flat, decima::SceneFront::Covered);
+    NoteSceneAsks(false, FullScene::No);
     ForgetSceneBody();
     const std::lock_guard lock(g_lock);
     g_head.reset();

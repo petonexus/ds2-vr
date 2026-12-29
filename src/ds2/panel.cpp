@@ -142,7 +142,7 @@ std::size_t GroupOf(core::FitKey key) {
     case Vibration: case WristAlways: case GlovesOnly: case ClimbWithBoth: case ImmersiveClimbing: case LeanLight: case SoonerHands: case WatchBuzz: case PunchOnB: return 1;
     case ShouldersLower: case BreathPace: case RunPace: return 1;
     case AutoReload: case ImmersiveGrenades: case ThrowStrength: case MagazineOnB: return 2;
-    case SubtitleDistance: case SubtitleBelow: case GameNotices: case RenderScale: case OwnRenderScale: return kPictureGroup;
+    case SubtitleDistance: case SubtitleBelow: case GameNotices: case RenderScale: case OwnRenderScale: case FpsOverlay: return kPictureGroup;
     default: return 0;  // the eyes, turning, crouching and the player's room
     }
 }

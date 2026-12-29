@@ -26,7 +26,7 @@
 #include "core/vitals.h"
 #include "core/wrist_orders.h"
 
-namespace core { struct Lesson; }
+namespace core { struct Lesson; struct FpsReading; }
 
 struct ImDrawData;
 struct ImGuiContext;
@@ -43,6 +43,7 @@ inline constexpr std::uint32_t kGoalHeight = 342;
 inline constexpr std::uint32_t kMonitorWidth = 360, kMonitorHeight = 216, kRideMonitorHeight = 284;
 constexpr std::uint32_t MonitorHeight(unsigned batteries) { return kMonitorHeight + batteries * (kRideMonitorHeight - kMonitorHeight); }
 inline constexpr std::uint32_t kAmmoWidth = 300, kAmmoHeight = 92;
+inline constexpr std::uint32_t kFpsWidth = 504, kFpsHeight = 162;
 inline constexpr std::uint32_t kTouchWidth = 300, kTouchHeight = 100;
 inline constexpr std::uint32_t kOrdersWidth = 810, kOrdersHeight = 244, kEarOrdersHeight = 192;
 inline constexpr std::uint32_t kCompassHeight = 100;
@@ -61,7 +62,7 @@ constexpr unsigned PromptsHeight(std::size_t rows) { return 12 + kPromptRow * st
 inline constexpr unsigned kCountSize = 160;
 inline constexpr unsigned kDarkWidth = 900, kDarkHeight = 360;
 
-enum class Interaction { Truck, Motorcycle, Terminal, TerminalTap, Construction, ConstructionTap, CargoDoesNotFit, LadderTap, RopeRelease, VehicleLoaded, CanteenEmpty, RingTerminal, SceneNoPause };
+enum class Interaction { Truck, Motorcycle, Terminal, TerminalTap, Construction, ConstructionTap, CargoDoesNotFit, LadderTap, RopeRelease, VehicleLoaded, CanteenEmpty, RingTerminal, SceneNoPause, SceneRead };
 
 struct PanelInput {
     std::optional<std::array<float, 2>> pointer;  // pixels from the top left where the laser meets the panel
@@ -177,6 +178,7 @@ public:
     void WristMonitor(core::Vitals levels, bool unstable, unsigned condition_light = 4, core::RideGauge ride = {},
                       core::SuitBattery suit = {});
     void WristAmmo(const core::AmmoCount& ammo);  // kAmmoWidth by kAmmoHeight
+    void FrameCounter(const core::FpsReading& sample, unsigned hz, unsigned sheet_width, unsigned sheet_height);
     void WristCase(const core::CaseLeft& left);   // the same
     void WristTouch();  // kTouchWidth by kTouchHeight: beside a menu on the flat screen, a finger here presses View
     // The objective of now and nothing of the others, in two small lines at most. False when it cannot be written.

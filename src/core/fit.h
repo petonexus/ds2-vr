@@ -18,7 +18,7 @@ enum class FitKey : std::size_t {
     CameraHeight, TurnDegrees, CrouchDepth, Vibration, SubtitleDistance, SubtitleBelow, Sharpness, RenderScale, SmoothTurn, TruckSeat,
     BoardHeight, AutoReload, ImmersiveGrenades, WristAlways, MotorcycleSeat, GlovesOnly, MagazineOnB, ClimbWithBoth, ThrowStrength,
     ImmersiveClimbing, OwnRenderScale, LeanLight, SoonerHands, WatchBuzz, RoomEyes, GameNotices, SceneWay, TipsWhen, Tips,
-    TipsSeen, PunchOnB, ShouldersLower, BreathPace, RunPace, Count
+    TipsSeen, PunchOnB, ShouldersLower, BreathPace, RunPace, FpsOverlay, Count
 };
 
 struct FitRange {

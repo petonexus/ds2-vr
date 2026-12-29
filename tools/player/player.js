@@ -515,7 +515,7 @@ function previewPreset(button) {
 function settings(fields) {
   // Keep the disclosures in place across refreshes. Unlisted fields remain visible under Basic.
   const groups = new Map();
-  for (const group of document.querySelectorAll('#advanced [data-keys]')) {
+  for (const group of document.querySelectorAll('#comfort [data-keys],#picture [data-keys]')) {
     group.replaceChildren();
     for (const key of group.dataset.keys.split(' ')) groups.set(key,group);
   }

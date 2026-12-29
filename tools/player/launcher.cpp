@@ -27,7 +27,7 @@ constexpr Key kFields[] = {
     Key::SceneWay, Key::RoomEyes, Key::TipsWhen, Key::Tips, Key::CrouchDepth, Key::ShouldersLower, Key::Vibration, Key::WristAlways,
     Key::WatchBuzz, Key::PunchOnB, Key::GlovesOnly, Key::MagazineOnB, Key::AutoReload, Key::ImmersiveGrenades,
     Key::ThrowStrength, Key::ImmersiveClimbing, Key::ClimbWithBoth, Key::LeanLight, Key::SoonerHands, Key::GameNotices,
-    Key::SubtitleDistance, Key::SubtitleBelow, Key::RunPace
+    Key::SubtitleDistance, Key::SubtitleBelow, Key::RunPace, Key::FpsOverlay
 };
 
 std::string Fields(const core::Fit& fit) {

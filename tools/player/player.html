@@ -24,8 +24,8 @@
     <div id="home" class="columns view">
       <div class="alpha-note">
         <strong>R47 · Alpha 1</strong>
-        <span data-pt="Faça uma cópia dos saves. Algumas cenas cortam o texto das escolhas. Evite confirmar sem ler.">Back up your saves. Some scenes cut off choice text. Avoid confirming a choice you cannot read.</span>
-        <button type="button" id="menu-guide" aria-controls="guide"><svg class="glyph" aria-hidden="true"><use href="#i-guide"/></svg><span data-pt="Menus e direcional">Menus and D-pad</span></button>
+        <span data-pt="Teste de cenas. Faça uma cópia dos saves. Se faltar o texto das escolhas, evite confirmar sem ler.">Scene test. Back up your saves. If choice text is missing, wait until you can read it before confirming.</span>
+        <button type="button" id="menu-guide" aria-controls="guide"><svg class="glyph" aria-hidden="true"><use href="#i-guide"/></svg><span data-pt="Menus e escolhas">Menus and choices</span></button>
       </div>
       <p class="warn" id="layer-warning" role="status" hidden></p>
       <section class="panel" id="calibration" hidden aria-labelledby="calibration-title">
@@ -120,6 +120,17 @@
           <option value="1" data-pt="Nativo sem Framegen">Native without Framegen</option>
         </select>
         <p id="mode" class="small"></p>
+        <div data-keys="fps_overlay"></div>
+        <details id="fps-guide">
+          <summary data-pt="Como ler os FPS no visor">Reading the FPS counter</summary>
+          <p class="small" data-pt="Feche o painel de VR e jogue por um segundo. Para esconder o contador durante o jogo, abra Ajustes → Desempenho.">Close the VR panel and play for one second. To hide the counter in VR, open Settings → Frame stats.</p>
+          <ul class="small">
+            <li data-pt="Originais são os pares de imagens que vêm do jogo.">Original counts stereo pairs from the game.</li>
+            <li data-pt="Gerados são os quadros novos do Native Framegen. Com OFXR, aparece --.">Generated counts new Native Framegen frames. With OFXR, it shows --.</li>
+            <li data-pt="A coluna Enviados mostra quantos quadros o mod enviou ao OpenXR, inclusive repetições.">Submitted includes every frame sent to OpenXR, even repeats.</li>
+          </ul>
+          <p class="small" data-pt="Evite somar as colunas. Um quadro gerado já pode usar o original mais recente. A frequência do visor aparece em Hz.">The columns overlap. A generated frame can already use the latest original. The headset refresh rate is shown in Hz.</p>
+        </details>
         <div id="fsr" hidden>
           <div class="number">AMD FSR</div>
           <p data-pt="Estéreo com escala fixa de 80%. O desempenho em Radeon ainda não foi verificado.">Stereo at a fixed 80% render scale. Radeon performance is unverified.</p>
@@ -214,11 +225,13 @@
         <div id="basic"></div>
       </section>
       <section class="panel">
+        <h2 class="label"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 9 3m6 18 5-18M8 6h11M7 10h11M6 14h11M5 18h11"/></svg><span data-pt="Escalada">Climbing</span></h2>
+        <div id="climbing" data-keys="immersive_climbing climb_with_both"></div>
         <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-shaders"/></svg><span data-pt="Avançado">Advanced</span></h2>
         <div id="advanced">
           <details>
             <summary><svg class="glyph" aria-hidden="true"><use href="#i-measure"/></svg><span data-pt="Postura e movimento">Posture and movement</span></summary>
-            <div data-keys="crouch_depth_cm shoulders_lower_cm run_pace_percent lean_light immersive_climbing climb_with_both"></div>
+            <div data-keys="crouch_depth_cm shoulders_lower_cm run_pace_percent lean_light"></div>
           </details>
           <details>
             <summary><svg class="glyph" aria-hidden="true"><use href="#i-headset"/></svg><span data-pt="Altura na prancha e nos veículos">Board and vehicle height</span></summary>
@@ -256,9 +269,11 @@
             <p data-pt="A pé, use Ajustes → Conforto → Altura da câmera. Se mudar de posição ou se a centralização falhar, mantenha os controles à vista e centralize de novo.">On foot, use Settings → Comfort → Camera height. If you move or recentering fails, keep both controllers in view and recenter again.</p>
           </li>
         </ol>
-        <div class="menu-tip" id="menu-tip" tabindex="-1" role="group" aria-labelledby="dpad-title">
+        <div class="menu-tip" id="menu-tip" tabindex="-1" role="group" aria-labelledby="dpad-title choice-title">
           <h3 id="dpad-title" data-pt="O menu não responde ao analógico?">Menu ignoring the stick?</h3>
           <p data-pt="Solte o analógico esquerdo. Mantenha a mão esquerda junto à orelha esquerda e mova o mesmo analógico. Ele vira o direcional (D-pad). Também funciona do lado direito. Não precisa apertar o Grip.">Center the left stick. Hold your left hand beside your left ear and move that stick again. It now acts as the D-pad. You can also use the right stick beside your right ear. No Grip needed.</p>
+          <h3 id="choice-title" data-pt="Só o direcional aparece na cena?">Only the D-pad shows in a scene?</h3>
+          <p data-pt="Olhe para a frente. Com o analógico centralizado, mantenha a mão junto à orelha do mesmo lado, sem apertar o Grip. Espere a imagem plana aparecer. Só mova o analógico se conseguir ler as opções. Solte-o antes de abaixar a mão.">Face forward. Keep the stick centered and hold your hand by the ear on the same side without Grip. Wait for the full, flat picture. Move the stick only if you can read the options. Let it center before lowering your hand.</p>
         </div>
         <details class="help">
           <summary data-pt="Terminal, mapa, bússola e spray">Terminal, map, compass and spray</summary>
@@ -289,8 +304,8 @@
               <dd data-pt="A primeira hora da R47 usou uma RTX 4080 SUPER de 16 GB, Quest 3 a 90 Hz, Virtual Desktop OpenXR e controles Touch. Ainda não há GPU mínima confirmada. Com menos memória, comece em Leve. A RTX 5070 e as Radeon precisam de testes. Placas Intel ainda não têm suporte.">The first hour on R47 used an RTX 4080 SUPER 16 GB, Quest 3 at 90 Hz, Virtual Desktop OpenXR and Touch controllers. No minimum GPU is confirmed. Try Light with less memory. The RTX 5070 and Radeon still need testing. Intel graphics are unsupported.</dd>
             </div>
             <div>
-              <dt data-pt="Por que só aparece o direcional em uma escolha?">Why can I only see the D-pad during a choice?</dt>
-              <dd data-pt="A imagem pode cortar o texto das opções, inclusive em Janela. O gesto junto à orelha envia comandos e não recupera o texto. Evite escolher às cegas. Conte se o corte muda ao olhar para a frente.">The picture can crop the choice text, even in Window mode. The ear gesture sends directions and cannot restore the text. Avoid guessing. Tell us if looking straight ahead changes the crop.</dd>
+              <dt data-pt="Por que uma cena em 3D ficou plana por alguns segundos?">Why did a 3D scene briefly switch to a flat picture?</dt>
+              <dd data-pt="Esta versão de teste tenta mostrar a imagem inteira ao detectar opções cortadas em cenas em tempo real. Você também pode pedir essa imagem com a mão junto à orelha. O modo anterior deve voltar alguns segundos depois que as opções sumirem e você abaixar a mão. Se o corte persistir, informe o modo de cena, o olho afetado e se olhar para a frente ajudou.">This test build tries to show the full picture when it detects clipped choices in real-time scenes. Holding a hand by your ear also requests it. The previous view should return a few seconds after the choices disappear and you lower your hand. If text stays hidden, report the scene mode, affected eye and whether facing forward helped.</dd>
             </div>
             <div>
               <dt data-pt="A cena muda quando viro a cabeça. O que anoto?">What should I report if a scene changes as I turn?</dt>

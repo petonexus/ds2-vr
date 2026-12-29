@@ -120,6 +120,46 @@ void Wheel() {
     Check(r.Stick() == std::pair{0, 0}, "and no hand moves the map under it");
 }
 
+// The gesture used for reading an entire choice is the same one that already gives the D-pad.
+void SceneEar() {
+    for (int side : {0, 1}) {
+        Rig r(false, core::MenuStick::Other);
+        auto& hand = side ? r.hands.input.right : r.hands.input.left;
+        const auto below = r.at[side];
+        Check(!r.feed.at_menu_ear(), "a resting hand does not ask to read");
+        r.at[side] = {side ? .14f : -.14f, 1.66f, .07f};
+        for (unsigned i = 0; i < 55; ++i) {
+            r.Step();
+            Check(r.feed.at_menu_ear() && r.Still(), "either hand asks to read before sending any input and without Grip");
+        }
+        for (const auto key : {core::kPadUp, core::kPadDown, core::kPadLeft, core::kPadRight}) {
+            hand.stick_x = key == core::kPadRight ? 1.f : key == core::kPadLeft ? -1.f : 0.f;
+            hand.stick_y = key == core::kPadUp ? 1.f : key == core::kPadDown ? -1.f : 0.f;
+            r.Step();
+            Check(r.feed.at_menu_ear() && Buttons(r.game) == key && r.Stick(side) == std::pair{0, 0},
+                  "one direction without analog movement or confirmation");
+            hand.stick_x = hand.stick_y = 0;
+            r.Step();
+            Check(r.Still(), "centering releases the direction");
+        }
+        r.feed.Hold(true);
+        r.Step();
+        Check(!r.feed.at_menu_ear(), "the VR panel has the hands");
+        r.feed.Hold(false);
+        r.hands.focused = false;
+        r.Step();
+        Check(!r.feed.at_menu_ear(), "no gesture without focus");
+        r.hands.focused = true;
+        r.Step();
+        Check(r.feed.at_menu_ear() && r.Still(), "focus alone does not select an answer");
+        r.at[side] = below;
+        r.Step();
+        Check(!r.feed.at_menu_ear() && r.Still(), "lowering the hand is silent");
+        r.feed.End();
+        Check(!r.feed.at_menu_ear(), "no gesture survives the session");
+    }
+}
+
 void Elsewhere() {
     for (const auto page : {core::MenuStick::List, core::MenuStick::Other}) {
         Rig r(true, page);
@@ -149,6 +189,7 @@ int main() {
     Moves(false);
     Keeps();
     Wheel();
+    SceneEar();
     Elsewhere();
     std::puts("closed hands move the map on its page alone");
 }

@@ -29,7 +29,8 @@ class TheModsOwnList(unittest.TestCase):
         ours = [(one["key"], one["label"], one["unit"], one["hint"], *(float(one[name]) for name in ("least", "most", "step", "standard", "decimals")))
                 for one in fit.SETTINGS]
         theirs = [(key, label, unit, fit.BY_KEY[key]["hint"] if key in OWN_HINT else hint, *map(float, rest)) for key, label, unit, hint, *rest in rows]
-        self.assertEqual(len(rows), 33)
+        self.assertEqual(len(rows), 34)
+        self.assertEqual((fit.BY_KEY["fps_overlay"]["group"], fit.BY_KEY["fps_overlay"]["standard"]), (fit.PICTURE, 0))
         self.assertEqual(ours, theirs)
         names = re.search(r"enum class FitKey : std::size_t \{(.*?), Count", source("core/fit.h"), re.S)[1].replace("\n", " ").split(",")
         keys = dict(zip((name.strip() for name in names if name.strip() != "Sharpness"), (one["key"] for one in fit.SETTINGS)))
