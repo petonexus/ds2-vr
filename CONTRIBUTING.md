@@ -19,7 +19,7 @@ For a short test on a new GPU, start at **Light** with external frame generation
 
 In VR, **Settings → Report → Mark problem now** adds a marker when available. Use **Problems** in the Player to save a local report before launching again. Keep the ZIP private.
 
-Keep saves, recordings, game files, extracted assets, decompiled code, crash dumps, personal paths and account identifiers out of issues and pull requests. Replace real tracking data with synthetic examples. Review any short log excerpt before sharing it. See [Security](SECURITY.md) for sensitive reports.
+Keep saves, raw recordings, game files, extracted assets, decompiled code, crash dumps, personal paths and account identifiers out of issues and pull requests. Replace real tracking data with synthetic examples. Review any short log excerpt before sharing it. See [Security](SECURITY.md) for sensitive reports.
 
 ## Suggest a feature
 
@@ -29,7 +29,16 @@ Read the [roadmap](docs/ROADMAP.md) for current priorities. Ideas beyond it are 
 
 Our priority is immersive first-person VR with two motion controllers. Dedicated gamepad support is outside the current roadmap and depends on a community implementation.
 
-If you want to build it, [propose a control scheme](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) for discussion. Pick an action such as picking up cargo. Describe how the player would do it with a gamepad and how the existing VR gesture would keep working. When you [submit a pull request](#make-a-change), include steps to check both input methods and flag anything you couldn't test.
+If you want to build it, [propose a control scheme](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) for discussion. In your pull request, [show the same action](#show-the-feature-in-action) with both input methods. For example, pick up cargo with the gamepad, then show that the existing VR gesture still works. Flag anything you couldn't test.
+
+## Show the feature in action
+
+For a new feature or a change players can see or feel, include a demonstration in the pull request. Show what you did and what happened. Say whether you used a headset, a simulator or an automated test.
+
+- For gestures, controls or visual changes, link a **short video** on YouTube or another platform. Show the input and the response. Add a timestamp if the clip covers several changes.
+- If a video is impractical or the change is hard to see, give reviewers a reproducible test. Include the steps or command, the expected result and what you observed. For a performance change, compare the same scene and settings before and after.
+
+If you share a video, put the link in the pull request description and check that reviewers can open it. Keep media files out of Git. Share only material you have permission to show. Remove spoilers, account names, notifications and personal details. Keep raw tracking data and diagnostic recordings private.
 
 ## Make a change
 

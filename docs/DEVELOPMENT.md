@@ -99,7 +99,9 @@ The [simulator](../tests/live/vr_return_test.cpp) checks placement in both eyes,
 2. Review `git status --short`, `git diff` and `git diff --cached`. Run `git diff --check` and `git diff --cached --check`. Commit only the intended files and push your branch to your fork.
 3. Open a pull request against `petonexus/ds2-vr:main`. Complete the [template](../.github/pull_request_template.md) in English. Give a small before-and-after example. For code changes, include commands, compiler and configuration. Separate fresh, cached, failed and skipped checks. Say what still needs a simulator or headset.
 
-Keep [saves](SAVES.md), logs, recordings and personal data private. Leave out spoilers. See [security reporting](../SECURITY.md) for sensitive issues.
+For a new feature or a change players can see or feel, [show it in action](../CONTRIBUTING.md#show-the-feature-in-action). Link a short video on YouTube or another host, or include a reproducible test with the expected and observed results.
+
+Keep [saves](SAVES.md), logs, raw recordings and personal data private. Leave out spoilers. See [security reporting](../SECURITY.md) for sensitive issues.
 
 ## Optional skills
 

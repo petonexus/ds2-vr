@@ -99,7 +99,9 @@ O [simulador](../tests/live/vr_return_test.cpp) verifica a posição nos dois ol
 2. Revise `git status --short`, `git diff` e `git diff --cached`. Rode `git diff --check` e `git diff --cached --check`. Inclua só os arquivos da mudança no commit e envie a branch ao seu fork.
 3. Abra um pull request para `petonexus/ds2-vr:main`. Preencha o [modelo](../.github/pull_request_template.md) em inglês. Dê um exemplo curto do antes e depois. Em mudanças de código, informe comandos, compilador e configuração. Separe os resultados novos e reaproveitados das falhas e dos testes omitidos. Indique o que ainda depende do simulador ou do visor.
 
-Mantenha [saves](SAVES.md), logs, gravações e dados pessoais em privado. Evite spoilers. Para relatos sensíveis, consulte as [orientações de segurança](../SECURITY.md).
+Se você criou uma funcionalidade ou mudou algo que o jogador vê ou sente, [mostre como funciona](../CONTRIBUTING.md#show-the-feature-in-action). Inclua um link para um vídeo curto no YouTube ou em outra plataforma. Outra opção é descrever um teste reproduzível com o resultado esperado e o observado.
+
+Mantenha [saves](SAVES.md), logs, gravações brutas e dados pessoais em privado. Evite spoilers. Para relatos sensíveis, consulte as [orientações de segurança](../SECURITY.md).
 
 ## Skills opcionais
 
