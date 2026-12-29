@@ -134,8 +134,13 @@ void CheckCounter(const Look& look) {
                 top = std::min(top, y), bottom = std::max(bottom, y);
             }
         }
-        Check(dark > 2000 && first > ahead && last < eye->width() - 8 && top > 8 && bottom < eye->height() / 2 - 8,
-              "the counter is wholly above and to the right of the aiming point in each eye");
+        Check(dark > 0 && first > ahead + .05 * eye->width() && last < ahead + .25 * eye->width() &&
+              top > .38 * eye->height() && bottom < .47 * eye->height(),
+              "the counter stays clear of the aim and away from the outer corner in each eye");
+        const auto area = (last - first + 1) * (bottom - top + 1);
+        const auto view = eye->width() * eye->height();
+        Check(area > .002 * view && area < .004 * view && dark > .65 * area,
+              "the dark card occupies about 0.3% of each simulated eye regardless of the digits shown");
         for (UINT y = top; y <= bottom; ++y) for (UINT x = first; x <= last; ++x) ink += Near(eye->at(x, y), 90, 210, 240, 38);
         Check(ink > 4, "the counter has visible captions");
     }
