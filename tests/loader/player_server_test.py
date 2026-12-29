@@ -232,9 +232,9 @@ def branding(page, icon):
         pixels = icon[offset+40:offset+40+4*size*size]
         assert 0 in pixels[3::4] and 255 in pixels[3::4]
         if size == 64:
-            # Original raincoat artwork in the shortcut, decoded to bottom-up BGRA.
-            assert hashlib.sha256(pixels).hexdigest() == "169ca1f66f0d8a9d824e005afe37039276e6da3b369fcc6e9b9b76c8444f4ad2"
-    assert hashlib.sha256(pixels).hexdigest() == "dc7a089133793528783e2cda6f74a5fc42786bee822fc96a598e1e5204e84eb7"
+            # Seated Capybud with four paws, decoded to bottom-up BGRA.
+            assert hashlib.sha256(pixels).hexdigest() == "03681095445526e15ad1071721de692a5ad4849b7d4ea47b1ca9d531a61cf5a0"
+    assert hashlib.sha256(pixels).hexdigest() == "aad79a713270ed62a2d5642d80f8b10af5023ee7fcd5200ca94464bddc59c1c1"
     for item in ('data-view="about"', 'id="about"', 'data-pt="Sobre o criador"', 'About the creator',
                  'src="visor.ico"', 'alt="Capybud"', 'href="visor.ico"', 'data-pt="Como contribuir"',
                  'How to contribute', 'GPL-3.0', 'YouTube', 'data-pt="Apoiar no Ko-fi"',
