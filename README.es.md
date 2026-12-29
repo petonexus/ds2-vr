@@ -1,65 +1,43 @@
-# Death Stranding 2 VR
+# ![Death Stranding 2 VR](docs/images/header.svg)
 
-[English](README.md) · [Português do Brasil](README.pt-BR.md) · **Español** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+[English](README.md) · [Português](README.pt-BR.md) · **Español** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-[Hoja de ruta](docs/ROADMAP.es.md) · [Versiones de Player](https://github.com/petonexus/ds2-vr-releases/releases) · [Controles](docs/LIVE.md) · [Cómo contribuir](CONTRIBUTING.md)
+**R47 · Alpha**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
 
-Mod gratuito y no oficial de realidad virtual para la versión de Steam de *Death Stranding 2: On the Beach* en Windows. Camina en primera persona, recoge carga con los mandos de movimiento, consulta la pantalla de tu muñeca y conduce con las manos.
+## Elige por dónde empezar
 
-**R47** es una versión alfa centrada en las pruebas de compatibilidad. Este repositorio contiene el mod para Windows, los dos lanzadores, las pruebas y las herramientas de compilación. Los [paquetes de Player](https://github.com/petonexus/ds2-vr-releases/releases) se publican en otro repositorio.
+| Quiero… | Empieza aquí |
+| --- | --- |
+| <img src="docs/images/play.svg" width="24" height="24" align="center" alt="">&nbsp;**Jugar** | [Guía de Player](https://github.com/petonexus/ds2-vr-releases#install-and-play) · [Versiones](https://github.com/petonexus/ds2-vr-releases/releases) · [Controles](docs/LIVE.md) |
+| <img src="docs/images/roadmap.svg" width="24" height="24" align="center" alt="">&nbsp;**Explorar** | [Hoja de ruta hacia la versión 1.0](docs/ROADMAP.es.md) · [Problemas conocidos](https://github.com/petonexus/ds2-vr-releases#known-issues) |
+| <img src="docs/images/test.svg" width="24" height="24" align="center" alt="">&nbsp;**Probar** | [Informe de compatibilidad](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) · También nos sirve saber qué funcionó. |
+| <img src="docs/images/feedback.svg" width="24" height="24" align="center" alt="">&nbsp;**Opinar** | [Buscar incidencias](https://github.com/petonexus/ds2-vr/issues) · [Informar de un error](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md) · [Proponer una mejora](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) |
+| <img src="docs/images/build.svg" width="24" height="24" align="center" alt="">&nbsp;**Colaborar** | [Primeros pasos](docs/DEVELOPMENT.md) · [Compilar y probar](#compilar-y-probar) · [Skills](docs/DEVELOPMENT.md#optional-skills) |
 
 > [!IMPORTANT]
-> El mod usa tus partidas guardadas habituales. Haz una copia de seguridad antes de jugar. En algunas escenas el texto de las opciones puede quedar recortado y solo se ve el icono de la cruceta, incluso en el modo **Window**. Evita confirmar una opción que no puedas leer.
+> [Haz una copia de tus partidas](docs/SAVES.md) antes de jugar. Algunas escenas recortan el texto de las opciones. Evita confirmar una opción que no puedas leer.
 
-## Quiero jugar
+<details>
+<summary><strong>Compatibilidad, equipo e idiomas</strong></summary>
 
-1. Consulta la [guía de Player](https://github.com/petonexus/ds2-vr-releases#install-and-play) y las [notas de la versión](https://github.com/petonexus/ds2-vr-releases/releases). Cuando el paquete esté disponible, busca en **Assets** el ZIP de Player que contiene `DS2 VR Player.exe` y `README.txt`. Los archivos **Source code** que genera GitHub son para desarrolladores.
-2. Cierra el juego, comprueba tu cuenta de Steam, espera a que termine la sincronización y [haz una copia de tus partidas](docs/SAVES.md). Compara el SHA-256 del ZIP con el de las notas de la versión. Extrae el ZIP fuera de la carpeta del juego y sigue las instrucciones de `README.txt` para instalar o quitar el mod.
-3. Conecta el visor OpenXR y los mandos. Si tienes una GeForce, empieza con el perfil **Balanced**. Para reducir la resolución, elige **Light**. Deja desactivada la generación externa de fotogramas. En el visor, selecciona **Settings → Recenter**. Si sientes molestias, deja de jugar.
+- Una versión anterior de R47 (`aa9eb66`) se probó durante cerca de una hora con el visor. Aún falta validar la campaña completa y determinar los requisitos mínimos de GPU.
+- **Equipo de prueba.** Steam `1.10.89.0`, Windows 11, RTX 4080 SUPER de 16 GB, Quest 3 a 90 Hz, VDXR y mandos Touch. El soporte para Radeon es experimental. Las GPU Intel aún no son compatibles.
+- **Player y panel de VR.** Inglés y portugués de Brasil. Consulta las notas de la versión que vayas a instalar.
 
-Player, el lanzador Dev y el panel de VR tienen la interfaz en inglés y en portugués de Brasil. Si Windows está en portugués, usan el portugués de Brasil. En los demás casos, incluso si falla la detección, usan el inglés. Tu elección guardada tiene prioridad. Puedes cambiar el idioma en la parte superior del lanzador o en **Settings → Comfort → Language** en el visor.
+</details>
 
-### Qué se ha probado
+## Compilar y probar
 
-Con una compilación anterior de R47 (`aa9eb66`) se jugó cerca de una hora con el visor. La sesión incluyó una entrega, un combate, el uso del mapa y un guardado manual. Consulta las notas de la versión para saber qué se probó con el paquete que descargues. Aún falta validar la campaña completa.
+Ejecuta las pruebas independientes desde la raíz del repositorio con CMake 3.20 o posterior y un compilador C++20. No necesitas el juego, un visor ni OpenXR.
 
-| Componente | Configuración de referencia |
-| --- | --- |
-| Juego | Steam `1.10.89.0` en Windows 11, Direct3D 12 |
-| PC | Core i5-13400F, 64 GB de RAM, RTX 4080 SUPER de 16 GB |
-| VR | Quest 3 a 90 Hz, Virtual Desktop OpenXR (VDXR) y mandos Touch |
-| Imagen | Native Framegen, principalmente en Balanced, hasta 1792 × 2016 por ojo |
+```sh
+cmake -S cmake/core-only -B out/core -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build out/core --config Release
+ctest --test-dir out/core -C Release --output-on-failure --no-tests=error
+```
 
-**Aún no se han confirmado los requisitos mínimos de GPU y VRAM.** Faltan pruebas con la RTX 5070 y otras configuraciones. La compatibilidad con Radeon usa AMD FSR y es experimental. Las tarjetas gráficas Intel aún no son compatibles.
+[Compilación en Windows](docs/BUILD.md) · [Mapa del código](docs/BUILD.md#source-map) · [Guía de contribución](CONTRIBUTING.md)
 
-### Controles y problemas conocidos
+---
 
-- A pie, pulsa **Menu** en el mando izquierdo para abrir el panel de VR. Mantén pulsado el botón para abrir el menú del juego. Si ya estás en un menú del juego, mantén pulsado **Menu** durante un segundo para abrir el panel de VR.
-- **¿El menú no responde a la palanca?** Deja que la palanca izquierda vuelva al centro, mantén la mano izquierda junto a la oreja izquierda y vuelve a mover esa palanca. Funcionará como una cruceta. No hace falta pulsar **Grip**. En los menús también puedes hacerlo con la mano y la palanca derechas junto a la oreja derecha.
-- **¿Solo ves el icono de la cruceta?** Indica qué versión usas y si al mirar al frente o acercar la mano a la oreja cambia la parte visible del texto. Evita revelar detalles de la historia.
-- La imagen puede quedar recortada desde ciertos ángulos y el agua puede verse más oscura en un ojo. El perfil **Performance** usa el modo experimental **One Eye** y puede producir defectos de imagen en movimiento.
-
-En Player, abre **How to play** para buscar gestos. Consulta también la [lista de problemas conocidos](https://github.com/petonexus/ds2-vr-releases#known-issues).
-
-## Quiero colaborar
-
-| Objetivo | Por dónde empezar |
-| --- | --- |
-| Conocer los planes para la versión 1.0 | [Hoja de ruta](docs/ROADMAP.es.md) con las pruebas de la campaña, el rendimiento y los nuevos gestos |
-| Compartir el resultado de una prueba, incluso si todo funcionó | [Informe de compatibilidad](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) |
-| Informar de un problema o proponer una mejora | Revisa los [temas existentes](https://github.com/petonexus/ds2-vr/issues) y la [guía de contribución](CONTRIBUTING.md). Usa el modelo para [errores](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md) o [ideas](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md). |
-| Entender los controles | [Tabla que usa el panel de VR](docs/LIVE.md) |
-| Hacer pruebas sin el juego ni el visor | [Pruebas independientes](README.md#build-and-test) de visión, manos y movimiento |
-| Compilar el mod o Player | [Guía de desarrollo para Windows](docs/BUILD.md) |
-| Localizar el código que hay que modificar | [Organización por capas](src/README.md) |
-| Hacer una primera contribución o usar un agente de programación | [Flujo de desarrollo](docs/DEVELOPMENT.md), [AGENTS.md](AGENTS.md) y [cuatro skills opcionales](docs/DEVELOPMENT.md#optional-skills) |
-
-Escribe en inglés e indica las versiones del juego y del mod, la GPU, lo que intentaste hacer y lo que ocurrió. Si el problema es de imagen, incluye el visor, el entorno de ejecución de OpenXR, la frecuencia real en Hz, el modo de generación de fotogramas, la escala de renderizado y el ojo afectado. Evita los spoilers. Mantén en privado tus partidas guardadas, grabaciones, datos personales y archivos ZIP de diagnóstico.
-
-## Autoría y licencia
-
-Marco ([petonexus](https://github.com/petonexus)) mantiene el proyecto. El filtro que suaviza el movimiento de las manos, el giro por pasos y las pruebas correspondientes se basan en su trabajo anterior en Trails VR.
-
-La licencia predeterminada del proyecto es [GPL-3.0-or-later](LICENSE). Algunos archivos tienen avisos específicos, como `GPL-3.0-only`. Consulta las cabeceras de los archivos y los [créditos de terceros](THIRD_PARTY.md).
-
-Lee el [acuerdo de licencia del juego](https://store.steampowered.com/eula/3280350_eula_0) antes de usar el mod o colaborar en su desarrollo. Este proyecto independiente de aficionados no tiene relación con Kojima Productions, Sony Interactive Entertainment ni Nixxes. Todas las marcas pertenecen a sus respectivos titulares.
+[**Petonexus**](https://github.com/petonexus) · [GPL-3.0-or-later](LICENSE) · [Créditos de terceros](THIRD_PARTY.md) · [Licencia del juego](https://store.steampowered.com/eula/3280350_eula_0)

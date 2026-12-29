@@ -1,87 +1,43 @@
-# Death Stranding 2 VR
+# ![Death Stranding 2 VR](docs/images/header.svg)
 
-**English** · [Português do Brasil](README.pt-BR.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+**English** · [Português](README.pt-BR.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-[Roadmap](docs/ROADMAP.md) · [Player releases](https://github.com/petonexus/ds2-vr-releases/releases) · [Controls](docs/LIVE.md) · [Contributing](CONTRIBUTING.md)
-
-A free, unofficial VR mod for the Steam edition of *Death Stranding 2: On the Beach* on Windows. Walk in first person, handle cargo with tracked controllers, use your wrist display and steer vehicles with your hands.
-
-**R47 · Alpha 1** focuses on compatibility. This repository contains the Windows mod, both launchers, tests and build tools. [Player releases](https://github.com/petonexus/ds2-vr-releases/releases) are kept separately.
-
-> [!IMPORTANT]
-> The mod uses your regular saves. Back them up before playing. Some scenes crop choice text and leave only the D-pad icon, even in Window mode. Avoid confirming choices you cannot read.
+**R47 · Alpha**　Free, unofficial VR mod for *Death Stranding 2: On the Beach* on Steam. Carry cargo with both hands, check your wrist display and drive in first person.
 
 ## Choose your starting point
 
 | I want to… | Start here |
 | --- | --- |
-| Play in VR | Check [Player releases](https://github.com/petonexus/ds2-vr-releases/releases) for a packaged build. |
-| See what's planned for 1.0 | Read the [roadmap](docs/ROADMAP.md) for campaign testing, performance and new gestures. |
-| Share a headset test, even if it went well | [Report your setup and results](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md). |
-| Report a problem or propose a feature | [Search existing issues](https://github.com/petonexus/ds2-vr/issues) and read [how to report a problem](CONTRIBUTING.md#report-a-problem). |
-| Work on tracking or controls without a headset | Run the [six standalone suites](#build-and-test). |
-| Build the mod, Player or developer launcher | Follow the [Windows development guide](docs/BUILD.md). |
-| Make a first contribution or work with a coding agent | Follow the [development workflow](docs/DEVELOPMENT.md), read [AGENTS.md](AGENTS.md) or try the [four optional skills](docs/DEVELOPMENT.md#optional-skills). |
+| <img src="docs/images/play.svg" width="24" height="24" align="center" alt="">&nbsp;**Play in VR** | [Player guide](https://github.com/petonexus/ds2-vr-releases#install-and-play) · [Releases](https://github.com/petonexus/ds2-vr-releases/releases) · [Controls](docs/LIVE.md) |
+| <img src="docs/images/roadmap.svg" width="24" height="24" align="center" alt="">&nbsp;**Explore plans** | [Roadmap to 1.0](docs/ROADMAP.md) · [Known issues](https://github.com/petonexus/ds2-vr-releases#known-issues) |
+| <img src="docs/images/test.svg" width="24" height="24" align="center" alt="">&nbsp;**Share a test** | [Report compatibility](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) · Successful tests help too. |
+| <img src="docs/images/feedback.svg" width="24" height="24" align="center" alt="">&nbsp;**Give feedback** | [Search issues](https://github.com/petonexus/ds2-vr/issues) · [Report a bug](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md) · [Suggest a feature](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) |
+| <img src="docs/images/build.svg" width="24" height="24" align="center" alt="">&nbsp;**Contribute** | [First steps](docs/DEVELOPMENT.md) · [Build and test](#build-and-test) · [Skills](docs/DEVELOPMENT.md#optional-skills) |
 
-## Playing
+> [!IMPORTANT]
+> [Back up your saves](docs/SAVES.md) before playing. Some scenes crop choice text. Avoid confirming an option you can’t read.
 
-1. Check the [Player guide](https://github.com/petonexus/ds2-vr-releases#install-and-play) and [release notes](https://github.com/petonexus/ds2-vr-releases/releases). Use the named Player ZIP under **Assets** when available. It contains `DS2 VR Player.exe` and the matching guides. GitHub’s automatic source archives are for developers.
-2. Close the game, check your Steam account, wait for sync and [back up your saves](docs/SAVES.md). Verify the SHA-256 in the release notes. Extract the ZIP outside the game folder and follow `README.txt` to install or remove the mod.
-3. Connect your OpenXR headset and controllers. Start with **Balanced** on GeForce, **Light** for a lower output limit and external frame generation off. Recenter in VR under **Settings → Recenter**. Stop if you feel uncomfortable.
+<details>
+<summary><strong>Compatibility, hardware and languages</strong></summary>
 
-The Player, developer launcher and VR panel use Brazilian Portuguese on Portuguese Windows installations and English everywhere else. A saved choice takes priority. You can change it at the top of the launcher or under **Settings → Comfort → Language** in VR.
+- An earlier R47 build (`aa9eb66`) covered about an hour in a headset. The full campaign and minimum GPU requirements are still unverified.
+- **Test setup.** Steam `1.10.89.0`, Windows 11, RTX 4080 SUPER 16 GB, Quest 3 at 90 Hz, VDXR and Touch controllers. Radeon support is experimental. Intel GPUs are unsupported.
+- **Player and VR panel.** English and Brazilian Portuguese. Check the release notes for your exact build before installing.
 
-### What has been tested
-
-An earlier R47 build (`aa9eb66`) covered roughly the first hour in a headset, including a delivery, combat, the map and a manual save. See the release notes for checks on the exact build you download. The full campaign remains untested.
-
-| Area | Reference session |
-| --- | --- |
-| Game | Steam `1.10.89.0` on Windows 11, Direct3D 12 |
-| PC | Core i5-13400F, 64 GB RAM, RTX 4080 SUPER 16 GB |
-| VR | Quest 3 at 90 Hz, Virtual Desktop OpenXR (VDXR), Touch controllers |
-| Picture | Native Framegen, mostly Balanced, up to 1792 × 2016 per eye |
-
-**No minimum GPU or VRAM has been established.** The RTX 5070 and other configurations still need testing. Radeon support uses AMD FSR and is experimental. Intel graphics are unsupported.
-
-### Controls and known issues
-
-- On foot, tap Menu on the left controller to open the VR panel. Hold Menu to open the game menu. In a game menu, hold Menu for one second to open the VR panel.
-- **Menu ignoring the stick?** Center the left stick, hold your left hand beside your left ear and move that stick again to send D-pad directions. No Grip needed. The right hand and right stick work the same way in menus.
-- **Only the D-pad icon is visible?** The gesture cannot bring back missing text. Tell us whether facing forward changes the crop. Keep the description spoiler-free.
-- Scene edges may clip at some angles. Water can look darker in one eye. **Performance** uses experimental One Eye rendering and may show artifacts in motion.
-
-See the [control table](docs/LIVE.md) and [known issues](https://github.com/petonexus/ds2-vr-releases#known-issues). For a [test report](CONTRIBUTING.md#report-a-problem), include the mod and game builds, GPU, headset, runtime, actual Hz and picture settings. Keep saves, captures and support ZIPs private.
-
-## What you can work on
-
-| Area | Source | Focused example |
-| --- | --- | --- |
-| Eye poses and separation | [Eyes](src/core/eyes.h) and [pose math](src/core/pose.h) | `core` |
-| Field of view and depth | [Projection](src/core/projection.h) | `projection` |
-| Tracking space and the player | [Head anchor](src/core/head_anchor.h) | `head_anchor` |
-| Turning once per stick push | [Snap turning](src/core/snap_turn.h) | `snap_turn` |
-| Hand tremor and quick movements | [Hand smoothing](src/core/hand_smoothing.h) | `hand_smoothing` |
-| Picking up and releasing cargo | [Hand contact](src/core/hand_grab.h) | `hand_grab` |
-
-For the full mod, see the [source layers](src/README.md), [desktop Player](tools/player), [developer launcher](tools/launcher) and [test guide](docs/BUILD.md#choosing-a-check).
+</details>
 
 ## Build and test
 
-The standalone core uses CMake 3.20 or newer and a C++20 compiler. These six suites use synthetic input and run offline without the game, a headset or OpenXR. Run these commands from the repository root. The [portable core workflow](.github/workflows/portable-core.yml) also runs the suites on Windows and Linux for pull requests to main. On Windows, use Developer PowerShell with **Desktop development with C++** installed.
+Run the standalone tests from the repository root with CMake 3.20+ and a C++20 compiler. No game, headset or OpenXR installation required.
 
 ```sh
-cmake -S cmake/core-only -B out/core -DCMAKE_BUILD_TYPE=Release
+cmake -S cmake/core-only -B out/core -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build out/core --config Release
 ctest --test-dir out/core -C Release --output-on-failure --no-tests=error
 ```
 
-For a first contribution, try [this stick-turn test](tests/unit/core/snap_turn_tests.cpp). Hold the stick through a menu transition and check when turning becomes available again.
+[Full Windows build](docs/BUILD.md) · [Source map](docs/BUILD.md#source-map) · [Contribution guide](CONTRIBUTING.md)
 
-## Authorship and license
+---
 
-Marco ([petonexus](https://github.com/petonexus)) maintains the project. The hand smoothing filter, snap turning logic and related tests build on Marco's earlier work for Trails VR.
-
-The project's default license is [GPL-3.0-or-later](LICENSE). Some files carry their own notices, including `GPL-3.0-only`. See the file headers and [third-party notices](THIRD_PARTY.md) for sources and attribution.
-
-Read the [game license agreement](https://store.steampowered.com/eula/3280350_eula_0) before using or developing the mod. This independent fan project has no affiliation with Kojima Productions, Sony Interactive Entertainment or Nixxes. All trademarks belong to their respective owners.
+[**Petonexus**](https://github.com/petonexus) · [GPL-3.0-or-later](LICENSE) · [Third-party notices](THIRD_PARTY.md) · [Game license](https://store.steampowered.com/eula/3280350_eula_0)
