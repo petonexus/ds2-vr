@@ -19,11 +19,17 @@
 > [!IMPORTANT]
 > プレイ前に[セーブデータをバックアップ](docs/SAVES.md)してください。一部のシーンでは選択肢の文字が見切れます。内容が読めないまま選択を確定しないでください。
 
+> [!WARNING]
+> **Alpha 2 の VRAM** · **16 GB 以上**を推奨します。16 GB でも映像の乱れやちらつき、カクつきが起きることがあります。**12 GB 以上 16 GB 未満**では [Ultra Performance](https://github.com/petonexus/ds2-vr-releases/blob/main/README.ja.md#ultra-performance) の **Low** から始めてください。**10 GB 以上 12 GB 未満**では同じ設定での試験的な利用に限ります。10 GB 未満は動作未確認のため、おすすめしません。
+>
+> 検証には RTX 4080 SUPER 16 GB を使用しました。10 GB または 12 GB の GPU で試した方は、問題の有無を問わず[結果をお知らせください](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md)。
+
 <details>
 <summary><strong>互換性、検証環境、対応言語</strong></summary>
 
 - 以前のビルド（`aa9eb66`）で約 1 時間、ヘッドセットでプレイしました。キャンペーン全編は未検証で、必要な GPU の最低性能も未確定です。
-- **検証環境。** Steam 版 `1.10.89.0`、Windows 11、RTX 4080 SUPER 16 GB、Quest 3（90 Hz）、VDXR、Touch コントローラー。Radeon への対応は試験段階で、Intel 製 GPU は未対応です。
+- **以前の R47 ビルドの検証環境。** Steam 版 `1.10.89.0`、Windows 11、RTX 4080 SUPER 16 GB、Quest 3（90 Hz）、VDXR、Touch コントローラー。Radeon への対応は試験段階で、Intel 製 GPU は未対応です。
+- 同じ GPU で Ultra Performance を使い、[Alpha 2 を 72 Hz で短時間ずつ 2 回テスト](https://github.com/petonexus/ds2-vr-releases/blob/main/README.ja.md#動作確認に使用した環境)しました。
 - **Player と VR パネル。** 英語とブラジルポルトガル語に対応しています。インストール前に対象バージョンのリリースノートをご確認ください。
 
 </details>

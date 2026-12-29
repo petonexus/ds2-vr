@@ -2,14 +2,24 @@ DS2 VR   |   {release}   |   {commit}
 Alpha 2 · Ultra Performance and headset refresh rates   |   A free, unofficial mod for Death Stranding 2 on Steam
 Instruções em português no arquivo LEIA-ME.txt
 
+VRAM IN ALPHA 2
+16 GB or more   Recommended for the best experience. Flicker, visual glitches and stuttering can still occur.
+12 to under 16 GB   Start with Picture → Ultra Performance and Low graphics.
+10 to under 12 GB   Experimental only. Try the same settings.
+Under 10 GB   Untested and currently discouraged.
+
+We ran two short Alpha 2 tests at 72 Hz on an RTX 4080 SUPER 16 GB. VRAM alone cannot predict performance.
+If you try a 10 GB or 12 GB card, tell us what worked and what went wrong. Include the settings you used.
+Reply to your test invitation or fill out the compatibility form in English.
+https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md
+
 WHAT TO EXPECT
 To see the counter, enable Picture → Show FPS in VR and save. Close the panel and wait about a second.
 Check both eyes while turning. After a menu, wait for fresh numbers before comparing the same stretch of road.
 
 About an hour in a headset on an earlier R47 build (aa9eb66) covered a delivery, combat, the map and a manual save.
-Alpha 2 still needs headset testing. The full campaign remains untested.
-Check the release notes for tests on this package.
-The R47 reference setup used an RTX 4080 SUPER 16 GB, Quest 3 at 90 Hz, Virtual Desktop OpenXR and Touch controls.
+That run used the same GPU, a Quest 3 at 90 Hz, Virtual Desktop OpenXR and Touch controls.
+The full campaign remains untested.
 No minimum GPU is confirmed. The RTX 5070 and Radeon still need testing. Intel graphics are unsupported.
 Some scenes cut off choice text, even in Window mode. If only the D-pad appears, try the steps below.
 Avoid confirming a choice you cannot read.

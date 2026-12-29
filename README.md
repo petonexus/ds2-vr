@@ -19,11 +19,17 @@
 > [!IMPORTANT]
 > [Back up your saves](docs/SAVES.md) before playing. Some scenes crop choice text. Avoid confirming an option you can’t read.
 
+> [!WARNING]
+> **Alpha 2 VRAM** · We recommend **16 GB or more**. Flicker, visual glitches and stuttering are possible at any capacity. With **12 GB to under 16 GB**, start with [Ultra Performance](https://github.com/petonexus/ds2-vr-releases#ultra-performance) on **Low**. With **10 GB to under 12 GB**, those settings are experimental. Cards under 10 GB are untested and currently discouraged.
+>
+> We tested a 16 GB RTX 4080 SUPER. If you try a 10 GB or 12 GB card, [tell us how it went](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md). Successful tests help too.
+
 <details>
 <summary><strong>Compatibility, hardware and languages</strong></summary>
 
 - An earlier R47 build (`aa9eb66`) covered about an hour in a headset. The full campaign and minimum GPU requirements are still unverified.
-- **Test setup.** Steam `1.10.89.0`, Windows 11, RTX 4080 SUPER 16 GB, Quest 3 at 90 Hz, VDXR and Touch controllers. Radeon support is experimental. Intel GPUs are unsupported.
+- **Earlier R47 setup.** Steam `1.10.89.0`, Windows 11, RTX 4080 SUPER 16 GB, Quest 3 at 90 Hz, VDXR and Touch controllers. Radeon support is experimental. Intel GPUs are unsupported.
+- Two short [Alpha 2 runs at 72 Hz](https://github.com/petonexus/ds2-vr-releases#tested-setup) used Ultra Performance on the same GPU.
 - **Player and VR panel.** English and Brazilian Portuguese. Check the release notes for your exact build before installing.
 
 </details>

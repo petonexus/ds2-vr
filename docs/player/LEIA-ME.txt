@@ -2,15 +2,25 @@ DS2 VR   |   {release}   |   {commit}
 Alpha 2 · Ultra Performance e frequência do visor   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
 English instructions in README.txt
 
+VRAM NA ALPHA 2
+16 GB ou mais   Faixa recomendada. Mesmo assim, o jogo pode engasgar e a imagem pode piscar ou apresentar falhas.
+De 12 a menos de 16 GB   Comece com Imagem → Ultra Performance e gráficos no Baixo.
+De 10 a menos de 12 GB   Uso experimental. Se quiser testar, use os mesmos ajustes.
+Abaixo de 10 GB   Ainda não testamos e não recomendamos por enquanto.
+
+Fizemos dois testes curtos da Alpha 2 a 72 Hz em uma RTX 4080 SUPER de 16 GB. A VRAM sozinha não garante fluidez.
+Se testar com 10 ou 12 GB, conte o que funcionou, as falhas que percebeu e quais ajustes usou.
+Responda ao convite do teste ou preencha o formulário de compatibilidade em inglês.
+https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md
+
 O QUE ESPERAR
 Para ver o contador, ative Imagem → Mostrar FPS em VR e salve. Feche o painel e espere cerca de um segundo.
 Vire a cabeça e confira os dois olhos. Ao voltar de um menu, espere a nova leitura para comparar o mesmo trecho.
 
 Testamos uma versão anterior da R47 (aa9eb66) no visor por cerca de uma hora.
 A sessão incluiu uma entrega, combate, mapa e salvamento manual.
-Ainda falta testar a Alpha 2 no visor e jogar a campanha completa.
-Consulte as notas da versão para saber o que foi testado neste pacote.
-A referência da R47 foi uma RTX 4080 SUPER de 16 GB com Quest 3 a 90 Hz, Virtual Desktop OpenXR e controles Touch.
+Naquela sessão, usamos a mesma placa, Quest 3 a 90 Hz, Virtual Desktop OpenXR e controles Touch.
+Ainda falta testar a campanha completa.
 Ainda não há uma placa mínima confirmada. A RTX 5070 e as Radeon precisam de testes. Intel ainda sem suporte.
 Em algumas cenas, o texto das escolhas pode ficar cortado até em Janela. Se só aparecer o direcional,
 siga os passos abaixo. Evite confirmar uma opção sem conseguir ler.

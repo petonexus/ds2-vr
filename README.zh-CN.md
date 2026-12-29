@@ -19,11 +19,17 @@
 > [!IMPORTANT]
 > 开始游戏前请先[备份存档](docs/SAVES.md)。部分场景会裁掉选项文字。看不清内容时，请勿确认。
 
+> [!WARNING]
+> **Alpha 2 显存建议** · 推荐使用**显存至少为 16 GB** 的显卡。即使有 16 GB 显存，也可能出现画面异常、闪烁或卡顿。显存**达到 12 GB 但不足 16 GB** 时，请先用 [Ultra Performance](https://github.com/petonexus/ds2-vr-releases/blob/main/README.zh-CN.md#ultra-performance) 的 **Low** 档。显存**达到 10 GB 但不足 12 GB** 时，仅建议用同一设置进行实验性测试。显存不足 10 GB 的显卡尚未验证，不建议使用。
+>
+> 我们使用 RTX 4080 SUPER 16 GB 进行了测试。如果你用 10 GB 或 12 GB 显卡尝试过，无论运行是否正常，都欢迎[提交兼容性报告](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md)。
+
 <details>
 <summary><strong>兼容性、测试设备和界面语言</strong></summary>
 
 - 我们用早期版本（`aa9eb66`）在头显中体验了约一小时。完整主线仍待验证，最低显卡要求尚未确定。
-- **测试配置。** Steam 版 `1.10.89.0`、Windows 11、RTX 4080 SUPER 16 GB、Quest 3（90 Hz）、VDXR 和 Touch 控制器。Radeon 支持仍在实验阶段，暂不支持 Intel 显卡。
+- **早期 R47 版本的测试配置。** Steam 版 `1.10.89.0`、Windows 11、RTX 4080 SUPER 16 GB、Quest 3（90 Hz）、VDXR 和 Touch 控制器。Radeon 支持仍在实验阶段，暂不支持 Intel 显卡。
+- 我们在同一张显卡上启用 Ultra Performance，[以 72 Hz 对 Alpha 2 做了两次短时间测试](https://github.com/petonexus/ds2-vr-releases/blob/main/README.zh-CN.md#测试环境)。
 - **Player 和 VR 面板。** 界面支持英语和巴西葡萄牙语。安装前请查阅对应版本的发布说明。
 
 </details>

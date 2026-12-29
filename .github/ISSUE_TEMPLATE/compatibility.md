@@ -21,6 +21,8 @@ Did the game reach VR? How long did you play? What worked, what stopped you and 
 
 - Frame generation mode, multiplier and any external layers
 - Picture profile, render scale, output limit per eye and scene mode
+- Did you enable Ultra Performance? Include the graphics level and any groups you changed.
+- If you measured peak VRAM, give the value, units and whether it covers the game or the whole GPU.
 - Real stereo pairs/s and output Hz, if available. State where you measured them.
 - For the test build with **Show FPS in VR**, include the three readings (Original, Generated, Submitted) and Hz from the same stretch of play. Leave unknown values blank. For OFXR output, record F6 separately.
 
