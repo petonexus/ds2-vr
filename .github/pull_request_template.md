@@ -1,13 +1,17 @@
 ## Change
 
-What behavior or documentation changes? Link the related issue if there is one.
+What problem does this solve? Link an issue if one exists.
 
-## Verification
+## Before and after
 
-Describe the case you tried, its result before and after the change, and which suites passed. Include compiler and build configuration for code changes.
+Describe the smallest example that shows the difference. For a bug, give the regression case when one is available.
+
+## Checks performed
+
+List the commands you ran and what happened. Include the compiler and build configuration for code changes. Distinguish standalone tests, the full Windows build, simulator checks and observations in a headset.
 
 ## Remaining checks
 
-What still needs testing with hardware, if anything?
+What still needs a different setup, hardware or language? If you changed the UI, mention keyboard navigation and text fit in English and Brazilian Portuguese.
 
-<!-- Check that the patch contains only intended changes. Exclude game content, captures, dumps, binaries, local configuration and personal data. -->
+<!-- Keep only intended changes. Exclude game content, saves, captures, dumps, compiled files, local configuration and personal information. Credit third-party work in THIRD_PARTY.md. -->

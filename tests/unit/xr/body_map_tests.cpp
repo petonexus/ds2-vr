@@ -1,0 +1,154 @@
+// The game's map in closed hands, from the poses of the controllers to the stick, the triggers and the tabs that the game gets.
+#include "body_fixture.h"
+
+namespace {
+
+struct Rig {
+    Game game;
+    xr::BodyFeed feed{game.Ask()};
+    xr::ControllerFrame hands;
+    unsigned time = 1000;
+    std::array<core::Vec3, 2> at{core::Vec3{-.2f, 1.2f, -.4f}, core::Vec3{.2f, 1.2f, -.4f}};
+
+    // The page comes up over the world, or on the flat screen with no camera of the mod.
+    explicit Rig(bool world, core::MenuStick page = core::MenuStick::TerminalMap) {
+        game.first_person = world;
+        game.menu_open = !world;
+        hands.focused = hands.input.left.active = hands.input.right.active = true;
+        std::string why;
+        Check(feed.Begin(time, 60000, why, true), "begin while navigating");
+        feed.OnMenu(page);
+        Run(3);
+    }
+    void Step() {
+        game.requests.clear();
+        hands.pose.left.grip = {true, true, {{}, at[0]}};
+        hands.pose.right.grip = {true, true, {{}, at[1]}};
+        feed.Send(Frame(time), hands);
+        time += 10;
+    }
+    void Run(int frames) {
+        for (int i = 0; i < frames; ++i) Step();
+    }
+    std::pair<int, int> Stick(int side = 0) const {
+        std::istringstream words(Sent(game, "pad xr"));
+        std::string word;
+        std::pair<int, int> stick;
+        for (int count = 1; words >> word; ++count) {
+            if (count == 6 + 2 * side) stick.first = std::stoi(word);
+            if (count == 7 + 2 * side) stick.second = std::stoi(word);
+        }
+        return stick;
+    }
+    bool Still() const { return Stick() == std::pair{0, 0} && Stick(1) == std::pair{0, 0} && !Buttons(game) && Triggers(game) == std::pair{0, 0}; }
+};
+
+void Moves(bool world) {
+    Rig r(world);
+    Check(r.feed.taken() && r.feed.taken()->what == core::Taken::Map && !r.feed.TakeDeeds().doing, "the open map is the moment for what two hands do there");
+    r.hands.input.right.squeeze = 1;
+    r.Run(3);
+    Check(!r.feed.TakeDeeds().doing, "a hand that only closes has not done yet what a tip says");
+    Check(r.Still(), "a hand that closes does not change the tab yet");
+    r.at[1].x += .1f;
+    r.Step();
+    Check(r.Stick().first < -9830 && !r.Stick().second && !Buttons(r.game), "it drags the map to the right");
+    Check(r.feed.TakeDeeds().doing == core::LessonBit(core::Taken::Map, "MapDrag"), "which is what the second tip says");
+    r.at[1].x -= .1f;
+    r.at[1].y -= .1f;
+    r.Step();
+    Check(!r.Stick().first && r.Stick().second > 9830, "and down");
+    r.hands.input.right.squeeze = 0;
+    r.Step();
+    Check(r.Still(), "and lets it go at once");
+    r.Run(30);
+    Check(r.Still(), "with no tab after it");
+
+    r.hands.input.left.squeeze = r.hands.input.right.squeeze = 1;
+    r.Step();
+    Check(!r.feed.TakeDeeds().doing, "nor have two");
+    r.at[0].x -= .05f, r.at[1].x += .05f;
+    r.Run(2);
+    Check(Triggers(r.game) == std::pair{0, 255} && r.Stick() == std::pair{0, 0} && !Buttons(r.game), "two hands apart zoom in");
+    Check(r.feed.TakeDeeds().doing == core::LessonBit(core::Taken::Map, "MapBoth"), "which is what the first tip says");
+    r.at[0].x += .1f, r.at[1].x -= .1f;
+    r.Run(2);
+    Check(Triggers(r.game) == std::pair{255, 0} && r.Stick() == std::pair{0, 0} && !Buttons(r.game), "and together zoom out");
+    r.hands.input.left.squeeze = r.hands.input.right.squeeze = 0;
+    r.Step();
+    Check(r.Still(), "and open they stop");
+    r.at = {core::Vec3{-.2f, 1.2f, -.4f}, core::Vec3{.2f, 1.2f, -.4f}};
+    r.Run(3);
+    r.hands.input.left.squeeze = r.hands.input.right.squeeze = 1;
+    r.Run(2);
+    r.at[0].y += .1f, r.at[1].y -= .1f;
+    r.Run(2);
+    Check(r.Stick(1).first < -9830 && !r.Stick(1).second && r.Stick() == std::pair{0, 0}, "turned like a wheel they turn the map by the other stick");
+}
+
+// The buttons of the page that the hands do not take.
+void Keeps() {
+    Rig r(true);
+    r.hands.input.left.squeeze = 1;
+    r.Run(10);
+    r.hands.input.left.squeeze = 0;
+    r.Step();
+    Check(Buttons(r.game) == core::kPadLeftShoulder, "a short squeeze changes the tab");
+    r.Run(20);
+    Check(r.Still(), "once");
+    r.hands.input.left.stick_y = 1;
+    r.hands.input.right.trigger = 1;
+    r.Step();
+    Check(r.Stick() == std::pair{0, 32767} && Triggers(r.game) == std::pair{0, 255}, "the stick and the triggers do what they did");
+}
+
+// The mod's wheel over the map: the left hand comes to its ear and pushes the stick to the left.
+void Wheel() {
+    Rig r(true);
+    r.at[0] = {-.14f, 1.66f, .07f};
+    r.Run(3);
+    r.hands.input.left.stick_x = -1;
+    r.Step();
+    Check(Buttons(r.game) == core::kPadLeft, "the wheel opens");
+    r.hands.input.left.stick_x = 0;
+    r.Step();
+    r.hands.input.right.squeeze = 1;
+    r.Step();
+    Check(Buttons(r.game) == core::kPadRightShoulder, "with the wheel open a grip is its button at once");
+    r.at[1].x += .2f;
+    r.Step();
+    Check(r.Stick() == std::pair{0, 0}, "and no hand moves the map under it");
+}
+
+void Elsewhere() {
+    for (const auto page : {core::MenuStick::List, core::MenuStick::Other}) {
+        Rig r(true, page);
+        r.hands.input.right.squeeze = 1;
+        r.Step();
+        Check(Buttons(r.game) == core::kPadRightShoulder, "on the other pages a grip is its button at once");
+        r.at[1].x += .2f;
+        r.Step();
+        Check(r.Stick() == std::pair{0, 0} && Buttons(r.game) == core::kPadRightShoulder, "and its way moves nothing");
+    }
+    Rig r(true);
+    r.hands.input.right.squeeze = 1;
+    r.Step();
+    r.at[1].x += .2f;
+    r.Step();
+    Check(r.Stick().first < 0, "it drags");
+    r.feed.OnMenu(core::MenuStick::Analog);
+    r.feed.Return(r.time);
+    r.Run(3);
+    Check(r.Stick() == std::pair{0, 0}, "and nobody walks off with it as the map closes");
+}
+
+}  // namespace
+
+int main() {
+    Moves(true);
+    Moves(false);
+    Keeps();
+    Wheel();
+    Elsewhere();
+    std::puts("closed hands move the map on its page alone");
+}

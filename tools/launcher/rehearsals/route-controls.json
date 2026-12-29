@@ -1,0 +1,65 @@
+{
+  "revision": 2,
+  "ready": true,
+  "scenes": [
+    "slope-2"
+  ],
+  "en": {
+    "title": "Ladder, rope and zipline",
+    "items": [
+      {
+        "id": "ladder-up",
+        "text": "On a confirmed ladder, use the hand pull from Controls with each hand. Check one step per pull and whether the next hand can take over. Try the same motion off the ladder."
+      },
+      {
+        "id": "ladder-down",
+        "text": "To test descent midway, start a fresh grip below eye level and raise the hand. Check one step, then switch to the stick. Look for drift after release or lost tracking."
+      },
+      {
+        "id": "rope",
+        "text": "If a climbing rope is available, descend, stop and resume with the game's controls. Look sideways and compare a wall and a hanging section if available. Check for cargo actions."
+      },
+      {
+        "id": "zipline-offer",
+        "text": "Approach a zipline if available. Read its prompt with both eyes and check that it clears when you leave. Compare an unconnected line and a junction if available."
+      },
+      {
+        "id": "zipline-ride",
+        "text": "Use the game's zipline prompts to change destination and cancel once. Then confirm, ride and dismount. Check the chosen route and whether stick and grip return on release."
+      },
+      {
+        "id": "wade",
+        "text": "Wade with your wrist lowered. Check for short pulses on both hands when breath or stamina falls. Stop, exit and repeat while holding the straps. Distinguish the one-sided balance warning."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Escada, corda e tirolesa",
+    "items": [
+      {
+        "id": "ladder-up",
+        "text": "Em uma escada pronta, siga a puxada da aba Controles com cada mão. Confira um avanço por puxada e se dá para alternar. Repita o gesto ao lado da escada."
+      },
+      {
+        "id": "ladder-down",
+        "text": "No meio da escada, feche a mão abaixo dos olhos e erga para testar a descida. Confira um avanço e passe ao analógico. Procure movimento ao soltar ou perder rastreio."
+      },
+      {
+        "id": "rope",
+        "text": "Se houver corda de escalada, desça, pare e retome com os comandos do jogo. Olhe para o lado e compare na parede e em suspensão, se possível. Procure ações de carga."
+      },
+      {
+        "id": "zipline-offer",
+        "text": "Se houver tirolesa, aproxime-se. Leia o aviso com os dois olhos e confira se some ao afastar. Compare uma linha sem conexão e uma bifurcação, se disponíveis."
+      },
+      {
+        "id": "zipline-ride",
+        "text": "Siga os avisos da tirolesa para trocar o destino e cancelar. Confirme, viaje e desça. Confira a rota escolhida e a volta do analógico e das empunhaduras ao soltar."
+      },
+      {
+        "id": "wade",
+        "text": "Entre na água com o pulso baixo. Ao cair o fôlego ou a resistência, sinta pulsos nas duas mãos. Pare, saia e repita segurando as alças. Distinga o aviso de equilíbrio de um lado só."
+      }
+    ]
+  }
+}

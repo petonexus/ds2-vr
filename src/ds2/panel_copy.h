@@ -1,0 +1,24 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "core/controls.h"
+#include "core/fit.h"
+#include "core/ideas.h"
+#include "ds2/picture_form.h"
+
+namespace ds2 {
+
+struct FitCopy { std::string_view label, hint; };
+FitCopy FitWords(core::FitKey key, core::UiLanguage language);
+std::vector<core::ControlRow> GuideWords(core::UiLanguage language);
+FitCopy FormWords(PictureForm form, core::UiLanguage language);
+constexpr const char* EyeBuildWarning(core::UiLanguage language) {
+    return core::UiText(language, "One Eye failed. 2 views raise GPU load.", "One Eye falhou. 2 vistas exigem mais da GPU.");
+}
+std::string RenderSize(const PictureNow& now, core::UiLanguage language);
+FitCopy IdeaWords(core::Idea idea, core::UiLanguage language);
+core::ControlRow ControlWords(const core::ControlRow& row, core::UiLanguage language);
+
+}  // namespace ds2

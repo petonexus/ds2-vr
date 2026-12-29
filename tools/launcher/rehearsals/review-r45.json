@@ -1,0 +1,155 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [],
+  "en": {
+    "title": "R45 · Changes and open checks",
+    "items": [
+      {
+        "id": "jump-foot",
+        "text": "Jump on foot",
+        "do": "On clear ground, run and click the right stick to jump. Keep looking ahead until you land.",
+        "see": "The view keeps moving through takeoff and landing. Your hands stay visible and your body comes back.",
+        "do_pt_br": "Em terreno livre, corra e clique no analógico direito para pular. Olhe para a frente até pousar.",
+        "see_pt_br": "A imagem acompanha o salto e a aterrissagem sem congelar. As mãos continuam visíveis e o corpo volta."
+      },
+      {
+        "id": "hologram",
+        "text": "Terminal hologram",
+        "do": "In Performance, face a terminal before opening its menu. Move your head slowly from side to side.",
+        "see": "The small letters stay readable and the moving rings keep their edges. Check menu navigation separately.",
+        "do_pt_br": "Em Performance, fique diante do terminal com o menu fechado. Mova devagar a cabeça para os lados.",
+        "see_pt_br": "As letras pequenas continuam legíveis e os anéis em movimento mantêm o contorno. Confira a navegação em separado."
+      },
+      {
+        "id": "board-shadow",
+        "text": "Board shadow",
+        "do": "In Performance, ride across sunlit ground. Look beside the board as you start moving and slow down.",
+        "see": "The shadow follows the board. Its outline and the nearby ground remain steady.",
+        "do_pt_br": "Em Performance, passe de prancha por um trecho com sol. Olhe ao lado da prancha ao sair e ao desacelerar.",
+        "see_pt_br": "A sombra acompanha a prancha. O contorno e o piso ao redor permanecem estáveis."
+      },
+      {
+        "id": "leaves",
+        "text": "Leaves in motion",
+        "do": "In Performance, pick one branch. Walk past it slowly while looking at its leaves.",
+        "see": "The same leaves remain visible to both eyes without a trail or a flickering grid.",
+        "do_pt_br": "Em Performance, escolha um galho. Passe devagar por ele a pé olhando para as folhas.",
+        "see_pt_br": "Os dois olhos continuam vendo as mesmas folhas, sem rastros nem quadriculado piscando."
+      },
+      {
+        "id": "spray-case",
+        "text": "Repair a worn container",
+        "do": "Find a carried container below 100%. Note its condition. Hold right Grip, aim the spray at your torso, then pull the right trigger briefly.",
+        "see": "The same container improves. Check the container value separately from the contents or the spray level. Leave unmarked if you have no worn container.",
+        "do_pt_br": "Com uma caixa no corpo, confira se a embalagem está abaixo de 100%. Anote o valor. Segure o Grip direito, mire no tronco e aperte brevemente o gatilho direito.",
+        "see_pt_br": "A condição da mesma embalagem melhora. Confira o valor da caixa em separado do conteúdo e do nível do spray. Sem caixa gasta, deixe sem marca."
+      },
+      {
+        "id": "spray-away",
+        "text": "Stow the spray",
+        "do": "Look at the container bar on your left wrist with the spray equipped. Stow the spray completely and look again.",
+        "see": "The container bar disappears as you put the spray away. Lowering your right arm leaves the spray equipped.",
+        "do_pt_br": "Com o spray equipado, localize a barra da embalagem no pulso esquerdo. Guarde o spray por completo e olhe de novo.",
+        "see_pt_br": "A barra da embalagem some ao guardar o spray. Só baixar o braço direito deixa o spray equipado."
+      },
+      {
+        "id": "terminal-down",
+        "text": "Delivery Terminal",
+        "do": "At a delivery terminal, tap or hold left X as prompted. On the first line of the main list, lower both hands and push the left stick down once.",
+        "see": "The highlight moves from the first line to the second. Leave it highlighted without opening it.",
+        "do_pt_br": "No terminal de entrega, toque ou segure o X esquerdo conforme o aviso. Na primeira linha da lista principal, baixe as mãos e empurre o analógico esquerdo uma vez para baixo.",
+        "see_pt_br": "O destaque passa da primeira linha para a segunda. Deixe a linha destacada sem abrir a opção."
+      },
+      {
+        "id": "terminal-exit",
+        "text": "Final Preparations",
+        "do": "When the Final Preparations list appears, start on its first line. Keep your left hand away from your ear. Push the left stick up once.",
+        "see": "Exit is highlighted. Leave it highlighted without confirming. If this screen did not appear, leave this check unmarked.",
+        "do_pt_br": "Quando aparecer a lista de Preparações finais, comece na primeira linha. Mantenha a mão esquerda longe da orelha. Empurre o analógico esquerdo uma vez para cima.",
+        "see_pt_br": "A opção Sair fica destacada. Deixe assim, sem confirmar. Se essa tela não aparecer, deixe o item sem marca."
+      },
+      {
+        "id": "truck",
+        "text": "Truck cab",
+        "do": "In Performance, sit in the truck and turn your head slowly between the dashboard and the road.",
+        "see": "The cab and the road remain steady in both eyes. Leave unmarked if you did not drive in this mode.",
+        "do_pt_br": "Em Performance, entre no caminhão e vire devagar a cabeça entre o painel e a estrada.",
+        "see_pt_br": "A cabine e a estrada ficam estáveis nos dois olhos. Se não dirigir nesse modo, deixe sem marca."
+      },
+      {
+        "id": "rate-120",
+        "text": "120 Hz after reopening",
+        "do": "If your headset supports 120 Hz, start a new session at that rate. Check the observed Hz, then run and jump in the same area.",
+        "see": "Motion stays smooth through landing. A frequency reading alone leaves this check open.",
+        "do_pt_br": "Se o visor oferecer 120 Hz, abra outra sessão nessa frequência. Confira os Hz observados e depois corra e pule no mesmo trecho.",
+        "see_pt_br": "A imagem continua fluida até o pouso. Se só conferiu a frequência, deixe o item sem marca."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "R45 · Mudanças e pendências",
+    "items": [
+      {
+        "id": "jump-foot",
+        "text": "Salto a pé",
+        "do": "Em terreno livre, corra e clique no analógico direito para pular. Olhe para a frente até pousar.",
+        "see": "A imagem acompanha o salto e a aterrissagem sem congelar. As mãos continuam visíveis e o corpo volta."
+      },
+      {
+        "id": "hologram",
+        "text": "Holograma do terminal",
+        "do": "Em Performance, fique diante do terminal com o menu fechado. Mova devagar a cabeça para os lados.",
+        "see": "As letras pequenas continuam legíveis e os anéis em movimento mantêm o contorno. Confira a navegação em separado."
+      },
+      {
+        "id": "board-shadow",
+        "text": "Sombra da prancha",
+        "do": "Em Performance, passe de prancha por um trecho com sol. Olhe ao lado da prancha ao sair e ao desacelerar.",
+        "see": "A sombra acompanha a prancha. O contorno e o piso ao redor permanecem estáveis."
+      },
+      {
+        "id": "leaves",
+        "text": "Folhas em movimento",
+        "do": "Em Performance, escolha um galho. Passe devagar por ele a pé olhando para as folhas.",
+        "see": "Os dois olhos continuam vendo as mesmas folhas, sem rastros nem quadriculado piscando."
+      },
+      {
+        "id": "spray-case",
+        "text": "Reparo da embalagem",
+        "do": "Com uma caixa no corpo, confira se a embalagem está abaixo de 100%. Anote o valor. Segure o Grip direito, mire no tronco e aperte brevemente o gatilho direito.",
+        "see": "A condição da mesma embalagem melhora. Confira o valor da caixa em separado do conteúdo e do nível do spray. Sem caixa gasta, deixe sem marca."
+      },
+      {
+        "id": "spray-away",
+        "text": "Guardar o spray",
+        "do": "Com o spray equipado, localize a barra da embalagem no pulso esquerdo. Guarde o spray por completo e olhe de novo.",
+        "see": "A barra da embalagem some ao guardar o spray. Só baixar o braço direito deixa o spray equipado."
+      },
+      {
+        "id": "terminal-down",
+        "text": "Terminal de entrega",
+        "do": "No terminal de entrega, toque ou segure o X esquerdo conforme o aviso. Na primeira linha da lista principal, baixe as mãos e empurre o analógico esquerdo uma vez para baixo.",
+        "see": "O destaque passa da primeira linha para a segunda. Deixe a linha destacada sem abrir a opção."
+      },
+      {
+        "id": "terminal-exit",
+        "text": "Preparações finais",
+        "do": "Quando aparecer a lista de Preparações finais, comece na primeira linha. Mantenha a mão esquerda longe da orelha. Empurre o analógico esquerdo uma vez para cima.",
+        "see": "A opção Sair fica destacada. Deixe assim, sem confirmar. Se essa tela não aparecer, deixe o item sem marca."
+      },
+      {
+        "id": "truck",
+        "text": "Cabine do caminhão",
+        "do": "Em Performance, entre no caminhão e vire devagar a cabeça entre o painel e a estrada.",
+        "see": "A cabine e a estrada ficam estáveis nos dois olhos. Se não dirigir nesse modo, deixe sem marca."
+      },
+      {
+        "id": "rate-120",
+        "text": "120 Hz após reabrir",
+        "do": "Se o visor oferecer 120 Hz, abra outra sessão nessa frequência. Confira os Hz observados e depois corra e pule no mesmo trecho.",
+        "see": "A imagem continua fluida até o pouso. Se só conferiu a frequência, deixe o item sem marca."
+      }
+    ]
+  }
+}

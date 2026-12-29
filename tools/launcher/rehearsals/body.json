@@ -1,0 +1,42 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [
+    "interior",
+    "slope"
+  ],
+  "en": {
+    "title": "Body and recentering",
+    "items": [
+      {
+        "id": "idle",
+        "text": "While standing, look down and sideways. Reach forward, to the hips and overhead. Check elbows, shoulders, collar and hand alignment with the controllers."
+      },
+      {
+        "id": "walk",
+        "text": "Walk, turn and physically crouch. Check that the arms follow independently while the torso and view stay stable. Stand and check the view returns smoothly."
+      },
+      {
+        "id": "center",
+        "text": "Face forward with tracking, use Recenter in VR Settings, then close the panel. Check stance and hand alignment. Test the prompt if tracking is lost."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Corpo e recentralização",
+    "items": [
+      {
+        "id": "idle",
+        "text": "Parado, olhe para baixo e para os lados. Leve as mãos à frente, ao quadril e acima da cabeça. Confira cotovelos, ombros, gola e alinhamento com os controles."
+      },
+      {
+        "id": "walk",
+        "text": "Caminhe, vire e agache fisicamente. Confira se os braços acompanham as mãos, com tronco e visão estáveis. Levante-se e confira se a visão volta suavemente."
+      },
+      {
+        "id": "center",
+        "text": "Olhe para a frente com rastreamento, use Recentrar nos ajustes de VR e feche o painel. Confira postura e mãos. Teste o aviso se perder rastreamento."
+      }
+    ]
+  }
+}

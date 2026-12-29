@@ -1,0 +1,203 @@
+#include "core/control_art.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <iterator>
+#include <limits>
+#include <numbers>
+
+#include "core/art_shapes.h"
+
+namespace core {
+namespace {
+
+using Kind = ArtShape::Kind;
+
+struct Text {
+    std::string_view name, art;  // art_shapes.h says how a picture is written down
+    std::string_view held{};     // for a hold, where a ring around the whole would leave the parts too small to read
+};
+
+constexpr Text kArt[] = {
+    {"None", "w ring 48 48 34 8; w line 8 26:70 70:26"},
+    {"A", "use button 1 0 0; say A 1.18 48 48 8.5"},
+    {"B", "use button 1 0 0; say B 1.18 48 48 8.5"},
+    {"X", "use button 1 0 0; say X 1.18 48 48 8.5"},
+    {"Y", "use button 1 0 0; say Y 1.18 48 48 8.5"},
+    {"AHand", "use cap 1 0 0; say A .95 38 37 9; over palm .52 23 22"},
+    // In the headset the hand of the held one, a ring around both, was 12 pixels high, and he saw the X alone (25 December 2026, 33:50).
+    {"XHand", "w disc 27 64 24; say X .72 27 64 7.5; use point .7 22 -10",
+     "w ring 29 62 25.5 4; w disc 29 62 20; say X .62 29 62 7; use point .7 23 -9"},
+    {"BFist", "use cap 1 0 0; say B .95 38 37 9; over fist .52 23 22"},
+    {"BMagazine", "use cap 1 0 0; say B .95 37 37 9; over magazine .56 23 21"},
+    {"LowerRight", "use two 1 0 0; say R .9 37 48 9.5; w disc 83 26 6; y disc 80 68 13"},
+    {"UpperRight", "use two 1 0 0; say R .9 37 48 9.5; y disc 80 28 13; w disc 83 70 6"},
+    {"LowerLeft", "flip two 1 0 0; say L .9 60 48 9.5; w disc 13 26 6; y disc 16 68 13"},
+    {"UpperLeft", "flip two 1 0 0; say L .9 60 48 9.5; y disc 16 28 13; w disc 13 70 6"},
+    {"LeftTrigger", "use trigger 1 0 0; say L .85 55 36 11"},
+    {"RightTrigger", "flip trigger 1 0 0; say R .85 41 36 11"},
+    {"LeftGrip", "use grip 1 0 0; say L .85 55 36 11"},
+    {"RightGrip", "flip grip 1 0 0; say R .85 41 36 11"},
+    {"LeftClick", "use click 1 0 0; say L .8 49 56 10.5"},
+    {"RightClick", "use click 1 0 0; say R .8 48 56 10.5"},
+    {"BothClicks", "w disc 26 62 20; w disc 70 62 20; y line 9 48:8 48:24; y poly 2.5 32:22 64:22 48:38; say L .56 27 62 12; say R .56 70 62 12"},
+    {"LeftUp", "w disc 48 55 28; y poly 3 31:23 65:23 48:6; say L .8 49 55 10.5"},
+    {"LeftDown", "w disc 48 41 28; y poly 3 31:73 65:73 48:90; say L .8 49 41 10.5"},
+    {"LeftLeft", "w disc 55 48 28; y poly 3 23:31 23:65 6:48; say L .8 56 48 10.5"},
+    {"LeftRight", "w disc 41 48 28; y poly 3 73:31 73:65 90:48; say L .8 42 48 10.5"},
+    {"RightDown", "w disc 48 41 28; y poly 3 31:73 65:73 48:90; say R .8 48 41 10.5"},
+    {"Menu", "use button 1 0 0; d line 8 28:33 68:33; d line 8 28:48 68:48; d line 8 28:63 68:63"},
+    {"EarUp", "use ear 1 -4 -4; use way 1 0 0; y poly 2 53:80 83:80 68:53"},
+    {"EarDown", "use ear 1 -4 -4; use way 1 0 0; y poly 2 53:58 83:58 68:85"},
+    {"EarLeft", "use ear 1 -4 -4; use way 1 0 0; y poly 2 79:54 79:84 52:69"},
+    {"EarRight", "use ear 1 -4 -4; use way 1 0 0; y poly 2 57:54 57:84 84:69"},
+    {"Scan", "use ear 1 0 0; y arc 71 37 19 5 -115 -62; y arc 71 37 19 5 -28 28"},
+    {"Breath", "w disc 48 32 24; w poly 7 17:90 25:78 38:71 58:71 71:78 79:90; d disc 48 50 16; y disc 48 50 11.5; d line 18 52:60 67:88; y line 10 51:58 65:86"},
+    {"WatchFinger", "use arm 1 0 0; d line 20 38:56 60:30; y line 11 38:54 60:30; y box 54 6 90 38 12"},
+    {"Wheel", "use arm 1 0 0; w arc 50 29 21 9 -80 -10; w arc 50 29 21 9 10 80; w arc 50 29 21 9 100 170; w arc 50 29 21 9 190 260; y disc 50 29 7"},
+    {"ThumbUp", "use thumb 1 0 0"},
+};
+static_assert(std::size(kArt) == static_cast<std::size_t>(ControlArt::Count));
+
+constexpr float kRim = 4.5f, kFar = std::numeric_limits<float>::max();
+
+struct Ink {
+    float red, green, blue;
+};
+constexpr Ink kDark{12, 22, 34};
+constexpr Ink InkOf(ArtShape::Ink ink) {
+    return ink == ArtShape::Ink::White ? Ink{255, 255, 255} : ink == ArtShape::Ink::Amber ? Ink{255, 190, 60} : kDark;
+}
+
+float Segment(ArtPoint p, ArtPoint a, ArtPoint b) {
+    const float dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
+    const float along = length > 0 ? std::clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / length, 0.f, 1.f) : 0.f;
+    return std::hypot(p.x - a.x - along * dx, p.y - a.y - along * dy);
+}
+
+// How far a point is from the edge of a shape: less than nothing inside.
+float Distance(const ArtShape& shape, ArtPoint p) {
+    const auto& at = shape.at;
+    switch (shape.kind) {
+    case Kind::Disc: return std::hypot(p.x - at[0].x, p.y - at[0].y) - shape.size;
+    case Kind::Ring: return std::abs(std::hypot(p.x - at[0].x, p.y - at[0].y) - shape.size) - shape.thick / 2;
+    case Kind::Arc: {
+        constexpr float kTurn = std::numbers::pi_v<float> / 180;
+        const float middle = (shape.from + shape.to) / 2 * kTurn, half = (shape.to - shape.from) / 2 * kTurn;
+        const float dx = p.x - at[0].x, dy = p.y - at[0].y;
+        const float along = dx * std::cos(middle) + dy * std::sin(middle), beside = std::abs(dy * std::cos(middle) - dx * std::sin(middle));
+        const float away = std::atan2(beside, along) <= half ? std::abs(std::hypot(along, beside) - shape.size)
+                                                             : std::hypot(along - shape.size * std::cos(half), beside - shape.size * std::sin(half));
+        return away - shape.thick / 2;
+    }
+    case Kind::Line: {
+        float away = kFar;
+        for (std::size_t i = 0; i + 1 < at.size(); ++i) away = std::min(away, Segment(p, at[i], at[i + 1]));
+        return away - shape.thick / 2;
+    }
+    case Kind::Poly: {
+        float away = kFar;
+        bool inside = false;
+        for (std::size_t i = 0; i < at.size(); ++i) {
+            const auto a = at[i], b = at[(i + 1) % at.size()];
+            away = std::min(away, Segment(p, a, b));
+            if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+        }
+        return (inside ? -away : away) - shape.size;
+    }
+    case Kind::Box: {
+        const float x = std::abs(p.x - (at[0].x + at[1].x) / 2) - (at[1].x - at[0].x) / 2 + shape.size;
+        const float y = std::abs(p.y - (at[0].y + at[1].y) / 2) - (at[1].y - at[0].y) / 2 + shape.size;
+        return std::hypot(std::max(x, 0.f), std::max(y, 0.f)) + std::min(std::max(x, y), 0.f) - shape.size;
+    }
+    }
+    return kFar;
+}
+
+class Canvas {
+public:
+    explicit Canvas(int size) : size_(size), pixels_(static_cast<std::size_t>(size) * size) {}
+
+    void Draw(const std::vector<ArtShape>& shapes) {
+        for (const auto& shape : shapes) Lay(shape, InkOf(shape.ink), shape.wider);
+    }
+    // The dark edge around everything that is not dark itself.
+    void Rim(const std::vector<ArtShape>& shapes) {
+        for (const auto& shape : shapes)
+            if (shape.ink != ArtShape::Ink::Dark) Lay(shape, kDark, kRim);
+    }
+
+    std::vector<std::uint8_t> Bytes() const {
+        std::vector<std::uint8_t> bytes;
+        bytes.reserve(pixels_.size() * 4);
+        const auto byte = [](float value) { return static_cast<std::uint8_t>(std::lround(std::clamp(value, 0.f, 255.f))); };
+        for (const auto& it : pixels_)
+            for (const float value : {it.ink.red, it.ink.green, it.ink.blue, it.alpha * 255}) bytes.push_back(byte(value));
+        return bytes;
+    }
+
+private:
+    // What nothing covers is dark too, so that no bright edge comes from between two pixels.
+    struct Pixel {
+        Ink ink = kDark;
+        float alpha = 0;
+    };
+
+    // Only the blocks that the shape comes near are looked at pixel by pixel: this runs on the game's thread of the interface.
+    void Lay(const ArtShape& shape, Ink ink, float wider) {
+        constexpr int kBlock = 8;
+        const float unit = kArtUnits / size_;
+        const auto away = [&](float column, float row) { return Distance(shape, {column * unit, row * unit}) - wider; };
+        for (int top = 0; top < size_; top += kBlock) {
+            for (int left = 0; left < size_; left += kBlock) {
+                if (away(left + kBlock / 2.f, top + kBlock / 2.f) > (kBlock * .71f + 1) * unit) continue;
+                for (int row = top; row < std::min(top + kBlock, size_); ++row) {
+                    for (int column = left; column < std::min(left + kBlock, size_); ++column) {
+                        const float cover = std::clamp(.5f - away(column + .5f, row + .5f) / unit, 0.f, 1.f);
+                        if (cover > 0) Cover(pixels_[static_cast<std::size_t>(row) * size_ + column], ink, cover);
+                    }
+                }
+            }
+        }
+    }
+
+    static void Cover(Pixel& under, Ink ink, float cover) {
+        const float all = cover + under.alpha * (1 - cover), keep = under.alpha * (1 - cover);
+        const auto mix = [&](float over, float below) { return (over * cover + below * keep) / all; };
+        under = {{mix(ink.red, under.ink.red), mix(ink.green, under.ink.green), mix(ink.blue, under.ink.blue)}, all};
+    }
+
+    int size_;
+    std::vector<Pixel> pixels_;
+};
+
+}  // namespace
+
+std::string_view ControlText(ControlArt art) {
+    const auto place = static_cast<std::size_t>(art);
+    return place < std::size(kArt) ? kArt[place].art : std::string_view{};
+}
+
+ControlArt ControlNamed(std::string_view name) {
+    const auto at = std::ranges::find(kArt, name, &Text::name);
+    return at == std::end(kArt) ? ControlArt::None : static_cast<ControlArt>(at - std::begin(kArt));
+}
+
+std::vector<std::uint8_t> DrawArt(std::string_view text, bool ringed, int size) {
+    const auto shapes = ReadArt(text, ringed ? .7f : 1), ring = ReadArt(ringed ? "w ring 48 48 43 6" : "");
+    Canvas canvas(size);
+    canvas.Rim(ring);
+    canvas.Rim(shapes);
+    canvas.Draw(ring);
+    canvas.Draw(shapes);
+    return canvas.Bytes();
+}
+
+std::vector<std::uint8_t> DrawControl(ControlArt art, bool hold, int size) {
+    const auto place = static_cast<std::size_t>(art);
+    if (hold && place < std::size(kArt) && !kArt[place].held.empty()) return DrawArt(kArt[place].held, false, size);
+    return DrawArt(ControlText(art), hold, size);
+}
+
+}  // namespace core

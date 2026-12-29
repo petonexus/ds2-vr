@@ -1,0 +1,113 @@
+{
+  "revision": 3,
+  "ready": true,
+  "scenes": [
+    "slope-2"
+  ],
+  "en": {
+    "title": "Ammo, handling and in-game combat",
+    "items": [
+      {
+        "id": "floor-weapon",
+        "text": "If a weapon is on the ground, note its name and follow the game's pickup prompt. Check that the same item leaves the ground and can be drawn without taking nearby cargo."
+      },
+      {
+        "id": "long-grip",
+        "text": "With a long gun, keep the right hand still and guide the fore-end with the left. Check glove fit, wrist angle and barrel direction. Repeat on the large model if available."
+      },
+      {
+        "id": "weight-aim",
+        "text": "In a clear in-game area, track a fixed mark with one hand, then both. Compare perceived weight and delay. With separate shots, compare the dot, barrel and impacts."
+      },
+      {
+        "id": "ammo-empty",
+        "text": "In a clear area, fire the last round and release. When the count is known, feel for a short tap after recoil, even if the game reloads. Compare an earlier shot and a gesture reload."
+      },
+      {
+        "id": "ammo-reserve",
+        "text": "Compare the same weapon full, empty with reserve and empty without reserve. Check the game's ammo readout and whether haptics or a visible cue distinguish the states."
+      },
+      {
+        "id": "reload-visual",
+        "text": "After one shot, look down. Follow the Controls guide. Check the turquoise band on the spare and the empty dropping. Compare both eyes, the two pulses and the counts before and after reloading."
+      },
+      {
+        "id": "grenade-pick",
+        "text": "If a grenade is available, select it through the game's wheel and cancel before throwing. Compare item and count before and after. Reopen and check the choice."
+      },
+      {
+        "id": "grenade-throw",
+        "text": "In a clear in-game area, use the game's throw command once. Check origin, landing and that one item is consumed. If a hand throw is available, compare high and low arcs."
+      },
+      {
+        "id": "punch-contact",
+        "text": "Use the empty-hand gesture in Controls in clear space, then at an in-game target. Compare each hand. Note the attack, target and contact separately."
+      },
+      {
+        "id": "guard-dodge",
+        "text": "If the game offers guard and dodge, compare the same in-game attack with and without guard. Check blood loss, both dodge directions and jump after release."
+      },
+      {
+        "id": "case-strike",
+        "text": "With a case held, compare a swing with the grip closed, a native strike and a deliberate release in a clear in-game area. Track which action happens and where the case goes."
+      },
+      {
+        "id": "cover-mouth",
+        "text": "If the game offers breath control, use and release it while crouched, then try opening a menu during it. Check breath and posture. Test a hand gesture only if listed."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Munição, empunhadura e combate",
+    "items": [
+      {
+        "id": "floor-weapon",
+        "text": "Se houver arma no chão, confira seu nome e siga o aviso de coleta. Veja se o mesmo item sai do chão e pode ser sacado sem pegar a carga ao lado."
+      },
+      {
+        "id": "long-grip",
+        "text": "Com arma longa, fixe a mão direita e guie a frente com a esquerda. Confira encaixe da luva, ângulo do punho e cano. Repita com o modelo grande, se disponível."
+      },
+      {
+        "id": "weight-aim",
+        "text": "Em área livre no jogo, acompanhe um ponto fixo com uma mão e depois duas. Compare a sensação de peso e atraso. Em disparos separados, confira ponto, cano e impactos."
+      },
+      {
+        "id": "ammo-empty",
+        "text": "Em local livre, dispare a última bala e solte. Com a contagem conhecida, sinta o toque curto após o recuo, mesmo com recarga automática. Compare com o tiro anterior e a recarga por gesto."
+      },
+      {
+        "id": "ammo-reserve",
+        "text": "Compare a arma cheia, vazia com reserva e vazia sem reserva. Confira a contagem do jogo e se um pulso ou sinal visível distingue os estados."
+      },
+      {
+        "id": "reload-visual",
+        "text": "Após um tiro, olhe para baixo. Siga a aba Controles. Veja a faixa turquesa na peça nova e a queda da vazia. Compare os dois olhos, os dois pulsos e as contagens antes e depois da recarga."
+      },
+      {
+        "id": "grenade-pick",
+        "text": "Se houver granada, selecione pela roda do jogo e cancele antes de lançar. Compare item e quantidade antes e depois. Reabra a roda e confira a seleção."
+      },
+      {
+        "id": "grenade-throw",
+        "text": "Em área livre no jogo, use o comando nativo uma vez. Confira origem, queda e consumo de uma unidade. Se houver lançamento por gesto, compare arcos altos e baixos."
+      },
+      {
+        "id": "punch-contact",
+        "text": "Use o gesto de mãos livres da aba Controles no vazio e depois com alvo no jogo. Compare cada mão. Registre separadamente golpe, alvo e contato."
+      },
+      {
+        "id": "guard-dodge",
+        "text": "Se o jogo oferecer guarda e esquiva, compare o mesmo ataque com e sem guarda. Confira perda de sangue, esquiva para ambos os lados e salto ao sair da guarda."
+      },
+      {
+        "id": "case-strike",
+        "text": "Com uma caixa na mão, compare em área livre no jogo o balanço de mão fechada, o golpe nativo e a soltura. Confira qual ação ocorre e onde a caixa termina."
+      },
+      {
+        "id": "cover-mouth",
+        "text": "Se o jogo oferecer controle de fôlego, use e solte agachado. Depois abra um menu durante o uso. Confira fôlego e postura. Teste gesto só se estiver listado."
+      }
+    ]
+  }
+}

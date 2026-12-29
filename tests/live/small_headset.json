@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "systemName": "Small test headset",
+  "views": [
+    {
+      "recommendedImageRectWidth": 516, "recommendedImageRectHeight": 552,
+      "maxImageRectWidth": 16384, "maxImageRectHeight": 16384,
+      "fov": {"angleLeft": -0.94, "angleRight": 0.7, "angleUp": 0.96, "angleDown": -0.96}
+    },
+    {
+      "recommendedImageRectWidth": 516, "recommendedImageRectHeight": 552,
+      "maxImageRectWidth": 16384, "maxImageRectHeight": 16384,
+      "fov": {"angleLeft": -0.7, "angleRight": 0.94, "angleUp": 0.96, "angleDown": -0.96}
+    }
+  ]
+}

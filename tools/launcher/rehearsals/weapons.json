@@ -1,0 +1,41 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [
+    "slope-2"
+  ],
+  "en": {
+    "title": "Weapons and reload",
+    "items": [
+      {
+        "id": "aim",
+        "text": "In a clear in-game area, draw, stow and switch to a carried gun. Check item selection and hand aim. A grip held across a switch must not start aiming."
+      },
+      {
+        "id": "reload",
+        "text": "With a partly used magazine, test B and the supported reload gestures in VR Controls. Check the pulses, a single reload per gesture and the in-game ammo count."
+      },
+      {
+        "id": "cancel",
+        "text": "Cancel an unfinished reload by changing weapons or losing tracking. Check that ammo stays the same. Try the gesture again after recovery."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Armas e recarga",
+    "items": [
+      {
+        "id": "aim",
+        "text": "Em área livre no jogo, saque, guarde e troque de arma. Confira a seleção e a mira com a mão. Manter a empunhadura fechada durante a troca não deve iniciar a mira."
+      },
+      {
+        "id": "reload",
+        "text": "Com munição já gasta, teste B e os gestos de recarga da aba Controles em VR. Confira os pulsos, uma recarga por gesto e a munição final indicada pelo jogo."
+      },
+      {
+        "id": "cancel",
+        "text": "Interrompa uma recarga trocando de arma ou perdendo rastreamento. Confira se a munição se mantém. Depois de recuperar o estado, repita o gesto."
+      }
+    ]
+  }
+}

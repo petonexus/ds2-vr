@@ -1,0 +1,106 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [
+    "interior",
+    "slope-2"
+  ],
+  "en": {
+    "title": "Body and cargo up close",
+    "items": [
+      {
+        "id": "seams",
+        "text": "Look down and lean to each side, with and without cargo. In both eyes, check shoulder height, spikes, gaps at the collar and any view inside the chest."
+      },
+      {
+        "id": "elbows",
+        "text": "Repeat the same reach with each arm. Bring the glove toward its shoulder and roll the palm. Check that each elbow opens in a V without jumping or crossing the chest."
+      },
+      {
+        "id": "lift",
+        "text": "Physically crouch once. Grip a free case from directly above, wait until it is in hand, then rise slowly. The same case should stay on the glove and the view should rise once."
+      },
+      {
+        "id": "manual-crouch",
+        "text": "Try the same lift at your usual pace. Then crouch with the right stick down and dip and raise your head. The manual crouch should stay on until the next stick press."
+      },
+      {
+        "id": "shadow",
+        "text": "On dry ground in steady light, nod up and down and repeat with the case in hand. Check whether the body shadow stays anchored to the ground."
+      },
+      {
+        "id": "recenter-low",
+        "text": "Shift your standing position a little. Press Recenter in Settings while looking down. Check height, heading and hands. Repeat at the same spot to check for drift."
+      },
+      {
+        "id": "strap-side",
+        "text": "With uneven cargo on a slope, check which hand pulses as the load tips each way. Close a free hand at its strap and pull down. Compare with the other side and one hand occupied."
+      },
+      {
+        "id": "case-contact",
+        "text": "Hold one case next to an in-game wall. Bring it to the wall and around a corner, then pull back and set it down. Check clipping, glove contact and where it lands."
+      },
+      {
+        "id": "case-spin",
+        "text": "In a clear in-game area, throw the same marked case with a straight release, then with each wrist roll. Check which way it spins and where it lands. Compare a still release."
+      },
+      {
+        "id": "carrier-prompt",
+        "text": "If a floating carrier is present, approach and back away with the wrist up and down. Check which native actions appear and whether subtitles and prompts stay readable."
+      },
+      {
+        "id": "carrier-use",
+        "text": "If offered by the game, attach the carrier, tow it, ride it and transfer one case. Check each result separately and see which actions return after detaching."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Corpo e carga de perto",
+    "items": [
+      {
+        "id": "seams",
+        "text": "Olhe para baixo e incline para os lados, com e sem carga. Nos dois olhos, confira altura e pontas nos ombros, frestas na gola e se dá para ver dentro do peito."
+      },
+      {
+        "id": "elbows",
+        "text": "Repita o alcance com cada braço. Aproxime a luva do ombro e gire a palma. Confira se cada cotovelo abre em V sem saltar ou cruzar o peito."
+      },
+      {
+        "id": "lift",
+        "text": "Agache fisicamente uma vez. Pegue uma caixa livre por cima, espere chegar à mão e suba devagar. A mesma caixa deve ficar na luva e a visão deve subir uma vez."
+      },
+      {
+        "id": "manual-crouch",
+        "text": "Repita a coleta no seu ritmo. Depois agache com o analógico direito para baixo e abaixe e levante a cabeça. A postura deve durar até empurrar o analógico de novo."
+      },
+      {
+        "id": "shadow",
+        "text": "Em chão seco e com luz estável, abaixe e erga a cabeça. Repita com a caixa na mão. Confira se a sombra do corpo permanece no chão."
+      },
+      {
+        "id": "recenter-low",
+        "text": "Mude um pouco a posição em pé. Use Centralizar nos ajustes olhando para baixo. Confira altura, direção e mãos. Repita no mesmo ponto e procure desvio."
+      },
+      {
+        "id": "strap-side",
+        "text": "Na encosta com carga desigual, confira qual mão vibra ao pender para cada lado. Feche a mão livre junto à alça e puxe para baixo. Compare com a outra e com uma mão ocupada."
+      },
+      {
+        "id": "case-contact",
+        "text": "Segure uma caixa perto de uma parede do jogo. Encoste, passe pela quina, recue e deposite. Veja se a caixa atravessa, se a luva mantém contato e onde a caixa fica."
+      },
+      {
+        "id": "case-spin",
+        "text": "Em área livre no jogo, arremesse a mesma caixa marcada, primeiro reto e depois girando o pulso para cada lado. Confira o giro e a queda. Compare ao soltar parado."
+      },
+      {
+        "id": "carrier-prompt",
+        "text": "Se houver um transportador flutuante, aproxime-se e recue com o pulso alto e baixo. Confira quais ações aparecem e se legendas e avisos ficam legíveis."
+      },
+      {
+        "id": "carrier-use",
+        "text": "Se o jogo oferecer, engate o transportador, reboque, suba e transfira uma caixa. Confira cada ação e veja quais comandos voltam ao desengatar."
+      }
+    ]
+  }
+}

@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>DS2 VR · Bancada de testes</title>
+<style>
+:root{color-scheme:dark;--ink:#edf4f4;--soft:#adbec7;--edge:#2d3d48;--bg:#0d151d;--panel:#141f29;--teal:#70e2cf;--hot:#ffb077;--blue:#91bfff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.48 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1192px;margin:auto;padding:30px 36px 54px}header,.row,.legend,nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.row{justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;letter-spacing:2px;font-weight:700}
+.eyebrow,small,dt,.brand{font:600 12px/1.45 Consolas,monospace;text-transform:uppercase;letter-spacing:1px;color:var(--soft)}
+.brand{color:var(--teal);font-size:15px}.muted,p,figcaption,td:first-child{color:var(--soft)}p{margin:7px 0 0;max-width:92ch}b,strong{font-weight:600}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.028em}h1{font-size:clamp(28px,3.4vw,43px);margin:13px 0 16px}h2{font-size:22px}h3{font-size:18px}
+nav{gap:25px;border-bottom:1px solid var(--edge);margin-bottom:24px}
+button,select{font:inherit;color:var(--ink);background:#1a2b38;border:1px solid #425666;padding:8px 13px;border-radius:7px;cursor:pointer;max-width:100%}
+nav button{border:0;border-radius:0;border-bottom:3px solid transparent;background:none;padding:10px 0;color:var(--soft);font-weight:600}
+button[aria-pressed=true]{color:var(--teal);border-color:var(--teal)}button:hover{color:white;background:#243644}nav button:hover{background:none}
+select{font-size:14px}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:4px}
+.tiles,.grid{display:grid;gap:14px;margin-top:18px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,2.4fr) minmax(255px,1fr)}
+article,.tile{border:1px solid var(--edge);border-radius:12px;background:var(--panel);padding:20px;min-width:0}
+.tile{padding:15px 18px}.number{font-size:31px;line-height:1.4;letter-spacing:-.035em;font-weight:600}.unit{font-size:14px;margin-left:5px;letter-spacing:0;color:var(--soft)}
+.accent{color:var(--teal)}.hot{color:var(--hot)}.legend,.caption,figcaption{font-size:13px;color:var(--soft)}
+.legend{gap:14px}.legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px}
+figure{margin:12px 0 0}svg.plot{display:block;width:100%;overflow:visible}svg text{fill:var(--soft);font:13px Consolas,monospace}
+input[type=range]{width:100%;accent-color:var(--teal);margin:10px 0 6px}#readout{min-height:26px;font:14px/1.5 Consolas,monospace;color:var(--ink)}
+aside article+article,article.block{margin-top:15px}dl{display:grid;grid-template-columns:1fr auto;gap:10px;margin:15px 0 0}dd{margin:0;font-weight:600}
+.slow{width:100%;text-align:left;display:block;background:#29252a;border-color:#694937;margin-top:12px;color:var(--hot);font-size:14px}.slow b{display:block;font-size:17px}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:14px}td,th{padding:11px 8px;border-bottom:1px solid var(--edge);white-space:nowrap}th{color:var(--soft);font-weight:500}td:first-child,th:first-child{text-align:left;padding-left:0}tr:last-child td{border-bottom:0}.scroll{overflow:auto;margin-top:9px}
+.map{display:grid;grid-template-columns:minmax(210px,345px) 1fr;gap:26px;align-items:center;margin-top:18px}.map svg{max-height:350px}
+#flash p{font-size:14px}.technical{font:13px/1.6 Consolas,monospace;word-break:break-word;color:var(--soft)}
+#poseplots{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}#poseplots svg{background:#0f1923;border-radius:9px}
+#posebar{justify-content:start;gap:8px;margin-top:15px}.help{border-left:2px solid var(--teal);padding-left:11px}
+footer{margin-top:24px;padding-top:15px;border-top:1px solid var(--edge);font-size:13px;color:var(--soft)}
+[hidden]{display:none!important}
+@media(max-width:840px){main{padding:22px 18px}.grid{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.map{grid-template-columns:1fr}.map svg{margin:auto}.tile,article{padding:14px}nav{gap:17px}.number{font-size:26px}#poseplots{grid-template-columns:1fr}.row>select{width:100%}}
+@media(max-width:480px){nav{gap:13px;font-size:14px}.tiles{gap:8px}small,dt{font-size:11px}.number{font-size:24px}.unit{font-size:12px}.tile{padding:12px}header{gap:6px}svg text{font-size:17px}}
+#queue{max-height:335px}#queue th{background:var(--panel);position:sticky;top:0}#queue td{text-align:left}
+#queue th{text-align:left}#filters{justify-content:flex-start;gap:8px;margin-top:18px}#filters button{font-size:14px}
+#search{font:inherit;min-width:0;max-width:100%;padding:8px 12px;border:1px solid #425666;border-radius:7px;color:var(--ink);background:#101a23}
+#triage .help{min-height:44px;margin:16px 0}#lookup{display:block;margin:14px 0 0;overflow-wrap:anywhere}
+#marks .row{border-top:1px solid var(--edge);margin-top:12px;padding-top:12px;overflow-wrap:anywhere}
+#marks code{display:block;margin-top:6px}#marks button{font-size:14px}
+@media(max-width:480px){nav{gap:11px;font-size:13px}#filters button{font-size:13px;padding:7px 10px}#search{width:100%}}
+@media(max-width:520px){#queue table{table-layout:fixed}#queue th:first-child,#queue td:first-child{display:none}#queue th:last-child,#queue td:last-child{width:28%}#queue td,#queue th{white-space:normal;overflow-wrap:anywhere;font-size:13px;padding:10px 2px}}
+#details dd{overflow-wrap:anywhere;min-width:0}#details{grid-template-columns:auto minmax(0,1fr)}#details dd{text-align:right}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><svg width="43" height="22" viewBox="0 0 43 22" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 1h39v14l-5 5h-8l-6-6h-1l-6 6H7l-5-5Z"/><path d="M8 9h8m11 0h8"/></svg>DS2 VR</div><div id="stamp" class="eyebrow"></div></header>
+<h1>Bancada de testes</h1>
+<nav aria-label="Seções"><button data-tab="triage" aria-pressed="true">Triagem</button><button data-tab="performance" aria-pressed="false">Desempenho</button><button data-tab="images" aria-pressed="false">Imagem</button><button data-tab="body" aria-pressed="false">Poses</button></nav>
+<section id="triage">
+<div class="row"><h2>Revisão dos ensaios</h2><small id="total"></small></div>
+<div class="tiles" id="summary"></div>
+<p class="caption">Cada ensaio aparece em uma única categoria. Entre os aprovados, uma falha ao voltar à cena tem prioridade sobre a ausência de verificações. Os resultados originais foram preservados.</p>
+<article class="block">
+<div class="row"><h3>O que merece revisão</h3><input id="search" type="search" placeholder="Buscar ensaio ou sessão" aria-label="Buscar ensaio ou sessão"></div>
+<div class="row" id="filters"></div>
+<p class="help" id="guidance"></p>
+<div class="scroll" id="queue"><table><thead><tr><th>Ensaio</th><th>Registro</th><th>Resultado original</th></tr></thead><tbody id="problems"></tbody></table></div>
+<p id="matches" class="caption" aria-live="polite"></p>
+<code class="technical accent" id="lookup"></code>
+</article>
+</section>
+<section id="performance">
+<article id="markers" hidden><h3>Problemas marcados no headset</h3>
+<p class="caption">A marca indica quando a mudança foi lida. O sintoma pode ter ocorrido antes. O comando mostra até 15 s antes e 5 s depois, incluindo o painel.</p>
+<div id="marks"></div></article>
+<div id="measurements">
+<div class="row"><h2>Exploração em primeira pessoa</h2><select id="session" aria-label="Sessão do headset"></select></div>
+<div id="stats" class="tiles"></div>
+<div class="grid"><article><div class="row"><h3>Pares por segundo</h3><div class="legend"><span class="accent">Amostra</span><span class="hot" id="floor"></span></div></div>
+<figure><svg id="chart" class="plot" viewBox="0 0 740 245" role="img" aria-label="Pares por segundo ao longo da sessão"></svg>
+<input id="cursor" aria-label="Percorrer amostras" type="range" min="0" value="0"><div id="readout"></div>
+<figcaption>Tempo desde o primeiro registro do headset. O gráfico separa recargas e interrompe a curva quando os contadores reiniciam, o painel abre, a leitura falha ou o intervalo passa de cinco segundos.</figcaption></figure></article>
+<aside><article><h3>Quedas de desempenho</h3><div id="slow"></div></article><article><h3>Telemetria da sessão</h3><dl id="details"></dl></article></aside></div>
+<article class="block"><h3>Resumo das configurações</h3><div class="scroll"><table><thead><tr><th>Sessão</th><th>Pixels por olho</th><th>Amostras</th><th>Mediana</th><th>P10</th><th>Mínimo</th><th>Memória mediana</th></tr></thead><tbody id="sessions"></tbody></table></div>
+<p class="caption">P10 é o valor abaixo do qual ficam cerca de 10% das amostras. Cada ponto mede pares produzidos pelo jogo. Os FPS de saída do OFXR incluem quadros gerados. Cenas e resoluções diferentes impedem atribuir as quedas ao OFXR.</p></article>
+</div></section>
+<section id="images" hidden>
+<h2>Piscadas e diferenças entre os olhos</h2>
+<div id="counts" class="tiles"></div>
+<article id="flash" class="block"><h3>Variações rápidas de luz</h3><p id="coverage"></p>
+<div class="scroll"><table><thead><tr><th>Ensaio</th><th>Quadro</th><th>Olho</th><th>Variação</th><th>Blocos</th><th>Posição x, y</th><th>Antes → durante → depois</th></tr></thead><tbody id="events"></tbody></table></div>
+<p class="caption">Cada linha aponta o bloco de 16 × 16 pixels com maior variação no olho e quadro indicados. Escala de luminosidade de 0 a 255. O movimento de objetos ainda pode gerar alertas. A ausência de alerta só vale para as janelas analisadas.</p></article>
+<article id="stereo" class="block"><div class="row"><h3>Mapa por região</h3><select id="capture" aria-label="Ensaio de imagem"></select></div>
+<div class="map"><svg id="tiles" class="plot" role="img" aria-label="Regiões com maior diferença entre os olhos"></svg><div><div id="maptitle" class="number"></div><p id="mapdesc"></p><div class="scroll"><table><thead><tr><th>Região x, y</th><th id="level"></th></tr></thead><tbody id="top"></tbody></table></div><p class="caption">Origem no canto superior esquerdo. O mapa contém apenas coordenadas e medidas.</p></div></div></article>
+</section>
+<section id="body" hidden>
+<div class="row"><h2>Poses registradas no simulador</h2><select id="sequence" aria-label="Ensaio de poses"></select></div>
+<div class="grid"><article><div class="row"><h3 id="instant"></h3><div class="legend"><span class="accent">Esquerda</span><span style="color:var(--blue)">Direita</span><span style="color:#fff">Cabeça</span></div></div>
+<div id="poseplots"><div><small>De frente · X e Y</small><svg id="front" class="plot" viewBox="0 0 310 300"></svg></div><div><small>De cima · X e Z</small><svg id="above" class="plot" viewBox="0 0 310 300"></svg></div></div>
+<div class="row" id="posebar"></div><p class="caption">Cada quadrícula mede 25 cm. A navegação mostra as amostras originais, sem inventar posições entre elas. A mão sem rastreamento fica oculta.</p></article>
+<aside><article><h3>Coordenadas</h3><div id="positions"></div><p class="caption">Posições X, Y e Z em metros no espaço do simulador.</p></article><article><h3>Cotovelos</h3><div id="arms"></div></article></aside></div>
+</section>
+<p id="empty" hidden>Não há dados suficientes para esta seção na data escolhida.</p>
+<footer id="footer"></footer>
+</main>
+<script type="application/json" id="data">__BENCH_DATA__</script>
+<script>
+"use strict";
+const d=JSON.parse(document.getElementById("data").textContent), $=id=>document.getElementById(id);
+const f=(v,places=1)=>Number.isFinite(v)?v.toLocaleString("pt-BR",{maximumFractionDigits:places}):"—";
+const clock=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const date=d.day.slice(6)+"/"+d.day.slice(4,6)+"/"+d.day.slice(0,4);
+const short=id=>id.slice(9).replace(/^(..)(..)(..)/,"$1:$2:$3");
+const ns="http://www.w3.org/2000/svg";
+function node(parent,tag,value,cls){
+ const e=document.createElement(tag);if(value!=null)e.textContent=value;if(cls)e.className=cls;parent.append(e);return e
+}
+function svg(parent,tag,attrs,text){
+ const e=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));
+ if(text!=null)e.textContent=text;parent.append(e);return e
+}
+function row(parent,values){const tr=node(parent,"tr");for(let v of values)node(tr,"td",v)}
+function stat(id,title,num,unit,style=""){
+ const box=node($(id),"div",null,"tile");node(box,"small",title);const line=node(box,"div",f(num),"number "+style);node(line,"span",unit,"unit")
+}
+function option(parent,title){parent.add(new Option(title,String(parent.length)))}
+function pair(parent,a,b){node(parent,"dt",a);node(parent,"dd",b)}
+const reasons={
+ cleanup:["Retorno à cena","O ensaio passou, mas a bancada não voltou ao estado esperado. Confira a cena antes de agendar outro teste. O lote novo para nesse ponto."],
+ inconsistent:["Inconsistência","O resumo, as verificações e a pasta não concordam. Confira a origem dos arquivos antes de comparar versões."],
+ broken:["Bancada","Verifique a cena, o roteiro e o simulador antes de investigar o mod."],
+ failed:["Falha","Leia o primeiro requisito que falhou e confira os dois olhos quando houver imagens. Uma falha anterior pode já ter sido corrigida."],
+ unknown:["Inconclusivo","A evidência não foi suficiente. Confira obstruções, condições da cena e quantidade de amostras."],
+ diagnostic:["Diagnóstico","O roteiro terminou sem uma verificação específica nem imagens julgadas. Use os dados como pista e defina um critério para confirmar a correção."],
+ unfinished:["Sem resultado","A pasta existe, mas o resultado ainda não está disponível. Confira se há trabalho em andamento."],
+ unreadable:["Ilegível","Verifique se o arquivo foi gravado por completo antes de aproveitar a medição."]
+};
+const totals=d.audit.counts, filters=$("filters"), labels={passed:"Passou",failed:"Falhou",unknown:"Inconclusivo",broken:"Bancada"};
+$("total").textContent=f(d.audit.total)+" pastas analisadas";
+stat("summary","Passaram com teste",totals.checked||0,"","accent");
+stat("summary","Diagnóstico",totals.diagnostic||0,"");
+stat("summary","Retorno falhou",totals.cleanup||0,"","hot");
+stat("summary","Sem aprovação",d.audit.items.length-(totals.diagnostic||0)-(totals.cleanup||0),"");
+let statusKey;
+function filter(key){
+ statusKey=key;
+ const query=$("search").value.trim().toLowerCase();
+ const rows=d.audit.items.filter(i=>i.status===key&&i.id.toLowerCase().includes(query));
+ for(const b of filters.children)b.setAttribute("aria-pressed",b.dataset.key===key);
+ $("guidance").textContent=reasons[key][1];
+ $("problems").replaceChildren();$("queue").scrollTop=0;
+ for(const item of rows)row($("problems"),[item.id.split("/")[1].replace(/^\d+-/,""), item.id,labels[item.outcome]||"—"]);
+ $("matches").textContent=f(rows.length)+" de "+f(totals[key])+" registros nesta categoria.";
+ $("lookup").textContent="python tools/vrdev.py bench audit --day "+d.day+" --status "+key+" --limit "+totals[key];
+}
+for(const [key,[label]] of Object.entries(reasons))if(totals[key]){
+ const b=node(filters,"button",label+" · "+totals[key]);b.dataset.key=key;b.onclick=()=>filter(key)
+}
+if(filters.firstChild){filter(filters.firstChild.dataset.key);$("search").oninput=()=>filter(statusKey)}
+else{$("guidance").textContent="Nenhum caso pendente na análise dos registros."; $("search").hidden=true;$("queue").hidden=true}
+const groups=d.sessions.flatMap(s=>s.groups.map(g=>({...g,run:s.run,checkout:s.checkout,dll:s.requested_dll_sha256})));
+const name=g=>short(g.run)+(g.version!=null?" · v"+g.version:"")+(g.frame_generation?" · Com geração":" · Sem geração");
+$("stamp").textContent=date+"   /   Análise local";
+$("footer").textContent=f(d.history.count)+" ensaios salvos  ·  "+f(d.history.outcomes.passed||0)+" passaram  ·  "+f(d.history.outcomes.failed||0)+" falharam  ·  "+f(d.history.outcomes.unknown||0)+" inconclusivos  ·  "+f(d.history.outcomes.broken||0)+" com falha na bancada. Relatório offline, sem imagens do jogo.";
+if(d.unavailable.length)$("footer").textContent+=" Sem dados suficientes para o painel em "+d.unavailable.slice(0,5).map(short).join(", ")+(d.unavailable.length>5?" e mais "+(d.unavailable.length-5):"")+".";
+if(d.history.unreadable)$("footer").textContent+=" Resultados ilegíveis em "+d.history.unreadable+" ensaios.";
+for(let g of groups){
+ option($("session"),name(g)+" · "+g.eye.join(" × "));
+ row($("sessions"),[name(g),g.eye.join(" × "),f(g.pairs_s.n),f(g.pairs_s.median),f(g.pairs_s.p10),f(g.pairs_s.min),f(g.memory_mb?.median)+" MB"])
+}
+function chart(focus){
+ const g=groups[$("session").selectedIndex],points=g.samples, graph=$("chart"), cursor=$("cursor");
+ for(const id of ["stats","slow","details","chart"])$(id).replaceChildren();
+ stat("stats","Mediana",g.pairs_s.median,"pares/s","accent");stat("stats","P10",g.pairs_s.p10,"pares/s");
+ stat("stats","Mínimo",g.pairs_s.min,"pares/s",g.pairs_s.min<d.slow_below?"hot":"");stat("stats","Memória da GPU",g.memory_mb?.median,"MB");
+ $("floor").textContent="Abaixo de "+d.slow_below;
+ if(g.checkout)pair($("details"),"Origem",g.checkout);
+ if(g.dll)pair($("details"),"DLL solicitada",g.dll.slice(0,12));
+ pair($("details"),"Amostras",f(g.pairs_s.n));pair($("details"),"Uso mediano da GPU",f(g.busy_percent?.median)+" %");
+ pair($("details"),"Saída mediana",g.output_fps?f(g.output_fps.median)+" FPS":"—");
+ pair($("details"),"Latência mediana",g.latency_ms?f(g.latency_ms.median)+" ms":"—");
+ const end=Math.max(1,points.at(-1).t), ymax=Math.max(20,Math.ceil(g.pairs_s.max/10)*10);
+ const x=t=>36+t/end*682,y=n=>208-190*n/ymax;
+ for(let n=0;n<=ymax;n+=10){
+  svg(graph,"line",{x1:36,x2:718,y1:y(n),y2:y(n),stroke:n==d.slow_below?"#a87752":"#32414c","stroke-dasharray":n==d.slow_below?"5 4":"none"});
+  svg(graph,"text",{x:26,y:y(n)+4,"text-anchor":"end"},n)
+ }
+ for(let i=0;i<=5;i++)svg(graph,"text",{x:x(i*end/5),y:232,"text-anchor":"middle"},clock(i*end/5));
+ let path="",last=null;
+ for(let p of points){
+  path+=(last==null||p.break_before||p.t-last>5?"M":"L")+x(p.t)+" "+y(p.pairs_s)+" ";last=p.t;
+  svg(graph,"circle",{cx:x(p.t),cy:y(p.pairs_s),r:p.pairs_s<d.slow_below?3:1.7,fill:p.pairs_s<d.slow_below?"#ffb077":"#70e2cf"})
+ }
+ svg(graph,"path",{d:path,fill:"none",stroke:"#70e2cf","stroke-width":1.7});
+ const line=svg(graph,"line",{y1:12,y2:208,stroke:"#d3e7f0","stroke-dasharray":"3 3"}),dot=svg(graph,"circle",{r:5,stroke:"#edf4f4",fill:"#11202c","stroke-width":2});
+ function select(i){
+  const p=points[i];cursor.value=i;
+  for(let a of ["x1","x2"])line.setAttribute(a,x(p.t));dot.setAttribute("cx",x(p.t));dot.setAttribute("cy",y(p.pairs_s));
+  $("readout").textContent=clock(p.t)+"  ·  "+p.pairs_s+" pares/s  ·  "+f(p.memory_mb)+" MB"+(p.latency_ms!=null?"  ·  "+f(p.latency_ms)+" ms de latência":"")
+ }
+ function nearest(t){return points.reduce((i,p,j)=>Math.abs(p.t-t)<Math.abs(points[i].t-t)?j:i,0)}
+ graph.onpointermove=event=>{let box=graph.getBoundingClientRect();select(nearest(((event.clientX-box.left)/box.width*740-36)/682*end))};
+ cursor.max=points.length-1;cursor.oninput=()=>select(+cursor.value);
+ if(!g.slow.length)node($("slow"),"p","Nenhuma amostra abaixo de "+d.slow_below+" pares/s.");
+ for(let s of g.slow){
+  let button=node($("slow"),"button",null,"slow");
+  node(button,"b",clock(s.start_s)+" – "+clock(s.end_s));node(button,"span",s.n+" amostras · mínimo de "+s.minimum+" pares/s");
+  button.onclick=()=>select(nearest(s.start_s))
+ }
+ select(focus??points.findIndex(p=>p.pairs_s===g.pairs_s.min))
+}
+$("session").onchange=()=>chart();if(groups.length)chart();
+$("measurements").hidden=!groups.length;
+for(const session of d.sessions)for(const mark of session.marks){
+ const item=node($("marks"),"div",null,"row");
+ node(item,"b",short(session.run)+" · "+mark.id+" · "+clock(mark.t));
+ let best=null;
+ groups.forEach((g,index)=>{
+  if(g.run!==session.run)return;
+  const i=g.samples.findLastIndex(p=>p.t<=mark.t);
+  if(i<0)return;
+  const t=g.samples[i].t;
+  if(mark.t-t<=15&&(!best||best.t<t))best={index,i,t};
+ });
+ if(best){
+  const b=node(item,"button","Ver amostra em "+clock(best.t));
+  b.onclick=()=>{
+   $("session").selectedIndex=best.index;chart(best.i);
+   $("chart").scrollIntoView({block:"center"});$("cursor").focus({preventScroll:true})
+  }
+ }else node(item,"span","Sem amostra de gameplay nos 15 s anteriores.","caption");
+ node($("marks"),"code","python tools/vrdev.py bench incident "+session.run+" "+mark.t,"technical accent")
+}
+$("markers").hidden=!$("marks").childElementCount;
+if(!$("markers").hidden)$("markers").style.marginBottom="18px";
+const flashes=d.visual.filter(x=>x.bursts), maps=[];
+for(const review of d.visual){
+ if(review.trial==="eyecolour")maps.push({...review,marks:review.cells,unit:"Matiz",kind:"Cor"});
+ if(review.trial==="same")for(let look of review.looks)maps.push({...look,id:review.id,marks:look.worst_tiles||[],unit:"Diferença",kind:"Luz"})
+}
+let checked=0,gaps=0,motion=0,alerts=0;
+for(let review of flashes){
+ if(review.source_outcome==="broken")continue;
+ for(let [burst,series] of Object.entries(review.bursts)){
+  checked+=series.checked;gaps+=series.skipped.gap||0;motion+=series.skipped.motion||0;
+  for(let e of series.events){
+   alerts++;
+   row($("events"),[short(review.id)+" · "+burst,e.frame,e.eye==="left"?"E":"D",e.kind==="dark"?"Escuro":"Claro",e.tiles,e.x+", "+e.y,e.levels.join(" → ")])
+  }
+ }
+}
+stat("counts","Janelas avaliadas",checked,"","accent");stat("counts","Intervalo longo",gaps,"");stat("counts","Com movimento",motion,"");stat("counts","Alertas",alerts,"","hot");
+$("coverage").textContent="O cálculo exige três quadros seguidos, com até 50 ms entre eles, câmera estável e analógicos neutros. Exclui ensaios com falha na bancada.";
+if(!alerts)row($("events"),["Sem alertas nas janelas avaliadas."]);
+maps.sort((a,b)=>b.marks.length-a.marks.length);
+for(let m of maps)option($("capture"),m.kind+" · "+short(m.id)+(m.name?" · "+m.name:""));
+function map(){
+ let m=maps[$("capture").selectedIndex], plot=$("tiles"), w=m.width,h=m.height,colour=m.kind==="Cor";
+ plot.replaceChildren();$("top").replaceChildren();plot.setAttribute("viewBox","0 0 "+w+" "+h);
+ svg(plot,"rect",{width:w,height:h,fill:"#0d151d",stroke:"#546673"});
+ for(let i=1;i<8;i++){
+  svg(plot,"line",{x1:w*i/8,y1:0,x2:w*i/8,y2:h,stroke:"#314453","stroke-width":w/850});
+  svg(plot,"line",{x1:0,y1:h*i/8,x2:w,y2:h*i/8,stroke:"#314453","stroke-width":w/850})
+ }
+ for(let p of m.marks){
+  const a=svg(plot,"rect",{x:p.x,y:p.y,width:p.size||m.tile,height:p.size||m.tile,fill:colour?"#ffb077":"#70e2cf","fill-opacity":colour?0.95:0.7});
+  svg(a,"title",{},p.x+", "+p.y+" · "+(colour?f(p.hue)+"°":f(p.difference)))
+ }
+ $("maptitle").textContent=f(colour?m.rechecked_neon:m.tiles_over)+" de "+f(m.tiles)+" blocos";
+ $("mapdesc").textContent=colour?"Recontagem pela matiz HSV. "+(m.recorded_neon==null?"Sem contagem inicial.":"O ensaio original registrou "+m.recorded_neon+".")+" Os critérios podem diferir entre versões.":"Blocos acima do limite do juiz com separação zerada. O mapa mostra apenas as maiores diferenças salvas.";
+ $("level").textContent=m.unit;
+ for(let p of [...m.marks].sort((a,b)=>(b.hue??b.difference)-(a.hue??a.difference)).slice(0,4))row($("top"),[p.x+", "+p.y,colour?f(p.hue)+"°":f(p.difference,2)])
+}
+$("capture").onchange=map;if(maps.length)map();else $("stereo").hidden=true;
+const titles={front:"À frente",hip:"Quadril",overhead:"Acima da cabeça",across:"Braços cruzados",behind:"Atrás",rest:"Repouso",moved:"Movimento",turned:"Giro",lost:"Perda de rastreamento",back:"Retorno"};
+d.poses.sort((a,b)=>Number(b.id.endsWith("-reach"))-Number(a.id.endsWith("-reach")));
+for(let sequence of d.poses)option($("sequence"),short(sequence.id)+" · "+sequence.samples.length+" poses");
+function plotPose(id,s,top){
+ const plot=$(id);plot.replaceChildren();
+ for(let n=-4;n<=4;n++){
+  const xy=n*32;
+  svg(plot,"line",{x1:155+xy,x2:155+xy,y1:18,y2:282,stroke:n?"#283d4a":"#506473"});
+  svg(plot,"line",{y1:150+xy,y2:150+xy,x1:20,x2:290,stroke:n?"#283d4a":"#506473"})
+ }
+ for(let [key,label,color] of [["head","C","#edf4f4"],["left","E","#70e2cf"],["right","D","#91bfff"]]){
+  let p=s[key];if(!p)continue;
+  let x=155+p[0]*128,y=top?150+p[2]*128:278-p[1]*128;
+  if(y<10||y>290||x<10||x>300)continue;
+  svg(plot,"circle",{cx:x,cy:y,r:11,fill:color});let txt=svg(plot,"text",{x:x,y:y+4,"text-anchor":"middle"},label);txt.style.fill="#0a1720";txt.style.fontWeight="bold"
+ }
+}
+function poses(){
+ const list=d.poses[$("sequence").selectedIndex].samples, bar=$("posebar");bar.replaceChildren();
+ const xyz=(pos,dp)=>pos?pos.map(n=>f(n,dp)).join(" / "):"—";
+ function select(i){
+  let s=list[i];
+  $("instant").textContent="Quadro "+s.frame+" · "+f(s.t_ms/1000,2)+" s";
+  for(let [j,button] of [...bar.children].entries())button.setAttribute("aria-pressed",i===j);
+  plotPose("front",s,false);plotPose("above",s,true);$("positions").replaceChildren();$("arms").replaceChildren();
+  for(let [key,label] of [["head","Cabeça"],["left","Esquerda"],["right","Direita"]]){
+   let a=node($("positions"),"p");node(a,"small",label);node(a,"div",s[key]?xyz(s[key],3):"Sem rastreamento","technical")
+  }
+  if(s.elbow_cm){
+   for(let [key,label] of [["left","E"],["right","D"]])node($("arms"),"p",label+"   "+xyz(s.elbow_cm[key],1)+" cm","technical");
+   node($("arms"),"p","Para fora, para a frente e para cima em relação a cada ombro. Esses dados não fornecem a posição absoluta dos braços.","caption")
+  }else node($("arms"),"p","Sem medidas dos cotovelos nesta amostra.");
+ }
+ list.forEach((s,i)=>node(bar,"button",titles[s.name]||s.name).onclick=()=>select(i));
+ const across=list.findIndex(s=>s.name==="across");select(across<0?0:across)
+}
+$("sequence").onchange=poses;if(d.poses.length)poses();
+const available={triage:d.audit.total,performance:groups.length||!$("markers").hidden,images:maps.length+flashes.length,body:d.poses.length};
+function tab(id){
+ for(let b of document.querySelectorAll("[data-tab]")){
+  const key=b.dataset.tab;$(key).hidden=key!==id||!available[key];b.setAttribute("aria-pressed",key===id)
+ }
+ $("empty").hidden=!!available[id]
+}
+for(let button of document.querySelectorAll("[data-tab]"))button.onclick=()=>tab(button.dataset.tab);
+tab(Object.keys(available).find(k=>available[k])||"performance");
+</script>
+</body>
+</html>

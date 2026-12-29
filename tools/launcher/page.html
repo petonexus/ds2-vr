@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="{{TOKEN}}">
+<meta name="language" content="{{LANGUAGE}}">
+<title data-copy>DS2 VR Developer Launcher</title>
+<style>
+/*FONTS*/
+/*LOOK*/
+</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></symbol>
+  <symbol id="i-picture" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm-2 13 6-6 5 5 3-3 4 4M14 9a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0Z"/></symbol>
+  <symbol id="i-comfort" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4M7 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Zm5 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Z"/></symbol>
+  <symbol id="i-guide" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 4v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2Zm0 0v14"/></symbol>
+  <symbol id="i-issues" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0Zm10-5v6m0 3v.3"/></symbol>
+  <symbol id="i-about" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0Zm8-1h2v6m-2 0h4m-2-10v.3"/></symbol>
+  <symbol id="i-game" viewBox="0 0 24 24"><path d="M7 6h10c3 0 4 4 5 11 0 3-3 4-5 1l-2-3H9l-2 3c-2 3-5 2-5-1C3 10 4 6 7 6Zm-2 5h4m-2-2v4m8-1v.1m3-2.1v.1"/></symbol>
+  <symbol id="i-headset" viewBox="0 0 24 24"><path d="M5 5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-3l-3-4h-2l-3 4H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Zm1 5h2m8 0h2"/></symbol>
+  <symbol id="i-gpu" viewBox="0 0 24 24"><path d="M3 5h17a1 1 0 0 1 1 1v10H3m0-13v16m5-3v3h9v-3M8 10.5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Zm8.5-2h1m-1 4h1"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 8V5a1 1 0 0 1 1-1h5l2 3h8a2 2 0 0 1 2 2v1M2 10h20l-2 9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"/></symbol>
+  <symbol id="i-saves" viewBox="0 0 24 24"><path d="M12 2c3 2 6 3 9 3v5c0 6-5 10-9 12-4-2-9-6-9-12V5c3 0 6-1 9-3ZM8 12l3 3 5-6"/></symbol>
+  <symbol id="i-shaders" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="i-measure" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0ZM2 12h4m12 0h4M12 2v4m0 12v4m-3-10a3 3 0 1 0 6 0 3 3 0 1 0-6 0Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4q0-1.5 1.5-.7l13 7.8q1 .9 0 1.8l-13 7.8Q6 21.5 6 20Z"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v11m-5-5 5 5 5-5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h12l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm3 0v6h9V3M7 21v-7h10v7"/></symbol>
+  <symbol id="i-remove" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14m-9 4v7m4-7v7"/></symbol>
+  <symbol id="i-discard" viewBox="0 0 24 24"><path d="M4 10h11a6 6 0 0 1 0 12h-3M9 4l-6 6 6 6"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><path d="M3 12l10-7c2-1 6-1 8 0 .9.5 1 2-.5 3L10 15c-2 1.2-5 1.2-7 0-1-.6-1-2 0-3Zm4-2 6 3M12 6l6 3M4 19h8m-5 3h3m5-6h4"/></symbol>
+  <symbol id="i-cab" viewBox="0 0 24 24"><path d="M3 15v-4l3-6h12l3 6v6h-3m-12 0H3v-2m4-4 2-6m6 0 2 6M3 11h18M9 17h6M2 9h2m16 0h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.7 7.3-2.8 6.6-6.6 2.8 2.8-6.6 6.6-2.8ZM12 2v2m0 16v2M2 12h2m16 0h2"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3V6ZM9 3v15m6-12v15M5 12h1m5-1h1m5 3 3-3m-3 0 3 3"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 10h.2M10 10h8M6 15h.2M10 15h5"/></symbol>
+  <symbol id="i-beam" viewBox="0 0 24 24"><path d="m12 2 7 4v7l-7 4-7-4V6l7-4Zm0 15V10l7-4M5 6l7 4m-7 7-3 2 10 3 10-3-3-2"/></symbol>
+  <symbol id="i-recheck" viewBox="0 0 24 24"><path d="M20 10a8.5 8.5 0 1 0-.5 6M20 4v6h-6"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0Zm6 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0Z"/></symbol>
+  <symbol id="i-report" viewBox="0 0 24 24"><path d="M5 3h10l5 5v13H5Zm9 0v6h6M9 13h7m-7 4h5"/></symbol>
+  <symbol id="i-rate" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12q10-16 20 0-10 16-20 0Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0Zm12 5 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7L9 15m0-10H4v15h15v-5"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><path d="M8 4h13v12H8ZM4 8v12h13"/></symbol>
+</svg>
+<header class="wide">
+  <div class="top">
+    <div>
+      <div class="label">Death Stranding 2 VR</div>
+      <h1 class="sr" data-copy>Launcher</h1>
+      <svg class="neon" viewBox="-6 -4 240 48" aria-hidden="true"><path d="M0 0L0 36Q0 40 4 40L20 40M29.6 40L41 9.2Q41.4 8 41.9 9.2L53.3 40M37.3 29.8L44.3 29.8M62.9 8L62.9 31.7Q62.9 40 71.2 40L73.8 40Q82.1 40 82.1 31.7L82.1 8M91.7 40L91.7 9.3Q91.7 8 92.4 9.1L111.5 38.9Q112.2 40 112.2 38.7L112.2 8M139 8L129.4 8Q121.8 8 121.8 15.7L121.8 32.3Q121.8 40 129.4 40L139 40M148.6 8L148.6 40M153.4 24L168.5 24M168.5 8L168.5 40M195.4 8L181.3 8Q178.1 8 178.1 11.2L178.1 36.8Q178.1 40 181.3 40L195.4 40M182.9 24L193.4 24M205 40L205 16.3Q205 8 213.3 8L215.2 8Q223.5 8 223.5 16.3L223.5 19Q223.5 25.9 216.6 25.9L209.8 25.9M215.8 31L224.2 40"/></svg>
+    </div>
+    <div class="state">
+      <div class="big" id="vr">&ndash;</div>
+      <div class="small" id="why"></div>
+      <div id="link" class="warn"></div>
+    </div>
+  </div>
+  <div class="meters dev" id="meters" hidden>
+    <div><div class="label" data-copy>Pairs per second</div><div class="figure" id="pairs">&ndash;</div></div>
+    <div><div class="label" data-copy>GPU (board)</div><div class="figure" id="board">&ndash;</div><progress id="boardbar" max="100" value="0" aria-hidden="true"></progress></div>
+    <div><div class="label">VRAM</div><div class="figure" id="memory">&ndash;</div><progress id="memorybar" max="1" value="0" aria-hidden="true"></progress></div>
+    <div><div class="label" data-copy>Faults</div><div class="figure" id="faults">&ndash;</div></div>
+    <div class="also">
+      <span><span class="label" data-copy>OBS via launcher</span><span id="recording">–</span></span>
+      <span><span class="label" data-copy>OFXR (external)</span><span id="frames">&ndash;</span></span>
+    </div>
+  </div>
+  <nav id="devnav" data-copy-aria="Launcher sections">
+    <button type="button" id="nav-tests" aria-controls="view-tests"><svg class="glyph" aria-hidden="true"><use href="#i-check"/></svg><span data-copy>Tests</span></button>
+    <button type="button" id="nav-image" aria-controls="view-image"><svg class="glyph" aria-hidden="true"><use href="#i-picture"/></svg><span data-copy>Picture</span></button>
+    <button type="button" id="nav-comfort" aria-controls="view-comfort"><svg class="glyph" aria-hidden="true"><use href="#i-comfort"/></svg><span data-copy>Comfort</span></button>
+    <button type="button" id="nav-session" aria-controls="view-session"><svg class="glyph" aria-hidden="true"><use href="#i-game"/></svg><span data-copy>Session</span></button>
+    <label id="languagebar">
+      <span class="sr" data-copy>Language</span>
+      <select id="quicklanguage" aria-describedby="languagehint" disabled>
+        <option value="0" lang="en">English</option>
+        <option value="1" lang="pt-BR">Português (BR)</option>
+      </select>
+      <span class="sr" id="languagehint" data-copy>VR interface and desktop launcher</span>
+    </label>
+  </nav>
+</header>
+<main id="workspace">
+  <div class="wide" id="view-tests">
+    <section class="panel" id="review" aria-labelledby="reviewtitle" hidden>
+      <div class="reviewtop">
+        <div>
+          <h2 id="reviewtitle"><svg class="glyph" aria-hidden="true"><use href="#i-eye"/></svg><span data-copy>R47 · Headset and picture</span></h2>
+          <div id="reviewstate"></div>
+        </div>
+        <div id="reviewprogress">
+          <span id="reviewcount"></span>
+          <span id="reviewstats" class="small"></span>
+          <div class="ticks" id="reviewticks" aria-hidden="true"></div>
+        </div>
+        <button id="reviewselect"></button>
+      </div>
+      <div class="reviewlead"><svg class="glyph" aria-hidden="true"><use href="#i-headset"/></svg><span id="reviewnext"></span></div>
+      <div class="small" id="reviewhint"></div>
+      <div id="reviewnote" role="status"></div>
+      <details id="reviewguide" open>
+        <summary id="reviewsummary"></summary>
+        <div class="marklegend" aria-hidden="true">
+          <span><svg class="glyph"><use href="#i-check"/></svg><span data-copy>Passed</span></span>
+          <span><svg class="glyph"><use href="#i-close"/></svg><span data-copy>Failed</span></span>
+          <span><svg class="glyph"><use href="#i-recheck"/></svg><span data-copy>Not tested</span></span>
+        </div>
+        <ol id="reviewsteps"></ol>
+      </details>
+    </section>
+    <div class="summaryline">
+      <button class="shortcut" id="seeimage"><svg class="glyph" aria-hidden="true"><use href="#i-frame"/></svg><span><span class="label" data-copy>Next launch</span><span id="nextmode"></span></span></button>
+      <button class="shortcut" id="seeobs"><svg class="glyph" aria-hidden="true"><use href="#i-record"/></svg><span><span class="label">OBS</span><span id="nextobs"></span></span></button>
+    </div>
+    <section class="panel" id="yours">
+      <div class="said">
+        <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-gpu"/></svg><span data-copy>Your GPU</span></h2>
+        <div class="small" id="lastheld"></div>
+        <div id="advice"></div>
+      </div>
+      <button id="useit" hidden data-copy>Use this</button>
+      <div class="cost">
+        <div class="label" data-copy>Selected settings</div>
+        <div class="figure" id="heldpairs">&ndash;</div>
+        <div class="small" id="heldhow"></div>
+      </div>
+      <!-- Hidden until the game has shown that the check always gives the render scale back (docs/LIVE.md, Your GPU). -->
+      <label class="line" id="measurerow" hidden>
+        <span class="words"><span class="name" data-copy>Measure GPU performance next session</span><span class="small" data-copy>Stand outdoors on foot and look around slowly for about three minutes.</span></span>
+        <input type="checkbox" id="measure">
+      </label>
+      <div class="small" id="checked"></div>
+    </section>
+    <details class="panel" id="choice">
+      <summary class="label"><svg class="glyph" aria-hidden="true"><use href="#i-headset"/></svg><span data-copy>Tested in the headset</span></summary>
+      <span class="mark" id="testedmark"></span>
+      <div class="small" id="testedhow"></div>
+    </details>
+  </div>
+  <div class="columns wide" id="view-image" hidden>
+    <div>
+    <section class="panel">
+      <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-frame"/></svg><span data-copy>Frame generation</span></h2>
+      <div class="tiles sizes">
+        <button class="tile on" id="mode-mod"><span class="sort"><svg class="glyph" aria-hidden="true"><use href="#i-frame"/></svg><span data-copy>Native Framegen</span></span><span class="small" data-copy>The mod generates extra frames.</span></button>
+        <button class="tile" id="mode-none"><span class="sort"><svg class="glyph" aria-hidden="true"><use href="#i-game"/></svg><span data-copy>Native without Framegen</span></span><span class="small" data-copy>Optional external OFXR support.</span></button>
+      </div>
+      <div id="migration" hidden>
+        <p class="small" data-copy>Your previous OFXR choice now opens as Native without Framegen. The saved render scale stays in place. Manage OFXR in its own app.</p>
+        <button id="acknowledge" data-copy>Got it</button>
+      </div>
+      <div id="profiles">
+        <h3 class="label" data-copy>Picture profile</h3>
+        <div class="tiles sizes">
+          <button class="tile on" id="picture-0"><span class="sort"><svg class="glyph" aria-hidden="true"><use href="#i-measure"/></svg><span data-copy>Balanced</span></span><span class="small" data-copy>Two eyes · sharp center</span></button>
+          <button class="tile" id="picture-1"><span class="sort"><svg class="glyph" aria-hidden="true"><use href="#i-picture"/></svg><span data-copy>Quality</span></span><span class="small" data-copy>Both eyes · more detail, higher VRAM use</span></button>
+          <button class="tile" id="picture-2"><span class="sort"><svg class="glyph" aria-hidden="true"><use href="#i-rate"/></svg><span data-copy>Performance</span></span><span class="small" data-copy>One Eye · experimental</span></button>
+        </div>
+        <div class="small" id="comparenote" data-copy>VR menu → Settings → Compare picture</div>
+      </div>
+      <div id="native-rate" hidden>
+        <div class="rate-controls">
+          <label><span class="label" data-copy>Headset refresh rate</span>
+            <select id="preferred-hz" aria-describedby="rate-hint">
+              <option value="0" data-copy>Automatic</option>
+              <option value="72">72 Hz</option>
+              <option value="80">80 Hz</option>
+              <option value="90">90 Hz</option>
+              <option value="120">120 Hz</option>
+            </select>
+          </label>
+          <label><span class="label" data-copy>Multiplier</span>
+            <select id="multiplier" aria-describedby="rate-summary rate-warning"></select>
+          </label>
+        </div>
+        <div id="rate-summary" role="status"></div>
+        <div class="small" id="rate-hint"></div>
+        <div class="small warn" id="rate-warning" hidden data-copy>Economy can increase latency. Tested only in the simulator.</div>
+      </div>
+      <div class="small" id="ofxrstate"></div>
+      <div class="small" id="othersynthesis" data-copy>Turn off other generators and SSW.</div>
+      <details id="bridgeguide" class="small">
+        <summary data-copy>Using external OFXR</summary>
+        <a href="https://github.com/tig3rmast3r/OFXR-Bridge/releases" target="_blank" rel="noopener noreferrer" data-copy>Official OFXR-Bridge releases</a>
+        <p data-copy>On GeForce or Radeon, close the game and select Native without Framegen here. Turn off other generators and SSW.</p>
+        <p data-copy>Install the 64-bit release, start OFXR-Bridge and enable the OpenXR layer for DS2.exe.</p>
+        <p data-copy>On Radeon, choose OpticalFlow → FidelityFX in OFXR. In the Player, AMD FSR still upscales the image. We have yet to test this combination on Radeon hardware.</p>
+        <p data-copy>At 2×, aim for 36 real pairs/s at 72 Hz or 45 at 90 Hz. At 3×, aim for 30 at 90 Hz or 40 at 120 Hz.</p>
+        <p data-copy>Headset tests used an RTX 4080 SUPER 16 GB at 90 Hz and 3×. Results may vary. Try a lower refresh rate if you miss the target.</p>
+        <p data-copy>If OFXR loads, it limits output to 1792 × 2016 per eye and disables the half-refresh limit.</p>
+        <p data-copy>In VR, press F6 to check that OFXR is generating frames and compare input and output FPS. Installation and registration alone do not confirm generation.</p>
+        <p data-copy>To return to Native Framegen, close the game, choose Disable in the OFXR tray and exit OFXR. The layer can load even with the DS2 profile off.</p>
+      </details>
+    </section>
+    </div>
+    <section class="panel">
+      <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-eye"/></svg><span data-copy>Picture</span></h2>
+      <div id="resolution-now">
+        <h3 class="label" data-copy>Next launch · preview per eye</h3>
+        <div id="configured"></div>
+        <div class="both">
+          <div><div class="figure" id="drawnpixels">&ndash;</div><div class="small" data-copy>Estimated render size</div></div>
+          <div class="arrow" aria-hidden="true">&rarr;</div>
+          <div><div class="figure" id="eyepixels">&ndash;</div><div class="small" data-copy>Output limit per eye</div></div>
+        </div>
+        <div id="measured" hidden></div>
+        <div class="small" id="largerpixels" hidden></div>
+      </div>
+      <input type="hidden" id="quality" value="detail">
+      <div class="tiles sizes">
+        <button class="tile" id="size-light"><span class="sort"><span data-copy>Light</span><span>1280 × 1440</span></span><span class="small" data-copy>Lowest GPU load. Start here if your card has less VRAM or Medium stutters.</span></button>
+        <button class="tile" id="size-balanced"><span class="sort"><span data-copy>Medium</span><span>1536 × 1728</span></span><span class="small" data-copy>More detail than Light. Try it if your card has room to spare at the lower resolution.</span></button>
+        <button class="tile on" id="size-detail"><span class="sort"><span data-copy>Detail</span><span>1792 × 2016</span></span><span class="small" data-copy>Sharp image. The 90 Hz test used an RTX 4080 SUPER card with 16 GB.</span></button>
+        <button class="tile" id="size-standard"><span class="sort"><span data-copy>Maximum</span><span id="mostsize">2048 × 2304</span></span><span class="small" data-copy>Highest resolution for cards with VRAM to spare. Native Framegen or an active OFXR layer caps output at Detail.</span></button>
+      </div>
+      <div class="small" id="sizenote" hidden data-copy>Detail is the limit here. Your Maximum preference is kept for compatible modes.</div>
+      <div class="small warn" id="memorynote"></div>
+      <div id="picture"></div>
+      <div class="tiles" id="scales" hidden>
+        <button class="tile" id="scale-50">50 %</button>
+        <button class="tile" id="scale-60">60 %</button>
+        <button class="tile" id="scale-70">70 %</button>
+        <button class="tile" id="scale-80">80 %</button>
+        <button class="tile" id="scale-85">85 %</button>
+        <button class="tile" id="scale-90">90 %</button>
+        <button class="tile" id="scale-95">95 %</button>
+        <button class="tile" id="scale-100">100 %</button>
+      </div>
+    </section>
+  </div>
+  <div class="wide" id="view-comfort" hidden>
+      <section class="panel" id="fit" hidden>
+        <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-comfort"/></svg><span data-copy>VR settings</span></h2>
+        <div class="small" id="fitnote"></div>
+        <div class="tiles" id="groups"></div>
+        <div id="turn" hidden>
+          <div id="turn-now"></div>
+          <div class="tiles">
+            <button id="turn-snap" class="tile" data-copy>Snap turn</button>
+            <button id="turn-smooth" class="tile" data-copy>Smooth turn</button>
+          </div>
+          <div class="small" data-copy>Use the right stick to turn. Set an angle for each snap or a speed for smooth turning.</div>
+        </div>
+        <div id="settings"></div>
+      </section>
+  </div>
+  <div class="wide" id="view-session" hidden>
+    <p class="small" data-copy>For regular play, use DS2 VR Player. Launching the game here requires a reserved development session.</p>
+    <div class="columns" id="advanced">
+      <section class="panel">
+          <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-game"/></svg><span data-copy>Next session</span></h2>
+          <div class="line" id="shaderrow" hidden>
+            <span class="words"><span class="name"><svg class="glyph" aria-hidden="true"><use href="#i-shaders"/></svg><span data-copy>Shaders before playing</span></span><span class="small" id="shadernote"></span></span>
+            <button id="shaders" data-copy>Prepare</button>
+          </div>
+          <label class="line">
+            <span class="words"><span class="name"><svg class="glyph" aria-hidden="true"><use href="#i-record"/></svg><span data-copy>Record with OBS</span></span><span class="small" data-copy>Keep the launcher open while recording. If it starts an OBS recording, it asks OBS to stop when the game closes.</span></span>
+            <input type="checkbox" id="obs">
+          </label>
+          <label class="line" id="halfrow">
+            <span class="words"><span class="name"><svg class="glyph" aria-hidden="true"><use href="#i-rate"/></svg><span data-copy>Limit the game to half the headset refresh rate</span></span><span class="small" id="halfnote" data-copy>At 90 Hz, 45 pairs/s leaves GPU time for streaming.</span></span>
+            <input type="checkbox" id="half">
+          </label>
+          <label class="line">
+            <span class="words"><span class="name"><svg class="glyph" aria-hidden="true"><use href="#i-gpu"/></svg><span data-copy>Use saved graphics</span></span><span class="small" id="graphicsnote" data-copy>Set graphics quality in the desktop game first. This launch uses those settings, including ray tracing, which is experimental in VR.</span></span>
+            <input type="checkbox" id="advancedgraphics" aria-describedby="graphicsnote">
+          </label>
+          <label class="line">
+            <span class="words"><span class="name"><svg class="glyph" aria-hidden="true"><use href="#i-guide"/></svg><span data-copy>Show development options</span></span><span class="small" data-copy>Show test scenes, rehearsals, checklists and technical data.</span></span>
+            <input type="checkbox" id="development">
+          </label>
+          <div class="line dev">
+            <label class="name" for="scene" data-copy>Scene</label>
+            <select id="scene"></select>
+          </div>
+          <div class="line dev">
+            <div class="words">
+              <label class="name" for="rehearsal" data-copy>Headset rehearsal</label>
+              <span class="small" id="rehearsalcount" hidden></span>
+            </div>
+            <select id="rehearsal"></select>
+            <div class="whole">
+              <div class="small" id="rehearsalscenes" hidden></div>
+              <ul id="rehearsalsteps" hidden></ul>
+              <div class="small" id="rehearsalnote"></div>
+              <button id="loadrehearsal" disabled hidden data-copy>Load in VR</button>
+              <div id="rehearsalmessage" role="status"></div>
+            </div>
+          </div>
+      </section>
+      <div class="dev">
+        <section class="panel dev">
+          <div class="small" id="reviewprofile" hidden></div>
+          <h2 class="label" id="listtitle">Checklist</h2>
+          <div class="ticks" id="ticks" aria-hidden="true"></div>
+          <div id="tally" aria-live="polite"></div>
+          <div class="small" id="listnote"></div>
+          <label class="line" id="completedrow"><span data-copy>Show items marked OK</span><input type="checkbox" id="completed"></label>
+          <ul id="items"></ul>
+        </section>
+        <details class="panel dev" id="technical">
+          <summary class="label" data-copy>Technical details</summary>
+          <dl>
+            <dt data-copy>Mod version</dt><dd id="version">&ndash;</dd>
+            <dt data-copy>Per eye</dt><dd id="resolution">&ndash;</dd>
+          </dl>
+          <div class="label" data-copy>Current stereo image</div>
+          <dl>
+            <dt data-copy>Configured render scale</dt><dd id="renderscale">—</dd>
+            <dt data-copy>DLSS input</dt><dd id="dlssinput">—</dd>
+            <dt data-copy>DLSS output per eye</dt><dd id="dlssoutput">—</dd>
+            <dt data-copy>Eye copy per eye</dt><dd id="eyecopy">—</dd>
+            <dt data-copy>Color transfer</dt><dd id="transfer">—</dd>
+            <dt data-copy>Pixel matched</dt><dd id="pixelmatch">—</dd>
+            <dt data-copy>Detail filter on eye copy</dt><dd id="detailfilter">—</dd>
+          </dl>
+          <div class="small" id="imageage"></div>
+        </details>
+        <details class="panel dev" id="printed">
+          <summary class="label" data-copy>Launch log</summary>
+          <pre id="output"></pre>
+        </details>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>
+  <div class="wide">
+    <div class="sure" id="sure" hidden>
+      <p id="ask" tabindex="-1"></p>
+      <div class="acts"><button id="cancel"><svg class="glyph" aria-hidden="true"><use href="#i-discard"/></svg><span data-copy>Cancel</span></button><button id="confirm" class="main"><svg class="glyph" aria-hidden="true"><use href="#i-check"/></svg><span data-copy>Confirm</span></button></div>
+    </div>
+    <div class="acts">
+      <div class="told">
+        <div class="small warn" id="conflict" role="status" hidden data-copy>OFXR is registered. For Native Framegen, choose Disable in the OFXR tray and exit OFXR. Or choose Native without Framegen.</div>
+        <div class="warn" id="hold"></div>
+        <div class="warn" id="obsstate"></div>
+        <div class="small" id="busy"></div>
+        <div id="message" role="status" tabindex="-1"></div>
+        <div id="notice" class="warn"></div>
+      </div>
+      <button id="close"><svg class="glyph" aria-hidden="true"><use href="#i-close"/></svg><span data-copy>Close everything</span></button>
+      <button id="begin" class="main"><svg class="glyph" aria-hidden="true"><use href="#i-play"/></svg><span data-copy>Open in the headset</span></button>
+    </div>
+  </div>
+</footer>
+<script>
+const TOKEN = document.querySelector('meta[name=token]').content;
+const $ = id => document.getElementById(id);
+const portuguese = {/*PORTUGUESE*/};
+const staticCopy = Array.from(document.querySelectorAll('[data-copy]'), node => [node, node.textContent.trim().replace(/\s+/g, ' ')]);
+let language, scenes, lastMessage;
+const tabs = ['tests', 'image', 'comfort', 'session'];
+function section(id) {
+  for (const name of tabs) {
+    $('view-' + name).hidden = name !== id;
+    $('nav-' + name).setAttribute('aria-pressed', String(name === id));
+  }
+  $('workspace').scrollTop = 0;
+}
+for (const id of tabs) $('nav-' + id).onclick = () => section(id);
+$('seeimage').onclick = () => section('image');
+$('seeobs').onclick = () => { section('session'); $('obs').focus(); };
+function nextRecording() {
+  $('nextobs').textContent = t($('obs').checked ? 'Record on launch' : 'Manual recording');
+}
+$('obs').onchange = nextRecording;
+section('tests');
+let firstState = true;
+let pending = null;  // what the click on Open showed: the confirmation sends this, whatever is changed after it
+
+function t(text, args = {}) {
+  const copy = language === 'pt-BR' && Object.hasOwn(portuguese, text) ? portuguese[text] : text;
+  return copy.replace(/\{(\w+)\}/g, (match, key) => Object.hasOwn(args, key) ? args[key] : match);
+}
+
+function setLanguage(value) {
+  const next = value === 'pt-BR' ? 'pt-BR' : 'en';
+  if (language === next) return;
+  document.documentElement.lang = language = next;
+  for (const [node, english] of staticCopy) node.textContent = t(english);
+  for (const node of document.querySelectorAll('[data-copy-aria]')) node.setAttribute('aria-label', t(node.dataset.copyAria));
+  scenes = lastList = undefined;
+  if (lastMessage) say(...lastMessage);
+  for (const id of ['reviewnote', 'rehearsalmessage']) {
+    const node = $(id);
+    if (node.dataset.message) node.textContent = detail(node.dataset.message);
+  }
+}
+
+function detail(text) {
+  if (language !== 'pt-BR' || !text) return text;
+  const templates = [
+    [/^Marco's screen hold ends at (\d\d:\d\d), in (-?\d+ minutes?): a session opened now is that short\.$/,
+      "Marco's screen hold ends at {time}, in {minutes}: a session opened now is that short.", ['time', 'minutes']],
+    [/^active\.json belongs to a (.+?) \(process (\d+)\) that is gone/,
+      'active.json belongs to a {process} (process {pid}) that is gone', ['process', 'pid']],
+    [/^active\.json is from a session whose window ended at (\d\d:\d\d)/,
+      'active.json is from a session whose window ended at {time}', ['time']],
+    [/^there is no scene named (.+)$/, 'there is no scene named {scene}', ['scene']],
+    [/^the window was refused: (.+)$/, 'the window was refused: {why}', ['why']],
+    [/^the game was not closed: (.+)$/, 'the game was not closed: {why}', ['why']],
+  ];
+  for (const [pattern, source, fields] of templates) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+    const args = Object.fromEntries(fields.map((field, i) =>
+      [field, field === 'minutes' ? match[i + 1].replace(/minute/, 'minuto') : field === 'why' ? detail(match[i + 1]) : match[i + 1]]));
+    const tail = text.slice(match[0].length);
+    return t(source, args) + (tail.startsWith(': ') ? ': ' + detail(tail.slice(2)) : tail);
+  }
+  return t(text);
+}
+
+function number(value, decimals) {
+  return Number(value).toLocaleString(language, {minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false});
+}
+
+function make(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  node.textContent = text;
+  return node;
+}
+
+function say(text, bad) {
+  lastMessage = [text, bad];
+  $('message').textContent = detail(text);
+  $('message').className = bad ? 'warn' : '';
+}
+
+async function post(path, body) {
+  try {
+    const answer = await fetch(path, {method: 'POST', headers: {'X-Launcher-Token': TOKEN, 'Content-Type': 'application/json'},
+                                      body: JSON.stringify(body)});
+    return await answer.json();
+  } catch (problem) {
+    return {ok: false, why: 'The launcher did not respond. Reload the page.'};
+  }
+}
+
+function listScenes(names) {
+  if (names.join() === scenes) return;
+  scenes = names.join();
+  const chosen = $('scene').value;
+  const options = [make('option', '', t('Current save location'))];
+  options[0].value = '';
+  for (const name of names) {
+    const option = make('option', '', name);
+    option.value = name;
+    options.push(option);
+  }
+  $('scene').replaceChildren(...options);
+  $('scene').value = names.includes(chosen) ? chosen : '';
+}
+
+let checklist = null, lastList;
+$('completed').onchange = () => listItems(checklist);
+const word = (item, key) => (language === 'pt-BR' && item[key + '_pt_br']) || item[key] || '';  // what to press and what should happen
+function listItems(list) {
+  // Keep the user's list. Only the rehearsal chosen for this opening takes its place.
+  checklist = list;
+  const chosen = pending ? rehearsal.plans?.find(plan => plan.id === pending.rehearsal) : developing && chosenRehearsal();
+  const preview = !list?.live && !rehearsal.run && !!chosen?.ready;
+  if (preview) list = chosen;
+  const complete = $('completed').checked;
+  const inTests = preview && chosen === reviewPlan();
+  const signature = JSON.stringify([list, preview, inTests, complete, language]);
+  if (lastList === signature) return;
+  lastList = signature;
+  const items = list ? list.items : [];
+  const ok = items.filter(item => item.mark === 'ok').length;
+  const retry = items.filter(item => item.mark === 'not ok').length;
+  const open = items.length - ok - retry;
+  $('completedrow').hidden = $('tally').hidden = !list;
+  $('ticks').replaceChildren(...items.map(item => make('i', item.mark === 'ok' ? 'ok' : item.mark ? 'bad' : '', '')));
+  $('tally').textContent = t('Saved results · {ok}/{total} passed · {retry} failed · {open} untested',
+    {ok, total: items.length, retry, open});
+  $('listtitle').textContent = list ? word(list, 'title') : t('Checklist');
+  $('listnote').textContent = t(inTests ? 'Selected rehearsal · Mark steps in Tests or in VR.' :
+    !list ? 'No personal checklist.' :
+    list.live ? 'The VR panel keeps results between sessions. Individual steps have no timestamps.' :
+    'Open This Run in VR to mark steps. Saved results include earlier sessions.');
+  const reviewing = list?.live && Number.isInteger(list.review_revision);
+  if (reviewing) {
+    $('listnote').textContent = t('Revision {revision} · {count}/{total} checked this session. Times reset when VR restarts.',
+      {revision:list.review_revision, count:items.filter(item => item.marked_at).length, total:items.length});
+  }
+  $('items').replaceChildren(...items.filter(item => complete || item.mark !== 'ok' || (reviewing && item.marked_at)).map(item => {
+    const row = document.createElement('li');
+    let title = word(item, 'text');
+    if (reviewing && item.mark) {
+      title += ' · ' + (item.marked_at ? t('This session {time}', {time:item.marked_at}) : t('Saved'));
+    }
+    row.append(make('span', 'mark ' + (item.mark === 'ok' ? 'ok' : item.mark ? 'bad' : ''),
+                    t(item.mark === 'not ok' ? 'not OK' : item.mark || 'open')), make('span', '', title),
+      ...(preview ? [] : ['do', 'see']).filter(key => word(item, key)).map(key => make('span', key, word(item, key))));
+    return row;
+  }));
+}
+
+function frames(seen) {
+  if (!seen?.on && !seen?.loaded) return t('off');
+  const parts = seen.on ? [t('registered')] : [];
+  if (seen.loaded === false) parts.push(t('not loaded'));
+  if (seen.loaded) {
+    parts.push(t('loaded'));
+    if (seen.paused) parts.push(t('paused'));
+    else if (seen.generating === true) {
+      parts.push(t('generating'));
+      if (seen.multiplier != null) parts.push(seen.multiplier + 'x');
+      if (seen.game_fps != null) parts.push(number(seen.game_fps, 1) + ' ' + t('input FPS'));
+      if (seen.headset_fps != null) parts.push(number(seen.headset_fps, 0) + ' ' + t('in the headset'));
+      if (seen.latency_ms != null) parts.push(number(seen.latency_ms, 0) + ' ms');
+    } else parts.push(t(seen.generating === false ? 'not generating' : 'no telemetry'));
+  }
+  return parts.join(', ');
+}
+
+// Hidden, an option for development counts as its standard: nothing that the page does not show takes part in an opening.
+let developing = false, standards = {};
+function develop(on) {
+  developing = $('development').checked = on;
+  document.body.className = on ? 'dev' : '';
+}
+$('development').onchange = async () => {
+  develop($('development').checked);
+  showReview();
+  const answer = await post('/api/development', {on: developing});
+  if (!answer.ok) say(answer.why, true);
+  refresh();
+};
+
+const GROUPS = ['Comfort', 'Hands and body', 'Gear', 'Picture and text'];
+// Each kind of frames has a render scale of its own, as in the VR panel. It stands beside the sizes and not in its group.
+const scaleOf = own => own ? 'own_render_scale_percent' : 'render_scale_percent';
+const besideSizes = [scaleOf(true), scaleOf(false)];
+let fit = null, group = 0, settingsDrawn, rows = {}, unsaved = 0, saving = Promise.resolve();
+function amount(item, value) {
+  if (item.words) return '';
+  if (item.key === 'smooth_turn_dps' && !value) return t('Snap turn');
+  if (!item.unit) return t(value ? 'On' : 'Off');
+  return number(value, item.decimals) + (item.unit.startsWith('°') ? '' : ' ') + item.unit;
+}
+function keep(key, value) {  // one after the other, so that the last choice is the one that stays
+  ++unsaved;
+  return saving = saving.then(async () => {
+    const answer = await post('/api/fit', {key, value});
+    if (!answer.ok) say(answer.why, true);
+    if (--unsaved) return;
+    for (const row of Object.values(rows)) row.given = undefined;
+    await refresh();
+  });
+}
+let lastSpeed = 90;
+function showTurn() {
+  const speed = Number(rows.smooth_turn_dps?.input.value || 0);
+  const angle = Number(rows.turn_degrees?.input.value || 0);
+  if (speed) lastSpeed = speed;
+  $('turn-now').textContent = speed ? t('Smooth turn') + ' · ' + speed + '°/s' : t('Snap turn') + ' · ' + angle + '°';
+  light(['smooth', 'snap'], 'turn-', speed ? 'smooth' : 'snap');
+}
+$('turn-smooth').onclick = () => keep('smooth_turn_dps', lastSpeed);
+$('turn-snap').onclick = () => keep('smooth_turn_dps', 0);
+function settingRow(item) {
+  const row = make('label', 'line', ''), words = make('span', 'words', ''), set = make('span', 'set', '');
+  const input = document.createElement(item.words ? 'select' : 'input'), shown = make('span', 'value', '');
+  const hint = make('span', 'small', t(item.hint));
+  words.append(make('span', 'name', t(item.label)), hint);
+  if (item.words) input.append(...item.words.map((word, value) => Object.assign(make('option', '', t(word)), {value: String((item.least ?? 0) + value)})));
+  else if (item.unit) Object.assign(input, {type: 'range', min: item.least, max: item.most, step: item.step});
+  else input.type = 'checkbox';
+  const chosen = () => input.type === 'checkbox' ? Number(input.checked) : Number(input.value);
+  const tell = () => {
+    shown.textContent = amount(item, chosen());
+    if (item.unit) input.setAttribute('aria-valuetext', shown.textContent);
+    if (item.key === 'smooth_turn_dps' || item.key === 'turn_degrees') showTurn();
+    if (item.key === scaleOf(ownFrames())) {
+      showPixels(chosen());
+      showTested(chosen());
+      showCost(chosen());
+    }
+  };
+  input.disabled = fit.locked;
+  input.oninput = tell;
+  input.onchange = () => { tell(); return keep(item.key, chosen()); };
+  set.append(...(item.words ? [input] : item.unit ? [input, shown] : [shown, input]));
+  row.append(words, set);
+  rows[item.key] = {input, tell, give(value) {
+    if (this.given === value) return;  // a hand may be on it, and nothing changed elsewhere
+    this.given = value;
+    if (input.type === 'checkbox') input.checked = !!value;
+    else input.value = String(value);
+    tell();
+  }};
+  return row;
+}
+$('quicklanguage').onchange = async () => {
+  const picker = $('quicklanguage');
+  if (picker.disabled || !fit || fit.locked) return;
+  picker.disabled = true;
+  await keep('ui_language', Number(picker.value));
+};
+function showFit(next) {
+  fit = next || null;
+  const picker = $('quicklanguage');
+  picker.disabled = !fit || !!fit.locked || !!unsaved;
+  if (!unsaved) picker.value = language === 'pt-BR' ? '1' : '0';
+  $('languagehint').textContent = t(fit?.locked ? 'Change this in the VR menu while the game is open.' : 'VR interface and desktop launcher');
+  $('fit').hidden = !fit;
+  $('nav-comfort').disabled = !fit;
+  $('scales').hidden = !fit;
+  if (!fit) return;
+  const signature = JSON.stringify([language, group, fit.locked, ownFrames()]);
+  const first = fit.settings.filter(item => item.key === scaleOf(ownFrames()));
+  const mine = fit.settings.filter(item => item.group === group && !besideSizes.includes(item.key));
+  if (signature !== settingsDrawn) {
+    settingsDrawn = signature;
+    rows = {};
+    $('fitnote').textContent = t(fit.locked ? 'Change this in the VR menu while the game is open.' : 'Shared with the VR menu.');
+    $('groups').replaceChildren(...GROUPS.map((name, index) => {
+      const tile = make('button', index === group ? 'tile on' : 'tile', t(name));
+      tile.setAttribute('aria-pressed', String(index === group));
+      tile.onclick = () => { group = index; showFit(fit); };
+      return tile;
+    }));
+    $('turn').hidden = !mine.some(item => item.key === 'smooth_turn_dps');
+    $('turn-smooth').disabled = $('turn-snap').disabled = fit.locked;
+    $('scales').hidden = !first.length;
+    for (const value of SCALES) $('scale-' + value).disabled = fit.locked;
+    $('picture').replaceChildren(...first.map(settingRow));
+    $('settings').replaceChildren(...mine.map(settingRow));
+  }
+  if (!unsaved) for (const item of [...first, ...mine]) rows[item.key].give(item.value);
+}
+
+let rehearsal = {}, rehearsalOptions, rehearsalPreview, loadingRehearsal = false;
+let firstCatalog = true;
+const reviewId = () => ['review-r47', 'review-r46', 'review-r45'].find(id =>
+  rehearsal.plans?.some(plan => plan.id === id && plan.ready));
+let reviewSignature, marking = 0, markError;
+const reviewPlan = () => rehearsal.plans?.find(plan => plan.id === reviewId() && plan.ready);
+const verdicts = [['ok','Passed','check'], ['not ok','Failed','close'], [null,'Not tested','recheck']];
+
+const stepGlyph = new Map([
+  ['vr-readings','rate'], ['scale-motion','eye'], ['desktop-cancel','discard'],
+  ['board-motion','board'], ['cab-motion','cab'], ['compass','compass'],
+  ['terminal-stick','map'], ['vr-panel','panel'], ['terminal-light','beam']
+]);
+
+function glyph(symbol) {
+  const ns = $('i-check').namespaceURI;
+  const svg = document.createElementNS(ns, 'svg'), use = document.createElementNS(ns, 'use');
+  svg.setAttribute('class', 'glyph');
+  svg.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', '#i-' + symbol);
+  svg.append(use);
+  return svg;
+}
+
+function rehearsalNote(id, message, error = false) {
+  const node = $(id);
+  node.dataset.message = message;
+  node.textContent = detail(message);
+  node.className = error ? 'warn' : '';
+}
+
+async function saveVerdict(plan, item, mark) {
+  if (!rehearsal.editable || rehearsal.run || mark === item.mark) return;
+  // The launcher serializes writes and checks each previous mark. Keep any refusal visible after the last reply.
+  if (!marking) {
+    markError = '';
+    rehearsalNote('reviewnote', 'Saving mark…');
+  }
+  ++marking;
+  const answer = await post('/api/review', {plan:plan.id, revision:plan.revision, item:item.id, previous:item.mark, mark});
+  if (!answer.ok) markError = answer.why;
+  if (--marking) return;
+  rehearsalNote('reviewnote', markError || 'Mark saved.', !!markError);
+  await refresh();
+}
+
+function showReview() {
+  listItems(checklist);
+  const plan = reviewPlan();
+  $('review').hidden = !plan;
+  if (!plan) return;
+  $('reviewtitle').querySelector?.('span')?.replaceChildren(plan.title);
+  const active = rehearsalIsLoaded(plan), selected = developing && chosenRehearsal() === plan;
+  const live = !!rehearsal.run, editable = !live && rehearsal.editable === true;
+  const control = $('reviewselect');
+  control.disabled = !!pending || loadingRehearsal || (live && active);
+  control.textContent = t(live ? active ? 'In VR' : 'Load in VR' : selected ? 'Use default list' : 'Use in VR');
+  control.className = !live && selected ? '' : 'choose';
+  $('reviewstate').textContent = t(live ? active ? 'Active in the headset' : 'Preview only' :
+    selected ? 'Selected for VR' : 'Preview only');
+  $('reviewhint').textContent = t(live ? 'In VR, mark checks in This Run.' :
+    editable ? 'Mark checks here or in This Run in VR.' :
+    rehearsal.editable === undefined ? 'Open the launcher from its shortcut to mark steps here.' :
+    'Mark the step in VR while the game is open.');
+  const items = active && checklist?.review_revision === plan.revision ? checklist.items : plan.items;
+  const signature = JSON.stringify([language,plan.id,plan.revision,editable,items]);
+  if (reviewSignature === signature) return;
+  reviewSignature = signature;
+  const ok = items.filter(item => item.mark === 'ok').length, failed = items.filter(item => item.mark === 'not ok').length;
+  $('reviewcount').textContent = (ok + failed) + '/' + items.length;
+  $('reviewstats').textContent = t('{ok} passed · {failed} failed · {left} untested', {ok,failed,left:items.length-ok-failed});
+  $('reviewticks').replaceChildren(...items.map(item => make('i',item.mark === 'ok' ? 'ok' : item.mark ? 'bad' : '','')));
+  const next = items.find(item => !item.mark);
+  $('reviewnext').textContent = next ? [t('Next step'), word(next,'text')].filter(Boolean).join(' · ') :
+    t(failed ? 'Review complete. Issues saved.' : 'All steps passed.');
+  $('reviewsummary').textContent = t('Checks and results ({count})', {count:items.length});
+  const focused = document.activeElement?.closest?.('#reviewsteps button, #reviewsteps summary')?.id;
+  const expanded = new Set(Array.from($('reviewsteps').children || [])
+    .filter(row => row.children[0].open).map(row => row.id));
+  $('reviewsteps').replaceChildren(...items.map((item,index) => {
+    const row = make('li',item.mark === 'ok' ? 'approved' : item.mark ? 'flagged' : '',''), instructions = make('details','', '');
+    row.id = 'step-' + plan.id + '-' + item.id;
+    instructions.open = expanded.has(row.id);
+    const summary = make('summary','',''), icon = stepGlyph.get(item.id);
+    summary.id = row.id + '-info';
+    if (icon) summary.append(glyph(icon));
+    summary.append(make('span','', (index+1) + '. ' + word(item,'text')));
+    instructions.append(summary, make('div','',word(item,'do')), make('div','small',word(item,'see')));
+    const marks = make('div','verdicts','');
+    marks.setAttribute('role','group');
+    marks.setAttribute('aria-label',word(item,'text'));
+    for (const [mark, label, symbol] of verdicts) {
+      const button = make('button', mark === 'not ok' ? 'bad' : '', '');
+      button.id = row.id + '-' + symbol;
+      button.setAttribute('aria-label', t(label));
+      button.title = t(label);
+      button.append(glyph(symbol));
+      button.setAttribute('aria-pressed',String(mark === (item.mark ?? null)));
+      button.disabled = !editable;
+      button.onclick = () => saveVerdict(plan, item, mark);
+      marks.append(button);
+    }
+    if (item.marked_at) marks.append(make('span','small',t('This session {time}', {time:item.marked_at})));
+    row.append(instructions,marks);
+    return row;
+  }));
+  if (focused) $(focused)?.focus({preventScroll:true});
+}
+$('reviewselect').onclick = () => {
+  const plan = reviewPlan();
+  if (!plan || $('reviewselect').disabled || pending) return;
+  const clear = !rehearsal.run && developing && chosenRehearsal() === plan;
+  if (!developing) develop(true);
+  $('rehearsal').value = clear ? '' : plan.id;
+  $('rehearsal').onchange();
+  if (rehearsal.run && !rehearsalIsLoaded(plan)) return $('loadrehearsal').onclick();
+};
+function chosenRehearsal() {
+  return rehearsal.plans?.find(plan => plan.id === $('rehearsal').value);
+}
+
+function rehearsalIsLoaded(plan) {
+  const loaded = rehearsal.loaded;
+  return !!(plan && loaded && loaded.id === plan.id && loaded.revision === plan.revision && !loaded.language);
+}
+
+function showRehearsal(status) {
+  rehearsal = status || {};
+  const select = $('rehearsal'), plans = rehearsal.plans || [];
+  const signature = JSON.stringify([language, plans.map(plan => [plan.id, plan.title, plan.ready, plan.items?.length])]);
+  // A failed poll says nothing about the selection. Keep it, including an explicit default, until the catalog returns.
+  select.disabled = !rehearsal.plans;
+  if (select.disabled) {
+    $('rehearsalcount').hidden = true;
+    rehearsalOptions = undefined;
+  } else if (signature !== rehearsalOptions) {
+    const ready = plans.filter(plan => plan.ready);
+    const fromTests = firstCatalog && globalThis.location?.hash === '#tests' && !rehearsal.run;
+    const suggested = firstCatalog && !rehearsal.run && (fromTests || developing) &&
+      (fromTests ? [reviewId(), 'play', 'clarity'] : [reviewId()]).find(id => ready.some(plan => plan.id === id));
+    const chosen = select.value || rehearsal.loaded?.id || suggested || '';
+    if (plans.length) firstCatalog = false;
+    $('rehearsalcount').hidden = !ready.length;
+    $('rehearsalcount').textContent = t('{plans} rehearsals with {steps} steps', {
+      plans: ready.length, steps: ready.reduce((count, plan) => count + (plan.items?.length || 0), 0)
+    });
+    const options = plans.map(plan => {
+      const option = make('option', '', plan.title);
+      option.value = plan.id;
+      return option;
+    });
+    select.replaceChildren(make('option', '', t('Choose a rehearsal')), ...options);
+    select.children[0].value = '';
+    select.value = plans.some(plan => plan.id === chosen) ? chosen : '';
+    rehearsalOptions = signature;
+  }
+  const plan = chosenRehearsal(), loaded = rehearsalIsLoaded(plan);
+  const preview = plan && !loaded ? plan : null;
+  // The next rehearsal is already visible with its saved marks. During a run,
+  // keep the preview separate from the active checklist until the user loads it.
+  const listed = !rehearsal.run && !checklist?.live && preview?.ready &&
+    (pending ? pending.rehearsal === preview.id : developing);
+  $('rehearsalsteps').hidden = !preview || !!listed;
+  const shown = JSON.stringify([language, preview]);
+  if (shown !== rehearsalPreview) {
+    $('rehearsalscenes').hidden = !preview?.scenes.length;
+    $('rehearsalscenes').textContent = preview?.scenes.length ?
+      t('Scenes: {scenes}', {scenes: preview.scenes.join(', ')}) : '';
+
+    $('rehearsalsteps').replaceChildren(...(preview?.items || []).map(item => make('li', '', item.text)));
+    rehearsalPreview = shown;
+  }
+  $('rehearsalnote').textContent = detail(rehearsal.why || (loaded ? 'In VR, open This Run and choose Rehearsals to switch plans.' :
+    plan && !plan.ready ? 'This rehearsal has no verified steps yet.' :
+    plan && !rehearsal.run ? 'Confirm launch to use this rehearsal in VR.' : ''));
+  $('loadrehearsal').hidden = !rehearsal.run;
+  $('loadrehearsal').disabled = loadingRehearsal || !plan?.ready || !rehearsal.run || loaded;
+  showReview();
+}
+
+$('rehearsal').onchange = () => {
+  rehearsalNote('rehearsalmessage', '');
+  showRehearsal(rehearsal);
+};
+$('loadrehearsal').onclick = async () => {
+  if ($('loadrehearsal').disabled) return;
+  loadingRehearsal = true;
+  showRehearsal(rehearsal);
+  const answer = await post('/api/rehearsal', {id: chosenRehearsal().id, language, run: rehearsal.run});
+  const message = answer.ok ? 'Rehearsal loaded.' : answer.why;
+  rehearsalNote('rehearsalmessage', message, !answer.ok);
+  if (chosenRehearsal()?.id === reviewId()) rehearsalNote('reviewnote', message, !answer.ok);
+  try { await refresh(); }
+  finally {
+    loadingRehearsal = false;
+    showRehearsal(rehearsal);
+  }
+};
+
+let compiled = null, preparing = false, engaged = false;
+function showShaders() {
+  $('shaderrow').hidden = !compiled;
+  if (!compiled) return;
+  $('shaders').disabled = preparing || engaged;
+  $('shadernote').textContent = preparing ? t('Checking shader files. This may take a few seconds.') :
+    compiled.aside ? t('The game closed while loading cached shaders. This cache is disabled. Use Prepare after a successful session to refresh it.') :
+    compiled.entries == null ? t('No shader cache for this game version and driver yet. The next session builds it as you play. Allow about 20 minutes. Later sessions can reuse it.') :
+    t('{count} ready · {day} · driver {driver}. Use Prepare to verify the cache and include shaders from the last session.', {
+      count: compiled.entries.toLocaleString(language), driver: compiled.driver,
+      day: new Date(compiled.day + 'T12:00').toLocaleDateString(language, {day: 'numeric', month: 'long'})});
+}
+$('shaders').onclick = async () => {
+  if ($('shaders').disabled) return;
+  preparing = true;
+  showShaders();
+  const answer = await post('/api/shaders', {});
+  preparing = false;
+  say(!answer.ok ? answer.why : answer.ready ? 'The shaders are ready.' : 'There are no shaders to prepare yet.', !answer.ok);
+  await refresh();
+};
+
+let imageExpires = null;
+function showImage(image, requestMs = 0) {
+  const remaining = image ? image.expires_ms - image.age_ms - requestMs : 0;
+  if (remaining <= 0) image = null;
+  const dash = '—', copy = image?.eye_copy;
+  const percent = value => value == null ? dash : number(value, Number.isInteger(value) ? 0 : 1) + '%';
+  const reading = image?.review;
+  $('reviewprofile').hidden = !reading;
+  $('reviewprofile').textContent = reading ? t('Latest VR reading · {profile} · {views} · {scale} · {hz} Hz', {
+    profile: reading.active ? t(reading.profile) : t('{profile} selected, unconfirmed', {profile:t(reading.profile)}),
+    views: t(reading.views === 1 ? '1 view' : '2 views'), scale: percent(reading.scale), hz: reading.hz
+  }) : '';
+  const dimensions = (width, height) => width + ' × ' + height;
+  const dlss = kind => {
+    const one = image?.single_input;
+    if (kind === 'input' && one) return t('1 view') + ' · ' + dimensions(one.width, one.height);
+    const left = image?.['dlss_' + kind + '_left'], right = image?.['dlss_' + kind + '_right'];
+    const height = image?.['dlss_' + kind + '_height'];
+    return left && right && height ? t('L {left} · R {right}', {left: dimensions(left, height), right: dimensions(right, height)}) : dash;
+  };
+  const transfer = {linear:'Linear', pq_2020:'PQ / BT.2020', srgb_shader:'sRGB (shader)', srgb_hardware:'sRGB (hardware)'};
+  $('renderscale').textContent = percent(image?.render_scale_percent);
+  $('dlssinput').textContent = dlss('input');
+  $('dlssoutput').textContent = dlss('output');
+  const size = dlss('input');
+  const current = [image?.eye_percent != null && t('Active scale · {scale}', {scale: percent(image.eye_percent)}),
+    size !== dash && t('Measured in game · {size}', {size})].filter(Boolean);
+  $('measured').hidden = !current.length;
+  $('measured').textContent = current.join(' · ');
+  $('eyecopy').textContent = copy ? dimensions(copy.source_width, copy.source_height) + ' → ' + dimensions(copy.width, copy.height) : dash;
+  $('transfer').textContent = copy ? t(transfer[copy.transfer]) : dash;
+  $('pixelmatch').textContent = copy ? t(copy.pixel_matched ? 'Yes' : 'No') : dash;
+  $('detailfilter').textContent = percent(copy?.detail_percent);
+  $('imageage').textContent = !image ? t('Waiting for a new stereo image.') : t(
+    image.delivery === 'reused' ? 'Reused image · {age} ms old' : 'New image · {age} ms old',
+    {age: Math.round(image.age_ms + requestMs)});
+  imageExpires = image ? performance.now() + remaining : null;
+}
+
+function expireImage(clock = performance.now()) {
+  if (imageExpires !== null && clock >= imageExpires) showImage(null);
+}
+
+function show(state, requestMs) {
+  if (state.language) setLanguage(state.language);
+  const vr = state.vr, game = state.game;
+  if (firstState) develop(state.development === true || globalThis.location?.hash === '#tests');
+  $('vr').textContent = t(vr ? vr.state || 'unknown' : game ? 'not answering' : 'no game');
+  $('vr').className = 'big' + (vr?.state === 'eyes' ? ' on' : vr?.state === 'failed' ? ' warn' : '');
+  $('meters').hidden = !game;
+  $('why').textContent = detail((vr && vr.why) || (game && game.why) || '');
+  const target = vr && vr.pair_limit_hz > 0 ? ' (' + t('target') + ' ' + vr.pair_limit_hz + ')' : '';
+  $('pairs').textContent = vr && vr.pairs_per_second != null ? number(vr.pairs_per_second, 1) + target : '–';
+  $('resolution').textContent = vr && vr.eye_width && vr.eye_height ? vr.eye_width + ' × ' + vr.eye_height : '–';
+  const gpu = state.card;
+  $('board').textContent = gpu ? gpu.busy_percent + '%' + (gpu.watts ? ' · ' + Math.round(gpu.watts) + ' W' : '') : '–';
+  $('memory').textContent = gpu ? number(gpu.used_mb / 1024, 1) + ' / ' + number(gpu.total_mb / 1024, 1) + ' GiB' : '–';
+  $('boardbar').hidden = $('memorybar').hidden = !gpu;
+  $('boardbar').value = gpu ? gpu.busy_percent : 0;
+  $('memorybar').value = gpu ? gpu.used_mb / gpu.total_mb : 0;
+  $('memorybar').className = gpu && gpu.used_mb > 0.95 * gpu.total_mb ? 'tight' : '';
+  const low = state.card_memory;
+  $('memorynote').textContent = low ? t('VRAM ran low for {seconds} s in the last VR session. If you noticed stutter, try the next lower resolution.', {seconds: low.seconds}) : '';
+  $('faults').textContent = game && game.faults != null ? game.faults : '–';
+  $('faults').className = game && game.faults ? 'figure warn' : 'figure';
+  $('version').textContent = game && game.version != null ? game.version : '–';
+  $('recording').textContent = state.recording ? t('Recording requested · Check OBS') : '–';
+  $('frames').textContent = frames(state.ofxr);
+  externalLoaded = state.ofxr?.loaded === true;
+  external = externalLoaded || !!state.ofxr?.on;
+  $('ofxrstate').textContent = !game && external ? 'OFXR: ' + frames(state.ofxr) : '';
+  $('obsstate').textContent = !(game && developing) && state.recording ? t('Recording requested · Check OBS') : '';
+  listScenes(state.scenes);
+  if (firstState) {
+    const defaults = state.defaults || {};
+    if (MODES.includes(defaults.mode)) picked = defaults.mode;
+    if (PICTURES.includes(defaults.picture)) picture = defaults.picture;
+    $('preferred-hz').value = String(Object.hasOwn(RATE_FACTORS, defaults.preferred_hz) ? defaults.preferred_hz : 0);
+    triple72 = defaults.triple_72 === true;
+    $('migration').hidden = !defaults.legacy_ofxr;
+    if (SIZES.includes(defaults.quality)) {  // the size that he picked stays with it, whatever that kind would bring
+      $('quality').value = defaults.quality;
+      framesWanted = picked !== 'none';
+      raised = false;
+    }
+    if (state.scenes.includes(defaults.scene)) $('scene').value = standards.scene = defaults.scene;
+    $('half').checked = defaults.half_rate === true;
+    firstState = false;  // Subsequent polls must respect the choices on the page.
+  }
+  card = state.advice || null;
+  tested = state.tested || null;
+  measuredHz = state.image?.review?.hz || card?.seen?.hz || 0;
+  showMode();
+  checklist = state.checklist;
+  showRehearsal(state.rehearsal);
+  showFit(state.fit);
+  showCard();
+  const once = card?.checked;
+  $('checked').textContent = state.check ? t(state.check) : once ? t('{day} · Stationary test. {at_first} real pairs/s at {first}% and {at_second} at {second}%. Target {target} pairs/s. GPU headroom is unknown.',
+    {...once, day: dayOf(once.day)}) : '';
+  showImage(state.image, requestMs);
+  compiled = state.shaders || null;
+  engaged = !!(state.busy || game);
+  showShaders();
+  $('busy').textContent = state.busy ? t('Unavailable. {reason}.', {reason: detail(state.busy)}) : detail(state.rehearsal?.why || '');
+  $('begin').disabled = !!(state.busy || (state.rehearsal?.why && developing && $('rehearsal').value));
+  $('notice').textContent = detail(state.notice);
+  $('hold').textContent = detail(state.hold);
+  if (pending) describeOpening();
+  const output = $('output'), atEnd = output.scrollHeight - output.scrollTop - output.clientHeight < 24;
+  output.textContent = state.output.join('\n');
+  if (atEnd) output.scrollTop = output.scrollHeight;
+}
+
+// Folded, the record has no height and so no end to stay at.
+$('printed').ontoggle = () => { $('output').scrollTop = $('output').scrollHeight; };
+
+let refreshStamp = 0, polling = false;
+async function refresh() {
+  const stamp = ++refreshStamp, began = performance.now();
+  polling = true;
+  try {
+    const answer = await fetch('/api/state', {cache: 'no-store'});
+    if (!answer.ok) throw new Error(answer.status);
+    const state = await answer.json();
+    if (stamp !== refreshStamp) return;
+    show(state, performance.now() - began);
+    $('link').textContent = '';
+  } catch (problem) {
+    if (stamp !== refreshStamp) return;
+    showImage(null);
+    showRehearsal({});
+    $('begin').disabled = true;
+    $('link').textContent = t('The launcher is not responding. Check that it is still running.');
+  } finally {
+    if (stamp === refreshStamp) polling = false;
+  }
+}
+
+// The initial size follows the kind of frames until a size is chosen explicitly.
+let framesWanted = true, raised = true;
+function sizeForFrames(on) {
+  if (on === framesWanted) return;
+  framesWanted = on;
+  const size = $('quality');
+  if (on && size.value === 'balanced') {
+    raised = true;
+    size.value = 'detail';
+  } else {
+    if (raised && size.value === 'detail') size.value = 'balanced';
+    raised = false;
+  }
+}
+const MODES = ['mod', 'none'], PICTURES = [0, 1, 2], SCALES = [50, 60, 70, 80, 85, 90, 95, 100];
+const PROFILES = ['Balanced', 'Quality', 'Performance'];
+let picked = 'mod', picture = 0, external = false, externalLoaded = false;
+const mode = () => picked, ownFrames = () => mode() === 'mod', noFrames = () => mode() === 'none';
+const SIZES = ['light', 'balanced', 'detail', 'standard'];
+const light = (names, prefix, chosen) => {
+  for (const name of names) {
+    $(prefix + name).className = name === chosen ? 'tile on' : 'tile';
+    $(prefix + name).setAttribute('aria-pressed', String(name === chosen));
+  }
+};
+const SCREEN = {light: [1280, 1440], balanced: [1536, 1728], detail: [1792, 2016], standard: [2048, 2304]};
+const NAMES = {light: 'Light', balanced: 'Medium', detail: 'Detail', standard: 'Maximum',
+               mod: 'Native Framegen', none: 'Native without Framegen', ofxr: 'OFXR (external)'};
+const sizeNow = () => (ownFrames() || externalLoaded) && $('quality').value === 'standard' ? 'detail' : $('quality').value;  // the most with generated frames
+const dayOf = day => new Date(day.replace(/(....)(..)(..)/, '$1-$2-$3T12:00')).toLocaleDateString(language, {day: 'numeric', month: 'long'});
+// A preferred rate is guidance. Only the 72 Hz economy choice is sent to the mod.
+const RATE_FACTORS = {72:[2, 3], 80:[3], 90:[3], 120:[4]};
+let measuredHz = 0, triple72 = false;
+const rateHz = () => Number($('preferred-hz').value) || measuredHz;
+const factorAt = hz => hz === 72 && triple72 ? 3 : RATE_FACTORS[hz]?.[0];
+const targetText = hz => {
+  const factor = factorAt(hz);
+  if (!factor) return t('Automatic');
+  const pairs = hz % factor ? '≈ ' + number(hz / factor, 1) : String(hz / factor);
+  return t('{hz} Hz · {pairs} pairs/s × {factor}', {hz, pairs, factor});
+};
+function showRate() {
+  $('native-rate').hidden = !ownFrames();
+  if (!ownFrames()) return;
+  const hz = rateHz(), select = $('multiplier'), factors = RATE_FACTORS[hz] || [0];
+  const key = hz + '-' + language;
+  if (select.dataset.key !== key) {
+    select.dataset.key = key;
+    select.replaceChildren(...factors.map(value => {
+      const label = !value ? t('Automatic') : hz === 72 && value === 3 ? t('3× · Economy') : value + '×';
+      return Object.assign(make('option', '', label), {value:String(value)});
+    }));
+  }
+  select.value = String(factorAt(hz) || 0);
+  select.disabled = factors.length < 2;
+  const summary = t('Target · {plan}', {plan:targetText(hz)});
+  if ($('rate-summary').textContent !== summary) $('rate-summary').textContent = summary;
+  $('rate-warning').hidden = hz !== 72 || !triple72;
+  const last = measuredHz ? t('Last reading · {hz} Hz.', {hz:measuredHz}) + ' ' : '';
+  $('rate-hint').textContent = last + t(Number($('preferred-hz').value) ?
+    'Set {hz} Hz in the headset app. The mod follows the actual rate.' :
+    'Set the rate in the headset app. We recommend starting at 90 Hz.', {hz});
+}
+function saveRate() {
+  showRate();
+  showCard();
+  return keepChoice({quality:$('quality').value, preferred_hz:Number($('preferred-hz').value), triple_72:triple72});
+}
+$('preferred-hz').onchange = saveRate;
+$('multiplier').onchange = () => {
+  if (!ownFrames() || rateHz() !== 72) return;
+  triple72 = $('multiplier').value === '3';
+  return saveRate();
+};
+function matchesRate(observed) {
+  const hz = rateHz();
+  // The detailed reading has tenths of pairs/s. Cost estimates use whole pairs/s.
+  return !ownFrames() || !hz || (observed?.hz === hz && Math.round(observed.target) === Math.round(hz / factorAt(hz)));
+}
+const TESTED = {stable: 'Tested and stable', falls: 'Tested with frame drops under load'};
+let tested = null;
+function showPixels(scale) {
+  // SnapEyeScale fits whole 16-pixel blocks across the pair, then rounds the proportional height up.
+  const screen = SCREEN[sizeNow()], width = Math.floor(screen[0] * scale / 800) * 8;
+  const drawn = [width, Math.ceil(screen[1] * width / (screen[0] * 8)) * 8];
+  light(SCALES, 'scale-', scale);
+  $('configured').textContent = [t(NAMES[mode()]), ownFrames() && PROFILES[picture], scale + ' %'].filter(Boolean).join(' · ');
+  $('drawnpixels').textContent = drawn.join(' × ');
+  $('eyepixels').textContent = screen.join(' × ');
+  $('largerpixels').hidden = !ownFrames();  // that row of the menu needs the frames of the mod, and starts at what stands above
+  $('largerpixels').textContent = picture !== 2 && scale < 55 ? t('For extra center sharpness, use at least 55%.') :
+    picture === 1 && scale < 75 ? t('For extra detail across the whole view in Quality, try 75% or higher.') :
+    t('DLSS can reach {size} in Performance and Quality if VRAM allows.', {size: screen.map(side => side * 3 / 2).join(' × ')});
+}
+function showTested(scale) {
+  // The table predates selectable profiles. Only the default two-eye path has a matching measurement.
+  // All reference rows in tested.py were measured at 90 Hz.
+  const same = !$('advancedgraphics').checked && (ownFrames() ? picture === 0 && (!rateHz() || rateHz() === 90) : !external);
+  const row = same && tested?.rows.find(row => row.mode === mode() && row.quality === sizeNow() && row.scale === scale);
+  $('testedmark').textContent = t(row ? TESTED[row.state] : 'Not tested yet');
+  $('testedmark').className = 'mark' + (row ? ' ' + row.state : '');
+  $('testedhow').textContent = row ? t(row.obs ? '{version} · {day} · OBS on. Typically {typical} real pairs/s, dropping to {worst} under load. Target {target} pairs/s.' :
+    '{version} · {day} · OBS off. Typically {typical} real pairs/s, dropping to {worst} under load. Target {target} pairs/s.',
+    {...row, day: dayOf(row.day)}) + ' ' + t('Test GPU · {card}. Results may vary on other GPUs.', {card: tested.card}) :
+    t('No matching headset measurement yet. You can still choose this setting.');
+}
+let card = null;
+function showCost(scale) {
+  const same = ownFrames() ? picture === 0 : !external;
+  const observed = same && card?.held?.[mode()]?.[sizeNow()]?.[scale];
+  const known = matchesRate(observed) ? observed : null;
+  $('heldpairs').textContent = known ? t(known.how === 'measured' ? '{pairs} of {target}' : 'about {pairs} of {target}', known) : '–';
+  $('heldpairs').className = known && known.pairs < .8 * known.target ? 'figure warn' : 'figure';
+  $('heldhow').textContent = known ? t(known.how === 'measured' ? 'real pairs/s under load. Measured on {day}.' :
+    'real pairs/s under load. Conservative estimate based on {day}.', {day: dayOf(known.day)}) : t('Play a session with these settings to get a reading.');
+}
+function showCard() {
+  const seen = card?.seen, use = card?.use, scale = fit?.settings.find(item => item.key === scaleOf(ownFrames()))?.value;
+  $('nextmode').textContent = [ownFrames() ? ['Balanced','Quality','Performance'][picture] : t('Native without Framegen'),
+                             scale != null ? scale + '%' : '', t(NAMES[sizeNow()] || ''),
+                             ownFrames() && factorAt(rateHz()) && targetText(rateHz())].filter(Boolean).join(' · ');
+  nextRecording();
+  $('lastheld').textContent = seen ? t('{day} · {mode}, {quality}, {scale}%. Typically {typical} real pairs/s, dropping to {slowest} under load. Target {target} pairs/s.',
+    {...seen, day: dayOf(seen.day), mode: t(NAMES[seen.mode]), quality: t(NAMES[seen.quality]), typical: number(seen.typical, 0), slowest: number(seen.slowest, 0),
+     target: number(seen.target, 0)}) : '';
+  const otherRate = seen?.mode === 'mod' && !matchesRate(seen);
+  if (otherRate && seen.hz) $('lastheld').textContent = seen.hz + ' Hz · ' + $('lastheld').textContent;
+  $('advice').textContent = otherRate ? t('No matching headset measurement yet. You can still choose this setting.') :
+    card ? t(card.why, {...card.args, quality: t(NAMES[card.args.quality] || '')}) : '';
+  const same = use && use.mode === mode() && use.quality === sizeNow() && use.scale === scale;
+  $('useit').hidden = otherRate || !MODES.includes(use?.mode) || !fit || fit.locked || (use.mode === 'mod' && (picture !== 0 || external));
+  $('useit').disabled = !!same;
+  $('useit').textContent = t(same ? 'In use' : 'Use this');
+  if (scale !== undefined && rows[scaleOf(ownFrames())]) rows[scaleOf(ownFrames())].tell();
+}
+$('useit').onclick = async () => {
+  if ($('useit').hidden) return;
+  const {mode: kind, quality, scale} = card.use;
+  picked = kind;
+  sizeForFrames(kind !== 'none');
+  $('quality').value = quality;
+  showMode();
+  await keepChoice({mode: kind, quality});
+  await keep(scaleOf(kind === 'mod'), scale);
+};
+function showSize() {
+  light(SIZES, 'size-', sizeNow());
+  $('size-standard').hidden = ownFrames() || externalLoaded;
+  $('sizenote').hidden = sizeNow() === $('quality').value;
+  $('mostsize').textContent = noFrames() && !externalLoaded ? '2048 × 2304' : '1792 × 2016';  // the most with generated frames
+}
+function showMode() {
+  light(MODES, 'mode-', mode());
+  sizeForFrames(!noFrames());
+  $('othersynthesis').hidden = noFrames();
+  $('profiles').hidden = !ownFrames();
+  $('conflict').hidden = !external || !ownFrames();
+  light(PICTURES, 'picture-', picture);
+  $('halfrow').hidden = !noFrames();
+  $('comparenote').hidden = !ownFrames();
+  showRate();
+  showSize();
+  showFit(fit);
+  showCard();
+}
+// A slower request for 72 Hz must finish before a later request enabling Economy.
+let choiceSaving = Promise.resolve();
+function keepChoice(choice) {
+  return choiceSaving = choiceSaving.then(async () => {
+    const answer = await post('/api/choice', choice);
+    if (!answer.ok) say(answer.why, true);
+    else if (choice.mode) $('migration').hidden = true;
+  });
+}
+$('acknowledge').onclick = () => keepChoice({mode: mode(), quality: $('quality').value});
+for (const value of SCALES) $('scale-' + value).onclick = () => keep(scaleOf(ownFrames()), value);
+for (const index of PICTURES) $('picture-' + index).onclick = () => {
+  picture = index;
+  showMode();
+  return keepChoice({mode: mode(), quality: $('quality').value, picture});
+};
+for (const size of SIZES) $('size-' + size).onclick = () => { $('quality').value = size; showSize(); showCard(); return keepChoice({quality: size}); };
+for (const name of MODES) $('mode-' + name).onclick = () => { picked = name; showMode(); return keepChoice({mode: name, quality: $('quality').value}); };
+$('advancedgraphics').onchange = showCard;
+$('begin').onclick = () => {
+  const plan = developing && chosenRehearsal();
+  pending = {scene: (developing ? $('scene').value : standards.scene) || null, record: $('obs').checked,
+             quality: $('quality').value,
+             half_rate: noFrames() && $('half').checked};
+  if ($('advancedgraphics').checked) pending.advanced_graphics = true;
+  if (ownFrames()) Object.assign(pending, {own_frames: true, picture});
+  // A previous reading may differ from the next session. OpenXR decides whether the 72 Hz preference applies.
+  if (pending.own_frames && triple72) pending.triple_72 = true;
+  if ($('measure').checked) pending.measure = true;
+  if (plan?.ready) pending.rehearsal = plan.id;
+  describeOpening();
+  showReview();
+  $('sure').hidden = false;
+  $('ask').focus();
+};
+function describeOpening() {
+  const size = {balanced: '1536 × 1728', detail: '1792 × 2016', light: '1280 × 1440', standard: pending.own_frames || externalLoaded ? '1792 × 2016' : '2048 × 2304'};
+  const place = pending.scene ? t('in the scene {scene}', {scene: pending.scene}) : t('at the current save location');
+  const chosen = pending.own_frames ? t(NAMES.mod) + ' · ' + PROFILES[pending.picture] : t(NAMES.none);
+  const options = [pending.half_rate && ', limiting the game to half the headset refresh rate',
+                   pending.record && ', recording with OBS'].filter(Boolean).map(text => t(text)).join('');
+  const plan = rehearsal.plans?.find(plan => plan.id === pending.rehearsal);
+  $('ask').textContent = chosen + '. ' +
+    t('Launch Death Stranding 2 {place}{options}? VR starts when the headset connects. Output limit per eye is {size}.',
+      {place, options, size: size[pending.quality]}) +
+    (!pending.own_frames && external && (pending.quality === 'standard' || pending.half_rate) ?
+      ' ' + t('If OFXR loads, it limits output to 1792 × 2016 per eye and disables the half-refresh limit.') : '') +
+    ' ' + t(pending.advanced_graphics ? "Uses the game's saved quality, including its ray tracing settings."
+                                     : 'Uses the default VR graphics settings with ray tracing off.') +
+    (pending.triple_72 && rateHz() === 72 ? ' ' + t('Economy at 72 Hz · 24 pairs/s × 3.') : '') +
+    (pending.measure ? ' ' + t('Stand outdoors on foot, close all menus and look around slowly for three minutes. The test varies the render scale and then restores it.') : '') +
+    (plan ? ' ' + t('Start with {rehearsal} in VR.', {rehearsal: plan.title}) : '');
+}
+$('cancel').onclick = () => {
+  pending = null;
+  $('sure').hidden = true;
+  showReview();
+  $('begin').focus();
+};
+$('confirm').onclick = async () => {
+  if (!pending) return;
+  $('confirm').disabled = true;
+  const answer = await post('/api/open', {...pending, confirm: true});
+  pending = null;
+  showReview();
+  $('confirm').disabled = false;
+  $('sure').hidden = true;
+  if (answer.ok) $('printed').open = true;
+  $('message').focus();
+  say(!answer.ok ? answer.why : developing && !$('view-session').hidden && $('printed').open ? 'Launching. Follow progress in the launch log.' : 'Launching. Put on your headset.', !answer.ok);
+  refresh();
+};
+$('close').onclick = async () => {
+  const answer = await post('/api/close', {});
+  say(answer.ok ? 'Requested game shutdown.' : answer.why, !answer.ok);
+  refresh();
+};
+
+setLanguage(document.querySelector('meta[name=language]').content);
+refresh();
+setInterval(() => { if (!polling) refresh(); }, 2000);
+setInterval(expireImage, 250);
+</script>
+</body>
+</html>

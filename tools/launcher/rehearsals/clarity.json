@@ -1,0 +1,74 @@
+{
+  "revision": 3,
+  "ready": true,
+  "scenes": [
+    "slope-2",
+    "open-ground"
+  ],
+  "en": {
+    "title": "Image clarity",
+    "items": [
+      {
+        "id": "baseline",
+        "text": "Start in Balanced at 1536 x 1728, DLSS on, OFXR off, Render Scale 60. Pick a distant silhouette and a ridge you can revisit."
+      },
+      {
+        "id": "still",
+        "text": "Keep your head still. Look at the skyline and a distant enemy if available. Can you separate the shape from the background and tell which way it faces?"
+      },
+      {
+        "id": "turn",
+        "text": "Pan slowly past the same target, then turn at normal speed. Check both eyes for trailing edges, flicker and how soon the target becomes clear again."
+      },
+      {
+        "id": "detail",
+        "text": "End the session. Start again in Detail at 1792 x 2016. Keep scale 60, lighting and position. Repeat both views. Check fine detail and bright halos."
+      },
+      {
+        "id": "return",
+        "text": "Return to Balanced in a new session. Repeat the same views and check whether the difference returns. Note legibility in motion and any stutters in each run."
+      },
+      {
+        "id": "scale",
+        "text": "Then hold the chosen resolution fixed. Compare Render Scale 60, 65, 70 and back to 60 against the same scene, still and in motion."
+      },
+      {
+        "id": "report",
+        "text": "Log DLSS input and output, transfer, pixel match, filter strength and fresh stereo pairs per second. Choose the clearest comfortable setting and restore your previous settings if needed."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Nitidez da imagem",
+    "items": [
+      {
+        "id": "baseline",
+        "text": "Comece em Equilibrada, 1536 x 1728, com DLSS ligado e OFXR desligado. Use escala 60. Escolha uma silhueta distante e um ponto no horizonte."
+      },
+      {
+        "id": "still",
+        "text": "Pare a cabeça. Olhe o contorno do horizonte e um inimigo distante, se houver. Consegue distinguir a silhueta do fundo e ver para onde ele olha?"
+      },
+      {
+        "id": "turn",
+        "text": "Gire devagar e depois em velocidade normal, passando pelo mesmo alvo. Compare rastros, cintilação e o tempo até a imagem voltar a ficar nítida nos dois olhos."
+      },
+      {
+        "id": "detail",
+        "text": "Encerre a sessão. Reabra em Detalhada, 1792 x 2016. Mantenha escala 60, luz e posição. Repita as duas observações. Compare detalhes finos e halos claros."
+      },
+      {
+        "id": "return",
+        "text": "Reabra em Equilibrada. Repita as duas observações e veja se a diferença reaparece. Anote em cada sessão a legibilidade em movimento e as travadas."
+      },
+      {
+        "id": "scale",
+        "text": "Agora mantenha a resolução escolhida. Compare as escalas 60, 65, 70 e de volta a 60 no mesmo trecho, em repouso e em giro."
+      },
+      {
+        "id": "report",
+        "text": "Anote entrada e saída do DLSS, transferência, igualdade de pixels, filtro e pares novos por segundo. Escolha o ajuste mais nítido e confortável. Restaure o anterior se necessário."
+      }
+    ]
+  }
+}

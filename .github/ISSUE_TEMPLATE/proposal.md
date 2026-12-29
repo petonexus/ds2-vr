@@ -1,18 +1,18 @@
 ---
-name: Comfort or interaction idea
-about: Suggest a change to how the view, hands or controls behave
+name: Feature idea
+about: Suggest a change to the VR experience, controls, launchers or tools
 ---
 
-## Player experience
+<!-- Search existing proposals first. Use English, keep examples spoiler-free and leave out personal data and game files. -->
 
-Which action feels awkward, and when does it happen?
+## What would this help you do?
 
-## Proposed behavior
+Describe one concrete moment while playing, configuring the mod or developing a change.
 
-What should happen during that action? Describe any other interaction the change should preserve.
+## What should happen?
 
-## How to check it
+Describe the action and the feedback you would expect. What should keep working the same way?
 
-Give a short example of inputs and expected results that someone could test without a headset. Mention any remaining comfort check that would need a headset.
+## How could someone check it?
 
-<!-- Keep examples spoiler-free and use synthetic inputs. -->
+Give a small example someone could try with synthetic input, a simulator or a headset. Mention any comfort or accessibility considerations.

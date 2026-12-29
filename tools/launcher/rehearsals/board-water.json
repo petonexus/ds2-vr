@@ -1,0 +1,89 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [
+    "open-ground"
+  ],
+  "en": {
+    "title": "Board, shoreline and water",
+    "items": [
+      {
+        "id": "ride-fit",
+        "text": "On the board, lean and look down, then come back upright. Compare shoulder and strap position in both eyes and check whether the view enters the body."
+      },
+      {
+        "id": "ride-height",
+        "text": "While parked on the board, adjust Board Height. Compare the eye line with the same landmark, then step off. Check that standing height stays the same."
+      },
+      {
+        "id": "ride-fast",
+        "text": "On the same route, ride slowly, then fast. Steer with the left stick and turn your head separately. Check for a flat screen, missed motion or a sudden shift."
+      },
+      {
+        "id": "dismount-dry",
+        "text": "Stop and dismount on dry ground. Watch the whole exit for a flat screen. Compare your standing height and test the sticks and grips again on foot."
+      },
+      {
+        "id": "dismount-wet",
+        "text": "Where the game allows it, repeat the dismount at the waterline. Check for a flat screen or a height jump and confirm normal movement after stepping off."
+      },
+      {
+        "id": "water-height",
+        "text": "If there is shallow water, cross the same shore slowly and pause on each side. Check the board's height relative to the surface and whether it looks submerged."
+      },
+      {
+        "id": "riverbed",
+        "text": "At a fixed shallow spot, compare the same bed stones in each eye where both can see them. Check whether the surface vanishes or the bottom turns opaque in either eye."
+      },
+      {
+        "id": "board-shadow",
+        "text": "Follow the board shadow on the same dry stretch and in the same light. Check the outline and grain while still and at a steady speed in each eye."
+      },
+      {
+        "id": "road-particles",
+        "text": "If roadside particles are visible, repeat the same route and speed. Compare grain and blur in both eyes, with the road beside them as a reference."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Prancha, margem e água",
+    "items": [
+      {
+        "id": "ride-fit",
+        "text": "Na prancha, incline-se e olhe para baixo. Volte à postura inicial. Compare ombros e alças nos dois olhos e confira se a visão entra no corpo."
+      },
+      {
+        "id": "ride-height",
+        "text": "Com a prancha parada, ajuste Altura na prancha. Compare a linha do olhar com o mesmo ponto. Desça e confira se a altura a pé continua a mesma."
+      },
+      {
+        "id": "ride-fast",
+        "text": "Faça o mesmo trajeto devagar e depois rápido. Dirija com o analógico esquerdo e vire a cabeça separadamente. Procure tela plana, travadas ou saltos na visão."
+      },
+      {
+        "id": "dismount-dry",
+        "text": "Pare e desça em terra firme. Observe toda a saída em busca de tela plana. Compare a altura em pé e teste analógicos e empunhaduras novamente a pé."
+      },
+      {
+        "id": "dismount-wet",
+        "text": "Onde o jogo permitir, repita a saída junto à água. Confira se aparece tela plana ou salto de altura e se a caminhada volta ao normal."
+      },
+      {
+        "id": "water-height",
+        "text": "Se houver água rasa, cruze a mesma margem devagar e pare dos dois lados. Confira a altura da prancha em relação à superfície e se parece submersa."
+      },
+      {
+        "id": "riverbed",
+        "text": "Num ponto raso, compare as mesmas pedras de fundo onde os dois olhos conseguem vê-las. Confira se a superfície some ou o fundo fica opaco em um dos olhos."
+      },
+      {
+        "id": "board-shadow",
+        "text": "Acompanhe a sombra da prancha no mesmo trecho seco e com a mesma luz. Confira bordas e granulação em cada olho, parado e em velocidade constante."
+      },
+      {
+        "id": "road-particles",
+        "text": "Se houver partículas na beira da pista, repita trajeto e velocidade. Compare granulação e borrão nos dois olhos e use a pista ao lado como referência."
+      }
+    ]
+  }
+}

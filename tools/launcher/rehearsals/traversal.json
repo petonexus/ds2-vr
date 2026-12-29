@@ -1,0 +1,43 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [
+    "open-ground",
+    "vehicle",
+    "slope"
+  ],
+  "en": {
+    "title": "Traversal and vehicles",
+    "items": [
+      {
+        "id": "board",
+        "text": "On the board, start, turn both ways, stop and dismount. Check that on-foot movement and turning return after leaving it."
+      },
+      {
+        "id": "drive",
+        "text": "In the truck, steer with both grips held apart and lower the hand on the turning side. Verify both ways. Release one grip: steering stops. Park and dismount."
+      },
+      {
+        "id": "routes",
+        "text": "When a ladder or zipline is available, follow the native prompt. Check ladder pulls or zipline selection and exit. Verify normal stick and grip control after release."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Travessia e veículos",
+    "items": [
+      {
+        "id": "board",
+        "text": "Na prancha, teste partida, curvas para os dois lados, parada e saída. Depois de sair, confira se a locomoção e o giro a pé voltam."
+      },
+      {
+        "id": "drive",
+        "text": "No caminhão, segure com as mãos separadas e abaixe a mão do lado da curva. Teste os dois lados. Solte uma mão para parar de esterçar. Estacione e desça."
+      },
+      {
+        "id": "routes",
+        "text": "Se houver escada ou tirolesa, siga o aviso do jogo. Confira puxadas na escada ou seleção e saída da tirolesa. Confirme analógicos e empunhaduras normais ao soltar."
+      }
+    ]
+  }
+}

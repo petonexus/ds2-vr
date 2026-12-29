@@ -1,0 +1,20 @@
+# The only record of the game. Tools read names and hashes from here; do not repeat them elsewhere.
+
+[game]
+title = "DEATH STRANDING 2: ON THE BEACH"
+steam_app = 3280350
+install_folder = "DEATH STRANDING 2 - ON THE BEACH"
+exe = "DS2.exe"
+processes = ["DS2.exe"]
+helpers = ["crs-handler.exe", "crs-video.exe"]  # started by the game; after a crash they stay, and Steam takes them for it
+save_dir = "~/Documents/DEATH STRANDING 2 - ON THE BEACH"
+
+[mod]
+# The proxy the game loads. DS2.exe imports VERSION.dll.
+loader = "version.dll"
+
+[[build]]
+version = "1.10.89.0"
+size = 117851944
+sha256 = "bf3d1c665545930bc850d8f5df486f7395885bb729d4fd408fdb03390de0765b"
+hook_map = "docs/hooks/1.10.89.0.md"

@@ -1,0 +1,68 @@
+# Keep the eyes, HUD and sky on the same shader model and compiler flags as D3DCompile.
+# The SDK tool next to rc.exe writes private build headers. No runtime compiler in the render loop.
+get_filename_component(sdk_bin "${CMAKE_RC_COMPILER}" DIRECTORY)
+find_program(DS2VR_FXC fxc HINTS "${sdk_bin}" REQUIRED)
+set(shader_dir "${CMAKE_BINARY_DIR}/generated/shaders")
+file(MAKE_DIRECTORY "${shader_dir}")
+
+function(shader target name file entry profile)
+    set(header "${shader_dir}/${name}.h")
+    add_custom_command(OUTPUT "${header}"
+        COMMAND "${DS2VR_FXC}" /nologo /T "${profile}_5_0" /E "${entry}" ${ARGN}
+                /Vn "${name}" /Fh "${header}" "${file}"
+        DEPENDS "${file}" VERBATIM)
+    target_sources(${target} PRIVATE "${header}")
+    set_property(GLOBAL APPEND PROPERTY every_shader "${name}")
+endfunction()
+
+# All of them in one table, for the test that looks at each: a new shader cannot be left out.
+function(every_shader)
+    get_property(names GLOBAL PROPERTY every_shader)
+    set(includes "")
+    set(rows "")
+    foreach(name ${names})
+        string(APPEND includes "#include \"${name}.h\"\n")
+        string(APPEND rows "    {\"${name}\", ${name}, sizeof ${name}},\n")
+    endforeach()
+    file(CONFIGURE OUTPUT "${shader_dir}/EveryShader.h" @ONLY CONTENT
+         "#pragma once\n${includes}constexpr struct { const char* name; const void* code; decltype(sizeof 0) size; } kEveryShader[]{\n${rows}};\n")
+endfunction()
+
+# The pinned ImGui backend embeds its two HLSL strings inline. Build a private copy with
+# just those two compiler calls and their blob releases replaced. Leave the shared dependency intact.
+set(backend "${imgui_dir}/backends/imgui_impl_dx12.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${backend}")
+file(READ "${backend}" panel)
+string(SHA256 backend_hash "${panel}")
+if(NOT backend_hash STREQUAL "f05f9aed3edd28b0dd181277e818b5bd671cd9011a2637981f6952227e1ea054")
+    message(FATAL_ERROR "Review the ImGui DX12 shader layout before changing the backend version.")
+endif()
+foreach(stage vertex pixel)
+    if(stage STREQUAL vertex)
+        set(slot VS)
+    else()
+        set(slot PS)
+    endif()
+    set(name "Panel${slot}")
+    string(REGEX MATCH "static const char[ *]+${stage}Shader =[ \n]*\"([^\"]*)\"" literal "${panel}")
+    if(NOT literal)
+        message(FATAL_ERROR "Missing ImGui ${stage} shader")
+    endif()
+    string(REPLACE "\\\n" "" hlsl "${CMAKE_MATCH_1}")
+    file(CONFIGURE OUTPUT "${shader_dir}/${name}.hlsl" CONTENT "${hlsl}" @ONLY)
+    set(assign "psoDesc.${slot} = { ${stage}ShaderBlob->GetBufferPointer(), ${stage}ShaderBlob->GetBufferSize() };")
+    string(FIND "${panel}" "${literal}" start)
+    string(FIND "${panel}" "${assign}" end)
+    string(LENGTH "${assign}" length)
+    math(EXPR after "${end} + ${length}")
+    string(SUBSTRING "${panel}" 0 ${start} head)
+    string(SUBSTRING "${panel}" ${after} -1 tail)
+    set(panel "${head}psoDesc.${slot} = { ${name}, sizeof(${name}) };${tail}")
+    string(REPLACE "    ID3DBlob* ${stage}ShaderBlob;" "" panel "${panel}")
+    string(REPLACE "${stage}ShaderBlob->Release();" "" panel "${panel}")
+endforeach()
+if(panel MATCHES "ShaderBlob|FAILED\\(D3DCompile")
+    message(FATAL_ERROR "Incomplete replacement of the panel shaders")
+endif()
+string(REPLACE "#include <d3dcompiler.h>" "#include <d3dcompiler.h>\n#include \"PanelVS.h\"\n#include \"PanelPS.h\"" panel "${panel}")
+file(CONFIGURE OUTPUT "${shader_dir}/imgui_impl_dx12.cpp" CONTENT "${panel}" @ONLY)

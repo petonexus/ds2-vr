@@ -1,0 +1,43 @@
+{
+  "revision": 2,
+  "ready": true,
+  "scenes": [
+    "interior",
+    "open-ground",
+    "vehicle"
+  ],
+  "en": {
+    "title": "Frame rate and pacing",
+    "items": [
+      {
+        "id": "baseline",
+        "text": "Record headset refresh, per-eye size, render scale and frame generation. Hold settings and scene fixed for each comparison."
+      },
+      {
+        "id": "motion",
+        "text": "Measure real pairs per second while still and while turning or moving. If frame generation is active, also record the reported headset FPS. Note visible stutter."
+      },
+      {
+        "id": "target",
+        "text": "If a pair-rate limit is active, compare real pairs with the target. Check recovery after a menu and whether the launcher clears old image readings."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Taxa e cadência de quadros",
+    "items": [
+      {
+        "id": "baseline",
+        "text": "Anote a frequência do headset, resolução por olho, escala e geração de quadros. Mantenha os ajustes e a cena fixos para cada comparação."
+      },
+      {
+        "id": "motion",
+        "text": "Meça pares reais por segundo parado e ao virar ou se mover. Com geração de quadros ativa, anote o FPS reportado no headset. Registre engasgos visíveis."
+      },
+      {
+        "id": "target",
+        "text": "Se usar limite de pares, compare a taxa medida com a meta. Confira se ela se recupera após um menu e se o launcher limpa os dados antigos de imagem."
+      }
+    ]
+  }
+}

@@ -1,0 +1,2217 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 1fe6874..138606c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -21,6 +21,7 @@ set(XRSIM_SOURCES
+     src/xrsim_internal.h
+     src/xrsim_log.cpp
+     src/xrsim_math.h
++    src/xrsim_pace_wait.h
+     src/xrsim_session.cpp
+     src/xrsim.def
+ )
+@@ -139,6 +140,18 @@ if(XRSIM_BUILD_TESTS)
+             TIMEOUT 60)
+     endforeach()
+ 
++    # Explicit operator-run integration probe; creates an isolated WARP XR session.
++    # Not in the default CTest suite because a fresh evidence directory is required.
++    add_executable(xrsim_d3d12_capture_probe tests/xrsim_d3d12_capture_probe.cpp)
++    target_compile_features(xrsim_d3d12_capture_probe PRIVATE cxx_std_17)
++    target_include_directories(xrsim_d3d12_capture_probe PRIVATE third_party/openxr/include)
++    target_compile_definitions(xrsim_d3d12_capture_probe PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
++    target_link_libraries(xrsim_d3d12_capture_probe PRIVATE d3d12 dxgi windowscodecs ole32)
++    set_target_properties(xrsim_d3d12_capture_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
++    if(MSVC)
++        target_compile_options(xrsim_d3d12_capture_probe PRIVATE /W4 /permissive- /utf-8)
++    endif()
++
+     # Executes the compositor's own quad-pass shader bytes on WARP. Needs no runtime,
+     # session or GPU; exit 77 is a missing-WARP skip.
+     add_executable(xrsim_compositor_probe tests/xrsim_compositor_probe.cpp)
+@@ -153,6 +166,21 @@ if(XRSIM_BUILD_TESTS)
+     endif()
+     add_test(NAME xrsim_compositor_quad_mvp COMMAND xrsim_compositor_probe)
+     set_tests_properties(xrsim_compositor_quad_mvp PROPERTIES SKIP_RETURN_CODE 77)
++
++    # The free-mode pace wait in a process at the default timer resolution: 90 Hz
++    # intervals stay in 9..13 ms with no 15.6 / 31 ms steps. Exit 77 is a skip on
++    # Windows builds without high-resolution waitable timers.
++    add_executable(xrsim_pace_wait_probe tests/xrsim_pace_wait_probe.cpp)
++    target_compile_features(xrsim_pace_wait_probe PRIVATE cxx_std_17)
++    target_include_directories(xrsim_pace_wait_probe PRIVATE src)
++    target_compile_definitions(xrsim_pace_wait_probe PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
++    set_target_properties(xrsim_pace_wait_probe PROPERTIES
++        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
++    if(MSVC)
++        target_compile_options(xrsim_pace_wait_probe PRIVATE /W4 /permissive- /utf-8)
++    endif()
++    add_test(NAME xrsim_pace_wait_default_timer COMMAND xrsim_pace_wait_probe)
++    set_tests_properties(xrsim_pace_wait_default_timer PROPERTIES SKIP_RETURN_CODE 77)
+ endif()
+ 
+ install(TARGETS xrsim RUNTIME DESTINATION bin/${XRSIM_ARCH})
+diff --git a/src/xrsim_compositor.cpp b/src/xrsim_compositor.cpp
+index 883a414..aede05a 100644
+--- a/src/xrsim_compositor.cpp
++++ b/src/xrsim_compositor.cpp
+@@ -72,6 +72,7 @@ struct EncodeJob {
+     uint32_t width = 0, height = 0;
+     std::string baseName;
+     std::string json;
++    uint64_t finiteBurstId = 0;
+ };
+ 
+ std::mutex g_qMutex;
+@@ -79,6 +80,55 @@ std::condition_variable g_qCv;
+ std::deque<EncodeJob> g_queue;
+ std::thread g_encodeThread;
+ std::atomic<bool> g_encodeRunning{false};
++constexpr uint32_t kFiniteMaxPairs = 32;
++constexpr uint64_t kFinitePixelBudget = 384ull * 1024 * 1024;
++struct FiniteBurst {
++    uint64_t id = 0;
++    uint32_t issued = 0, outstanding = 0;
++    std::vector<EncodeJob> slots;
++} g_finite;
++uint64_t g_nextFiniteId = 1;
++uint32_t g_captureInFlight = 0;
++bool g_encoderActive = false;
++
++void finish_finite_locked(uint64_t id) {
++    if (!id || id != g_finite.id || !g_finite.outstanding) return;
++    --g_finite.outstanding;
++    g.captureFiniteOutstanding.store(g_finite.outstanding);
++    if (!g_finite.outstanding) {
++        g_finite = FiniteBurst{};
++        g.captureFiniteReservedBytes.store(0);
++        g.captureFiniteActive.store(false);
++    }
++}
++
++void finish_encoded_job(EncodeJob& job) {
++    // Release retained pixel storage before admitting a new reservation.
++    for (auto& pixels : job.pixels) std::vector<uint8_t>().swap(pixels);
++    {
++        std::lock_guard<std::mutex> lock(g_qMutex);
++        g_encoderActive = false;
++        finish_finite_locked(job.finiteBurstId);
++    }
++    g_qCv.notify_all();
++}
++
++struct CaptureCompletion {
++    CaptureRequest request;
++    bool queued = false;
++    ~CaptureCompletion() {
++        std::lock_guard<std::mutex> lock(g_qMutex);
++        if (g_captureInFlight) --g_captureInFlight;
++        if (!queued) {
++            g.captureFailures.fetch_add(1);
++            if (request.finiteBurstId == g_finite.id && request.finiteIndex < g_finite.slots.size())
++                for (auto& pixels : g_finite.slots[request.finiteIndex].pixels) std::vector<uint8_t>().swap(pixels);
++            finish_finite_locked(request.finiteBurstId);
++        }
++        g_qCv.notify_all();
++    }
++};
++
+ 
+ // D3D11 state save/restore. Same slice core/gfx/blit.cpp already proves out
+ // against this game's renderer; anything the compositor touches must come back
+@@ -228,14 +278,14 @@ bool write_png(const wchar_t* path, const uint8_t* bgra, uint32_t w, uint32_t h)
+     return ok;
+ }
+ 
+-void write_sbs(const wchar_t* path, const EncodeJob& job) {
++bool write_sbs(const wchar_t* path, const EncodeJob& job) {
+     const uint32_t w = job.width, h = job.height;
+     std::vector<uint8_t> sbs(static_cast<size_t>(w) * 2 * h * 4);
+     for (uint32_t y = 0; y < h; ++y) {
+         memcpy(&sbs[(static_cast<size_t>(y) * w * 2) * 4], &job.pixels[0][static_cast<size_t>(y) * w * 4], w * 4);
+         memcpy(&sbs[(static_cast<size_t>(y) * w * 2 + w) * 4], &job.pixels[1][static_cast<size_t>(y) * w * 4], w * 4);
+     }
+-    write_png(path, sbs.data(), w * 2, h);
++    return write_png(path, sbs.data(), w * 2, h);
+ }
+ 
+ void encode_thread_proc() {
+@@ -243,38 +293,51 @@ void encode_thread_proc() {
+     // present thread would change the game's COM state, which is not ours to
+     // touch.
+     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+-    while (g_encodeRunning.load()) {
++    for (;;) {
+         EncodeJob job;
+         {
+             std::unique_lock<std::mutex> lock(g_qMutex);
+             g_qCv.wait_for(lock, std::chrono::milliseconds(200),
+                            [] { return !g_queue.empty() || !g_encodeRunning.load(); });
+-            if (g_queue.empty()) continue;
++            if (g_queue.empty()) {
++                if (!g_encodeRunning.load()) break;
++                continue;
++            }
+             job = std::move(g_queue.front());
+             g_queue.pop_front();
++            g_encoderActive = true;
+         }
++        g_qCv.notify_all(); // make one bounded encoder-queue slot available
+ 
+         wchar_t base[MAX_PATH];
+         swprintf_s(base, L"%s\\capture\\%hs", log::dir(), job.baseName.c_str());
+ 
+         wchar_t p[MAX_PATH];
+         swprintf_s(p, L"%s_left.png", base);
+-        write_png(p, job.pixels[0].data(), job.width, job.height);
++        bool written = write_png(p, job.pixels[0].data(), job.width, job.height);
+         swprintf_s(p, L"%s_right.png", base);
+-        write_png(p, job.pixels[1].data(), job.width, job.height);
++        written = write_png(p, job.pixels[1].data(), job.width, job.height) && written;
+         swprintf_s(p, L"%s_sbs.png", base);
+-        write_sbs(p, job);
++        written = write_sbs(p, job) && written;
+ 
+         swprintf_s(p, L"%s.json", base);
+         FILE* f = _wfsopen(p, L"w", _SH_DENYNO);
+         if (f) {
+-            fputs(job.json.c_str(), f);
+-            fclose(f);
++            written = fputs(job.json.c_str(), f) >= 0 && written;
++            written = fclose(f) == 0 && written;
++        } else written = false;
++        if (!written) {
++            g.captureFailures.fetch_add(1);
++            XRSIM_LOG("xrsim: capture encode failed %hs", job.baseName.c_str());
++            finish_encoded_job(job);
++            continue;
+         }
+ 
+         char utf8[MAX_PATH];
+         WideCharToMultiByte(CP_UTF8, 0, base, -1, utf8, MAX_PATH, nullptr, nullptr);
+         strncpy_s(g.lastCapturePath, utf8, _TRUNCATE);
++        finish_encoded_job(job);
++        // Publish completion only after the pixel reservation has been retired.
+         g.captureSeq.fetch_add(1);
+         XRSIM_LOG("xrsim: capture written %hs (%ux%u)", job.baseName.c_str(), job.width, job.height);
+     }
+@@ -295,9 +358,101 @@ void tangents(const Fov& f, float* out) {
+ uint32_t compositor_last_layer_count() { return g_lastLayerCount.load(); }
+ uint32_t compositor_last_projection_views() { return g_lastProjViews.load(); }
+ 
++const char* compositor_request_finite_capture(uint32_t count, uint32_t width, uint32_t height) {
++    if (!count || count > kFiniteMaxPairs) return "finite capture requires 1..32 pairs";
++    if (!width || !height || width > 16384 || height > 16384) return "invalid finite capture dimensions";
++    const uint64_t pairBytes = static_cast<uint64_t>(width) * height * 8;
++    // Reserve one additional pair-sized workspace for the encoder's SBS image.
++    if (pairBytes * (count + 1ull) > kFinitePixelBudget) return "finite capture exceeds the 384 MiB pixel budget";
++    std::lock_guard<std::mutex> lock(g_qMutex);
++    if (!g_encodeRunning.load()) return "capture compositor is not ready";
++    if (g.captureFiniteActive.load() || g_captureInFlight || g_encoderActive || !g_queue.empty() ||
++        g.captureCountdown.load() || g.captureEvery.load()) return "capture request overlaps unfinished capture work";
++    FiniteBurst reservation;
++    reservation.id = g_nextFiniteId++;
++    reservation.outstanding = count;
++    try {
++        reservation.slots.resize(count);
++        for (auto& slot : reservation.slots) {
++            slot.width = width; slot.height = height; slot.finiteBurstId = reservation.id;
++            for (auto& pixels : slot.pixels) pixels.resize(static_cast<size_t>(pairBytes / 2));
++        }
++    } catch (...) { return "finite capture pixel reservation failed"; }
++    g_finite = std::move(reservation);
++    g.captureFiniteId.store(g_finite.id);
++    g.captureFiniteRequested.store(count);
++    g.captureFiniteOutstanding.store(count);
++    g.captureFiniteReservedBytes.store(pairBytes * (count + 1ull));
++    g.captureFiniteActive.store(true);
++    g.captureSequence.store(count > 1);
++    g.captureCountdown.store(count);
++    return nullptr;
++}
++
++const char* compositor_request_shot(const char* tag) {
++    std::lock_guard<std::mutex> lock(g_qMutex);
++    if (g.captureFiniteActive.load()) return "shot overlaps an active finite capture";
++    if (tag) strncpy_s(g.captureTag, tag, _TRUNCATE);
++    g.captureSequence.store(false); g.captureCountdown.store(1);
++    return nullptr;
++}
++const char* compositor_set_capture_tag(const char* tag) {
++    std::lock_guard<std::mutex> lock(g_qMutex);
++    if (g.captureFiniteActive.load()) return "cannot change the tag of an active finite capture";
++    strncpy_s(g.captureTag, tag, _TRUNCATE); return nullptr;
++}
++const char* compositor_set_capture_size(uint32_t width, uint32_t height) {
++    std::lock_guard<std::mutex> lock(g_qMutex);
++    if (g.captureFiniteActive.load()) return "cannot resize an active finite capture";
++    g.captureWidth.store(width); g.captureHeight.store(height); return nullptr;
++}
++const char* compositor_set_capture_every(uint32_t interval) {
++    std::lock_guard<std::mutex> lock(g_qMutex);
++    if (g.captureFiniteActive.load()) return "continuous capture overlaps an active finite capture";
++    g.captureEvery.store(interval); return nullptr;
++}
++void compositor_cancel_capture() {
++    std::lock_guard<std::mutex> lock(g_qMutex);
++    const uint32_t pending = g.captureCountdown.exchange(0);
++    g.captureEvery.store(0);
++    if (g.captureFiniteActive.load()) {
++        const uint64_t id = g_finite.id;
++        const uint32_t first = g_finite.issued;
++        const uint32_t total = static_cast<uint32_t>(g_finite.slots.size());
++        g_finite.issued = total; // repeated cancellation must not retire the same slots twice
++        for (uint32_t i = first; i < total; ++i) {
++            for (auto& pixels : g_finite.slots[i].pixels) std::vector<uint8_t>().swap(pixels);
++            finish_finite_locked(id);
++        }
++        // Cancelled unsubmitted slots are failures, never successful captures.
++        g.captureFailures.fetch_add(pending);
++    }
++    g_qCv.notify_all();
++}
++CaptureRequest compositor_take_capture_request(uint64_t frameIndex) {
++    std::lock_guard<std::mutex> lock(g_qMutex);
++    CaptureRequest request;
++    const uint32_t pending = g.captureCountdown.load();
++    if (pending) { g.captureCountdown.store(pending - 1); request.requested = true; }
++    else {
++        const uint32_t every = g.captureEvery.load();
++        request.requested = every && frameIndex % every == 0;
++    }
++    if (!request.requested) return request;
++    ++g_captureInFlight;
++    request.width = g.captureWidth.load(); request.height = g.captureHeight.load();
++    request.sequence = g.captureSequence.load(); strncpy_s(request.tag, g.captureTag, _TRUNCATE);
++    if (g.captureFiniteActive.load()) {
++        request.finiteBurstId = g_finite.id;
++        request.finiteIndex = g_finite.issued++;
++        request.finiteCount = static_cast<uint32_t>(g_finite.slots.size());
++    }
++    return request;
++}
++
+ void compositor_init() {
+     if (g_ready || g_disabled) return;
+-    if (graphics_api() != GraphicsApi::D3D11) {
++    if (!graphics_capture_initialize()) {
+         XRSIM_LOG("xrsim: rich layer capture is unavailable on %s; layer telemetry remains active",
+                   graphics_api_name());
+         return;
+@@ -400,6 +555,13 @@ void compositor_init() {
+     rd.CullMode = D3D11_CULL_NONE; // a quad may face away and must still show
+     device->CreateRasterizerState(&rd, &g_raster);
+ 
++    if (!g_vs || !g_psProj || !g_psQuad || !g_psProjArray || !g_psQuadArray ||
++        !g_cb || !g_sampler || !g_blendOff || !g_blendPremul || !g_blendAlpha ||
++        !g_depthOff || !g_raster) {
++        g_disabled = true;
++        XRSIM_LOG("xrsim: compositor DISABLED - D3D resource creation failed");
++        return;
++    }
+     g_encodeRunning.store(true);
+     g_encodeThread = std::thread(encode_thread_proc);
+     g_ready = true;
+@@ -407,6 +569,7 @@ void compositor_init() {
+ }
+ 
+ void compositor_shutdown() {
++    compositor_cancel_capture();
+     if (g_encodeRunning.exchange(false)) {
+         g_qCv.notify_all();
+         if (g_encodeThread.joinable()) g_encodeThread.join();
+@@ -421,6 +584,7 @@ void compositor_shutdown() {
+     rel(g_cb); rel(g_sampler);
+     rel(g_blendOff); rel(g_blendPremul); rel(g_blendAlpha); rel(g_depthOff); rel(g_raster);
+     g_ready = false;
++    g_disabled = false;
+     g_rtW = g_rtH = 0;
+     g_device = nullptr;
+     g_ctx = nullptr;
+@@ -444,14 +608,14 @@ struct LayerStat {
+     uint32_t pixelsCovered[2] = {0, 0};
+ };
+ 
+-void set_constants(const Constants& c) {
++bool set_constants(const Constants& c) {
+     D3D11_MAPPED_SUBRESOURCE m{};
+-    if (SUCCEEDED(g_ctx->Map(g_cb, 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) {
+-        memcpy(m.pData, &c, sizeof(c));
+-        g_ctx->Unmap(g_cb, 0);
+-    }
++    if (FAILED(g_ctx->Map(g_cb, 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) return false;
++    memcpy(m.pData, &c, sizeof(c));
++    g_ctx->Unmap(g_cb, 0);
+     g_ctx->VSSetConstantBuffers(0, 1, &g_cb);
+     g_ctx->PSSetConstantBuffers(0, 1, &g_cb);
++    return true;
+ }
+ 
+ void uv_rect(const XrSwapchainSubImage& sub, uint32_t texW, uint32_t texH, float* mn, float* mx) {
+@@ -488,7 +652,12 @@ HRESULT create_subimage_srv(ID3D11Texture2D* tex, uint32_t arrayIndex,
+     return g_device->CreateShaderResourceView(tex, &view, out);
+ }
+ 
+-void compose_eye(int eye, const SimSubmission& sub, std::vector<LayerStat>& stats) {
++ID3D11BlendState* layer_blend_state(XrCompositionLayerFlags flags) {
++    if (!(flags & XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT)) return g_blendOff;
++    return (flags & XR_COMPOSITION_LAYER_UNPREMULTIPLIED_ALPHA_BIT) ? g_blendAlpha : g_blendPremul;
++}
++
++bool compose_eye(int eye, const SimSubmission& sub, std::vector<LayerStat>& stats) {
+     const Rig& rig = sub.snap.rig;
+     Pose eyeOffset = pose_identity();
+     eyeOffset.p.x = (eye == 0 ? -0.5f : 0.5f) * rig.ipdM;
+@@ -523,11 +692,11 @@ void compose_eye(int eye, const SimSubmission& sub, std::vector<LayerStat>& stat
+ 
+             uint32_t tw = 0, th = 0;
+             ID3D11Texture2D* tex = swapchain_last_d3d11_image(v.subImage.swapchain, &tw, &th);
+-            if (!tex) continue;
++            if (!tex) return false;
+             ID3D11ShaderResourceView* srv = nullptr;
+             bool arrayView = false;
+             if (FAILED(create_subimage_srv(tex, v.subImage.imageArrayIndex, &srv, arrayView)))
+-                continue;
++                return false;
+ 
+             Constants c{};
+             tangents(eyeFov, c.eyeTan);
+@@ -537,13 +706,17 @@ void compose_eye(int eye, const SimSubmission& sub, std::vector<LayerStat>& stat
+             // The rotation that carries an eye-space ray into the layer's frame.
+             // This is what makes a pose or fov mismatch VISIBLE rather than
+             // merely inferable.
+-            const Pose layerPose = from_xr(v.pose);
++            Pose base = pose_identity();
++            bool tracked = true;
++            if (SimSpace* space = space_get(L.space)) space_pose(*space, sub.snap, base, tracked);
++            const Pose layerPose = pose_mul(base, from_xr(v.pose));
+             const Quat qRel = quat_norm(quat_mul(quat_conj(layerPose.q), eyeWorld.q));
+             c.qRel[0] = qRel.x; c.qRel[1] = qRel.y; c.qRel[2] = qRel.z; c.qRel[3] = qRel.w;
+             c.quadParams[0] = 0.0f;
+-            set_constants(c);
++            c.quadParams[2] = (L.flags & XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT) ? 1.0f : 0.0f;
++            if (!set_constants(c)) { srv->Release(); return false; }
+ 
+-            g_ctx->OMSetBlendState(g_blendOff, bf, 0xFFFFFFFF);
++            g_ctx->OMSetBlendState(layer_blend_state(L.flags), bf, 0xFFFFFFFF);
+             g_ctx->PSSetShader(arrayView ? g_psProjArray : g_psProj, nullptr, 0);
+             g_ctx->PSSetShaderResources(0, 1, &srv);
+             g_ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+@@ -559,10 +732,10 @@ void compose_eye(int eye, const SimSubmission& sub, std::vector<LayerStat>& stat
+ 
+         uint32_t tw = 0, th = 0;
+         ID3D11Texture2D* tex = swapchain_last_d3d11_image(L.sub.swapchain, &tw, &th);
+-        if (!tex) continue;
++        if (!tex) return false;
+         ID3D11ShaderResourceView* srv = nullptr;
+         bool arrayView = false;
+-        if (FAILED(create_subimage_srv(tex, L.sub.imageArrayIndex, &srv, arrayView))) continue;
++        if (FAILED(create_subimage_srv(tex, L.sub.imageArrayIndex, &srv, arrayView))) return false;
+ 
+         SimSpace* space = space_get(L.space);
+         Pose base = pose_identity();
+@@ -592,14 +765,9 @@ void compose_eye(int eye, const SimSubmission& sub, std::vector<LayerStat>& stat
+         uv_rect(L.sub, tw, th, c.rectMin, c.rectMax);
+         memcpy(c.mvp, mvp.m, sizeof(c.mvp));
+         c.quadParams[0] = 1.0f;
+-        set_constants(c);
++        if (!set_constants(c)) { srv->Release(); return false; }
+ 
+-        ID3D11BlendState* blend = g_blendOff;
+-        if (L.flags & XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT) {
+-            blend = (L.flags & XR_COMPOSITION_LAYER_UNPREMULTIPLIED_ALPHA_BIT) ? g_blendAlpha
+-                                                                              : g_blendPremul;
+-        }
+-        g_ctx->OMSetBlendState(blend, bf, 0xFFFFFFFF);
++        g_ctx->OMSetBlendState(layer_blend_state(L.flags), bf, 0xFFFFFFFF);
+         g_ctx->PSSetShader(arrayView ? g_psQuadArray : g_psQuad, nullptr, 0);
+         g_ctx->PSSetShaderResources(0, 1, &srv);
+         g_ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+@@ -610,11 +778,12 @@ void compose_eye(int eye, const SimSubmission& sub, std::vector<LayerStat>& stat
+         // frame at all", which is the question no other tool in the repo can.
+         stats[li].pixelsCovered[eye] = 1;
+     }
++    return true;
+ }
+ 
+ std::string build_json(const SimSubmission& sub, const std::vector<LayerStat>& stats,
+                        const char* baseName, uint32_t w, uint32_t height,
+-                       const double* meanLuma, const double* nonBlackPct) {
++                       const double* meanLuma, const double* nonBlackPct, const CaptureRequest& capture) {
+     char buf[8192];
+     std::string out;
+     out.reserve(16384);
+@@ -633,6 +802,19 @@ std::string build_json(const SimSubmission& sub, const std::vector<LayerStat>& s
+               baseName, static_cast<unsigned long long>(sub.frameIndex),
+               static_cast<long long>(sub.displayTime), session_state_name(sub.snap.state), w, height);
+     out += buf;
++    sprintf_s(buf, "  \"graphics\": \"%s\",\n  \"captureBackend\": \"%s\",\n"
++                   "  \"capturePoint\": \"post_compositor\",\n"
++                   "  \"submissionKind\": \"unknown\",\n  \"readbackSynchronous\": true,\n",
++              graphics_api_name(), graphics_capture_backend());
++    out += buf;
++    sprintf_s(buf, "  \"captureSchema\": 1,\n  \"pid\": %lu,\n"
++                   "  \"captureCompositor\": \"xrsim_layers\",\n", GetCurrentProcessId());
++    out += buf;
++    sprintf_s(buf, "  \"captureScheduling\": \"%s\",\n"
++                   "  \"finiteBurstId\": %llu,\n  \"finiteBurstIndex\": %u,\n  \"finiteBurstCount\": %u,\n",
++              capture.finiteBurstId ? "reserved_finite_burst" : "continuous",
++              static_cast<unsigned long long>(capture.finiteBurstId), capture.finiteIndex, capture.finiteCount);
++    out += buf;
+ 
+     const Pacing pace = pacing_read();
+     sprintf_s(buf, "  \"pacing\": {\"mode\": \"%s\", \"hz\": %.2f, \"creditsLeft\": %u},\n",
+@@ -700,10 +882,10 @@ std::string build_json(const SimSubmission& sub, const std::vector<LayerStat>& s
+                                             : sp->refType == XR_REFERENCE_SPACE_TYPE_STAGE ? "stage"
+                                                                                            : "local");
+         if (isProj) {
+-            sprintf_s(buf, "    {\"i\": %u, \"type\": \"projection\", \"space\": \"%s\", "
++            sprintf_s(buf, "    {\"i\": %u, \"type\": \"projection\", \"layerFlags\": %llu, \"space\": \"%s\", "
+                            "\"viewCount\": %u, \"fovDeg\": {\"l\": %.3f, \"r\": %.3f, \"u\": %.3f, "
+                            "\"d\": %.3f}, \"depthViews\": %u, \"pixelsCoveredL\": %u, \"pixelsCoveredR\": %u}%s\n",
+-                      i, spaceName, L.viewCount, rad2deg(L.views[0].fov.angleLeft),
++                      i, static_cast<unsigned long long>(L.flags), spaceName, L.viewCount, rad2deg(L.views[0].fov.angleLeft),
+                       rad2deg(L.views[0].fov.angleRight), rad2deg(L.views[0].fov.angleUp),
+                       rad2deg(L.views[0].fov.angleDown),
+                       static_cast<unsigned>(L.depth[0].type == XR_TYPE_COMPOSITION_LAYER_DEPTH_INFO_KHR) +
+@@ -711,13 +893,13 @@ std::string build_json(const SimSubmission& sub, const std::vector<LayerStat>& s
+                       st.pixelsCovered[0], st.pixelsCovered[1],
+                       (i + 1 < sub.layerCount) ? "," : "");
+         } else {
+-            sprintf_s(buf, "    {\"i\": %u, \"type\": \"quad\", \"space\": \"%s\", "
++            sprintf_s(buf, "    {\"i\": %u, \"type\": \"quad\", \"layerFlags\": %llu, \"space\": \"%s\", "
+                            "\"sizeM\": [%.4f, %.4f], \"pose\": [%.4f, %.4f, %.4f], "
+                            "\"premultiplied\": %s, \"pixelsCoveredL\": %u, \"pixelsCoveredR\": %u}%s\n",
+-                      i, spaceName, L.size.width, L.size.height, L.pose.position.x,
++                      i, static_cast<unsigned long long>(L.flags), spaceName, L.size.width, L.size.height, L.pose.position.x,
+                       L.pose.position.y, L.pose.position.z,
+-                      (L.flags & XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT) ? "true"
+-                                                                                      : "false",
++                      ((L.flags & XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT) &&
++                       !(L.flags & XR_COMPOSITION_LAYER_UNPREMULTIPLIED_ALPHA_BIT)) ? "true" : "false",
+                       st.pixelsCovered[0], st.pixelsCovered[1],
+                       (i + 1 < sub.layerCount) ? "," : "");
+         }
+@@ -725,6 +907,35 @@ std::string build_json(const SimSubmission& sub, const std::vector<LayerStat>& s
+     }
+     out += "  ],\n";
+ 
++    // Exact per-eye submission geometry permits joining displayTime to an
++    // upstream flight trace without guessing whether a frame was synthetic.
++    out += "  \"submittedProjectionViews\": [\n";
++    bool firstView = true;
++    for (uint32_t i = 0; i < sub.layerCount; ++i) {
++        const SimLayer& layer = sub.layers[i];
++        if (layer.type != XR_TYPE_COMPOSITION_LAYER_PROJECTION) continue;
++        for (uint32_t eye = 0; eye < layer.viewCount; ++eye) {
++            const auto& v = layer.views[eye];
++            const SimSwapchain* sc = swapchain_get(v.subImage.swapchain);
++            sprintf_s(buf, "%s    {\"layer\": %u, \"eye\": %u, "
++                "\"position\": [%.9g,%.9g,%.9g], \"orientation\": [%.9g,%.9g,%.9g,%.9g], "
++                "\"fovRadians\": [%.9g,%.9g,%.9g,%.9g], "
++                "\"imageArrayIndex\": %u, \"imageRect\": [%d,%d,%d,%d], "
++                "\"swapchain\": %llu, \"releasedImageIndex\": %u}",
++                firstView ? "" : ",\n", i, eye,
++                v.pose.position.x, v.pose.position.y, v.pose.position.z,
++                v.pose.orientation.x, v.pose.orientation.y, v.pose.orientation.z, v.pose.orientation.w,
++                v.fov.angleLeft, v.fov.angleRight, v.fov.angleUp, v.fov.angleDown,
++                v.subImage.imageArrayIndex, v.subImage.imageRect.offset.x, v.subImage.imageRect.offset.y,
++                v.subImage.imageRect.extent.width, v.subImage.imageRect.extent.height,
++                static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(v.subImage.swapchain)),
++                sc ? sc->lastReleased : UINT32_MAX);
++            out += buf;
++            firstView = false;
++        }
++    }
++    out += "\n  ],\n";
++
+     // The derived block: the numbers that turn a whole bug class into an assert.
+     // claimRatioH compares what the game CLAIMED it rendered against what the
+     // eye actually sees; anything away from 1.0 is magnification in the headset.
+@@ -823,27 +1034,52 @@ void compositor_note_layers(const SimSubmission& sub) {
+     g_lastProjViews.store(projViews);
+ }
+ 
+-void compositor_on_end_frame(const SimSubmission& sub, bool capture) {
+-    if (!capture || !g_ready || g_disabled) return;
+-    if (!ensure_targets(g.captureWidth.load(), g.captureHeight.load())) {
++void compositor_on_end_frame(const SimSubmission& sub, const CaptureRequest& capture) {
++    if (!capture.requested) return;
++    CaptureCompletion completion{capture};
++    if (!g_ready || g_disabled) { return; }
++    if (sub.layerCount != sub.submittedLayerCount) {
++        XRSIM_LOG("xrsim: capture rejected unsupported or missing submitted layer");
++        return;
++    }
++    if (!ensure_targets(capture.width, capture.height)) {
+         XRSIM_LOG_ONCE("xrsim: capture targets could not be created - captures disabled");
+         g_disabled = true;
+         return;
+     }
+ 
++    if (!graphics_capture_acquire(sub)) {
++        XRSIM_LOG("xrsim: capture failed to acquire submitted images frame=%llu",
++                  static_cast<unsigned long long>(sub.frameIndex));
++        return;
++    }
++    struct CaptureLease { ~CaptureLease() { graphics_capture_release(); } } lease;
+     SavedState saved;
+     save_state(saved);
+ 
+     std::vector<LayerStat> stats(sub.layerCount);
+-    for (int eye = 0; eye < 2; ++eye) compose_eye(eye, sub, stats);
++    const bool composed = compose_eye(0, sub, stats) && compose_eye(1, sub, stats);
+ 
+     restore_state(saved);
++    if (!composed) {
++        XRSIM_LOG("xrsim: capture could not compose every submitted image frame=%llu",
++                  static_cast<unsigned long long>(sub.frameIndex));
++        return;
++    }
+ 
+     // Readback happens inline, on a capture frame only. It stalls the pipeline
+     // for a few milliseconds, which is the right trade: a capture that
+     // corresponds exactly to the frame the agent asked for is worth more than a
+     // faster one that does not.
+     EncodeJob job;
++    if (capture.finiteBurstId) {
++        std::lock_guard<std::mutex> lock(g_qMutex);
++        if (capture.finiteBurstId != g_finite.id || capture.finiteIndex >= g_finite.slots.size()) {
++            XRSIM_LOG("xrsim: finite capture slot identity mismatch");
++            return;
++        }
++        job = std::move(g_finite.slots[capture.finiteIndex]);
++    }
+     job.width = g_rtW;
+     job.height = g_rtH;
+     double meanLuma[2] = {0, 0}, nonBlack[2] = {0, 0};
+@@ -851,8 +1087,22 @@ void compositor_on_end_frame(const SimSubmission& sub, bool capture) {
+     for (int eye = 0; eye < 2; ++eye) {
+         g_ctx->CopyResource(g_staging[eye], g_eyeRt[eye]);
+         D3D11_MAPPED_SUBRESOURCE m{};
+-        if (FAILED(g_ctx->Map(g_staging[eye], 0, D3D11_MAP_READ, 0, &m))) return;
+-        job.pixels[eye].resize(static_cast<size_t>(g_rtW) * g_rtH * 4);
++        g_ctx->Flush();
++        const ULONGLONG deadline = GetTickCount64() + 2000;
++        HRESULT mapped = DXGI_ERROR_WAS_STILL_DRAWING;
++        do {
++            mapped = g_ctx->Map(g_staging[eye], 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &m);
++            if (mapped != DXGI_ERROR_WAS_STILL_DRAWING) break;
++            Sleep(1);
++        } while (GetTickCount64() < deadline);
++        if (FAILED(mapped)) { return; }
++        const size_t pixelBytes = static_cast<size_t>(g_rtW) * g_rtH * 4;
++        if (capture.finiteBurstId && job.pixels[eye].size() != pixelBytes) {
++            g_ctx->Unmap(g_staging[eye], 0);
++            XRSIM_LOG("xrsim: finite capture pixel reservation does not match target");
++            return;
++        }
++        if (!capture.finiteBurstId) job.pixels[eye].resize(pixelBytes);
+         const auto* src = static_cast<const uint8_t*>(m.pData);
+         uint64_t lumaSum = 0, nonBlackCount = 0;
+         for (uint32_t y = 0; y < g_rtH; ++y) {
+@@ -872,17 +1122,41 @@ void compositor_on_end_frame(const SimSubmission& sub, bool capture) {
+     }
+ 
+     char baseName[128];
+-    if (g.captureTag[0])
+-        sprintf_s(baseName, "%s", g.captureTag);
++    if (capture.tag[0] && capture.sequence)
++        sprintf_s(baseName, "%s_f%06llu", capture.tag, static_cast<unsigned long long>(sub.frameIndex));
++    else if (capture.tag[0])
++        sprintf_s(baseName, "%s", capture.tag);
+     else
+         sprintf_s(baseName, "f%06llu", static_cast<unsigned long long>(sub.frameIndex));
+     job.baseName = baseName;
+-    job.json = build_json(sub, stats, baseName, g_rtW, g_rtH, meanLuma, nonBlack);
++    job.json = build_json(sub, stats, baseName, g_rtW, g_rtH, meanLuma, nonBlack, capture);
+ 
+     {
+-        std::lock_guard<std::mutex> lock(g_qMutex);
+-        if (g_queue.size() >= 4) g_queue.pop_front(); // bounded: drop rather than stall the game
++        std::unique_lock<std::mutex> lock(g_qMutex);
++        if (capture.finiteBurstId && (capture.finiteBurstId != g_finite.id || g_queue.size() >= kFiniteMaxPairs)) {
++            XRSIM_LOG("xrsim: finite capture reservation overflow or identity mismatch");
++            return;
++        }
++        if (!capture.finiteBurstId && g_queue.size() >= 4 && g_encodeRunning.load()) {
++            const ULONGLONG started = GetTickCount64();
++            g.captureBackpressureEvents.fetch_add(1);
++            const bool available = g_qCv.wait_for(lock, std::chrono::milliseconds(2000),
++                [] { return g_queue.size() < 4 || !g_encodeRunning.load(); });
++            g.captureBackpressureMs.fetch_add(GetTickCount64() - started);
++            if (!available) {
++                XRSIM_LOG("xrsim: capture enqueue timed out after 2000 ms frame=%llu",
++                          static_cast<unsigned long long>(sub.frameIndex));
++                return;
++            }
++        }
++        if (!g_encodeRunning.load()) {
++            XRSIM_LOG("xrsim: capture enqueue cancelled by compositor shutdown");
++            return;
++        }
++        // Continuous capture retains its four-job bound and finite wait. A
++        // finite burst owns preallocated slots and never waits for compression.
+         g_queue.push_back(std::move(job));
++        completion.queued = true;
+     }
+     g_qCv.notify_one();
+ }
+diff --git a/src/xrsim_compositor_shader.h b/src/xrsim_compositor_shader.h
+index 07b91ee..6f77780 100644
+--- a/src/xrsim_compositor_shader.h
++++ b/src/xrsim_compositor_shader.h
+@@ -26,7 +26,7 @@ cbuffer Constants : register(b0) {
+     // layer misplaced, while identity - its own transpose - passes. Guarded by
+     // xrsim_compositor_probe.
+     row_major float4x4 mvp;   // quad pass only
+-    float4 quadParams;  // x = pass (0 projection, 1 quad), y = flipY
++    float4 quadParams;  // x = pass (0 projection, 1 quad), y = flipY, z = projection source alpha
+ };
+ 
+ struct VSOut {
+@@ -80,16 +80,20 @@ float4 PSProjection(VSOut i) : SV_TARGET {
+     float tanY = lerp(eyeTan.z, eyeTan.w, i.uv.y);
+     float3 dEye = normalize(float3(tanX, tanY, -1.0));
+     float3 dLay = rotate_by(qRel, dEye);
+-    if (dLay.z >= -0.0001) return float4(0, 0, 0, 1);   // behind the layer plane
++    float emptyAlpha = quadParams.z > 0.5 ? 0.0 : 1.0;
++    if (dLay.z >= -0.0001) return float4(0, 0, 0, emptyAlpha);   // behind the layer plane
+ 
+     float2 t = dLay.xy / -dLay.z;
+     float2 lay = float2((t.x - layTan.x) / (layTan.y - layTan.x),
+                         (t.y - layTan.z) / (layTan.w - layTan.z));
+     if (lay.x < 0.0 || lay.x > 1.0 || lay.y < 0.0 || lay.y > 1.0)
+-        return float4(0, 0, 0, 1);                       // outside what was submitted
++        return float4(0, 0, 0, emptyAlpha);              // outside what was submitted
+ 
+     float2 uv = lerp(rectMin.xy, rectMax.xy, lay);
+-    return float4(sample_src(uv).rgb, 1.0);
++    float4 color = sample_src(uv);
++    // Core OpenXR ignores texture alpha unless the layer explicitly enables it.
++    // Preserve enabled alpha for the matching premultiplied/straight blend state.
++    return float4(color.rgb, quadParams.z > 0.5 ? color.a : 1.0);
+ }
+ 
+ float4 PSQuad(VSOut i) : SV_TARGET {
+diff --git a/src/xrsim_control.cpp b/src/xrsim_control.cpp
+index b5ccc4c..c43a8d6 100644
+--- a/src/xrsim_control.cpp
++++ b/src/xrsim_control.cpp
+@@ -446,6 +446,15 @@ void apply_line(const char* line) {
+         return;
+     }
+ 
++    if (a.is(0, "haptics")) {
++        if (!a.is(1, "clear")) { set_error("haptics needs clear"); return; }
++        for (auto& told : g.haptics) {
++            std::lock_guard<std::mutex> lock(told.lock);
++            told.peak = 0;
++        }
++        return;
++    }
++
+     // --- session state and hazards -----------------------------------------
+     if (a.is(0, "state")) {
+         if (a.is(1, "hz")) { g.stateWriteHz.store(a.u(2, 20)); return; }
+@@ -547,18 +556,20 @@ void apply_line(const char* line) {
+ 
+     // --- capture ------------------------------------------------------------
+     if (a.is(0, "capture")) {
+-        if (a.is(1, "next")) g.captureCountdown.store(a.u(2, 1));
+-        else if (a.is(1, "every")) g.captureEvery.store(a.u(2, 0));
+-        else if (a.is(1, "off")) { g.captureCountdown.store(0); g.captureEvery.store(0); }
++        if (a.is(1, "next")) {
++            if (const char* error = compositor_request_finite_capture(a.u(2, 1), g.captureWidth.load(), g.captureHeight.load()))
++                set_error("%s", error);
++        }
++        else if (a.is(1, "every")) { if (const char* error = compositor_set_capture_every(a.u(2, 0))) set_error("%s", error); }
++        else if (a.is(1, "off")) compositor_cancel_capture();
+         else if (a.is(1, "layers")) g.captureLayers.store(!a.is(2, "off"));
+-        else if (a.is(1, "size")) { g.captureWidth.store(a.u(2, 1032)); g.captureHeight.store(a.u(3, 1104)); }
+-        else if (a.is(1, "tag")) strncpy_s(g.captureTag, a.s(2), _TRUNCATE);
++        else if (a.is(1, "size")) { if (const char* error = compositor_set_capture_size(a.u(2, 1032), a.u(3, 1104))) set_error("%s", error); }
++        else if (a.is(1, "tag")) { if (const char* error = compositor_set_capture_tag(a.s(2))) set_error("%s", error); }
+         else set_error("unknown capture subcommand '%s'", a.s(1));
+         return;
+     }
+     if (a.is(0, "shot")) {
+-        if (a.n > 1) strncpy_s(g.captureTag, a.s(1), _TRUNCATE);
+-        g.captureCountdown.store(1);
++        if (const char* error = compositor_request_shot(a.n > 1 ? a.s(1) : nullptr)) set_error("%s", error);
+         return;
+     }
+     if (a.is(0, "compose")) {
+@@ -589,8 +600,7 @@ void apply_line(const char* line) {
+         g.focusFrames = 3;
+         g.focusNoRender = false;
+         g.focusThrottleMs = 0;
+-        g.captureCountdown.store(0);
+-        g.captureEvery.store(0);
++        compositor_cancel_capture();
+         g.captureLayers.store(true);
+         pacing_configure(pace);
+         return;
+@@ -698,10 +708,32 @@ void write_state_json() {
+             r.rest[1] ? "true" : "false", r.trigger[0], r.trigger[1], r.squeeze[0], r.squeeze[1],
+             r.stick[0][0], r.stick[0][1], r.stick[1][0], r.stick[1][1]);
+ 
++    // A pulse ends by itself when its time is over. The peak is the strongest since the last `haptics clear`.
++    for (int h = 0; h < 2; ++h) {
++        Globals::Haptic& told = g.haptics[h];
++        std::lock_guard<std::mutex> lock(told.lock);
++        const uint64_t since = now_ms() - told.atMs;
++        fprintf(f, "  \"haptic%s\": {\"on\": %s, \"applied\": %u, \"stopped\": %u, \"amplitude\": %.4f, "
++                   "\"peak\": %.4f, \"frequencyHz\": %.1f, \"durationMs\": %.1f},\n",
++                h == 0 ? "L" : "R", told.on && since < told.durationMs ? "true" : "false", told.applied, told.stopped,
++                told.amplitude, told.peak, told.frequencyHz, told.durationMs);
++    }
++
+     fprintf(f, "  \"layersLastFrame\": %u,\n", compositor_last_layer_count());
+     fprintf(f, "  \"projectionViews\": %u,\n", compositor_last_projection_views());
+     char esc[1024];
+     fprintf(f, "  \"captureSeq\": %u,\n", g.captureSeq.load());
++    fprintf(f, "  \"captureBackend\": \"%s\",\n", graphics_capture_backend());
++    fprintf(f, "  \"captureFailures\": %u,\n", g.captureFailures.load());
++    fprintf(f, "  \"captureFiniteActive\": %s,\n", g.captureFiniteActive.load() ? "true" : "false");
++    fprintf(f, "  \"captureFiniteId\": %llu,\n", static_cast<unsigned long long>(g.captureFiniteId.load()));
++    fprintf(f, "  \"captureFiniteRequested\": %u,\n", g.captureFiniteRequested.load());
++    fprintf(f, "  \"captureFiniteOutstanding\": %u,\n", g.captureFiniteOutstanding.load());
++    fprintf(f, "  \"captureFiniteReservedBytes\": %llu,\n", static_cast<unsigned long long>(g.captureFiniteReservedBytes.load()));
++    fprintf(f, "  \"captureDropped\": %u,\n", g.captureDropped.load());
++    fprintf(f, "  \"captureBackpressureEvents\": %u,\n", g.captureBackpressureEvents.load());
++    fprintf(f, "  \"captureBackpressureMs\": %llu,\n",
++            static_cast<unsigned long long>(g.captureBackpressureMs.load()));
+     fprintf(f, "  \"lastCapture\": \"%s\",\n", json_escape(g.lastCapturePath, esc, sizeof(esc)));
+     fprintf(f, "  \"cmdSeq\": %u,\n", g.cmdSeq.load());
+     fprintf(f, "  \"lastCmd\": \"%s\",\n", json_escape(g.lastCmd, esc, sizeof(esc)));
+@@ -977,9 +1009,10 @@ void poll_once() {
+     XRSIM_LOG("xrsim: applied %u command(s): %s", applied, g_ackText);
+ }
+ 
+-void thread_proc() {
+-    // A command.txt older than this process is last session's leftovers. Adopt
+-    // its timestamp so it is skipped rather than replayed.
++// Take the baseline before publishing state. A late worker could mistake the
++// first command from a client that already saw state.json for a leftover.
++void remember_previous_command() {
++    g_lastWrite = {};
+     wchar_t path[MAX_PATH];
+     path_in_dir(path, MAX_PATH, L"command.txt");
+     WIN32_FILE_ATTRIBUTE_DATA fad{};
+@@ -987,6 +1020,9 @@ void thread_proc() {
+         g_lastWrite = fad.ftLastWriteTime;
+         XRSIM_LOG("xrsim: ignoring a command.txt written before this run started");
+     }
++}
++
++void thread_proc() {
+     // A previous instance's retries are not this run's.
+     g_retry = RetryEpisode{};
+     g_retryLineMs = 0;
+@@ -1007,6 +1043,7 @@ void rig_staging_init() {
+ 
+ void control_start() {
+     if (g_running.exchange(true)) return;
++    remember_previous_command();
+     g_startMs = now_ms();
+     rig_staging_init();
+     {
+diff --git a/src/xrsim_frame.cpp b/src/xrsim_frame.cpp
+index 9dcb783..99251ea 100644
+--- a/src/xrsim_frame.cpp
++++ b/src/xrsim_frame.cpp
+@@ -17,6 +17,7 @@
+ // mid-step gates XR submission only - the game keeps running.
+ 
+ #include "xrsim_internal.h"
++#include "xrsim_pace_wait.h"
+ 
+ #include <cstring>
+ #include <thread>
+@@ -50,6 +51,37 @@ FrameSnapshot g_begunFrame;
+ // current head pose, which is what a real runtime does.
+ Pose g_localOrigin = pose_identity();
+ 
++// Does for the timer wait what g_paceCv does for the others: an abort or a new
++// pace ends it at once. Set and cleared under g_paceMutex.
++HANDLE pace_wake_event() {
++    static HANDLE event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
++    return event;
++}
++
++// The free-mode wait. Like g_paceCv.wait_for, it releases the lock meanwhile and
++// returns whether `changed` came true. See xrsim_pace_wait.h for why the default
++// is a high-resolution timer; XRSIM_PACE_WAIT=cv restores the old wait.
++template <class Changed>
++bool pace_wait_free(std::unique_lock<std::mutex>& lock, XrTime waitNs, Changed changed) {
++    static const PaceWait kind = [] {
++        const PaceWait k = pace_wait_select();
++        XRSIM_LOG("xrsim: free-mode pace wait = %s",
++                  k == PaceWait::HighResTimer ? "high-resolution timer" : "condition variable");
++        return k;
++    }();
++    if (kind == PaceWait::HighResTimer) {
++        // The caller looked at `changed` under this same lock, so whatever set
++        // the event before now is already known to it.
++        HANDLE wake = pace_wake_event();
++        if (wake) ResetEvent(wake);
++        lock.unlock();
++        const bool waited = pace_wait_timer_ns(waitNs, wake);
++        lock.lock();
++        if (waited) return changed();
++    }
++    return g_paceCv.wait_for(lock, std::chrono::nanoseconds(waitNs), changed);
++}
++
+ XrDuration period_ns() {
+     const double hz = (g.pacing.hz > 1.0) ? g.pacing.hz : 1.0;
+     return static_cast<XrDuration>(1000000000.0 / hz);
+@@ -175,6 +207,7 @@ void pacing_configure(Pacing config) {
+         config.credits = g.pacing.credits;
+         g.pacing = config;
+         ++g_paceRevision;
++        if (HANDLE e = pace_wake_event()) SetEvent(e);
+     }
+     g_paceCv.notify_all();
+ }
+@@ -187,6 +220,7 @@ void pacing_abort() {
+         g_paceAbort = true;
+         g_hasPendingFrame = false;
+         g_gate.open.store(false);
++        if (HANDLE e = pace_wake_event()) SetEvent(e);
+     }
+     g_paceCv.notify_all();
+ }
+@@ -268,9 +302,7 @@ static XrResult impl_WaitFrame(XrSession session, const XrFrameWaitInfo*,
+             if (g_nextDisplay == 0 || waitNs < -10 * period || waitNs > 1000000000LL) {
+                 g_nextDisplay = now + period;
+             } else {
+-                if (waitNs > 0 &&
+-                    g_paceCv.wait_for(paceLock, std::chrono::nanoseconds(waitNs), changed))
+-                    continue;
++                if (waitNs > 0 && pace_wait_free(paceLock, waitNs, changed)) continue;
+                 g_nextDisplay += period;
+             }
+         }
+@@ -395,6 +427,7 @@ static XrResult impl_EndFrame(XrSession session, const XrFrameEndInfo* info) noe
+     sub.displayTime = info->displayTime;
+     sub.blend = info->environmentBlendMode;
+     sub.layerCount = 0;
++    sub.submittedLayerCount = info->layerCount;
+     sub.snap = begun;
+ 
+     for (uint32_t i = 0; i < info->layerCount; ++i) {
+@@ -456,19 +489,13 @@ static XrResult impl_EndFrame(XrSession session, const XrFrameEndInfo* info) noe
+     // is off on ordinary frames (`compose oncapture`), so the steady-state cost
+     // of having the sim attached is zero. This tool must never become the pacing
+     // bug it was built to find.
+-    bool capture = false;
+-    uint32_t pending = g.captureCountdown.load();
+-    if (pending > 0) {
+-        capture = g.captureCountdown.compare_exchange_strong(pending, pending - 1);
+-    }
+-    const uint32_t every = g.captureEvery.load();
+-    if (!capture && every > 0 && (sub.frameIndex % every) == 0) capture = true;
++    const CaptureRequest capture = compositor_take_capture_request(sub.frameIndex);
+ 
+     // The layer census is published EVERY frame, not only on capture frames, or
+     // state.json reports whatever the last capture happened to see and an agent
+     // polling "is the laser armed yet" reads a stale answer.
+     compositor_note_layers(sub);
+-    if (capture || g.composeAlways.load()) compositor_on_end_frame(sub, capture);
++    if (capture.requested || g.composeAlways.load()) compositor_on_end_frame(sub, capture);
+     swapchains_begin_frame_census();
+     return XR_SUCCESS;
+ }
+diff --git a/src/xrsim_graphics.cpp b/src/xrsim_graphics.cpp
+index 6930a90..8e72f3e 100644
+--- a/src/xrsim_graphics.cpp
++++ b/src/xrsim_graphics.cpp
+@@ -5,6 +5,7 @@
+ #include "xrsim_internal.h"
+ 
+ #include <algorithm>
++#include <d3d11on12.h>
+ #include <cstring>
+ 
+ namespace xrsim {
+@@ -18,6 +19,9 @@ struct GraphicsState {
+     ID3D11DeviceContext* d3d11Context = nullptr;
+     ID3D12Device* d3d12 = nullptr;
+     ID3D12CommandQueue* d3d12Queue = nullptr;
++    ID3D11On12Device* on12 = nullptr;
++    ID3D11Resource* captureResources[kMaxLayers * 2] = {};
++    UINT captureResourceCount = 0;
+     HDC glDC = nullptr;
+     HGLRC glRC = nullptr;
+ 
+@@ -38,6 +42,7 @@ struct GraphicsState {
+     PFN_vkBindImageMemory vkBindImageMemory = nullptr;
+     PFN_vkGetDeviceQueue vkGetDeviceQueue = nullptr;
+ } s;
++std::atomic<uint32_t> s_captureBackend{0};
+ 
+ class GlContextGuard {
+ public:
+@@ -190,6 +195,87 @@ const char* graphics_api_name() {
+ }
+ 
+ bool graphics_session_ready() { return s.api != GraphicsApi::None; }
++const char* graphics_capture_backend() {
++    const uint32_t backend = s_captureBackend.load();
++    return backend == 1 ? "d3d11" : (backend == 2 ? "d3d11on12" : "unavailable");
++}
++
++bool graphics_capture_initialize() {
++    if (s.api == GraphicsApi::D3D11) {
++        const bool ready = s.d3d11 && s.d3d11Context;
++        s_captureBackend.store(ready ? 1u : 0u);
++        return ready;
++    }
++    if (s.api != GraphicsApi::D3D12) return false;
++    if (s.on12) return true;
++    // Use the application's exact queue. No shared copy, second adapter or
++    // independently scheduled queue may race the just-submitted OFXR image.
++    IUnknown* queues[] = {s.d3d12Queue};
++    HRESULT hr = D3D11On12CreateDevice(s.d3d12, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
++        nullptr, 0, queues, 1, 0, &s.d3d11, &s.d3d11Context, nullptr);
++    if (SUCCEEDED(hr)) hr = s.d3d11->QueryInterface(IID_PPV_ARGS(&s.on12));
++    if (FAILED(hr)) {
++        XRSIM_LOG("xrsim: D3D11On12 capture unavailable hr=0x%08lX", hr);
++        if (s.d3d11Context) { s.d3d11Context->Release(); s.d3d11Context = nullptr; }
++        if (s.d3d11) { s.d3d11->Release(); s.d3d11 = nullptr; }
++        return false;
++    }
++    s_captureBackend.store(2);
++    return true;
++}
++
++void graphics_capture_release() {
++    if (!s.on12 || !s.captureResourceCount) return;
++    s.on12->ReleaseWrappedResources(s.captureResources, s.captureResourceCount);
++    // Release transitions back to OpenXR's RENDER_TARGET state must be
++    // submitted before xrEndFrame returns and the application reacquires.
++    s.d3d11Context->Flush();
++    s.captureResourceCount = 0;
++}
++
++bool graphics_capture_acquire(const SimSubmission& submission) {
++    if (s.api == GraphicsApi::D3D11) return true;
++    if (!s.on12 || s.captureResourceCount) return false;
++    auto acquire = [&](const XrSwapchainSubImage& sub) {
++        SimSwapchain* sc = swapchain_get(sub.swapchain);
++        if (!sc || !sc->everReleased || sc->lastReleased >= sc->imageCount) return false;
++        const uint32_t index = sc->lastReleased;
++        ID3D12Resource* source = sc->d3d12Images[index];
++        if (!source) return false;
++        const auto desc = source->GetDesc();
++        if (desc.SampleDesc.Count != 1 || (desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL))
++            return false;
++        if (!sc->d3d11Images[index]) {
++            D3D11_RESOURCE_FLAGS flags{};
++            flags.BindFlags = D3D11_BIND_SHADER_RESOURCE;
++            // XR_KHR_D3D12_enable requires color resources to be released and
++            // made available again in RENDER_TARGET on this same queue.
++            const HRESULT hr = s.on12->CreateWrappedResource(source, &flags,
++                D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_RENDER_TARGET,
++                IID_PPV_ARGS(&sc->d3d11Images[index]));
++            if (FAILED(hr)) {
++                XRSIM_LOG("xrsim: D3D12 capture wrap failed hr=0x%08lX", hr);
++                return false;
++            }
++        }
++        ID3D11Resource* wrapped = sc->d3d11Images[index];
++        for (UINT i = 0; i < s.captureResourceCount; ++i)
++            if (s.captureResources[i] == wrapped) return true;
++        if (s.captureResourceCount >= kMaxLayers * 2) return false;
++        s.on12->AcquireWrappedResources(&wrapped, 1);
++        s.captureResources[s.captureResourceCount++] = wrapped;
++        return true;
++    };
++    for (uint32_t i = 0; i < submission.layerCount; ++i) {
++        const auto& layer = submission.layers[i];
++        if (layer.type == XR_TYPE_COMPOSITION_LAYER_PROJECTION) {
++            for (uint32_t eye = 0; eye < layer.viewCount; ++eye)
++                if (!acquire(layer.views[eye].subImage)) { graphics_capture_release(); return false; }
++        } else if (!acquire(layer.sub)) { graphics_capture_release(); return false; }
++    }
++    return true;
++}
++
+ ID3D11Device* graphics_d3d11_device() { return s.d3d11; }
+ ID3D11DeviceContext* graphics_d3d11_context() { return s.d3d11Context; }
+ 
+@@ -285,6 +371,9 @@ XrResult graphics_create_session(const XrSessionCreateInfo* info) {
+ }
+ 
+ void graphics_destroy_session() {
++    s_captureBackend.store(0);
++    graphics_capture_release();
++    if (s.on12) s.on12->Release();
+     if (s.d3d11Context) s.d3d11Context->Release();
+     if (s.d3d11) s.d3d11->Release();
+     if (s.d3d12Queue) s.d3d12Queue->Release();
+@@ -394,7 +483,8 @@ XrResult graphics_create_swapchain(SimSwapchain& sc, const XrSwapchainCreateInfo
+                           D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+         for (uint32_t i = 0; i < sc.imageCount; ++i)
+             if (FAILED(s.d3d12->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &d,
+-                    D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&sc.d3d12Images[i]))))
++                    depth ? D3D12_RESOURCE_STATE_DEPTH_WRITE : D3D12_RESOURCE_STATE_RENDER_TARGET,
++                    nullptr, IID_PPV_ARGS(&sc.d3d12Images[i]))))
+                 return XR_ERROR_SWAPCHAIN_FORMAT_UNSUPPORTED;
+         return XR_SUCCESS;
+     }
+diff --git a/src/xrsim_instance.cpp b/src/xrsim_instance.cpp
+index 033f97a..70e7b88 100644
+--- a/src/xrsim_instance.cpp
++++ b/src/xrsim_instance.cpp
+@@ -734,12 +734,45 @@ XRAPI_ATTR XrResult XRAPI_CALL xrsim_GetInputSourceLocalizedName(
+     if (buffer) buffer[0] = '\0';
+     return XR_SUCCESS;
+ }
+-XRAPI_ATTR XrResult XRAPI_CALL xrsim_ApplyHapticFeedback(XrSession, const XrHapticActionInfo*,
+-                                                         const XrHapticBaseHeader*) {
++// Whether the request is for this controller: no subaction path means every one.
++static bool haptic_for(const XrHapticActionInfo* info, int hand) {
++    if (info->subactionPath == XR_NULL_PATH) return true;
++    const char* path = path_str(info->subactionPath);
++    return path && strcmp(path, hand == 0 ? "/user/hand/left" : "/user/hand/right") == 0;
++}
++XRAPI_ATTR XrResult XRAPI_CALL xrsim_ApplyHapticFeedback(XrSession session, const XrHapticActionInfo* info,
++                                                         const XrHapticBaseHeader* feedback) {
++    if (!session_valid(session)) return XR_ERROR_HANDLE_INVALID;
++    if (!info || !feedback) return XR_ERROR_VALIDATION_FAILURE;
++    if (!actions_attached()) return XR_ERROR_ACTIONSET_NOT_ATTACHED;
++    if (current_session_state() != XR_SESSION_STATE_FOCUSED) return XR_SESSION_NOT_FOCUSED;
+     ++g.hapticPulses; // counted so a future haptics feature has an oracle already
++    if (feedback->type != XR_TYPE_HAPTIC_VIBRATION) return XR_SUCCESS;
++    const auto& vibration = *reinterpret_cast<const XrHapticVibration*>(feedback);
++    for (int hand = 0; hand < 2; ++hand) {
++        if (!haptic_for(info, hand)) continue;
++        Globals::Haptic& told = g.haptics[hand];
++        std::lock_guard<std::mutex> lock(told.lock);
++        ++told.applied;
++        told.amplitude = vibration.amplitude;
++        told.frequencyHz = vibration.frequency;
++        if (vibration.amplitude > told.peak) told.peak = vibration.amplitude;
++        told.durationMs = vibration.duration < 0 ? 0.0 : static_cast<double>(vibration.duration) / 1e6;
++        told.atMs = now_ms();
++        told.on = vibration.amplitude > 0;
++    }
+     return XR_SUCCESS;
+ }
+-XRAPI_ATTR XrResult XRAPI_CALL xrsim_StopHapticFeedback(XrSession, const XrHapticActionInfo*) {
++XRAPI_ATTR XrResult XRAPI_CALL xrsim_StopHapticFeedback(XrSession session, const XrHapticActionInfo* info) {
++    if (!session_valid(session)) return XR_ERROR_HANDLE_INVALID;
++    if (!info) return XR_ERROR_VALIDATION_FAILURE;
++    for (int hand = 0; hand < 2; ++hand) {
++        if (!haptic_for(info, hand)) continue;
++        Globals::Haptic& told = g.haptics[hand];
++        std::lock_guard<std::mutex> lock(told.lock);
++        ++told.stopped;
++        told.on = false;
++    }
+     return XR_SUCCESS;
+ }
+ XRAPI_ATTR XrResult XRAPI_CALL xrsim_LocateSpaces(XrSession, const XrSpacesLocateInfo*,
+diff --git a/src/xrsim_internal.h b/src/xrsim_internal.h
+index d8fc572..7b5c160 100644
+--- a/src/xrsim_internal.h
++++ b/src/xrsim_internal.h
+@@ -183,12 +183,31 @@ struct Globals {
+     uint32_t focusThrottleMs = 0;
+ 
+     std::atomic<uint32_t> hapticPulses{0};
++    // What each controller was last told: left, right.
++    struct Haptic {
++        std::mutex lock;
++        uint32_t applied = 0, stopped = 0;
++        float amplitude = 0, frequencyHz = 0, peak = 0;
++        double durationMs = 0;
++        uint64_t atMs = 0;
++        bool on = false;
++    } haptics[2];
+     std::atomic<uint32_t> stateWriteHz{20};
+ 
+     // Capture request, consumed by xrEndFrame.
+     std::atomic<uint32_t> captureCountdown{0};
+     std::atomic<uint32_t> captureEvery{0};
+     std::atomic<uint32_t> captureSeq{0};
++    std::atomic<bool> captureSequence{false};
++    std::atomic<uint32_t> captureFailures{0};
++    std::atomic<uint32_t> captureDropped{0};
++    std::atomic<uint32_t> captureBackpressureEvents{0};
++    std::atomic<uint64_t> captureBackpressureMs{0};
++    std::atomic<bool> captureFiniteActive{false};
++    std::atomic<uint64_t> captureFiniteId{0};
++    std::atomic<uint64_t> captureFiniteReservedBytes{0};
++    std::atomic<uint32_t> captureFiniteRequested{0};
++    std::atomic<uint32_t> captureFiniteOutstanding{0};
+     std::atomic<bool> captureLayers{true};
+     std::atomic<bool> composeAlways{false};
+     std::atomic<uint32_t> captureWidth{1032};
+@@ -241,6 +260,11 @@ XrResult graphics_create_swapchain(SimSwapchain& swapchain, const XrSwapchainCre
+ void graphics_destroy_swapchain(SimSwapchain& swapchain);
+ XrResult graphics_enumerate_images(SimSwapchain& swapchain, uint32_t capacity,
+                                    XrSwapchainImageBaseHeader* images);
++struct SimSubmission;
++bool graphics_capture_initialize();
++bool graphics_capture_acquire(const SimSubmission& submission);
++void graphics_capture_release();
++const char* graphics_capture_backend();
+ ID3D11Device* graphics_d3d11_device();
+ ID3D11DeviceContext* graphics_d3d11_context();
+ 
+@@ -313,6 +337,7 @@ struct SimSubmission {
+     XrTime displayTime = 0;
+     XrEnvironmentBlendMode blend = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
+     uint32_t layerCount = 0;
++    uint32_t submittedLayerCount = 0;
+     SimLayer layers[kMaxLayers];
+     FrameSnapshot snap;
+ };
+@@ -320,7 +345,22 @@ struct SimSubmission {
+ void compositor_init();
+ void compositor_shutdown();
+ void compositor_detach_thread_at_process_exit();  // DllMain, process termination only
+-void compositor_on_end_frame(const SimSubmission& sub, bool capture);
++struct CaptureRequest {
++    bool requested = false;
++    bool sequence = false;
++    uint64_t finiteBurstId = 0;
++    uint32_t finiteIndex = 0, finiteCount = 0;
++    uint32_t width = 0, height = 0;
++    char tag[64] = {};
++};
++const char* compositor_request_finite_capture(uint32_t count, uint32_t width, uint32_t height);
++const char* compositor_request_shot(const char* tag);
++const char* compositor_set_capture_tag(const char* tag);
++const char* compositor_set_capture_size(uint32_t width, uint32_t height);
++const char* compositor_set_capture_every(uint32_t interval);
++void compositor_cancel_capture();
++CaptureRequest compositor_take_capture_request(uint64_t frameIndex);
++void compositor_on_end_frame(const SimSubmission& sub, const CaptureRequest& capture);
+ void compositor_note_layers(const SimSubmission& sub);
+ uint32_t compositor_last_layer_count();
+ uint32_t compositor_last_projection_views();
+diff --git a/src/xrsim_pace_wait.h b/src/xrsim_pace_wait.h
+new file mode 100644
+index 0000000..874b899
+--- /dev/null
++++ b/src/xrsim_pace_wait.h
+@@ -0,0 +1,77 @@
++// xr-sim: the free-mode pace wait.
++//
++// std::condition_variable::wait_for sleeps on the process timer. A process that
++// never called timeBeginPeriod (the external x64 presenter host is one) runs at
++// the default 15.6 ms tick, so a 90 Hz wait of ~11 ms returns at 15.6 or 31 ms
++// and the frame loop delivers poses in bursts. A real runtime does not do that.
++//
++// The default wait is a high-resolution waitable timer: precise in any process,
++// without changing that process's timer resolution. It keeps the old contract:
++// never shorter than asked, bounded, and cut short by the session abort or a new
++// pace.
++// XRSIM_PACE_WAIT=cv restores the condition-variable wait for A/B runs. Windows
++// builds without CREATE_WAITABLE_TIMER_HIGH_RESOLUTION (before 1803) fall back to
++// it automatically.
++//
++// Header-only so tests/xrsim_pace_wait_probe.cpp runs exactly this code.
++
++#pragma once
++
++#include <windows.h>
++
++#include <cstdint>
++#include <cwchar>
++
++#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
++#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
++#endif
++
++namespace xrsim {
++
++enum class PaceWait { HighResTimer, ConditionVariable };
++
++// XRSIM_PACE_WAIT=cv (or legacy) selects the old condition-variable wait.
++inline bool pace_wait_env_wants_cv() {
++    wchar_t value[16] = {};
++    const DWORD n = GetEnvironmentVariableW(L"XRSIM_PACE_WAIT", value, 16);
++    if (n == 0 || n >= 16) return false;
++    return _wcsicmp(value, L"cv") == 0 || _wcsicmp(value, L"legacy") == 0;
++}
++
++// Whether this Windows build can make a high-resolution waitable timer.
++inline bool pace_wait_timer_available() {
++    HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
++                                          TIMER_ALL_ACCESS);
++    if (!timer) return false;
++    CloseHandle(timer);
++    return true;
++}
++
++inline PaceWait pace_wait_select() {
++    if (pace_wait_env_wants_cv()) return PaceWait::ConditionVariable;
++    return pace_wait_timer_available() ? PaceWait::HighResTimer : PaceWait::ConditionVariable;
++}
++
++// Block for at least `ns`, or until `abortEvent` (may be null) is signalled.
++// Returns false only when no high-resolution timer could be armed, so the caller
++// can fall back to the condition-variable wait. Never unbounded: the wait also
++// carries a millisecond timeout one second past the target.
++inline bool pace_wait_timer_ns(int64_t ns, HANDLE abortEvent) {
++    if (ns <= 0) return true;
++    HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
++                                          TIMER_ALL_ACCESS);
++    if (!timer) return false;
++    LARGE_INTEGER due;
++    due.QuadPart = -((ns + 99) / 100); // relative, 100 ns units, rounded up: never early
++    if (!SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) {
++        CloseHandle(timer);
++        return false;
++    }
++    HANDLE handles[2] = {timer, abortEvent};
++    const DWORD bound = static_cast<DWORD>(ns / 1000000 + 1000);
++    WaitForMultipleObjects(abortEvent ? 2u : 1u, handles, FALSE, bound);
++    CloseHandle(timer);
++    return true;
++}
++
++} // namespace xrsim
+diff --git a/tests/xrsim_d3d12_capture_probe.cpp b/tests/xrsim_d3d12_capture_probe.cpp
+new file mode 100644
+index 0000000..0ffdf72
+--- /dev/null
++++ b/tests/xrsim_d3d12_capture_probe.cpp
+@@ -0,0 +1,535 @@
++// Direct DLL test: no loader registration, game, headset, or installed runtime.
++// Exercises real D3D12 queue -> D3D11On12 -> runtime compositor -> PNG.
++#define XR_USE_PLATFORM_WIN32
++#define XR_USE_GRAPHICS_API_D3D12
++#include <windows.h>
++#include <d3d12.h>
++#include <dxgi1_4.h>
++#include <wincodec.h>
++#include <wrl/client.h>
++#include <openxr/openxr.h>
++#include <openxr/openxr_platform.h>
++#include <openxr/openxr_loader_negotiation.h>
++#include <algorithm>
++#include <cstdint>
++#include <cstring>
++#include <chrono>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <filesystem>
++#include <fstream>
++#include <sstream>
++#include <stdexcept>
++#include <string>
++#include <vector>
++
++using Microsoft::WRL::ComPtr;
++namespace fs = std::filesystem;
++double timer_ms() {
++    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
++}
++void require(bool ok, const char* what) { if (!ok) throw std::runtime_error(what); }
++void hrcheck(HRESULT hr, const char* what) { require(SUCCEEDED(hr), what); }
++void xrcheck(XrResult r, const char* what) { require(XR_SUCCEEDED(r), what); }
++std::string read(const fs::path& p) {
++    HANDLE file = CreateFileW(p.c_str(), GENERIC_READ,
++        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
++    if (file == INVALID_HANDLE_VALUE) return {};
++    const DWORD size = GetFileSize(file, nullptr);
++    if (size == INVALID_FILE_SIZE || size > 1024 * 1024) { CloseHandle(file); return {}; }
++    std::string result(size, '\0'); DWORD got{};
++    const BOOL ok = ReadFile(file, result.data(), size, &got, nullptr); CloseHandle(file);
++    if (!ok) return {};
++    result.resize(got); return result;
++}
++int64_t number(const std::string& json, const char* key) {
++    const auto pos = json.find(std::string("\"") + key + "\"");
++    if (pos == std::string::npos) return -1;
++    return std::strtoll(json.c_str() + json.find(':', pos) + 1, nullptr, 10);
++}
++void wait_number(const fs::path& dir, const char* key, int64_t target) {
++    const auto until = GetTickCount64() + 10000;
++    while (GetTickCount64() < until) {
++        if (number(read(dir / "state.json"), key) >= target) return;
++        Sleep(10);
++    }
++    throw std::runtime_error(std::string("timed out waiting for ") + key);
++}
++void command(const fs::path& dir, const char* text, const char* expectedError = nullptr) {
++    const auto before = number(read(dir / "state.json"), "cmdSeq");
++    require(before >= 0, "missing cmdSeq");
++    // Polling keys on write time. Two commands can land on one clock tick on a VM.
++    const auto tmp = dir / "next.txt";
++    { std::ofstream f(tmp, std::ios::binary); f << text << '\n'; }
++    static unsigned sequence = 0;
++    fs::last_write_time(tmp, fs::file_time_type::clock::now() + std::chrono::seconds(++sequence));
++    fs::rename(tmp, dir / "command.txt");
++    wait_number(dir, "cmdSeq", before + 1);
++    const auto state = read(dir / "state.json");
++    if (expectedError) require(state.find(expectedError) != std::string::npos, "expected command rejection missing");
++    else require(state.find("\"lastCmdError\": \"\"") != std::string::npos, "capture command rejected");
++}
++struct Api {
++    PFN_xrGetInstanceProcAddr gipa{};
++    XrInstance instance{};
++    XrSession session{};
++    HMODULE module{};
++    ~Api() {
++        if (gipa && instance) {
++            PFN_xrVoidFunction raw{};
++            if (session && XR_SUCCEEDED(gipa(instance, "xrDestroySession", &raw)) && raw)
++                reinterpret_cast<PFN_xrDestroySession>(raw)(session);
++            raw = nullptr;
++            if (XR_SUCCEEDED(gipa(instance, "xrDestroyInstance", &raw)) && raw)
++                reinterpret_cast<PFN_xrDestroyInstance>(raw)(instance);
++        }
++        if (module) FreeLibrary(module);
++    }
++    template<class T> T get(const char* name) {
++        PFN_xrVoidFunction raw{};
++        xrcheck(gipa(instance, name, &raw), name);
++        require(raw != nullptr, name); return reinterpret_cast<T>(raw);
++    }
++};
++#define XR_CALL(name, ...) xrcheck(api.get<PFN_##name>(#name)(__VA_ARGS__), #name)
++
++// Upload a vertical band: red left eye, green right eye. Queue ownership is
++// exactly the OpenXR binding's queue, with RT -> COPY_DEST -> RT transitions.
++void upload(ID3D12Device* dev, ID3D12CommandQueue* queue, ID3D12Resource* texture, bool stress, int frame, int alphaPattern = 0) {
++    const auto desc = texture->GetDesc();
++    D3D12_PLACED_SUBRESOURCE_FOOTPRINT layouts[2]{};
++    UINT64 bytes{};
++    dev->GetCopyableFootprints(&desc, 0, 2, 0, layouts, nullptr, nullptr, &bytes);
++    D3D12_HEAP_PROPERTIES heap{}; heap.Type = D3D12_HEAP_TYPE_UPLOAD;
++    D3D12_RESOURCE_DESC buffer{};
++    buffer.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER; buffer.Width = bytes;
++    buffer.Height = 1; buffer.DepthOrArraySize = 1; buffer.MipLevels = 1;
++    buffer.SampleDesc.Count = 1; buffer.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
++    ComPtr<ID3D12Resource> staging;
++    hrcheck(dev->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &buffer,
++        D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&staging)), "upload resource");
++    uint8_t* data{}; D3D12_RANGE empty{};
++    hrcheck(staging->Map(0, &empty, reinterpret_cast<void**>(&data)), "upload map");
++    memset(data, 0, static_cast<size_t>(bytes));
++    for (UINT eye = 0; eye < 2; ++eye) for (UINT y = 0; y < desc.Height; ++y)
++        for (UINT x = 0; x < desc.Width; ++x) {
++            auto p = data + layouts[eye].Offset + y * layouts[eye].Footprint.RowPitch + x * 4;
++            p[3] = 255;
++            if (alphaPattern == 1) { // Opaque world, distinct color per eye.
++                p[eye] = 255;
++            } else if (alphaPattern == 2) {
++                // 0: premult transparent; 1: premult half; 2: straight half;
++                // 3: straight transparent; 4: alpha ignored; 5: narrow premult half.
++                p[2] = (frame == 0) ? 0 : ((frame == 1 || frame == 5) ? 128 : 255);
++                p[3] = (frame == 1 || frame == 2 || frame == 5) ? 128 : 0;
++            } else if (alphaPattern == 3) { // Later HUD quad, matching the visible real symptom.
++                p[0] = 255; p[2] = 255;
++            } else if (stress) {
++                uint32_t noise = x * 2654435761u ^ y * 2246822519u ^ static_cast<uint32_t>(frame) * 3266489917u;
++                noise ^= noise >> 16; noise *= 2246822519u; noise ^= noise >> 13;
++                p[eye] = static_cast<uint8_t>(noise); p[2] = static_cast<uint8_t>(noise >> 8);
++            } else if (x >= 28 && x < 36) p[eye] = 255;
++        }
++    staging->Unmap(0, nullptr);
++    ComPtr<ID3D12CommandAllocator> allocator;
++    ComPtr<ID3D12GraphicsCommandList> list;
++    hrcheck(dev->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&allocator)), "allocator");
++    hrcheck(dev->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, allocator.Get(), nullptr,
++        IID_PPV_ARGS(&list)), "command list");
++    D3D12_RESOURCE_BARRIER barrier{}; barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
++    barrier.Transition.pResource = texture;
++    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
++    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
++    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_DEST;
++    list->ResourceBarrier(1, &barrier);
++    for (UINT eye = 0; eye < 2; ++eye) {
++        D3D12_TEXTURE_COPY_LOCATION dst{}, src{};
++        dst.pResource = texture; dst.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX; dst.SubresourceIndex = eye;
++        src.pResource = staging.Get(); src.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT; src.PlacedFootprint = layouts[eye];
++        list->CopyTextureRegion(&dst, 0, 0, 0, &src, nullptr);
++    }
++    std::swap(barrier.Transition.StateBefore, barrier.Transition.StateAfter);
++    list->ResourceBarrier(1, &barrier); hrcheck(list->Close(), "close list");
++    ID3D12CommandList* lists[] = {list.Get()}; queue->ExecuteCommandLists(1, lists);
++    ComPtr<ID3D12Fence> fence;
++    hrcheck(dev->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence)), "fence");
++    HANDLE event = CreateEventW(nullptr, FALSE, FALSE, nullptr); require(event != nullptr, "event");
++    hrcheck(queue->Signal(fence.Get(), 1), "signal");
++    hrcheck(fence->SetEventOnCompletion(1, event), "fence event");
++    const DWORD waited = WaitForSingleObject(event, 3000); CloseHandle(event);
++    require(waited == WAIT_OBJECT_0, "upload completion timeout");
++}
++
++std::vector<uint8_t> read_png_rgba(const fs::path& path, UINT expectedW, UINT expectedH) {
++    ComPtr<IWICImagingFactory> wic;
++    hrcheck(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
++        IID_PPV_ARGS(&wic)), "WIC factory");
++    ComPtr<IWICBitmapDecoder> decoder;
++    hrcheck(wic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ,
++        WICDecodeMetadataCacheOnLoad, &decoder), "PNG decode");
++    ComPtr<IWICBitmapFrameDecode> frame; hrcheck(decoder->GetFrame(0, &frame), "PNG frame");
++    ComPtr<IWICFormatConverter> converter; hrcheck(wic->CreateFormatConverter(&converter), "converter");
++    hrcheck(converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppRGBA,
++        WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom), "convert RGBA");
++    UINT w{}, h{}; hrcheck(converter->GetSize(&w, &h), "PNG size");
++    require(w == expectedW && h == expectedH, "wrong capture dimensions");
++    std::vector<uint8_t> pixels(w * h * 4);
++    hrcheck(converter->CopyPixels(nullptr, w * 4, static_cast<UINT>(pixels.size()), pixels.data()), "PNG pixels");
++    return pixels;
++}
++
++double centroid(const fs::path& path, int channel, UINT expectedW, UINT expectedH) {
++    const auto pixels = read_png_rgba(path, expectedW, expectedH);
++    const UINT w = expectedW, h = expectedH;
++    double sum = 0, weight = 0, wrong = 0;
++    for (UINT y = h / 3; y < 2 * h / 3; ++y) for (UINT x = 0; x < w; ++x) {
++        const auto* p = &pixels[(y * w + x) * 4];
++        if (p[channel] > 100) { sum += x; weight += 1; }
++        wrong += p[1 - channel];
++    }
++    require(weight > 100 && wrong == 0, "missing band or cross-eye contamination");
++    return sum / weight;
++}
++
++int srgb_byte(double linear) {
++    return static_cast<int>(std::lround(255.0 * (linear <= 0.0031308 ? linear * 12.92
++        : 1.055 * std::pow(linear, 1.0 / 2.4) - 0.055)));
++}
++bool check_projection_alpha(const fs::path& path, int eye, int frame, UINT w, UINT h) {
++    const auto pixels = read_png_rgba(path, w, h);
++    size_t magenta = 0;
++    for (size_t i = 0; i < pixels.size(); i += 4)
++        if (pixels[i] > 240 && pixels[i + 1] < 20 && pixels[i + 2] > 240) ++magenta;
++    bool ok = magenta > 8;
++    for (int sample = 0; sample < 2; ++sample) {
++        const UINT x = sample == 0 ? w / 2 : w / 10;
++        const auto* actual = &pixels[((h / 2) * w + x) * 4];
++        const bool half = (frame == 1 || frame == 2 || frame == 5) && !(frame == 5 && sample == 1);
++        const bool opaqueBlue = frame == 4;
++        const double alpha = half ? 128.0 / 255.0 : (opaqueBlue ? 1.0 : 0.0);
++        int expected[4] = {0, 0, srgb_byte(alpha), 255};
++        expected[eye] = srgb_byte(1.0 - alpha);
++        for (int c = 0; c < 4; ++c) ok = (std::abs(static_cast<int>(actual[c]) - expected[c]) <= 3) && ok;
++        std::printf("ALPHA case=%d eye=%d sample=%d expected=%d,%d,%d,%d actual=%u,%u,%u,%u hud_pixels=%zu\n",
++            frame, eye, sample, expected[0], expected[1], expected[2], expected[3],
++            actual[0], actual[1], actual[2], actual[3], magenta);
++    }
++    return ok;
++}
++
++int main(int argc, char** argv) {
++    try {
++        const bool validMode = argc >= 4 && (std::string(argv[3]) == "stress" || std::string(argv[3]) == "bounds" || std::string(argv[3]) == "alpha");
++        const bool validDriver = argc == 6 && std::string(argv[4]) == "--driver" &&
++            (std::string(argv[5]) == "hardware" || std::string(argv[5]) == "warp");
++        require(argc == 3 || (argc == 4 && validMode) || (validMode && validDriver),
++            "usage: xrsim_d3d12_capture_probe <isolated xrsim.dll> <fresh output dir> [stress|bounds|alpha [--driver hardware|warp]]");
++        const bool stress = argc >= 4 && std::string(argv[3]) == "stress";
++        const bool bounds = argc >= 4 && std::string(argv[3]) == "bounds";
++        const bool alphaLayers = argc >= 4 && std::string(argv[3]) == "alpha";
++        const bool hardware = validDriver && std::string(argv[5]) == "hardware";
++        const UINT outputW = stress ? 1032u : 256u, outputH = stress ? 1104u : 128u;
++        const int frameCount = stress ? 32 : (bounds ? 2 : (alphaLayers ? 6 : 18));
++        const auto startMs = timer_ms();
++        const fs::path dir = fs::absolute(argv[2]);
++        require(!fs::exists(dir), "output dir must be fresh; evidence is never overwritten");
++        fs::create_directories(dir); SetEnvironmentVariableW(L"XRSIM_DIR", dir.c_str());
++        CoInitializeEx(nullptr, COINIT_MULTITHREADED);
++        ComPtr<IDXGIFactory4> factory; hrcheck(CreateDXGIFactory1(IID_PPV_ARGS(&factory)), "DXGI factory");
++        ComPtr<IDXGIAdapter> adapter;
++        // WARP remains the default. Hardware selection is explicit, with no
++        // silent WARP fallback, and records the selected physical adapter.
++        if (hardware) {
++            SIZE_T bestMemory = 0;
++            for (UINT i = 0;; ++i) {
++                ComPtr<IDXGIAdapter1> candidate;
++                if (factory->EnumAdapters1(i, &candidate) != S_OK) break;
++                DXGI_ADAPTER_DESC1 desc{}; hrcheck(candidate->GetDesc1(&desc), "adapter description");
++                if (!(desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) && (!adapter || desc.DedicatedVideoMemory > bestMemory)) {
++                    hrcheck(candidate.As(&adapter), "hardware adapter interface"); bestMemory = desc.DedicatedVideoMemory;
++                }
++            }
++            require(adapter != nullptr, "hardware adapter unavailable; no WARP fallback");
++        } else hrcheck(factory->EnumWarpAdapter(IID_PPV_ARGS(&adapter)), "WARP adapter");
++        DXGI_ADAPTER_DESC adapterDesc{}; hrcheck(adapter->GetDesc(&adapterDesc), "selected adapter description");
++        std::printf("DRIVER=%s adapter=%ls vendor=%u device=%u\n", hardware ? "hardware" : "warp",
++            adapterDesc.Description, adapterDesc.VendorId, adapterDesc.DeviceId);
++        ComPtr<ID3D12Device> dev;
++        hrcheck(D3D12CreateDevice(adapter.Get(), D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&dev)), "D3D12 device");
++        ComPtr<ID3D12CommandQueue> queue; D3D12_COMMAND_QUEUE_DESC q{};
++        hrcheck(dev->CreateCommandQueue(&q, IID_PPV_ARGS(&queue)), "D3D12 queue");
++        const HMODULE dll = LoadLibraryA(argv[1]); require(dll != nullptr, "load isolated runtime");
++        auto negotiate = reinterpret_cast<PFN_xrNegotiateLoaderRuntimeInterface>(GetProcAddress(dll, "xrNegotiateLoaderRuntimeInterface"));
++        require(negotiate != nullptr, "negotiate export");
++        XrNegotiateLoaderInfo loader{}; loader.structType = XR_LOADER_INTERFACE_STRUCT_LOADER_INFO;
++        loader.structVersion = XR_LOADER_INFO_STRUCT_VERSION; loader.structSize = sizeof(loader);
++        loader.minInterfaceVersion = 1; loader.maxInterfaceVersion = XR_CURRENT_LOADER_RUNTIME_VERSION;
++        loader.minApiVersion = XR_MAKE_VERSION(1, 0, 0); loader.maxApiVersion = XR_CURRENT_API_VERSION;
++        XrNegotiateRuntimeRequest request{}; request.structType = XR_LOADER_INTERFACE_STRUCT_RUNTIME_REQUEST;
++        request.structVersion = XR_RUNTIME_INFO_STRUCT_VERSION; request.structSize = sizeof(request);
++        xrcheck(negotiate(&loader, &request), "negotiate"); Api api{request.getInstanceProcAddr}; api.module = dll;
++        const char* extension = XR_KHR_D3D12_ENABLE_EXTENSION_NAME;
++        XrInstanceCreateInfo ici{XR_TYPE_INSTANCE_CREATE_INFO};
++        strcpy_s(ici.applicationInfo.applicationName, "D3D12 compositor capture probe");
++        ici.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 34);
++        ici.enabledExtensionCount = 1; ici.enabledExtensionNames = &extension;
++        XR_CALL(xrCreateInstance, &ici, &api.instance);
++        XrSystemGetInfo sgi{XR_TYPE_SYSTEM_GET_INFO}; sgi.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
++        XrSystemId system{}; XR_CALL(xrGetSystem, api.instance, &sgi, &system);
++        XrGraphicsRequirementsD3D12KHR req{XR_TYPE_GRAPHICS_REQUIREMENTS_D3D12_KHR};
++        XR_CALL(xrGetD3D12GraphicsRequirementsKHR, api.instance, system, &req);
++        XrGraphicsBindingD3D12KHR binding{XR_TYPE_GRAPHICS_BINDING_D3D12_KHR}; binding.device = dev.Get(); binding.queue = queue.Get();
++        XrSessionCreateInfo sci{XR_TYPE_SESSION_CREATE_INFO}; sci.next = &binding; sci.systemId = system;
++        XrSession& session = api.session; XR_CALL(xrCreateSession, api.instance, &sci, &session);
++        XrReferenceSpaceCreateInfo rsi{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
++        rsi.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL; rsi.poseInReferenceSpace.orientation.w = 1;
++        XrSpace space{}; XR_CALL(xrCreateReferenceSpace, session, &rsi, &space);
++        const float referenceYaw = 0.05235988f; // three degrees
++        rsi.poseInReferenceSpace.orientation = {0, std::sin(referenceYaw / 2), 0, std::cos(referenceYaw / 2)};
++        XrSpace rotatedSpace{}; XR_CALL(xrCreateReferenceSpace, session, &rsi, &rotatedSpace);
++        XrSwapchainCreateInfo sc{XR_TYPE_SWAPCHAIN_CREATE_INFO};
++        sc.usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT | XR_SWAPCHAIN_USAGE_SAMPLED_BIT;
++        sc.format = DXGI_FORMAT_R8G8B8A8_UNORM; sc.sampleCount = 1; sc.width = stress ? outputW : 64; sc.height = stress ? outputH : 64;
++        sc.faceCount = sc.mipCount = 1; sc.arraySize = 2;
++        XrSwapchain swapchain{}; XR_CALL(xrCreateSwapchain, session, &sc, &swapchain);
++        uint32_t count{}; XR_CALL(xrEnumerateSwapchainImages, swapchain, 0, &count, nullptr);
++        std::vector<XrSwapchainImageD3D12KHR> images(count, {XR_TYPE_SWAPCHAIN_IMAGE_D3D12_KHR});
++        XR_CALL(xrEnumerateSwapchainImages, swapchain, count, &count, reinterpret_cast<XrSwapchainImageBaseHeader*>(images.data()));
++        XrSwapchain overlaySwapchain{}, hudSwapchain{};
++        std::vector<XrSwapchainImageD3D12KHR> overlayImages, hudImages;
++        XrSpace viewSpace{};
++        if (alphaLayers) {
++            auto create_extra = [&](XrSwapchain& handle, std::vector<XrSwapchainImageD3D12KHR>& extra) {
++                XR_CALL(xrCreateSwapchain, session, &sc, &handle);
++                uint32_t n{}; XR_CALL(xrEnumerateSwapchainImages, handle, 0, &n, nullptr);
++                extra.assign(n, {XR_TYPE_SWAPCHAIN_IMAGE_D3D12_KHR});
++                XR_CALL(xrEnumerateSwapchainImages, handle, n, &n, reinterpret_cast<XrSwapchainImageBaseHeader*>(extra.data()));
++            };
++            create_extra(overlaySwapchain, overlayImages); create_extra(hudSwapchain, hudImages);
++            XrReferenceSpaceCreateInfo headSpace{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
++            headSpace.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_VIEW; headSpace.poseInReferenceSpace.orientation.w = 1;
++            XR_CALL(xrCreateReferenceSpace, session, &headSpace, &viewSpace);
++        }
++        bool ready = false;
++        for (int i = 0; i < 200 && !ready; ++i) {
++            XrEventDataBuffer event{XR_TYPE_EVENT_DATA_BUFFER};
++            while (api.get<PFN_xrPollEvent>("xrPollEvent")(api.instance, &event) == XR_SUCCESS) {
++                if (event.type == XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED)
++                    ready |= reinterpret_cast<XrEventDataSessionStateChanged*>(&event)->state == XR_SESSION_STATE_READY;
++                event = {XR_TYPE_EVENT_DATA_BUFFER};
++            }
++            Sleep(10);
++        }
++        require(ready, "session READY timeout");
++        XrSessionBeginInfo begin{XR_TYPE_SESSION_BEGIN_INFO}; begin.primaryViewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
++        XR_CALL(xrBeginSession, session, &begin);
++        // state.json is first published by xrWaitFrame, not by session creation.
++        XrFrameWaitInfo bootstrapWait{XR_TYPE_FRAME_WAIT_INFO}; XrFrameState bootstrapState{XR_TYPE_FRAME_STATE};
++        XR_CALL(xrWaitFrame, session, &bootstrapWait, &bootstrapState);
++        XrFrameBeginInfo bootstrapBegin{XR_TYPE_FRAME_BEGIN_INFO}; XR_CALL(xrBeginFrame, session, &bootstrapBegin);
++        XrFrameEndInfo bootstrapEnd{XR_TYPE_FRAME_END_INFO}; bootstrapEnd.displayTime = bootstrapState.predictedDisplayTime;
++        bootstrapEnd.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
++        XR_CALL(xrEndFrame, session, &bootstrapEnd);
++        wait_number(dir, "cmdSeq", 0);
++        if (bounds) {
++            command(dir, "capture size 16384 16384");
++            command(dir, "capture next 32", "384 MiB pixel budget");
++            command(dir, "capture next 33", "1..32 pairs");
++            require(number(read(dir / "state.json"), "captureFiniteOutstanding") == 0, "rejected request reserved slots");
++        }
++        const auto reservationStart = timer_ms();
++        command(dir, stress ? "capture size 1032 1104\ncapture tag probe\ncapture next 32"
++                            : (bounds ? "capture size 256 128\ncapture tag probe\ncapture next 2"
++                                      : (alphaLayers ? "capture size 256 128\ncapture tag probe\ncapture next 6"
++                                                     : "capture size 256 128\ncapture tag probe\ncapture next 18")));
++        const auto reservationMs = timer_ms() - reservationStart;
++        const auto reservedState = read(dir / "state.json");
++        const auto burstId = number(reservedState, "captureFiniteId");
++        require(burstId > 0 && number(reservedState, "captureFiniteRequested") == frameCount, "finite reservation identity");
++        const auto reservedBytes = number(reservedState, "captureFiniteReservedBytes");
++        require(reservedBytes == static_cast<int64_t>(outputW) * outputH * 8 * (frameCount + 1) &&
++                reservedBytes <= 384ll * 1024 * 1024, "finite pixel budget");
++        if (bounds) {
++            command(dir, "capture next 2", "overlaps unfinished capture work");
++            command(dir, "capture size 1 1", "cannot resize");
++            command(dir, "capture tag intruder", "cannot change the tag");
++            command(dir, "shot intruder", "overlaps an active finite capture");
++            command(dir, "capture every 1", "overlaps an active finite capture");
++            require(number(read(dir / "state.json"), "captureFiniteId") == burstId, "overlap changed burst identity");
++        }
++        std::vector<int64_t> times; double expected[2][2]{};
++        const auto submissionStart = timer_ms();
++        double endFrameTotalMs = 0, maxEndFrameMs = 0;
++        for (int n = 0; n < frameCount; ++n) {
++            XrFrameWaitInfo wi{XR_TYPE_FRAME_WAIT_INFO}; XrFrameState state{XR_TYPE_FRAME_STATE};
++            XR_CALL(xrWaitFrame, session, &wi, &state);
++            XrFrameBeginInfo bi{XR_TYPE_FRAME_BEGIN_INFO}; XR_CALL(xrBeginFrame, session, &bi);
++            XrViewLocateInfo li{XR_TYPE_VIEW_LOCATE_INFO}; li.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
++            li.displayTime = state.predictedDisplayTime; li.space = (!alphaLayers && n == 2) ? rotatedSpace : space;
++            XrView views[2]{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}; XrViewState vs{XR_TYPE_VIEW_STATE};
++            XR_CALL(xrLocateViews, session, &li, &vs, 2, &count, views);
++            uint32_t index{}; XrSwapchainImageAcquireInfo ai{XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
++            XR_CALL(xrAcquireSwapchainImage, swapchain, &ai, &index);
++            XrSwapchainImageWaitInfo swi{XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO}; swi.timeout = 1000000000;
++            XR_CALL(xrWaitSwapchainImage, swapchain, &swi); upload(dev.Get(), queue.Get(), images[index].texture, stress, n, alphaLayers ? 1 : 0);
++            XrSwapchainImageReleaseInfo ri{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO}; XR_CALL(xrReleaseSwapchainImage, swapchain, &ri);
++            const float yaw = (!stress && !alphaLayers && n == 1) ? 0.13962634f : 0.0f; // eight degrees; pixels stay identical
++            XrCompositionLayerProjectionView pv[2]{{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
++            for (int eye = 0; eye < 2; ++eye) {
++                pv[eye].pose = views[eye].pose; pv[eye].fov = views[eye].fov;
++                if (n != 2) {
++                    require(std::abs(views[eye].pose.orientation.w - 1) < 0.00001f, "probe requires fixed identity head rotation");
++                    pv[eye].pose.orientation = {0, std::sin(yaw / 2), 0, std::cos(yaw / 2)};
++                }
++                pv[eye].subImage = {swapchain, {{0, 0}, {static_cast<int32_t>(sc.width), static_cast<int32_t>(sc.height)}}, static_cast<uint32_t>(eye)};
++                if (n < 2) {
++                    const double left = std::tan(views[eye].fov.angleLeft), right = std::tan(views[eye].fov.angleRight);
++                    double edges[2]{}; int edge = 0;
++                    for (const double uv : {28.0 / 64.0, 36.0 / 64.0}) {
++                        const double tangent = left + uv * (right - left);
++                        edges[edge++] = (std::tan(std::atan(tangent) - yaw) - left) / (right - left) * 256 - 0.5;
++                    }
++                    expected[n][eye] = (edges[0] + edges[1]) / 2;
++                }
++            }
++            XrCompositionLayerProjection layer{XR_TYPE_COMPOSITION_LAYER_PROJECTION}; layer.space = li.space; layer.viewCount = 2; layer.views = pv;
++            const XrCompositionLayerBaseHeader* layers[3] = {reinterpret_cast<XrCompositionLayerBaseHeader*>(&layer)};
++            XrCompositionLayerProjection overlay{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
++            XrCompositionLayerProjectionView overlayViews[2] = {pv[0], pv[1]};
++            XrCompositionLayerQuad hud{XR_TYPE_COMPOSITION_LAYER_QUAD};
++            if (alphaLayers) {
++                auto fill_extra = [&](XrSwapchain handle, const std::vector<XrSwapchainImageD3D12KHR>& extra, int pattern) {
++                    uint32_t i{}; XR_CALL(xrAcquireSwapchainImage, handle, &ai, &i);
++                    XR_CALL(xrWaitSwapchainImage, handle, &swi); upload(dev.Get(), queue.Get(), extra[i].texture, false, n, pattern);
++                    XR_CALL(xrReleaseSwapchainImage, handle, &ri);
++                };
++                fill_extra(overlaySwapchain, overlayImages, 2); fill_extra(hudSwapchain, hudImages, 3);
++                overlay.space = li.space; overlay.viewCount = 2; overlay.views = overlayViews;
++                overlay.layerFlags = n == 4 ? 0 : XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
++                if (n == 2 || n == 3) overlay.layerFlags |= XR_COMPOSITION_LAYER_UNPREMULTIPLIED_ALPHA_BIT;
++                for (auto& view : overlayViews) {
++                    view.subImage.swapchain = overlaySwapchain;
++                    if (n == 5) {
++                        view.fov.angleLeft *= 0.5f; view.fov.angleRight *= 0.5f;
++                        view.fov.angleUp *= 0.5f; view.fov.angleDown *= 0.5f;
++                    }
++                }
++                hud.space = viewSpace; hud.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
++                hud.eyeVisibility = XR_EYE_VISIBILITY_BOTH; hud.pose.orientation.w = 1;
++                hud.pose.position = {0.35f, 0.35f, -1.0f}; hud.size = {0.1f, 0.1f};
++                hud.subImage = {hudSwapchain, {{0, 0}, {64, 64}}, 0};
++                layers[1] = reinterpret_cast<XrCompositionLayerBaseHeader*>(&overlay);
++                layers[2] = reinterpret_cast<XrCompositionLayerBaseHeader*>(&hud);
++            }
++            XrFrameEndInfo end{XR_TYPE_FRAME_END_INFO}; end.displayTime = state.predictedDisplayTime;
++            end.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE; end.layerCount = alphaLayers ? 3 : 1; end.layers = layers;
++            const auto endFrameStart = timer_ms();
++            XR_CALL(xrEndFrame, session, &end);
++            const auto endFrameMs = timer_ms() - endFrameStart;
++            endFrameTotalMs += endFrameMs; maxEndFrameMs = std::max(maxEndFrameMs, endFrameMs);
++            times.push_back(state.predictedDisplayTime);
++            // Deliberately bounded backpressure for this correctness probe. The
++            // actual burst collector must report encoder drops, never hide them.
++            if (!stress) {
++            char stem[64]; sprintf_s(stem, "probe_f%06d.json", n + 2);
++            const auto until = GetTickCount64() + 10000;
++            while (number(read(dir / "capture" / stem), "displayTimeNs") != state.predictedDisplayTime && GetTickCount64() < until)
++                Sleep(10);
++            require(number(read(dir / "capture" / stem), "displayTimeNs") == state.predictedDisplayTime, "sidecar completion timeout");
++            // Encode completion is asynchronous; a command acknowledgement
++            // refreshes state while this harness is between xrWaitFrame calls.
++            command(dir, "note capture probe completion");
++            wait_number(dir, "captureSeq", n + 1);
++            }
++        }
++        const auto submissionMs = timer_ms() - submissionStart;
++        const auto drainStart = timer_ms();
++        if (stress) {
++            const auto drainDeadline = GetTickCount64() + 20000;
++            int64_t captured = 0, dropped = 0, failures = 0, backpressureEvents = 0, backpressureMs = 0;
++            do {
++                command(dir, "note bounded stress drain");
++                const auto status = read(dir / "state.json");
++                captured = number(status, "captureSeq"); dropped = number(status, "captureDropped");
++                failures = number(status, "captureFailures");
++                backpressureEvents = number(status, "captureBackpressureEvents");
++                backpressureMs = number(status, "captureBackpressureMs");
++                if (captured + dropped + failures >= frameCount && number(status, "captureFiniteOutstanding") == 0) break;
++                Sleep(100);
++            } while (GetTickCount64() < drainDeadline);
++            const auto elapsed = timer_ms() - startMs;
++            const auto drainMs = timer_ms() - drainStart;
++            std::printf("STRESS continuous requested=%d captured=%lld dropped=%lld failures=%lld size=%ux%u elapsed_ms=%.3f submission_ms=%.3f drain_ms=%.3f reservation_ms=%.3f endframe_ms=%.3f max_endframe_ms=%.3f backpressure_events=%lld backpressure_ms=%lld\n",
++                frameCount, captured, dropped, failures, outputW, outputH, elapsed, submissionMs, drainMs, reservationMs, endFrameTotalMs, maxEndFrameMs, backpressureEvents, backpressureMs);
++            std::ofstream result(dir / "stress-result.json");
++            result << "{\"mode\":\"continuous_high_entropy\",\"driver\":\"" << (hardware ? "hardware" : "warp")
++                << "\",\"adapterVendorId\":" << adapterDesc.VendorId << ",\"adapterDeviceId\":" << adapterDesc.DeviceId
++                << ",\"requested\":" << frameCount
++                << ",\"captured\":" << captured << ",\"dropped\":" << dropped << ",\"failures\":" << failures
++                << ",\"width\":" << outputW << ",\"height\":" << outputH << ",\"elapsedMs\":" << elapsed
++                << ",\"submissionMs\":" << submissionMs << ",\"drainMs\":" << drainMs << ",\"reservationMs\":" << reservationMs
++                << ",\"endFrameTotalMs\":" << endFrameTotalMs << ",\"maxEndFrameMs\":" << maxEndFrameMs
++                << ",\"reservedPixelBytes\":" << reservedBytes << ",\"backpressureEvents\":" << backpressureEvents << ",\"backpressureMs\":" << backpressureMs << "}\n";
++            result.close();
++            require(captured == frameCount && dropped == 0 && failures == 0, "continuous burst incomplete: inspect stress-result.json");
++            require(backpressureEvents == 0 && backpressureMs == 0, "finite burst waited for encoder capacity");
++        }
++        std::vector<fs::path> sidecars;
++        for (const auto& entry : fs::directory_iterator(dir / "capture")) if (entry.path().extension() == ".json") sidecars.push_back(entry.path());
++        std::sort(sidecars.begin(), sidecars.end()); require(sidecars.size() == times.size(), "capture count/unique names");
++        int64_t lastFrame = -1;
++        bool reprojectionMatches = true, alphaMatches = true;
++        for (size_t n = 0; n < sidecars.size(); ++n) {
++            const auto json = read(sidecars[n]);
++            require(number(json, "displayTimeNs") == times[n], "displayTime identity mismatch");
++            const auto frame = number(json, "frameIndex");
++            require(n == 0 || frame == lastFrame + 1, "nonconsecutive frame identity"); lastFrame = frame;
++            require(json.find("\"capturePoint\": \"post_compositor\"") != std::string::npos, "capture point");
++            require(json.find("\"captureBackend\": \"d3d11on12\"") != std::string::npos, "capture backend");
++            require(json.find("\"submittedProjectionViews\"") != std::string::npos, "missing submitted geometry");
++            require(number(json, "finiteBurstId") == burstId && number(json, "finiteBurstIndex") == static_cast<int64_t>(n) &&
++                    number(json, "finiteBurstCount") == frameCount, "finite slot identity mismatch");
++            for (int eye = 0; eye < 2; ++eye) {
++                const auto png = sidecars[n].parent_path() / (sidecars[n].stem().string() + (eye ? "_right.png" : "_left.png"));
++                if (alphaLayers) {
++                    alphaMatches = check_projection_alpha(png, eye, static_cast<int>(n), outputW, outputH) && alphaMatches;
++                    continue;
++                }
++                const double actual = centroid(png, eye, outputW, outputH);
++                if (!stress && n == 2) require(std::abs(actual - expected[0][eye]) < 2.0, "reference-space reprojection mismatch");
++                if (!stress && n < 2) {
++                    std::printf("frame=%zu eye=%d expected_x=%.3f actual_x=%.3f\n", n, eye, expected[n][eye], actual);
++                    reprojectionMatches = (std::abs(actual - expected[n][eye]) < 2.0) && reprojectionMatches;
++                }
++            }
++        }
++        require(alphaMatches, "projection alpha hides or incorrectly blends the world under an overlay");
++        require(reprojectionMatches, "pose reprojection centroid mismatch");
++        const auto state = read(dir / "state.json");
++        require(number(state, "captureFailures") == 0 && number(state, "captureDropped") == 0, "capture failure/drop");
++        require(number(state, "captureFiniteOutstanding") == 0 && number(state, "captureFiniteReservedBytes") == 0,
++            "completed burst retained its reservation");
++        if (bounds) {
++            command(dir, "capture next 2");
++            command(dir, "capture off"); command(dir, "capture off");
++            const auto cancelled = read(dir / "state.json");
++            require(number(cancelled, "captureFailures") == 2 && number(cancelled, "captureFiniteOutstanding") == 0 &&
++                    number(cancelled, "captureFiniteReservedBytes") == 0, "cancelled reservation accounting");
++            std::puts("PASS: finite budget/count/overlap/resize/tag/shot/continuous rejection; repeated cancellation accounts exactly once");
++        }
++        if (alphaLayers) {
++            XR_CALL(xrDestroySwapchain, overlaySwapchain); XR_CALL(xrDestroySwapchain, hudSwapchain); XR_CALL(xrDestroySpace, viewSpace);
++        }
++        XR_CALL(xrDestroySwapchain, swapchain); XR_CALL(xrDestroySpace, space); XR_CALL(xrDestroySpace, rotatedSpace);
++        XR_CALL(xrDestroySession, session); session = XR_NULL_HANDLE;
++        XR_CALL(xrDestroyInstance, api.instance); api.instance = XR_NULL_HANDLE;
++        std::puts(stress ? "PASS: continuous 32-frame 1032x1104 high-entropy D3D12 capture, exact times, no drops"
++                         : (bounds ? "PASS: finite admission controls, 2 captured frames, cancelled slots explicitly counted"
++                                   : (alphaLayers ? "PASS: 6 multilayer alpha cases, both eyes, world preserved, later HUD visible"
++                                                  : "PASS: D3D12 array eyes, known-pose negative control, 18 unique submissions, exact times, no drops")));
++        return 0;
++    } catch (const std::exception& e) {
++        std::fprintf(stderr, "FAIL: %s\n", e.what()); return 1;
++    }
++}
+diff --git a/tests/xrsim_pace_wait_probe.cpp b/tests/xrsim_pace_wait_probe.cpp
+new file mode 100644
+index 0000000..5ce58e9
+--- /dev/null
++++ b/tests/xrsim_pace_wait_probe.cpp
+@@ -0,0 +1,124 @@
++// Pins the free-mode pace wait in a process that never raised its timer
++// resolution (this probe never calls timeBeginPeriod), as the external x64
++// presenter host does not.
++//
++// Runs the same target schedule as impl_WaitFrame's free mode (next += period,
++// wait next - now) at 90 Hz and reports the interval between successive wakes:
++//   timer  - the default wait; must be almost always in 9..13 ms, none >= 14.5 ms
++//   cv     - the old condition-variable wait, reported for comparison only
++// Also checks that the abort event cuts a timer wait short and that
++// XRSIM_PACE_WAIT=cv selects the old wait.
++
++#include "xrsim_pace_wait.h"
++
++#include <algorithm>
++#include <chrono>
++#include <condition_variable>
++#include <cstdio>
++#include <mutex>
++#include <vector>
++
++namespace {
++
++using Clock = std::chrono::steady_clock;
++
++struct Stats {
++    int total = 0, band = 0, under2 = 0, over145 = 0, near156 = 0, near31 = 0;
++    double p50 = 0, p99 = 0, maxMs = 0;
++};
++
++Stats run(bool timer, double hz, int frames) {
++    const auto period = std::chrono::nanoseconds(static_cast<int64_t>(1e9 / hz));
++    std::mutex m;
++    std::condition_variable cv;
++    std::vector<double> intervals;
++    intervals.reserve(frames);
++    auto next = Clock::now() + period;
++    auto last = Clock::now();
++    for (int i = 0; i < frames; ++i) {
++        const auto waitNs = std::chrono::duration_cast<std::chrono::nanoseconds>(next - Clock::now()).count();
++        if (waitNs > 0) {
++            if (!timer || !xrsim::pace_wait_timer_ns(waitNs, nullptr)) {
++                std::unique_lock<std::mutex> lock(m);
++                cv.wait_for(lock, std::chrono::nanoseconds(waitNs), [] { return false; });
++            }
++        }
++        next += period;
++        const auto now = Clock::now();
++        intervals.push_back(std::chrono::duration<double, std::milli>(now - last).count());
++        last = now;
++    }
++    intervals.erase(intervals.begin()); // the first interval includes setup
++    Stats s;
++    s.total = static_cast<int>(intervals.size());
++    for (double v : intervals) {
++        if (v >= 9.0 && v <= 13.0) ++s.band;
++        if (v < 2.0) ++s.under2; // a burst: back-to-back wakes
++        if (v >= 14.5) ++s.over145;
++        if (v >= 14.5 && v < 17.5) ++s.near156;
++        if (v >= 29.0 && v < 33.5) ++s.near31;
++        if (v > s.maxMs) s.maxMs = v;
++    }
++    std::vector<double> sorted = intervals;
++    std::sort(sorted.begin(), sorted.end());
++    s.p50 = sorted[sorted.size() / 2];
++    s.p99 = sorted[(sorted.size() * 99) / 100];
++    return s;
++}
++
++void print(const char* name, const Stats& s) {
++    std::printf("%-6s n=%d in_9_13ms=%d (%.1f%%) under2ms=%d >=14.5ms=%d near15.6=%d near31=%d "
++                "p50=%.2f p99=%.2f max=%.2f\n",
++                name, s.total, s.band, 100.0 * s.band / s.total, s.under2, s.over145, s.near156, s.near31,
++                s.p50, s.p99, s.maxMs);
++}
++
++int fail(const char* why) {
++    std::printf("FAIL: %s\n", why);
++    return 1;
++}
++
++} // namespace
++
++int main() {
++    // Selection: the switch restores the old wait; unset picks the timer.
++    SetEnvironmentVariableW(L"XRSIM_PACE_WAIT", L"cv");
++    if (xrsim::pace_wait_select() != xrsim::PaceWait::ConditionVariable)
++        return fail("XRSIM_PACE_WAIT=cv did not select the condition-variable wait");
++    SetEnvironmentVariableW(L"XRSIM_PACE_WAIT", nullptr);
++    if (!xrsim::pace_wait_timer_available()) {
++        std::printf("SKIP: no high-resolution waitable timer on this Windows build\n");
++        return 77;
++    }
++    if (xrsim::pace_wait_select() != xrsim::PaceWait::HighResTimer)
++        return fail("default did not select the high-resolution timer");
++
++    // Abort: a pre-signalled event ends a 500 ms wait at once.
++    HANDLE abortEvent = CreateEventW(nullptr, TRUE, TRUE, nullptr);
++    const auto t0 = Clock::now();
++    xrsim::pace_wait_timer_ns(500000000LL, abortEvent);
++    const double abortMs = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
++    CloseHandle(abortEvent);
++    std::printf("abort  500 ms wait returned after %.2f ms\n", abortMs);
++    if (abortMs > 50.0) return fail("the abort event did not cut the wait short");
++
++    // Never early: a 5 ms wait lasts at least 5 ms.
++    const auto t1 = Clock::now();
++    xrsim::pace_wait_timer_ns(5000000LL, nullptr);
++    const double shortMs = std::chrono::duration<double, std::milli>(Clock::now() - t1).count();
++    std::printf("min    5 ms wait lasted %.3f ms\n", shortMs);
++    if (shortMs < 4.99) return fail("the timer wait returned early");
++
++    const int frames = 451; // 5 s at 90 Hz
++    const Stats cv = run(false, 90.0, frames);
++    const Stats timer = run(true, 90.0, frames);
++    print("cv", cv);
++    print("timer", timer);
++
++    if (timer.band * 100 < timer.total * 98) return fail("timer: fewer than 98% of intervals in 9..13 ms");
++    if (timer.near156 != 0 || timer.near31 != 0) return fail("timer: intervals on 15.6 / 31 ms steps");
++    if (timer.over145 > 1) return fail("timer: more than one interval >= 14.5 ms");
++    if (timer.under2 > 1) return fail("timer: back-to-back wakes (bursts)");
++    std::printf("PASS\n");
++    return 0;
++}
+diff --git a/src/xrsim_math.h b/src/xrsim_math.h
+--- a/src/xrsim_math.h
++++ b/src/xrsim_math.h
+@@ -218,5 +218,6 @@
+     Mat4 out = mat4_identity();
+-    out.m[0][0] = r.x; out.m[0][1] = u.x; out.m[0][2] = f.x;
+-    out.m[1][0] = r.y; out.m[1][1] = u.y; out.m[1][2] = f.y;
+-    out.m[2][0] = r.z; out.m[2][1] = u.z; out.m[2][2] = f.z;
++    // Row vectors: each row is the image of a basis vector under the inverse pose.
++    out.m[0][0] = r.x; out.m[0][1] = r.y; out.m[0][2] = r.z;
++    out.m[1][0] = u.x; out.m[1][1] = u.y; out.m[1][2] = u.z;
++    out.m[2][0] = f.x; out.m[2][1] = f.y; out.m[2][2] = f.z;
+     out.m[3][0] = inv.p.x; out.m[3][1] = inv.p.y; out.m[3][2] = inv.p.z;
+diff --git a/tests/xrsim_compositor_probe.cpp b/tests/xrsim_compositor_probe.cpp
+--- a/tests/xrsim_compositor_probe.cpp
++++ b/tests/xrsim_compositor_probe.cpp
+@@ -193,2 +193,15 @@
+ int main() {
++    // A quad anchored in front of a translated, tilted head must still be straight ahead in view space.
++    const Pose reader{quat_from_ypr(deg2rad(27.0f), deg2rad(-54.0f), deg2rad(7.0f)), Vec3{-0.028f, 1.7f, 0.014f}};
++    const Pose card = pose_mul(reader, Pose{quat_identity(), Vec3{0.0f, 0.0f, -1.2f}});
++    const Mat4 relative = mat4_mul(quad_model(card, 0.48f, 0.12f), mat4_view_from_pose(reader));
++    const Mat4 local = quad_model(Pose{quat_identity(), Vec3{0.0f, 0.0f, -1.2f}}, 0.48f, 0.12f);
++    for (int row = 0; row < 4; ++row) {
++        for (int col = 0; col < 4; ++col) {
++            if (!(std::fabs(relative.m[row][col] - local.m[row][col]) < 0.0001f)) {
++                std::fprintf(stderr, "FAIL: a panel in front of a turned eye must stay centred and face it.\n");
++                return 1;
++            }
++        }
++    }
+     Gpu g;
+diff --git a/src/xrsim_internal.h b/src/xrsim_internal.h
+--- a/src/xrsim_internal.h
++++ b/src/xrsim_internal.h
+@@ -296,3 +296,3 @@
+ void control_detach_thread_at_process_exit();  // DllMain, process termination only
+-void control_apply_pending();          // called inside xrWaitFrame, the commit point
++void control_apply_pending(XrTime displayTime = 0);
+ void control_write_state();
+diff --git a/src/xrsim_frame.cpp b/src/xrsim_frame.cpp
+--- a/src/xrsim_frame.cpp
++++ b/src/xrsim_frame.cpp
+@@ -316,3 +316,3 @@
+     // is one instantaneous rig change that never tears across a frame.
+-    control_apply_pending();
++    control_apply_pending(targetTime);
+     const auto sessionState = current_session_state();
+diff --git a/src/xrsim_control.cpp b/src/xrsim_control.cpp
+--- a/src/xrsim_control.cpp
++++ b/src/xrsim_control.cpp
+@@ -26,2 +26,3 @@
++#include <algorithm>
+ #include <cstdio>
+ #include <cstring>
+@@ -84,3 +85,3 @@
+     float degPerSec = 0.0f;
+-    uint64_t startMs = 0;
++    XrTime firstDisplay = 0;
+     uint32_t durMs = 0;
+@@ -223,2 +224,3 @@
+         } else if (a.is(1, "pose")) {
++            g_orbit.active = false;
+             rig.head.p = v3(a.f(2), a.f(3), a.f(4));
+@@ -250,3 +252,3 @@
+             g_orbit.durMs = a.u(3, 4000);
+-            g_orbit.startMs = now_ms();
++            g_orbit.firstDisplay = 0;
+             float y, p, r;
+@@ -1076,3 +1078,3 @@
+ // THE COMMIT POINT. Called from inside xrWaitFrame.
+-void control_apply_pending() {
++void control_apply_pending(XrTime displayTime) {
+     std::lock_guard<std::mutex> lock(g_pendingMutex);
+@@ -1118,5 +1120,9 @@
+-    if (g_orbit.active) {
+-        const uint64_t el = nowMs - g_orbit.startMs;
+-        if (el >= g_orbit.durMs) g_orbit.active = false;
+-        const float yaw = g_orbit.baseYaw + g_orbit.degPerSec * (static_cast<float>(el) / 1000.0f);
++    if (g_orbit.active && displayTime > 0) {
++        // A scripted turn is sampled at the display time. Coarse host ticks froze or doubled steps at 90 Hz.
++        const XrTime at = std::max(displayTime, snapshot().displayTime + 1);
++        if (!g_orbit.firstDisplay) g_orbit.firstDisplay = at;
++        const XrDuration duration = static_cast<XrDuration>(g_orbit.durMs) * 1000000;
++        const XrDuration elapsed = std::min(at - g_orbit.firstDisplay, duration);
++        if (elapsed >= duration) g_orbit.active = false;
++        const float yaw = g_orbit.baseYaw + g_orbit.degPerSec * static_cast<float>(elapsed / 1.0e9);
+         float y, p, r;
+diff --git a/tests/xrsim_d3d12_capture_probe.cpp b/tests/xrsim_d3d12_capture_probe.cpp
+--- a/tests/xrsim_d3d12_capture_probe.cpp
++++ b/tests/xrsim_d3d12_capture_probe.cpp
+@@ -522,2 +522,28 @@
+         }
++        if (!alphaLayers && !stress && !bounds) {
++            command(dir, "head pose 0 1.7 0 0 0 0\nhead orbit 60 5000");
++            XrTime first = 0;
++            for (int n = 0; n < 14; ++n) {
++                if (n == 12) command(dir, "head pose 0 1.7 0 0 0 0");
++                XrFrameState tick{XR_TYPE_FRAME_STATE};
++                XR_CALL(xrWaitFrame, session, &bootstrapWait, &tick);
++                XR_CALL(xrBeginFrame, session, &bootstrapBegin);
++                XrViewLocateInfo at{XR_TYPE_VIEW_LOCATE_INFO};
++                at.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
++                at.displayTime = tick.predictedDisplayTime;
++                at.space = space;
++                XrView views[2]{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}};
++                XrViewState status{XR_TYPE_VIEW_STATE};
++                XR_CALL(xrLocateViews, session, &at, &status, 2, &count, views);
++                bootstrapEnd.displayTime = at.displayTime;
++                XR_CALL(xrEndFrame, session, &bootstrapEnd);
++                if (!first) first = at.displayTime;
++                const double degrees = n >= 12 ? 0.0 : 60.0 * (at.displayTime - first) / 1.0e9;
++                for (const auto& view : views) {
++                    const auto& turn = view.pose.orientation;
++                    const double yaw = 2.0 * std::atan2(turn.y, turn.w) * 57.295779513;
++                    require(std::abs(yaw - degrees) < 0.002, "orbit did not follow predicted display time");
++                }
++            }
++        }
+         XR_CALL(xrDestroySwapchain, swapchain); XR_CALL(xrDestroySpace, space); XR_CALL(xrDestroySpace, rotatedSpace);
+diff --git a/src/xrsim_frame.cpp b/src/xrsim_frame.cpp
+--- a/src/xrsim_frame.cpp
++++ b/src/xrsim_frame.cpp
+@@ -162,3 +162,5 @@
+ void recenter_local_space() {
++    const XrSession session = current_session_handle();
+     std::lock_guard<std::mutex> lock(g_snapMutex);
++    const Pose previous = g_localOrigin;
+     // Yaw and position only. Carrying pitch/roll into the origin would tilt the
+@@ -172,10 +174,21 @@
+
+-    XrEventDataBuffer buf{};
+-    auto* ev = reinterpret_cast<XrEventDataReferenceSpaceChangePending*>(&buf);
+-    ev->type = XR_TYPE_EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING;
+-    ev->referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
+-    ev->changeTime = now_xr_time();
+-    ev->poseValid = XR_TRUE;
+-    ev->poseInPreviousSpace = to_xr(pose_identity());
+-    queue_event(buf);
++    // STAGE shares LOCAL's heading and horizontal origin in this runtime.
++    // Report both changed spaces, with the active session and the actual transform.
++    if (session == XR_NULL_HANDLE) return;
++    const XrTime changed = now_xr_time();
++    const auto notify = [&](XrReferenceSpaceType type, Pose from, Pose to) {
++        XrEventDataBuffer buf{};
++        auto* ev = reinterpret_cast<XrEventDataReferenceSpaceChangePending*>(&buf);
++        ev->type = XR_TYPE_EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING;
++        ev->session = session;
++        ev->referenceSpaceType = type;
++        ev->changeTime = changed;
++        ev->poseValid = XR_TRUE;
++        ev->poseInPreviousSpace = to_xr(pose_mul(pose_inverse(from), to));
++        queue_event(buf);
++    };
++    notify(XR_REFERENCE_SPACE_TYPE_LOCAL, previous, g_localOrigin);
++    Pose oldStage = previous, newStage = g_localOrigin;
++    oldStage.p.y = newStage.p.y = 0.0f;
++    notify(XR_REFERENCE_SPACE_TYPE_STAGE, oldStage, newStage);
+ }
+diff --git a/src/xrsim_control.cpp b/src/xrsim_control.cpp
+--- a/src/xrsim_control.cpp
++++ b/src/xrsim_control.cpp
+@@ -72,5 +72,5 @@
+     Pose from = pose_identity();
+     Pose to = pose_identity();
+-    uint64_t startMs = 0;
++    XrTime firstDisplay = 0;
+     uint32_t durMs = 0;
+     bool linear = false;
+@@ -245,5 +245,5 @@
+             g_headMotion.to.p = v3(a.f(2), a.f(3), a.f(4));
+             g_headMotion.to.q = quat_from_ypr(deg2rad(a.f(5)), deg2rad(a.f(6)), deg2rad(a.f(7)));
+-            g_headMotion.startMs = now_ms();
++            g_headMotion.firstDisplay = 0;
+             g_headMotion.durMs = a.u(8, 500);
+         } else if (a.is(1, "orbit")) {
+@@ -322,5 +322,5 @@
+             m.to.p = v3(a.f(4), a.f(5), a.f(6));
+             m.to.q = quat_from_ypr(deg2rad(a.f(7)), deg2rad(a.f(8)), deg2rad(a.f(9)));
+-            m.startMs = now_ms();
++            m.firstDisplay = 0;
+             m.durMs = a.u(10, 500);
+         } else {
+@@ -1076,4 +1076,14 @@
+ }
+ 
++// How much of a scripted move is done at the display time, eased unless it is linear. Coarse host ticks froze or doubled its steps at 90 Hz.
++static float done_at(Motion& m, XrTime at) {
++    if (!m.firstDisplay) m.firstDisplay = at;
++    const XrDuration duration = static_cast<XrDuration>(m.durMs) * 1000000;
++    const XrDuration elapsed = std::min(at - m.firstDisplay, duration);
++    if (elapsed >= duration) m.active = false;
++    const float t = m.active ? static_cast<float>(static_cast<double>(elapsed) / static_cast<double>(duration)) : 1.0f;
++    return m.linear ? t : ease_smooth(t);
++}
++
+ // THE COMMIT POINT. Called from inside xrWaitFrame.
+ void control_apply_pending(XrTime displayTime) {
+@@ -1098,10 +1108,7 @@
+     }
+ 
+-    if (g_headMotion.active) {
+-        const uint64_t el = nowMs - g_headMotion.startMs;
+-        float t = g_headMotion.durMs ? static_cast<float>(el) / g_headMotion.durMs : 1.0f;
+-        if (t >= 1.0f) { t = 1.0f; g_headMotion.active = false; }
+-        g_staging.head = pose_lerp(g_headMotion.from, g_headMotion.to,
+-                                   g_headMotion.linear ? t : ease_smooth(t));
++    const XrTime at = std::max(displayTime, snapshot().displayTime + 1);
++    if (g_headMotion.active && displayTime > 0) {
++        g_staging.head = pose_lerp(g_headMotion.from, g_headMotion.to, done_at(g_headMotion, at));
+         g_dirty = true;
+     }
+@@ -1109,9 +1116,6 @@
+     for (int h = 0; h < 2; ++h) {
+         Motion& m = g_handMotion[h];
+-        if (!m.active) continue;
+-        const uint64_t el = nowMs - m.startMs;
+-        float t = m.durMs ? static_cast<float>(el) / m.durMs : 1.0f;
+-        if (t >= 1.0f) { t = 1.0f; m.active = false; }
+-        const Pose p = pose_lerp(m.from, m.to, m.linear ? t : ease_smooth(t));
++        if (!m.active || displayTime <= 0) continue;
++        const Pose p = pose_lerp(m.from, m.to, done_at(m, at));
+         if (m.isAim) g_staging.aim[h] = p; else g_staging.grip[h] = p;
+         g_dirty = true;
+@@ -1119,6 +1123,4 @@
+ 
+     if (g_orbit.active && displayTime > 0) {
+-        // A scripted turn is sampled at the display time. Coarse host ticks froze or doubled steps at 90 Hz.
+-        const XrTime at = std::max(displayTime, snapshot().displayTime + 1);
+         if (!g_orbit.firstDisplay) g_orbit.firstDisplay = at;
+         const XrDuration duration = static_cast<XrDuration>(g_orbit.durMs) * 1000000;
+diff --git a/tests/xrsim_d3d12_capture_probe.cpp b/tests/xrsim_d3d12_capture_probe.cpp
+--- a/tests/xrsim_d3d12_capture_probe.cpp
++++ b/tests/xrsim_d3d12_capture_probe.cpp
+@@ -547,4 +547,31 @@
+                 }
+             }
++            // `head to` and `hand to` in 120 ms. The state file is written in every xrWaitFrame at this rate.
++            command(dir, "state hz 2000\nhead pose 0 1.7 0 0 0 0\nhand r grip pose 0 1.5 -0.4 0 0 0");
++            command(dir, "head to 0.4 1.7 0 0 0 0 120\nhand r to grip 0.4 1.5 -0.4 0 0 0 120");
++            first = 0;
++            for (int n = 0; n < 16; ++n) {
++                XrFrameState tick{XR_TYPE_FRAME_STATE};
++                XR_CALL(xrWaitFrame, session, &bootstrapWait, &tick);
++                const auto told = read(dir / "state.json");
++                XR_CALL(xrBeginFrame, session, &bootstrapBegin);
++                XrViewLocateInfo at{XR_TYPE_VIEW_LOCATE_INFO};
++                at.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
++                at.displayTime = tick.predictedDisplayTime;
++                at.space = space;
++                XrView views[2]{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}};
++                XrViewState status{XR_TYPE_VIEW_STATE};
++                XR_CALL(xrLocateViews, session, &at, &status, 2, &count, views);
++                bootstrapEnd.displayTime = at.displayTime;
++                XR_CALL(xrEndFrame, session, &bootstrapEnd);
++                if (!first) first = at.displayTime;
++                const double t = std::min((at.displayTime - first) / 0.12e9, 1.0), way = 0.4 * t * t * (3 - 2 * t);
++                const double head = (views[0].pose.position.x + views[1].pose.position.x) / 2.0;
++                const auto hand = told.find("\"handR\": {\"pos\": [");
++                require(std::abs(head - way) < 0.0002, "a move of the head did not follow predicted display time");
++                require(hand != std::string::npos && std::abs(std::strtod(told.c_str() + hand + 18, nullptr) - way) < 0.0002,
++                        "a move of the hand did not follow predicted display time");
++            }
++            command(dir, "state hz 20");
+         }
+         XR_CALL(xrDestroySwapchain, swapchain); XR_CALL(xrDestroySpace, space); XR_CALL(xrDestroySpace, rotatedSpace);

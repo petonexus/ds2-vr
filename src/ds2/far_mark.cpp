@@ -1,0 +1,156 @@
+#include "ds2/far_mark.h"
+
+#include <windows.h>
+
+#include <array>
+#include <atomic>
+#include <cstdio>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include "core/head_anchor.h"
+#include "core/ideas.h"
+#include "core/json.h"
+#include "core/live.h"
+#include "decima/far_mark.h"
+#include "decima/mission_marker.h"
+#include "ds2/find.h"
+#include "ds2/steering.h"
+#include "ds2/view_probe.h"
+#include "ds2/view_report.h"
+
+namespace ds2 {
+namespace {
+
+constexpr std::uint64_t kOpenMs = 250;  // the camera's thread hears of the circle from the session's
+
+std::uintptr_t g_first_person = 0;
+bool g_installed = false;
+std::atomic<bool> g_on = true;
+const std::atomic<double>* g_in_circle = nullptr;
+std::atomic<unsigned> g_in_sight = 0;  // marks that the circle showed last
+std::atomic<std::uint64_t> g_open_at = 0;
+std::atomic<unsigned> g_offered = 0, g_turned = 0, g_pressed = 0;  // for the report
+std::mutex g_lock;  // of the two below
+std::optional<decima::LookedAt> g_looked;
+decima::MarkReading g_reading;
+
+bool On() { return g_on && core::Ideas::On(core::Idea::Mark); }
+bool Open(std::uint64_t now) {
+    const auto at = g_open_at.load();
+    return On() && at && (at > now || now - at <= kOpenMs);
+}
+
+// The host's fault fence can skip C++ destructors, so the camera's own direction comes back before a fault reaches it.
+void LookWithHead(live::Original<decima::LookPlace>& original, void* mode, float seconds, const decima::LookTurn& turn) {
+    __try {
+        original(mode, seconds);
+    } __finally {
+        const DWORD error = GetLastError();
+        decima::PutLookBack(mode, turn);
+        SetLastError(error);
+    }
+}
+
+void OnLookPlace(live::Original<decima::LookPlace>& original, void* mode, float seconds) {
+    DWORD error = GetLastError();
+    const auto now = GetTickCount64();
+    const auto look = Open(now) ? WantedLook(now) : std::nullopt;
+    const auto turn = look ? decima::TurnLook(mode, g_first_person, *look) : std::nullopt;
+    SetLastError(error);
+    if (!turn) {
+        original(mode, seconds);
+        return;
+    }
+    LookWithHead(original, mode, seconds, *turn);
+    error = GetLastError();
+    ++g_turned;
+    {
+        const std::lock_guard lock(g_lock);
+        g_looked = decima::ReadLookedAt(mode);
+    }
+    SetLastError(error);
+}
+
+}  // namespace
+
+void StartFarMark(const live::Host& host, std::uintptr_t first_person) {
+    g_first_person = first_person;
+    g_in_circle = host.value("mark.circle", 1);
+    auto* place = Find(host, decima::kLookPlace);
+    g_installed = decima::IsLookPlace(place) && live::Hook<OnLookPlace>::Set(host, place);
+    if (!g_installed) host.log("look far: the trigger marks nothing in this build of the game, and closes the circle");
+}
+
+void OfferFarMark(void* module, bool ours) noexcept {
+    const auto now = GetTickCount64();
+    if (!ours || !g_installed || !Open(now) || !RestPlayer(now)) return;
+    if (decima::OfferMark(module, g_first_person)) ++g_offered;
+}
+
+core::MarkOffer FarMarkOffer(bool open, std::uint64_t now) {
+    static const auto tables = decima::ResolveRideTables();
+    static decima::MarkReading last;
+    static std::uint64_t last_at = 0;
+    if (!open || !g_installed || !On()) {
+        g_open_at = 0;
+        last = {};
+        return core::MarkOffer::None;
+    }
+    g_open_at = now;
+    const auto* player = RestPlayer(now);
+    const auto reading = player && tables ? decima::ReadMarkOffer(reinterpret_cast<std::uintptr_t>(player), *tables) : std::nullopt;
+    if (reading) last = *reading, last_at = now;
+    else if (!player || now - last_at > kOpenMs) last = {};  // the game writes its list anew in every frame, so a look may miss it
+    const std::lock_guard lock(g_lock);
+    g_reading = last;
+    return last.offer;
+}
+
+core::scope::Marks MarksInCircle(const std::optional<core::Pose>& gaze, const std::optional<core::Pose>& to, std::uint64_t now) {
+    core::scope::Marks marks;
+    const bool shows = gaze && to && g_installed && Open(now) && g_in_circle && *g_in_circle != 0;
+    if (const auto camera = shows ? NeutralCamera(now) : std::nullopt) {
+        std::array<std::array<float, 3>, 100> places{};
+        const auto count = decima::ReadMarkPlaces(decima::MarkKeeper(), places);
+        for (std::size_t i = 0; i < count; ++i)
+            marks.Add(*gaze, core::TransformPose(*to, {{}, decima::FromCamera(*camera, places[i])}).position);
+    }
+    g_in_sight = static_cast<unsigned>(marks.count);
+    return marks;
+}
+
+void NoteFarMark() { ++g_pressed; }
+
+bool FarMarkCommand(const char* request, char* answer, std::size_t size) {
+    const std::string_view asked(request);
+    if (asked != "farmark" && asked != "farmark on" && asked != "farmark off") return false;
+    if (asked != "farmark") g_on = asked == "farmark on";
+    const auto now = GetTickCount64();
+    decima::MarkReading reading;
+    std::optional<decima::LookedAt> looked;
+    {
+        const std::lock_guard lock(g_lock);
+        reading = g_reading;
+        looked = g_looked;
+    }
+    const bool open = Open(now);
+    constexpr std::string_view kOffers[]{"none", "refused", "ready"};
+    core::Json json;
+    json.Add("ok", g_installed).Add("on", On()).Add("open", open)
+        .Add("offer", open ? kOffers[static_cast<unsigned>(reading.offer)] : kOffers[0])
+        .Add("words", open ? reading.words : 0).Add("other", open ? reading.other : 0).Add("listed", open && reading.listed)
+        .Add("offered", g_offered.load()).Add("turned", g_turned.load()).Add("pressed", g_pressed.load()).Add("in_circle", open ? g_in_sight.load() : 0u);
+    if (open && looked) json.Add("found", looked->found).Raw("place", views::Numbers(looked->place));
+    if (const auto marks = looked && g_installed ? decima::ReadMarks(decima::MarkKeeper(), looked->place) : std::nullopt) {
+        json.Add("marks", marks->count);
+        const auto& [x, y, z] = marks->nearest;
+        if (marks->count) json.Raw("mark", views::Numbers(std::array<double, 3>{x, y, z}));
+    }
+    std::snprintf(answer, size, "%s", json.Text().c_str());
+    return true;
+}
+
+}  // namespace ds2

@@ -1,0 +1,44 @@
+// Beside a piece on a ride the game shows its button low in the picture, where a rider who looks ahead does not see it. So a hand
+// feels it, once for each piece: the one on that side, which is also the one that the game takes the piece with.
+#pragma once
+
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+
+#include "core/pose.h"
+
+namespace core {
+
+class RidePiece {
+public:
+    // The game writes its offer anew, so a look misses it now and then. Two pieces that lie together take turns in it.
+    static constexpr std::uint64_t kGapMs = 240, kAgainMs = 600;
+    static constexpr float kSame = .30f, kSide = .10f;  // metres: a piece lies still, and nearly ahead it has no side
+
+    // `at` is the place of the offered piece in the world, `right` how far it lies to the rider's right. The hand that is to feel it
+    // now: 0 left, 1 right.
+    std::optional<std::size_t> Follow(std::uint64_t now, const std::optional<Vec3>& at, float right) {
+        if (!at || !std::isfinite(Length(*at)) || !std::isfinite(right)) return {};
+        const std::size_t side = right > 0;
+        if (at_ && now - seen_ <= kGapMs && Length(*at - *at_) <= kSame && (side == side_ || std::abs(right) < kSide)) {
+            seen_ = now;
+            return {};
+        }
+        if (told_ && now - *told_ < kAgainMs) return {};  // the next look asks again
+        at_ = at;
+        side_ = side;
+        seen_ = now;
+        told_ = now;
+        return side;
+    }
+
+private:
+    std::optional<Vec3> at_;
+    std::size_t side_ = 0;
+    std::uint64_t seen_ = 0;
+    std::optional<std::uint64_t> told_;
+};
+
+}  // namespace core

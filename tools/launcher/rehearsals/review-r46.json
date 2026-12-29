@@ -1,0 +1,99 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [],
+  "en": {
+    "title": "R46 · Performance",
+    "items": [
+      {
+        "id": "board-motion",
+        "text": "Board and shadow",
+        "do": "Ride on sunlit ground, turn and slow down.",
+        "see": "The body and its shadow stay whole and follow the board.",
+        "do_pt_br": "Acelere no sol, faça uma curva e desacelere.",
+        "see_pt_br": "Corpo e sombra acompanham a prancha sem cortes nem tremores."
+      },
+      {
+        "id": "cab-motion",
+        "text": "Vehicle in motion",
+        "do": "Start slowly and look toward the handlebars or dashboard.",
+        "see": "The cabin stays steady as the scenery moves.",
+        "do_pt_br": "Saia devagar e olhe para o guidão ou painel.",
+        "see_pt_br": "A cabine fica estável enquanto a paisagem se move."
+      },
+      {
+        "id": "compass",
+        "text": "Direction in a vehicle",
+        "do": "Hold the left Grip by your left ear. Look ahead, then to each side.",
+        "see": "Read the direction during the gesture. Release to hide it.",
+        "do_pt_br": "Segure o Grip esquerdo junto à orelha esquerda. Olhe à frente e para os lados.",
+        "see_pt_br": "A direção aparece durante o gesto e some ao soltar."
+      },
+      {
+        "id": "terminal-stick",
+        "text": "Terminal and map",
+        "do": "Use the left stick in the list and on the map. Raise your left hand to your ear for the D-pad.",
+        "see": "The list scrolls beside a fixed preview. On the route map, pan with the stick and select options with the D-pad.",
+        "do_pt_br": "Use o analógico esquerdo na lista e no mapa. Para o direcional, leve a mão esquerda à orelha.",
+        "see_pt_br": "A prévia fica parada. No mapa de rota, o analógico move a vista e o direcional escolhe opções."
+      },
+      {
+        "id": "vr-panel",
+        "text": "VR menu",
+        "do": "Keep the panel open and point across its controls.",
+        "see": "The panel stays visible without flashing.",
+        "do_pt_br": "Mantenha o menu aberto e passe a mira pelos controles.",
+        "see_pt_br": "O menu permanece visível sem piscar."
+      },
+      {
+        "id": "terminal-light",
+        "text": "Terminal hologram",
+        "do": "Before opening the terminal, move your head slowly from side to side.",
+        "see": "Letter shapes and thin outlines stay steady.",
+        "do_pt_br": "Antes de abrir o terminal, mova a cabeça devagar para os lados.",
+        "see_pt_br": "Letras e linhas finas mantêm o contorno."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "R46 · Performance",
+    "items": [
+      {
+        "id": "board-motion",
+        "text": "Prancha e sombra",
+        "do": "Acelere no sol, faça uma curva e desacelere.",
+        "see": "Corpo e sombra acompanham a prancha sem cortes nem tremores."
+      },
+      {
+        "id": "cab-motion",
+        "text": "Veículo em movimento",
+        "do": "Saia devagar e olhe para o guidão ou painel.",
+        "see": "A cabine fica estável enquanto a paisagem se move."
+      },
+      {
+        "id": "compass",
+        "text": "Direção no veículo",
+        "do": "Segure o Grip esquerdo junto à orelha esquerda. Olhe à frente e para os lados.",
+        "see": "A direção aparece durante o gesto e some ao soltar."
+      },
+      {
+        "id": "terminal-stick",
+        "text": "Terminal e mapa",
+        "do": "Use o analógico esquerdo na lista e no mapa. Para o direcional, leve a mão esquerda à orelha.",
+        "see": "A prévia fica parada. No mapa de rota, o analógico move a vista e o direcional escolhe opções."
+      },
+      {
+        "id": "vr-panel",
+        "text": "Menu VR",
+        "do": "Mantenha o menu aberto e passe a mira pelos controles.",
+        "see": "O menu permanece visível sem piscar."
+      },
+      {
+        "id": "terminal-light",
+        "text": "Holograma do terminal",
+        "do": "Antes de abrir o terminal, mova a cabeça devagar para os lados.",
+        "see": "Letras e linhas finas mantêm o contorno."
+      }
+    ]
+  }
+}

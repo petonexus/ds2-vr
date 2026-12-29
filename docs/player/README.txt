@@ -1,0 +1,203 @@
+DS2 VR   |   {release}   |   {commit}
+Alpha 1   |   A free, unofficial mod for Death Stranding 2 on Steam
+Instruções em português no arquivo LEIA-ME.txt
+
+WHAT TO EXPECT
+The first hour on R47 included a delivery, combat, the map and a manual save. Full campaign progress is untested.
+The R47 reference setup used an RTX 4080 SUPER 16 GB, Quest 3 at 90 Hz, Virtual Desktop OpenXR and Touch controls.
+No minimum GPU is confirmed. The RTX 5070 and Radeon still need testing. Intel graphics are unsupported.
+Some scenes cut off choice text even in Window mode. Avoid confirming choices you cannot read.
+If a menu ignores the left stick, let it return to center. Hold your left hand beside your left ear
+and move the same stick as a D-pad. No Grip needed.
+The Player starts in Portuguese on Portuguese Windows systems and in English elsewhere.
+Use the language selector at the top to change it. The Player remembers your choice.
+
+Check the ZIP's SHA-256 against the release notes. The executable and DLL are unsigned.
+If the value differs or Windows blocks a file, stop. Leave system protections enabled.
+
+BEFORE YOU START
+1. Close the game. Check your Steam account and wait for Steam to finish syncing.
+2. The mod uses your regular saves. Please back up the whole folder in a separate, safe location.
+   Documents\DEATH STRANDING 2 - ON THE BEACH
+3. Check the game version. This package recognizes {version}.
+4. On Radeon, start the original game on your monitor and let it create the graphics profile.
+   New players should wait for the first save before quitting. The “Open to prepare” button already uses VR.
+5. Extract the ZIP outside the game folder. Choose one of the two installation methods.
+
+Optional PowerShell check from the extracted folder
+   (Start-Process '.\DS2 VR Player.exe' -ArgumentList '--verify-package' -Wait -PassThru).ExitCode
+A result of 0 means the launcher resources are readable and the manual DLL matches the embedded copy.
+This does not establish the origin of the package. The check leaves Steam and the game closed.
+
+WITH THE LAUNCHER
+1. Open DS2 VR Player.exe. The local page opens in a separate Edge window when available.
+   If Edge is missing or cannot start, the launcher uses your default browser. No Python is required.
+   If you see the old OFXR notice, click Confirm change before switching languages or playing.
+2. Check the game folder. If you see Installed, skip to step 3. To switch versions, see UPDATING.
+   If another mod uses version.dll, stop. The Player keeps that file intact.
+   Click Install. Stop if the backup fails.
+   Watch the file count as the saves are copied and checked. Wait for Installed and the Play now button.
+   If a step fails, correct the problem and click Check again to read the current state.
+3. Connect the headset, open its app and select its OpenXR runtime in Windows.
+4. Disable external frame generation, including OFXR, for the first test. See PICTURE below.
+5. Click Play now once. Let shaders finish. Choose Continue with an existing save in an open area.
+
+The launcher copies and verifies local saves before installation and every time you launch the game with it.
+Backups are in %LOCALAPPDATA%\ds2vr\backups. A .partial folder indicates an incomplete copy.
+If you move your Windows Documents folder, reopen the launcher.
+The backup covers all local profiles. The launcher cannot verify which account will play or check Steam Cloud.
+Even with one local profile, check that the backup contains your progress before starting a new game.
+If no profile has local progress and there are signs of previous use, the launcher blocks installation and play.
+Check your Steam account and sync status. If you had progress, recover your saves before continuing.
+If you never had progress, remove the mod if installed. Play on your monitor until the first save.
+Let Steam finish syncing before you install the mod.
+When local Steam data suggests a first launch, there may be only metadata or nothing to copy.
+Play now starts the game through Steam. Progress stays in the game's usual save folder.
+If you start directly from Steam, back up your saves yourself, even if you installed the mod with the launcher.
+Before confirming a new game that could replace your progress, check that your backup contains your saves.
+
+MANUAL COPY
+1. In Steam, choose Manage > Browse local files.
+2. If there is already a version.dll, stop. Keep the other mod's file intact.
+3. Copy only Manual\version.dll into the folder containing DS2.exe.
+4. Before each launch, check your Steam account and sync status and back up the save folder.
+5. Set up OpenXR and start the game from Steam. A manual install makes no automatic backups.
+
+PICTURE
+On GeForce, start with Native Framegen, Balanced, 80% and 90 Hz. Balanced sharpens the center of both eyes.
+With less VRAM, start at Light (up to 1280 × 1440 per eye). If comfortable, repeat the route at Medium.
+At 90 Hz with 3× generation, the target is 30 real pairs/s. Check Settings → Frame stats in VR.
+Quality sharpens both views edge to edge. Performance is experimental. It draws one eye and reconstructs the other.
+If you see glitches on hands, sleeves or leaves in Performance, try Balanced.
+Render scale controls the size drawn before upscaling. Each generation mode keeps its own scale.
+On GeForce, choose 50% to 100% in steps of five percentage points. Lower scales can soften text and fine details.
+Under Picture → Advanced, choose your desired rate and check the target in real pairs per second.
+Select the same Hz in your headset app. The mod follows the actual refresh rate reported by OpenXR.
+At 72 Hz, the default targets 36 pairs/s at 2×. Economy targets 24 at 3× and may increase latency.
+We have only tested Economy in the simulator.
+The multiplier leaves the picture profile and per-eye resolution unchanged.
+The per-eye limit is a ceiling. The launcher shows sizes from the last session when available.
+In the headset, under Settings → Frame stats, “Measured · 1 view” shows the input size of the rendered view.
+“Estimate” is a calculated size.
+On Radeon, the only picture type is stereo FSR, at 80% scale and up to 1792 × 2016 per eye.
+Testing on Radeon hardware is still pending.
+
+DLSS ON GEFORCE
+The Player shows the installed version. DLSS 310.9.16 with the Default preset worked in previous tests.
+Newer versions may still be untested. If the image looks stable, keep your current version.
+To investigate image problems, close the game and keep the original version before using DLSS Swapper.
+Select DS2, change only DLSS Super Resolution and compare the same area. Restore the original if it looks worse.
+
+OPTIONAL CALIBRATION ON GEFORCE
+Calibration requires Native Framegen. New profiles use it with Balanced at 80%. You can skip this step.
+Wait until you have a save you can continue. Close the game. Calibrate picture on the Home tab starts it again.
+Keep the tab open. Choose Continue, close menus and walk slowly along the same quiet stretch in first-person VR.
+After 30 seconds of warm-up the Player compares 80% and 100% twice each. The whole check takes about three minutes.
+Opening the VR panel during the comparison stops the measurement, even if you only want to see Frame stats.
+You can cancel at any time. The game returns to your saved scale when the check ends.
+Cancelling the measurement leaves the game running. You can preview settings while Steam finishes launching.
+To save changes, wait for the launch to finish and close the game. Use Check again to refresh the status.
+Close the game and choose Apply suggestion or Keep current settings. The picture profile stays the same.
+An interruption, uncertain readings or a simulator session will leave your settings untouched.
+
+OPTIONAL EXTERNAL FRAME GENERATION
+Native without Framegen works on its own. Older integrated OFXR modes now use this mode and keep their scale.
+On GeForce or Radeon, close the game. Under Picture, select Native without Framegen. Click Save settings if shown.
+If you want OFXR, use the official release at https://github.com/tig3rmast3r/OFXR-Bridge/releases
+Extract it outside the game folder. In v0.5.1, start OFXRBridgeTray.exe, choose Enable and enable DS2.exe.
+On Radeon, choose OpticalFlow → FidelityFX in OFXR. AMD FSR still upscales the image for both eyes.
+We have yet to test this combination on Radeon hardware.
+Use normal stereo. Let only OFXR generate frames. Turn off other smoothing, including SSW.
+Start the game and check F6 after shaders settle.
+Compare the game and output rates. An enabled profile alone cannot confirm generation.
+The OFXR layer can load even with the DS2 profile off, which disables Native Framegen.
+To return to Native Framegen, close the game, choose Disable in the tray and exit OFXR.
+Under Picture, select Native Framegen, save your settings and restart the game.
+
+OPTIONAL PRESETS
+Open Comfort to preview Immersive or Comfort. Only differences from your saved settings appear.
+Immersive includes scenes around you and manual reloads with B to release the magazine.
+Comfort includes windowed scenes, a visible wrist, watch vibration and tips until learned.
+Uncheck anything you want to keep, then choose Save selected changes. Cancel preview leaves all settings intact.
+
+IN THE GAME
+VR starts automatically. Use Touch controllers.
+The Guide opens in the headset the first time you play. Sit or stand as you will play and look straight ahead.
+Point with your right hand and use the right trigger to choose Settings → Recenter.
+Wait for Recentered, then press B to close. If you change position or recentering fails, keep both controllers
+in view of the headset and reopen the panel to try again.
+To adjust your height on foot, open Settings → Comfort → Camera height.
+While walking, tap Menu on the left controller for the VR panel. Hold it for the game's menu.
+In the game's menus or while interacting in your room, hold Menu for a second to open the VR panel.
+During an active cutscene, the game handles Menu. Wait until the cutscene ends to open the panel.
+In menus, either stick can act as the D-pad when held beside the ear on the same side.
+Center the stick before raising or lowering your hand. This changes the input and cannot restore missing text.
+At a delivery terminal, lower your hand and use the left stick for lists and confirmation dialogs.
+The map preview beside the orders stays still. In Final Preparations, tap up from the top row to highlight Exit.
+On the interactive map, the left stick pans the view. For D-pad options, raise your left hand to your ear
+and use the same stick. Lower your hand to pan again.
+In a vehicle, hold the left Grip by your left ear to see your heading. Release to hide it.
+With the repair spray equipped, the left wrist shows case condition. Compare the same case as you spray it.
+A full bar means the case is intact. Cargo contents and the amount left in the can are separate readings.
+A dash means no case reading. Putting the spray away hides the bar.
+In the Player, choose Comfort, then Snap turn for the angle per push or Smooth turn for the speed.
+Some game graphics options are limited during VR. The mod keeps the installed version of DLSS.
+
+ALPHA LIMITATIONS
+Some scenes cannot pause. You may see clipping as you turn, repeated credits or light moving with your head.
+If a leg looks misplaced, recenter and check Camera height. Start at 0 cm.
+Water can look darker in one eye even in Balanced. Note the eye and active profile.
+For stutter or rain artifacts in Performance, switch back to Balanced.
+Stop if uncomfortable. Exit through the game menu and wait for the game to close.
+
+IF SOMETHING GOES WRONG
+In the VR panel, choose Settings → Report → Mark problem now.
+The mod keeps short logs for the last five sessions. Detailed recording is off by default.
+In the VR panel, under Detailed recording, choose This session or Always.
+To stop during play, press - until you see Off. From Always, the first press takes you to This session.
+Wait for Saving... to finish before pressing again or leaving.
+With the game closed, open Problems in the launcher and choose Next session, Every session or Off.
+Next session applies once, even when you calibrate or prepare shaders.
+The launcher returns to Off when the game accepts the request.
+The VR panel shows recording status for the current session under Settings → Report.
+Each recorded session uses files of up to 200 MB in %LOCALAPPDATA%\ds2vr.
+If the next entry would exceed that limit, the mod opens a new file and keeps recording.
+Earlier files stay on your PC until you delete them. They contain hand movements.
+Save the report before you start the game again. It includes just one part of the session recording.
+If the mod can verify the last mark, it uses the part with that mark. Otherwise it uses the latest part.
+In Problems, describe what happened without names or account details and save the ZIP to your desktop.
+If your desktop is on a network, uses links or sits inside game, save or backup folders, use the VR panel.
+From the VR panel, the ZIP goes to %LOCALAPPDATA%\ds2vr alongside ds2vr.log.
+Read relatorio.txt before sharing. The mod never uploads the ZIP.
+Windows may copy the file to the cloud if your desktop is synced.
+Report the issue in English at https://github.com/petonexus/ds2-vr/issues or reply to your test invitation.
+Include the build, GPU, VRAM, driver, headset, Hz, profile, scale and real pairs/s. Avoid spoilers.
+Keep ZIPs out of public posts. If needed, share only the reviewed file in private.
+The ds2vr folder may contain game saves and crash data.
+The ZIP excludes images and saves. Hand positions and fault registers require your consent in the launcher.
+
+REMOVAL
+Close the game and click Remove in the same Player that installed the mod.
+Check the regular game and your progress through Steam. Removing the mod does not restore older saves.
+Without the launcher, check version.dll against the SHA-256 in the installed version's guide. If it differs, stop.
+If it matches, remove only that version.dll from the game folder.
+Keep %LOCALAPPDATA%\ds2vr. It contains your save backups, settings and logs.
+
+SWITCHING VERSIONS
+To use the Dev launcher, close the game and click Remove in the Player that installed the mod.
+To return to the Player, end the Dev session and wait for cleanup before installing. Keep your settings.
+
+UPDATING
+Keep the old package. Remove the installed version with the launcher from that package.
+For a manual install, check version.dll against the SHA-256 in the previous guide before removing it.
+If the file differs, stop. Extract the new package to a separate folder and follow the installation steps again.
+
+UNSIGNED FILES   |   SHA-256
+DS2 VR Player.exe
+{launcher_sha256}
+Manual\version.dll
+{sha256}
+
+An independent fan project. Check the game's terms of use. Use at your own risk.
+GPL-3.0 code in LICENSE.txt, without warranty. See THIRD_PARTY.md and NOTICES.txt for credits and licences.
+The package contains no game files.

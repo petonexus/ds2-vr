@@ -1,0 +1,114 @@
+{
+  "revision": 9,
+  "ready": true,
+  "scenes": [
+    "open-ground",
+    "field-04"
+  ],
+  "en": {
+    "title": "PCC projects and materials",
+    "items": [
+      {
+        "id": "inventory",
+        "text": "In open-ground, stop the board and tap X. In field-04, walk about 43 m out of the gate. Look at the left wrist, move the right stick up, center it, tap A and check PCC kits in Tools."
+      },
+      {
+        "id": "project",
+        "text": "Highlight one PCC with the right stick and press Y. Lower your wrist. Reopen Tools with that kit equipped, center the stick and tap A again to see Projects."
+      },
+      {
+        "id": "choose",
+        "text": "Check the project names and use X on the wheel to see more pages. Highlight a different project and press Y. Lower your wrist and check the active project and remaining kits."
+      },
+      {
+        "id": "aim",
+        "text": "With RT released, hold LT and aim with your right hand. Move only your head, then only the hand. Confirm the preview stays fixed in the first case and follows the hand in the second."
+      },
+      {
+        "id": "adjust",
+        "text": "Hold LT and release RT. Tap X to change project. With a jump ramp or chiral bridge preview, push the right stick up and center it. Check for one angle change. Release LT to cancel."
+      },
+      {
+        "id": "cancel",
+        "text": "Visit a blocked site and a valid one. Release LT to cancel. Check that the item count is unchanged. Reopen the kit and check which structure is highlighted."
+      },
+      {
+        "id": "place",
+        "text": "In field-04, select Postbox. Hold LT over a permitted site. Press RT once. Compare the preview with the built post and check that one kit was used."
+      },
+      {
+        "id": "access",
+        "text": "After assembly, approach the postbox. Use the terminal prompt, press B to close, then open and close it again. Check the return to first person each time."
+      },
+      {
+        "id": "bridge",
+        "text": "With another kit or a fresh copy, select Bridge. Check both approaches in the preview. Confirm once at a permitted site and check the foundation and kit count."
+      },
+      {
+        "id": "terminal",
+        "text": "If the game offers a construction terminal, use the indicated button. If the project needs materials, choose quantities and back out. Check that inventory and progress stay the same."
+      },
+      {
+        "id": "complete",
+        "text": "In the save copy, check the shortfall, then supply enough materials. Confirm once and compare inventory, progress and the finished structure."
+      },
+      {
+        "id": "resume",
+        "text": "Leave the terminal with both hands down. Return to walking, wrist and weapon controls. Check for stray actions. Note any hard-to-read or uncomfortable step."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Projetos e materiais do CQP",
+    "items": [
+      {
+        "id": "inventory",
+        "text": "Em open-ground, pare a prancha e toque X. Em field-04, saia do portão e ande uns 43 m. Olhe o pulso esquerdo, mova o analógico direito para cima, solte e toque A. Veja o CQP em Ferramentas."
+      },
+      {
+        "id": "project",
+        "text": "Destaque um CQP com o analógico direito e aperte Y. Baixe o pulso. Com o kit equipado, reabra Ferramentas, solte o analógico e toque A de novo para ver Projetos."
+      },
+      {
+        "id": "choose",
+        "text": "Confira os nomes e use X na roda para ver outras páginas. Destaque um projeto diferente e aperte Y. Baixe o pulso e confira o projeto ativo e os kits restantes."
+      },
+      {
+        "id": "aim",
+        "text": "Solte o gatilho direito, segure o esquerdo e aponte com a mão direita. Mova só a cabeça e depois só a mão. A prévia deve ficar parada no primeiro caso e seguir a mão no segundo."
+      },
+      {
+        "id": "adjust",
+        "text": "Segure LT e solte RT. Toque X para mudar de projeto. Na rampa ou ponte quiral, mova o analógico direito para cima e solte. Confira uma mudança de ângulo. Solte LT para cancelar."
+      },
+      {
+        "id": "cancel",
+        "text": "Passe por um local bloqueado e outro válido. Solte o gatilho esquerdo para cancelar. Confira se a quantidade do item foi mantida. Reabra o CQP e confira o destaque."
+      },
+      {
+        "id": "place",
+        "text": "Em field-04, selecione Caixa postal. Segure LT sobre um local permitido e aperte RT uma vez. Compare a prévia com a caixa pronta e confira se o jogo gastou um kit."
+      },
+      {
+        "id": "access",
+        "text": "Depois da montagem, aproxime-se da caixa postal. Siga o aviso para abrir o terminal. Saia com B e repita. Confira a volta à primeira pessoa nas duas saídas."
+      },
+      {
+        "id": "bridge",
+        "text": "Com outro kit ou uma cópia nova, escolha Ponte. Confira os dois acessos na prévia. Confirme uma vez num local permitido e verifique a fundação e o total de kits."
+      },
+      {
+        "id": "terminal",
+        "text": "Se aparecer um terminal de construção, use o botão indicado. Numa obra que peça materiais, escolha as quantidades e volte sem confirmar. Confira se estoque e progresso ficaram iguais."
+      },
+      {
+        "id": "complete",
+        "text": "Na cópia do save, confira quanto falta e leve o material necessário. Confirme uma vez. Compare estoque, andamento e obra concluída."
+      },
+      {
+        "id": "resume",
+        "text": "Saia do terminal com os braços baixos. Volte a caminhar e use os comandos do pulso e de armas. Verifique ações involuntárias. Registre o que foi difícil de ler ou desconfortável."
+      }
+    ]
+  }
+}

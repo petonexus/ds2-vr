@@ -1,0 +1,175 @@
+// When the player's room is seen in first person, and where the eyes are there.
+#include "ds2/room_view.h"
+
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <thread>
+#include <utility>
+
+#include "ds2/player_fit.h"
+#include "ds2/room_ring.h"
+#include "ds2/steady_camera.h"
+
+namespace {
+
+void Check(bool ok, const char* why) {
+    if (ok) return;
+    std::fprintf(stderr, "room view: %s\n", why);
+    std::exit(1);
+}
+
+using ds2::RoomStay;
+
+void Stay() {
+    RoomStay stay;
+    Check(!stay.Follow(std::nullopt, 1000), "outside the room there is nothing to show");
+    Check(!stay.Follow(0, 1010) && !stay.Follow(0, 1010 + RoomStay::kSettleMs - 1), "a place that has just begun waits for its camera");
+    Check(stay.Follow(0, 1010 + RoomStay::kSettleMs) == 0, "and is shown after a moment");
+    Check(!stay.Follow(std::nullopt, 2000), "a choice ends it at once: the body gets up on the flat screen");
+    Check(!stay.Follow(9, 6000) && stay.Follow(9, 6000 + RoomStay::kSettleMs) == 9, "the next place begins the same way");
+    Check(!stay.Follow(0, 7000) && !stay.Follow(0, 7100), "also when one follows the other without a gap");
+}
+
+// The worker of the headset can end by itself while the session is still asked for. The place stayed published then, and with it the
+// game's own prompt of the menu button stayed out of the flat picture, with no ring at the wrist to ask instead.
+void SessionEnds() {
+    constexpr struct { int first = 0, action = decima::kMenuAction, words = 218; } menu{};
+    RoomStay stay;
+    const auto frame = [&](bool drawing, bool clear, std::uint64_t now) {
+        const auto room = stay.Look(drawing, clear, std::uint8_t{0}, now);
+        ds2::PublishRoom(room.shown);
+        return room;
+    };
+    Check(frame(true, true, 1000).waits && frame(true, true, 1400).shown == 0, "a place is shown while the headset draws");
+    Check(ds2::TakesRoomPrompt(&menu, 1400) && ds2::TakesRoomPrompt(&menu, 9000), "and the game's prompt stays out, also behind the mod's panel");
+    const auto ended = frame(false, true, 9100);
+    Check(!ended.shown && !ended.waits && !ds2::RoomShown(), "the session ends by itself: the place is let go at once");
+    Check(!ds2::TakesRoomPrompt(&menu, 9100) && !ds2::RingOffered(9100), "and the game has its prompt back");
+    Check(frame(true, true, 9200).waits && frame(true, true, 9600).shown == 0, "a new start shows the same place, after its moment");
+    Check(!frame(true, false, 9700).shown && !frame(true, false, 9700).waits, "under a menu there is no place");
+    ds2::PublishRoom(std::nullopt);
+}
+
+// A camera over a body, looking `below` degrees down, moved ahead and lower by that as the game does.
+decima::ViewFrustum Camera(double x, double y, double z, double below) {
+    const double down = below * 3.14159265358979 / 180;
+    decima::ViewFrustum view{};
+    view.position = {x, y + 0.55 * below / 80, z - 0.21 * below / 80};
+    view.axis_forward = {0, static_cast<float>(std::cos(down)), static_cast<float>(-std::sin(down))};
+    view.axis_right = {1, 0, 0};
+    view.axis_up = {0, static_cast<float>(std::sin(down)), static_cast<float>(std::cos(down))};
+    view.near_plane = .2f;
+    view.far_plane = 1000;
+    view.top = view.right = .2f;
+    view.bottom = view.left = -.2f;
+    return view;
+}
+
+bool At(const decima::ViewFrustum& view, double x, double y, double z, double within = 1e-4) {
+    return std::hypot(view.position[0] - x, view.position[1] - y, view.position[2] - z) < within;
+}
+
+// His own report: in the ship the head was far above the shoulders. The height of the walk went on top of the seated eyes.
+void EyesOfTheBody() {
+    core::Fit tall;
+    tall.Set(core::FitKey::CameraHeight, 20);
+    ds2::SetPlayerFit(tall);
+    ds2::SteadyCamera steady;
+    // Seated on a bed: the eyes 1.18 m over the root, and 24 cm ahead of it.
+    const decima::BodyFrame body{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+    constexpr auto kRoom = ds2::CameraPosture::Room;
+    double now = 1;
+    const auto follow = [&](const decima::ViewFrustum& camera) {
+        return steady.Follow(camera, body, {}, 0, true, now += .03, 7, kRoom, 0, 0);
+    };
+    Check(At(follow(Camera(0, .24, 1.18, 0)), 0, .24, 1.18), "the eyes are the body's own, without the height of the walk");
+    for (double below = 0; below <= 70; below += 2)
+        Check(At(follow(Camera(0, .24, 1.18, below)), 0, .24, 1.18, .005), "a look down does not move them: the player's neck does");
+    for (int frame = 0; frame < 200; ++frame) {
+        const auto view = follow(Camera(0, .24, 1.18 + .01 * std::sin(frame * .05), 0));
+        Check(At(view, 0, .24, 1.18, .011), "a breath stays a breath");
+    }
+    decima::ViewFrustum view{};
+    for (int frame = 0; frame < 100; ++frame) view = follow(Camera(.05, .24, 1.10, 0));
+    Check(At(view, .05, .24, 1.10, .002), "a body that leans takes them along");
+    // A camera that cannot go ahead in the bed keeps its place, whole or in part, however far down the player looks.
+    for (const double part : {0., .5}) {
+        for (double below = 0; below <= 80; below += 5) {
+            auto blocked = Camera(.05, .24, 1.10, below);
+            blocked.position = {.05, .24 + part * .55 * below / 80, 1.10 - part * .21 * below / 80};
+            Check(At(follow(blocked), .05, .24, 1.10, .005), "nor does a look down from a camera without room to go ahead");
+        }
+        follow(Camera(.05, .24, 1.10, 0));
+    }
+    Check(At(follow(Camera(.4, .6, 1.72, 30)), .4, .6, 1.72, .001), "and one that is suddenly somewhere else is followed at once");
+    Check(!steady.placed() && !steady.crouched(now), "nothing of the walk is left on them: no drop to 1.72 m and no crouch");
+    const auto height = ds2::LastHeight(now);
+    Check(height.Posture() == core::CalibrationPosture::Room, "the panel centres the seated player apart from the standing one");
+
+    const auto on_foot = steady.Follow(Camera(0, 0, 1.72, 0), body, {}, 0, true, now += .03, 7, ds2::CameraPosture::OnFoot);
+    Check(At(on_foot, 0, 0, 1.92, .001), "outside, the player's height is back");
+    ds2::SetPlayerFit({});
+}
+
+// The game's camera stands 43 cm over the shoulders of the body on the bed, and the eyes come down to 28 cm.
+void DownToTheBody() {
+    constexpr auto kRoom = ds2::CameraPosture::Room;
+    const decima::BodyFrame body{{0, 0, 10}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+    double now = 1;
+    const auto follow = [&](ds2::SteadyCamera& steady, double below, double height = 11.18) {
+        return steady.Follow(Camera(0, .24, height, below), body, {}, 0, true, now += .03, 7, kRoom, 0, 0);
+    };
+    ds2::PublishRoom(std::uint8_t{0});
+    ds2::NoteRoomShoulders(.75f);
+    ds2::SteadyCamera steady;
+    Check(At(follow(steady, 0), 0, .24, 11.03), "the eyes come down to the body from the first frame that knows it");
+    for (double below = 0; below <= 70; below += 2) Check(At(follow(steady, below), 0, .24, 11.03, .005), "and stay there through a look down");
+    ds2::NoteRoomShoulders(.80f);
+    const double next = follow(steady, 0).position[2];
+    Check(next > 11.03 && next < 11.05, "a body that sits up takes them along, and not in one step");
+    for (int frame = 0; frame < 100; ++frame) follow(steady, 0);
+    Check(At(follow(steady, 0), 0, .24, 11.08, .002), "until they are over its shoulders again");
+    for (const auto [shoulders, eyes] : {std::pair{1.05f, 11.18}, std::pair{.4f, 10.98}}) {
+        ds2::NoteRoomShoulders(shoulders);
+        ds2::SteadyCamera other;
+        Check(At(follow(other, 0), 0, .24, eyes), "a body that lies has its eyes where the camera is, and no body pulls them down by more than 20 cm");
+    }
+    ds2::PublishRoom({});
+    Check(!ds2::RoomShoulders(), "the next place begins without the shoulders of the last one");
+    ds2::SteadyCamera unknown;
+    Check(At(follow(unknown, 0), 0, .24, 11.18), "and without any the eyes are the camera's");
+}
+
+void Elsewhere() {
+    const auto now = ds2::SampleRoom(true, true, 1000);
+    Check(!now.shown && !now.waits && !ds2::RoomShown(), "another program has no such room");
+    Check(ds2::RoomHands({true, false}) == std::array{true, false} && !ds2::RoomTurnsThing(), "and nothing changes there");
+    Check(ds2::FollowRoomWay(ds2::PlayerFit().On(core::FitKey::RoomEyes), {true, true}, 1000) && !*ds2::RoomFlat(), "a new player has the room in first person");
+    Check(!ds2::FollowRoomWay(false, {true, true}, 1020) && !*ds2::RoomFlat(), "not wanted, the room is as it was before");
+    Check(ds2::RoomReport(false, 0).find("\"known\": false, \"place\": null, \"shown\": false") != std::string::npos, "the report says so");
+    Check(ds2::TakeRoomLoss().empty() && ds2::RoomReport(false, 0).find("\"losses\": 0") != std::string::npos, "and nothing was lost there");
+}
+
+// A game that stands still for a while is still in the room: the place goes only when it is taken back.
+void Published() {
+    ds2::PublishRoom(std::uint8_t{0});
+    Check(ds2::RoomShown() == 0, "the first of the places is a place too");
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    Check(ds2::RoomShown() == 0, "and it stays through a slow frame");
+    ds2::PublishRoom({});
+    Check(!ds2::RoomShown(), "until it is taken back");
+}
+
+}  // namespace
+
+int main() {
+    Stay();
+    SessionEnds();
+    EyesOfTheBody();
+    DownToTheBody();
+    Elsewhere();
+    Published();
+    return 0;
+}

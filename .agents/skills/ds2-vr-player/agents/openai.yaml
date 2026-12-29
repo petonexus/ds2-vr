@@ -1,0 +1,4 @@
+interface:
+  display_name: "DS2 VR Launcher Review"
+  short_description: "Check both launchers and the VR panel in two languages"
+  default_prompt: "Use $ds2-vr-player to review this UI change across the Player, Dev and VR panel with English and Portuguese checks."

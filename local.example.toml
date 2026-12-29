@@ -1,0 +1,15 @@
+# Copy this file to local.toml in the main checkout. Git ignores that file.
+# Replace the examples with paths on your computer. Uncomment only the options you use.
+
+# The Dev launcher needs a writable workspace outside the source tree.
+# lab_dir = 'C:\VR-builds\lab'
+
+# Optional for building and running unit tests. Point to the folder containing DS2.exe.
+# game_dir = 'C:\SteamLibrary\steamapps\common\DEATH STRANDING 2 - ON THE BEACH'
+
+# Optional local replay tests. Only use trusted C++ fixtures outside the checkout.
+# A normal build and the public tests work without this directory.
+# replay_dir = 'C:\VR-builds\replays'
+
+# Optional compiler cache.
+# ccache = 'C:\Tools\ccache.exe'

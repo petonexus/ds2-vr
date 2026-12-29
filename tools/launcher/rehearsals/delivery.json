@@ -1,0 +1,119 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [],
+  "en": {
+    "title": "A complete delivery",
+    "items": [
+      {
+        "id": "prepare",
+        "text": "Use a test copy near a terminal. Pick a short route with a climb and a vehicle. Keep both VR controllers in hand. Leave unobserved steps unmarked."
+      },
+      {
+        "id": "accept",
+        "text": "Read the terminal prompt and tap or hold X as shown. Choose a delivery, check destination and requirements, then confirm once. Both eyes should return after the menu."
+      },
+      {
+        "id": "route",
+        "text": "Open the map, mark your destination and close it. Check that you can read the route, face forward again and walk without an unwanted turn or a drawn weapon."
+      },
+      {
+        "id": "load",
+        "text": "Lift a loose case with the grip. Open your hand behind your shoulder and check that the same case goes onto your back. Verify the number and condition of the packages."
+      },
+      {
+        "id": "status",
+        "text": "Read the order, weight and stamina at your wrist. Lower it, then look up and down. Make sure the load and collar leave a clear view of the ground."
+      },
+      {
+        "id": "travel",
+        "text": "Walk, run and stop on the way to the climb. Grasp and release the straps on uneven ground. Watch for unintended pickups or missed steps as you turn your head."
+      },
+      {
+        "id": "deploy",
+        "text": "From Tools, equip a ladder. Hold LT and point. Cancel once. On valid ground, confirm a new preview with RT. Compare the location and the number of ladders left."
+      },
+      {
+        "id": "cross",
+        "text": "Use the ladder or rope to cross. Stop once and look sideways. Check the view and cargo after stepping off. If the route needs a PCC, also use the project checklist."
+      },
+      {
+        "id": "drive",
+        "text": "Use the vehicle prompt. Load a package, drive, stop and get off. Check the seat, controls and stereo return. Retrieve the same package before walking on."
+      },
+      {
+        "id": "encounter",
+        "text": "If a fight occurs, check distant target recognition while turning. Aim, fire, reload and stow. Confirm the straps work again when your hands are free."
+      },
+      {
+        "id": "unload",
+        "text": "Compare cargo count and condition with the start. Move the last case to the terminal. Check that the correct order and the interaction prompt are readable together."
+      },
+      {
+        "id": "deliver",
+        "text": "Review the delivery, back out once and verify that nothing was submitted. Reopen it, submit once, read the result and check the order at the wrist."
+      },
+      {
+        "id": "resume",
+        "text": "Resume walking and open This Run. Mark where the view failed, discomfort began or another device was needed. A smooth run should finish with both VR controllers alone."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Uma entrega completa",
+    "items": [
+      {
+        "id": "prepare",
+        "text": "Use uma cópia de teste perto de um terminal. Escolha uma rota curta com subida e veículo. Use os dois controles de VR. Deixe sem marca o que não puder observar."
+      },
+      {
+        "id": "accept",
+        "text": "Leia o aviso do terminal. Toque ou segure X conforme indicado. Escolha uma entrega, confira destino e requisitos e confirme uma vez. A visão em 3D deve voltar ao fechar o menu."
+      },
+      {
+        "id": "route",
+        "text": "Abra o mapa, marque o destino e feche. Confira a leitura da rota. Volte a olhar para a frente e ande sem giro involuntário nem saque de arma."
+      },
+      {
+        "id": "load",
+        "text": "Pegue uma caixa solta com a empunhadura. Abra a mão atrás do ombro e confira se a mesma caixa foi para as costas. Veja o número e a condição dos volumes."
+      },
+      {
+        "id": "status",
+        "text": "Confira pedido, peso e resistência no pulso. Baixe o braço e olhe para cima e para baixo. Veja se a carga e a gola deixam o caminho visível."
+      },
+      {
+        "id": "travel",
+        "text": "Caminhe, corra e pare no caminho da subida. Segure e solte as alças em terreno irregular. Ao virar a cabeça, veja se a mão pega algo sem querer ou a passada falha."
+      },
+      {
+        "id": "deploy",
+        "text": "Em Ferramentas, equipe uma escada. Segure o gatilho esquerdo e aponte. Cancele uma vez. Em terreno válido, confirme outra prévia com o direito. Confira o local e a quantidade restante."
+      },
+      {
+        "id": "cross",
+        "text": "Atravesse pela escada ou corda. Pare e olhe para o lado. Ao sair, confira a visão e a carga. Se precisar de CQP, use também a ficha de projetos."
+      },
+      {
+        "id": "drive",
+        "text": "Siga o aviso do veículo. Coloque um volume, dirija, pare e desça. Confira banco, controles e volta do 3D. Recupere o mesmo volume antes de seguir a pé."
+      },
+      {
+        "id": "encounter",
+        "text": "Se houver combate, avalie se reconhece o alvo distante durante o giro. Mire, dispare, recarregue e guarde. Confira se as alças respondem com as mãos livres."
+      },
+      {
+        "id": "unload",
+        "text": "Compare o número e a condição dos volumes com o início. Leve a última caixa ao terminal. Confira se consegue ler o pedido correto e o aviso de interação juntos."
+      },
+      {
+        "id": "deliver",
+        "text": "Revise a entrega e volte uma vez sem confirmar. Confira se a carga ficou com você. Reabra, entregue uma vez, leia o resultado e confira o pedido no pulso."
+      },
+      {
+        "id": "resume",
+        "text": "Volte a caminhar e abra Sessão. Marque onde a visão falhou, surgiu desconforto ou foi preciso outro dispositivo. Confira se concluiu usando só os controles de VR."
+      }
+    ]
+  }
+}

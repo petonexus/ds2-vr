@@ -1,0 +1,121 @@
+{
+  "revision": 5,
+  "ready": true,
+  "scenes": [
+    "slope-2"
+  ],
+  "en": {
+    "title": "Ladder and climbing anchor",
+    "items": [
+      {
+        "id": "open",
+        "text": "On foot, look at the left wrist. Push the right stick up and release it. Check that the equipment wheel opens."
+      },
+      {
+        "id": "browse",
+        "text": "Press A to switch to Tools. Find a ladder and a climbing anchor. If more pages are offered, use X to check them."
+      },
+      {
+        "id": "cancel",
+        "text": "Highlight a ladder with the right stick. Lower your wrist without pressing Y. Your hands should stay empty."
+      },
+      {
+        "id": "equip",
+        "text": "Open Tools again. Hold the stick toward a ladder, press Y and lower your wrist. Check that the game equips that ladder."
+      },
+      {
+        "id": "preview",
+        "text": "On clear ground, keep RT released. Hold LT until the ladder preview appears. Tap X once to change its length if offered. Check the endpoints before choosing a site."
+      },
+      {
+        "id": "head",
+        "text": "Keep the right hand still and slowly turn your head. Check whether the ladder stays on the same spot."
+      },
+      {
+        "id": "hand",
+        "text": "Hold your head still and point the right controller elsewhere on the ground. The preview should follow the hand."
+      },
+      {
+        "id": "dismiss",
+        "text": "Release the left trigger without touching the right one. The preview should vanish without placing or spending a ladder."
+      },
+      {
+        "id": "stow",
+        "text": "With the wheel closed, press Y. Check for empty hands and find the same number of ladders in Tools."
+      },
+      {
+        "id": "deploy",
+        "text": "On a test copy, hold LT on a valid preview and tap RT once. Check position, direction and one ladder spent. Count units inside packs. Repeat at a blocked site and check stock."
+      },
+      {
+        "id": "rungs",
+        "text": "At the ladder prompt, tap X. Close a hand high and pull down to climb. Start below shoulder height and pull up to descend. Alternate hands, let go to stop and check the return to level ground."
+      },
+      {
+        "id": "anchor",
+        "text": "Equip a climbing anchor and cancel the preview. On the test copy, place one. Check its position and the number of anchors left in the pack before using the rope."
+      },
+      {
+        "id": "rope",
+        "text": "On firm ground, check that the rope is attached and try walking a few steps. Center the stick to stop. With both feet on firm ground and the release prompt visible, tap X to detach."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Escada e âncora de escalada",
+    "items": [
+      {
+        "id": "open",
+        "text": "A pé, olhe para o pulso esquerdo. Empurre o analógico direito para cima e solte. Confira se a roda de equipamentos abre."
+      },
+      {
+        "id": "browse",
+        "text": "Aperte A para abrir Ferramentas. Procure uma escada e uma âncora de escalada. Se houver mais páginas, use X para percorrê-las."
+      },
+      {
+        "id": "cancel",
+        "text": "Destaque uma escada com o analógico direito. Baixe o pulso sem apertar Y. Suas mãos devem continuar vazias."
+      },
+      {
+        "id": "equip",
+        "text": "Abra Ferramentas de novo. Aponte o analógico para uma escada, aperte Y e baixe o pulso. Confira se o jogo equipou a escada selecionada."
+      },
+      {
+        "id": "preview",
+        "text": "Em terreno livre, mantenha RT solto. Segure LT até aparecer a prévia da escada. Toque X uma vez para trocar o comprimento, se disponível. Confira as duas pontas antes de escolher o local."
+      },
+      {
+        "id": "head",
+        "text": "Mantenha a mão direita parada e vire devagar a cabeça. Veja se a escada permanece no mesmo ponto."
+      },
+      {
+        "id": "hand",
+        "text": "Pare a cabeça e aponte o controle direito para outro ponto do terreno. A prévia deve acompanhar a mão."
+      },
+      {
+        "id": "dismiss",
+        "text": "Solte o gatilho esquerdo sem tocar no direito. A prévia deve sumir sem colocar nem gastar uma escada."
+      },
+      {
+        "id": "stow",
+        "text": "Com a roda fechada, aperte Y. Confira se as mãos ficaram vazias e se a quantidade de escadas em Ferramentas continua igual."
+      },
+      {
+        "id": "deploy",
+        "text": "Na cópia de teste, segure LT na prévia válida e aperte RT uma vez. Confira local, direção e gasto de uma escada. Conte unidades nos pacotes. Repita em local bloqueado e confira o estoque."
+      },
+      {
+        "id": "rungs",
+        "text": "Ao ver o aviso da escada, toque X. Feche a mão no alto e puxe para baixo para subir. Comece abaixo do ombro e puxe para cima para descer. Alterne as mãos e solte para parar. Confira a saída."
+      },
+      {
+        "id": "anchor",
+        "text": "Equipe uma âncora e cancele a prévia. Na cópia de teste, coloque uma. Confira a posição e se o pacote perdeu uma unidade antes de usar a corda."
+      },
+      {
+        "id": "rope",
+        "text": "Em chão firme, confira se a corda está presa e tente andar alguns passos. Solte o analógico para parar. Com os dois pés em chão firme e o aviso de soltura visível, toque X."
+      }
+    ]
+  }
+}

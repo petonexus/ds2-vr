@@ -1,0 +1,81 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [
+    "vehicle"
+  ],
+  "en": {
+    "title": "Truck seat, lever and bike",
+    "items": [
+      {
+        "id": "truck-offer",
+        "text": "On foot, approach the truck with the wrist up, then down. Check that Enter Truck stays readable in both eyes, follows the target and clears on retreat."
+      },
+      {
+        "id": "seat-height",
+        "text": "In the parked truck, change Truck Seat and compare the view of the dash. Recenter while seated, then enter again. Check height and distance to the lever."
+      },
+      {
+        "id": "lever-grip",
+        "text": "Centre the left stick and open the left hand. Regrip the truck lever with the right hand. Check for one pulse, whether the glove stays on the lever and whether it frees on release."
+      },
+      {
+        "id": "lever-depth",
+        "text": "Move the held lever left, right, forward and back. Observe its travel and glove contact, including while backing up. Check that lever motion alone does not press either pedal."
+      },
+      {
+        "id": "lever-recovery",
+        "text": "Turn both ways in-game. Check stick override and return to centre on release. Park, open the panel with an input held, then check that a fresh grip is needed on return."
+      },
+      {
+        "id": "cab-return",
+        "text": "After a short drive, park and get out. Match the stance you used before getting in. Check standing eye height, camera setback and the view inside the collar."
+      },
+      {
+        "id": "bike-contact",
+        "text": "If a bike is available, mount it and grip each handle. Turn both ways and release one hand. Observe glove contact, steering and whether inputs stop on release."
+      },
+      {
+        "id": "bike-throttle",
+        "text": "On the bike, start with a fresh neutral grip. Twist the right wrist each way, then let go. Check acceleration and cutoff. Compare with a trigger press while twisting."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Banco, alavanca e moto",
+    "items": [
+      {
+        "id": "truck-offer",
+        "text": "A pé, aproxime-se do caminhão com o pulso alto e depois baixo. Confira se o aviso de entrada é legível nos dois olhos, acompanha o alvo e some ao recuar."
+      },
+      {
+        "id": "seat-height",
+        "text": "No caminhão parado, mude Banco do caminhão e compare a vista do painel. Use Centralizar sentado e entre de novo. Confira altura e distância até a alavanca."
+      },
+      {
+        "id": "lever-grip",
+        "text": "Centralize o analógico e abra a mão esquerda. Pegue a alavanca com a direita. Confira se há um só pulso, se a luva fica na alavanca e se solta ao abrir a mão."
+      },
+      {
+        "id": "lever-depth",
+        "text": "Mova a alavanca para os lados, para frente e para trás. Observe o curso e o contato da luva, inclusive em ré. Confira se mover a alavanca sozinha aciona algum pedal."
+      },
+      {
+        "id": "lever-recovery",
+        "text": "Vire para os dois lados no jogo. Confira prioridade do analógico e retorno ao centro ao soltar. Pare, abra o painel com a mão fechada e veja se é preciso pegá-la de novo."
+      },
+      {
+        "id": "cab-return",
+        "text": "Depois de dirigir um pouco, pare e saia. Repita a postura de antes da entrada. Confira a altura dos olhos, se a câmera recuou e se dá para ver por dentro da gola."
+      },
+      {
+        "id": "bike-contact",
+        "text": "Se houver moto, monte e segure cada manopla. Vire para ambos os lados e solte uma mão. Observe o contato das luvas, a direção e se o comando cessa ao soltar."
+      },
+      {
+        "id": "bike-throttle",
+        "text": "Na moto, comece com uma pegada nova e neutra. Gire o punho direito nos dois sentidos e solte. Confira aceleração e corte. Compare apertando o gatilho durante o giro."
+      }
+    ]
+  }
+}

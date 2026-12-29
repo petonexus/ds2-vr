@@ -1,0 +1,111 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [],
+  "en": {
+    "title": "Retest of what failed on 21 December",
+    "items": [
+      {
+        "id": "board-exit",
+        "text": "Ride the board, turn with the right stick and get off. Push forward. Does Sam walk where you look, with his back behind you?"
+      },
+      {
+        "id": "body",
+        "text": "Standing, look at your chest and to both sides. Are head and shoulders at a natural height? Can you see inside the body?"
+      },
+      {
+        "id": "crouch",
+        "text": "Crouch with your body, then with the right stick. Does the view stay outside the body?"
+      },
+      {
+        "id": "wrist",
+        "text": "Look at your left hand like a watch. Are blood, stamina and breath upright, small and easy to read?"
+      },
+      {
+        "id": "goal",
+        "text": "On the wrist, is the next step large, with the main goal small above it? Is it the same step the map shows?"
+      },
+      {
+        "id": "wheel",
+        "text": "Look at the wrist. Right stick up opens weapons, down opens tools. Can you tell two long guns apart?"
+      },
+      {
+        "id": "two-hands",
+        "text": "Hold a long gun with both hands. Does the left hand steer the barrel? Does the dot stay where the shot lands?"
+      },
+      {
+        "id": "reload",
+        "text": "Empty the magazine. Does the gun wait for you to reload by hand or with B?"
+      },
+      {
+        "id": "punch",
+        "text": "With empty hands, punch standing and walking. Does each punch come out? Does walking alone stay quiet?"
+      },
+      {
+        "id": "grenade",
+        "text": "Hold a grenade and close the right grip. Does the aim follow your hand? Throw it with the trigger."
+      },
+      {
+        "id": "truck",
+        "text": "Grab the truck lever three times and accelerate. Does the hand hold every time? Does the view stay with Sam?"
+      },
+      {
+        "id": "turn",
+        "text": "Turn slowly and at your usual speed. Any stutter or black edge? If an enemy sees you, does it stay in 3D?"
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Reteste do que falhou em 21/12",
+    "items": [
+      {
+        "id": "board-exit",
+        "text": "Suba na prancha, gire com o analógico direito e desça. Ande para a frente. O Sam vai para onde você olha, com as costas para trás?"
+      },
+      {
+        "id": "body",
+        "text": "Em pé, olhe o peito e os lados. A cabeça e os ombros estão numa altura natural? Dá para ver dentro do corpo?"
+      },
+      {
+        "id": "crouch",
+        "text": "Agache com o corpo e depois com o analógico direito. A visão fica fora do corpo?"
+      },
+      {
+        "id": "wrist",
+        "text": "Olhe a mão esquerda como um relógio. Sangue, resistência e fôlego estão de pé, pequenos e fáceis de ler?"
+      },
+      {
+        "id": "goal",
+        "text": "No pulso, o próximo passo está grande, com o objetivo principal pequeno acima? É o mesmo passo do mapa?"
+      },
+      {
+        "id": "wheel",
+        "text": "Olhe o pulso. Analógico direito para cima abre armas, para baixo abre ferramentas. Dá para diferenciar duas armas longas?"
+      },
+      {
+        "id": "two-hands",
+        "text": "Segure uma arma longa com as duas mãos. A esquerda guia o cano? O ponto fica onde o tiro acerta?"
+      },
+      {
+        "id": "reload",
+        "text": "Esvazie o pente. A arma espera você recarregar com a mão ou com B?"
+      },
+      {
+        "id": "punch",
+        "text": "Sem nada nas mãos, dê socos parado e andando. Cada soco sai? Só andar não solta golpe?"
+      },
+      {
+        "id": "grenade",
+        "text": "Pegue uma granada e feche o grip direito. A mira segue a sua mão? Lance com o gatilho."
+      },
+      {
+        "id": "truck",
+        "text": "Pegue o manche três vezes e acelere. A mão segura todas as vezes? A visão fica junto do Sam?"
+      },
+      {
+        "id": "turn",
+        "text": "Gire devagar e no seu ritmo normal. Há travadinhas ou borda preta? Se um inimigo vê você, continua em 3D?"
+      }
+    ]
+  }
+}

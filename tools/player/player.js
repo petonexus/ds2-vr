@@ -1,0 +1,962 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const key = document.querySelector('meta[name=token]').content;
+const say = (message, warn=false, lang=document.documentElement.lang) => {
+  const box=$('message'), focused=document.activeElement===box;
+  box.lang=lang; box.textContent=message;
+  box.classList.toggle('warn',warn);
+  if (focused && !message && !busy) focusNotice();
+};
+let state, pt = document.querySelector('meta[name=language]').content === 'pt-BR', busy = false, dirty = false, selected = 'home', loadingGuide = 0;
+let needsCheck = false;
+const t = (en, br) => pt ? br : en;
+let measurePage='', cancelledHere=false, checkCancel=false;
+async function streamed(response,update) {
+  const reader=response.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true});
+  let pending='', result;
+  for (;;) {
+    const {value,done}=await reader.read();
+    if (done) break;
+    const lines=(pending+decoder.decode(value,{stream:true})).split('\n');
+    pending=lines.pop();
+    for (const line of lines) {
+      const item=JSON.parse(line);
+      if (result) throw Error('connection');
+      if (item.stage) update(item);
+      else result=item;
+    }
+  }
+  // A disconnected stream may stop after a perfectly valid progress line, before the result.
+  if (pending+decoder.decode() || typeof result?.ok!=='boolean') throw Error('connection');
+  return result;
+}
+async function api(action, args={}, keepalive=false, update=null) {
+  const headers={'Content-Type':'application/json','X-DS2VR':key};
+  if(update) headers.Accept='application/x-ndjson';
+  // Never time out a backup or installation. A lost status or cancellation reply must
+  // release the UI even if the server sent headers and then stopped sending the body.
+  const bounded=!keepalive && ['busy','state','measure-cancel','measure-pulse'].includes(action);
+  const controller=bounded || update ? new AbortController() : null;
+  let timer=bounded ? setTimeout(()=>controller.abort(),action==='state'?20000:8000) : null;
+  let answer;
+  try {
+    const response=await fetch('action',{method:'POST',keepalive,headers,signal:controller?.signal,body:JSON.stringify({...args,action})});
+    if (!response.ok) throw Error('connection');
+    answer=update ? await streamed(response,item=>{
+      update(item);
+      // Launch comes after backup, verification and the handoff to Windows.
+      // Bound only the final state read, never the copying or installation.
+      if (item.stage==='launch' && timer===null) timer=setTimeout(()=>controller.abort(),20000);
+    }) : await response.json();
+  } catch { throw Error('connection'); }
+  finally { if(timer!==null) clearTimeout(timer); }
+  if (!answer.ok) throw Error(answer.error);
+  return answer;
+}
+function explain(error) {
+  const errors = {
+    connection:t('Lost contact with the Player. Check again to see the current state. If needed, reopen DS2 VR Player.exe.',
+      'Perda de contato com o Player. Confira de novo para ver o estado atual. Se necessário, reabra DS2 VR Player.exe.'),
+    occupied:t('A version.dll already exists. Use its original installer to remove it first.',
+      'Já existe um version.dll. Use o instalador de origem para removê-lo primeiro.'),
+    'verify-install':t('Could not confirm the installed DLL. Check the game folder before retrying.',
+      'Não foi possível confirmar a DLL instalada. Confira a pasta do jogo antes de tentar de novo.'),
+    foreign:t('This file is not the one in this package. Use the matching launcher.','Este arquivo difere do pacote. Use o launcher da versão instalada.'),
+    running:t('Could not confirm the game is closed. Check DS2.exe.','Não foi possível confirmar se o jogo fechou. Confira o DS2.exe.'),
+    opening:t('A launch was already requested. Check Steam and wait.','Já há um pedido de abertura. Confira o Steam e aguarde.'),
+    'launcher-busy':t('Another launcher window is finishing an action. Try again in a moment.','Outra janela do launcher está concluindo uma operação. Tente novamente em instantes.'),
+    'launch-state':t('Cannot verify the request to start the game. Check the launcher data folder.','Falha ao conferir o pedido de abertura. Confira a pasta de dados do launcher.'),
+    'measure-request':t('The measurement could not be started. Check the launcher data folder.','Falha ao iniciar a medição. Confira a pasta de dados do launcher.'),
+    'measure-ended':t('This measurement is no longer active here.','Esta medição não está mais ativa nesta página.'),
+    'measure-cancel-failed':t('Could not confirm cancellation. Check progress and retry if still active.',
+      'Não foi possível confirmar o cancelamento. Confira o andamento e tente de novo se a medição continuar.'),
+    'measure-mode':t('Measurement requires Native Framegen on a GeForce card.','A medição requer Native Framegen em uma GeForce.'),
+    'measure-save':t('Choose Play now. After your first save, close the game and return here to calibrate.',
+      'Escolha Jogar agora. Depois do primeiro salvamento, feche o jogo e volte aqui para calibrar.'),
+    'measure-simulator':t('Calibration is unavailable in the simulator. Use a headset to compare scales.',
+      'Calibração indisponível no simulador. Use o visor para comparar as escalas.'),
+    'measure-stale':t('The measurement or picture changed. Check again before deciding.',
+      'A medição ou a imagem mudou. Confira de novo antes de decidir.'),
+    'measure-receipt':t('The suggestion was applied. Could not save the confirmation. Check your settings.',
+      'Sugestão aplicada. Falha ao gravar a confirmação. Confira seus ajustes.'),
+    version:t('The game version is not supported. Check the folder.','Versão do jogo sem suporte. Confira a pasta.'),
+    path:t('Choose a local folder without links.','Escolha uma pasta local sem links.'),
+    'steam-location':t('Choose the installation shown in Steam under Installed Files.','Escolha a instalação exibida em Arquivos instalados no Steam.'),
+    'game-changed':t('The game folder changed in another tab. Check again and review the location before continuing.',
+      'A pasta do jogo mudou em outra aba. Confira de novo e verifique o local antes de continuar.'),
+    'missing-documents':t('Cannot verify Documents for this Windows profile. Reopen the Player from the account you use to play.',
+      'Falha ao conferir Documentos neste perfil do Windows. Reabra o Player na conta em que você joga.'),
+    'report-folder':t('Cannot verify a safe local desktop and data folder. You can save a local report from the VR panel.',
+      'Falha ao verificar a área de trabalho local e a pasta de dados. Você pode salvar um relatório local no painel VR.'),
+    'report-write':t('Could not save the ZIP. Check free space and desktop permissions before trying again.',
+      'Falha ao salvar o ZIP. Confira o espaço em disco e as permissões da área de trabalho antes de tentar de novo.'),
+    'saves-unavailable':t('Cannot verify saves. Close the game and wait for Steam to sync. If Documents moved, reopen the launcher.',
+      'Falha ao conferir os saves. Feche o jogo e aguarde a sincronização do Steam. Se Documentos mudou de local, reabra o launcher.'),
+    'saves-unverified':t('No local progress found. Check Steam sync and your saves in Documents before continuing.','Nenhum progresso local encontrado. Confira a sincronização do Steam e seus saves em Documentos antes de continuar.'),
+    'external-frames':t('OFXR is enabled for DS2. Choose Disable in the tray and exit OFXR, or save Native without Framegen under Picture.',
+      'OFXR ativado para o DS2. Escolha Disable na bandeja e saia do OFXR ou salve Nativo sem Framegen em Imagem.'),
+    backup:t('Backup failed. Check disk space and try again.','Falha na cópia dos saves. Confira o espaço em disco e tente de novo.'),
+    changed:t('Saves changed during backup. Wait for Steam and retry.','Os saves mudaram durante a cópia. Aguarde o Steam e tente de novo.'),
+    read:t('Cannot read a required file. Check permissions and try again.','Falha ao ler um arquivo necessário. Confira as permissões e tente de novo.'),
+    write:t('Cannot save. Check permissions and disk space.','Falha ao gravar. Confira permissões e espaço em disco.'),
+    runtime:t('Select an OpenXR runtime in the headset app.','Escolha o OpenXR no aplicativo do visor.'),
+    steam:t('Start Steam and try again.','Abra o Steam e tente de novo.'),
+    profile:t('Could not read fit.json. Your settings are intact. Check file permissions and reopen the Player.',
+      'Falha ao ler fit.json. Seus ajustes foram preservados. Confira as permissões do arquivo e reabra o Player.'),
+    choice:t('Check the selected options.','Confira as opções escolhidas.'),
+    changedrecord:t('Recording preference changed or could not be read. Check the Problems tab before you play.','A opção de gravação mudou ou não pôde ser lida. Confira a aba Problemas antes de jogar.'),
+    changedfit:t('Settings changed in VR. Reload this page before editing.','Os ajustes mudaram no VR. Atualize a página antes de editar.')
+  };
+  return errors[error.message] || t('Could not finish. Reopen DS2 VR Player.exe and retry.','Não foi possível concluir. Reabra DS2 VR Player.exe e tente de novo.');
+}
+// A key held across an asynchronous operation must not activate the next button.
+document.addEventListener('keydown',event=>{
+  if (event.repeat && (event.key==='Enter' || event.key===' ') && event.target instanceof HTMLButtonElement)
+    event.preventDefault();
+});
+// A background refresh may disable or hide the focused control without
+// running task(). Let a deliberate move to another control take precedence.
+document.addEventListener('focusout',({target,relatedTarget})=>{
+  if (busy || relatedTarget || target===document.body) return;
+  queueMicrotask(()=>{
+    if (!busy && document.activeElement===document.body &&
+        (!target.isConnected || target.disabled || !target.getClientRects().length)) restoreFocus(target);
+  });
+});
+function restoreFocus(source) {
+  if (document.activeElement!==document.body && document.activeElement!==source) return;
+  if (!state || needsCheck) return $('recheck').focus();
+  if (!source || source===document.body) return;
+  if (source.id==='install' && state.installed===1) return $('calibration-title').focus();
+  if (source.isConnected && !source.disabled && source.getClientRects().length) return source.focus();
+  // Land on information, never a replacement action such as Play now, Remove or Install.
+  focusNotice();
+}
+function focusNotice() {
+  if ($('message').textContent) return $('message').focus();
+  if (!$('steam-timeout').hidden) return $('steam-timeout').focus();
+  if ($('blocker').textContent) return $('blocker').focus();
+  document.querySelector('[data-view][aria-current]')?.focus();
+}
+async function task(fn) {
+  if (busy) return;
+  const source=document.activeElement;
+  busy = true;
+  document.body.classList.add('busy');
+  document.querySelector('main').inert=true;
+  for(const button of document.querySelectorAll('footer button')) button.disabled=true;
+  $('steam-timeout').hidden=true;
+  $('blocker').textContent='';
+  try { await fn(); }
+  catch (error) { say(explain(error),true); }
+  finally {
+    busy=false;
+    document.body.classList.remove('busy');
+    document.querySelector('main').inert=!state;
+    $('recheck').disabled=false;
+    if(state) activity(state);
+    else $('recheck').hidden=false;
+    restoreFocus(source);
+  }
+}
+function language() {
+  document.documentElement.lang = pt ? 'pt-BR' : 'en';
+  $('language').value = document.documentElement.lang;
+  document.querySelectorAll('[data-pt]').forEach(node=>{
+    if (!node.dataset.en) node.dataset.en = node.textContent;
+    node.textContent = t(node.dataset.en,node.dataset.pt);
+  });
+  reportNotice();
+}
+function edit() { dirty=true; closePreview(); say(''); actions(state); measurement(state); }
+function select(group,index) {
+  [...$(group).children].forEach((button,i)=>{
+    button.classList.toggle('on',i===index);
+    button.setAttribute('aria-pressed',String(i===index));
+  });
+  $(group).dataset.value = index;
+}
+const conflictMessage = () => explain(Error('external-frames'));
+const layerWarning = () =>
+  t('OFXR may load even if the DS2 profile is off. To use Native Framegen, choose Disable in the tray and exit OFXR.',
+    'O OFXR pode carregar mesmo com o perfil do DS2 desligado. Para usar Native Framegen, escolha Disable na bandeja e saia do OFXR.');
+const scaleKey = () => $('frames').value==='0'?'own_scale':'other_scale';
+const recording = data => data.record_unavailable?'unknown':data.always?'2':data.record?'1':'0';
+// The help rows also supply the supported choices in Picture. A preferred rate
+// is a reminder, never a request to change OpenXR or a claim about live FPS.
+const rates=[...document.querySelectorAll('#rate-help [data-hz]')].map(row=>({
+  row, hz:+row.dataset.hz, factor:+row.dataset.factor
+}));
+for (const hz of [...new Set(rates.map(rate=>rate.hz))].sort((a,b)=>a-b))
+  $('preferred-hz').add(new Option(hz+' Hz',String(hz)));
+function ratePreview(own) {
+  const preferred=+$('preferred-hz').value, measured=state.hz, hz=preferred || measured;
+  const selected=$('triple').checked, choices=rates.filter(rate=>rate.hz===hz);
+  const plan=choices[hz===72 && selected ? 1 : 0];
+  const pairs=rate=>rate.hz%rate.factor===0 ? String(rate.hz/rate.factor) :
+    '≈ '+(rate.hz/rate.factor).toLocaleString(pt?'pt-BR':'en',{maximumFractionDigits:1});
+  const amounts=rate=>pairs(rate)+t(' pairs/s × ',' pares/s × ')+rate.factor;
+  for (const rate of rates) {
+    rate.row.children[1].textContent=pairs(rate)+' × '+rate.factor;
+    rate.row.classList.toggle('current',own && rate===plan);
+  }
+  $('rate-help').hidden=!own;
+  const selector=$('multiplier');
+  if (selector.dataset.hz!==String(hz) || selector.lang!==document.documentElement.lang) {
+    selector.lang=document.documentElement.lang;
+    selector.dataset.hz=String(hz);
+    selector.replaceChildren(...choices.map(rate=>new Option(rate.factor+'× · '+pairs(rate)+t(' pairs/s',' pares/s'),String(rate.factor))));
+    if (!choices.length) selector.add(new Option(t('Automatic','Automático'),'0'));
+  }
+  selector.disabled=!own || !canPreview(state) || choices.length<2;
+  selector.value=String(plan?.factor||0);
+  $('economy-row').hidden=hz!==72 || $('rate-advanced').open;
+  $('rate-warning').hidden=!selected || hz!==72;
+  const target=plan ? hz+' Hz · '+amounts(plan) : t('Automatic · follow headset','Automático · seguir o visor');
+  $('rate-summary').textContent=t('Target · ','Meta · ')+target;
+  $('home-rate').textContent=own ? t('Native Framegen target · ','Meta do Native Framegen · ')+target :
+    t('Native without Framegen','Nativo sem Framegen');
+  const last=measured ? t('Last reading · ','Última leitura · ')+measured+' Hz. ' : '';
+  $('rate-hint').textContent=preferred ?
+    last+t('Set ','Escolha ')+hz+t(' Hz in the headset app. The mod follows the actual rate.',
+      ' Hz no aplicativo do visor. O mod usa a frequência real.') :
+    plan ? t('Based on the last reading. Change the rate in the headset app.',
+      'Com base na última leitura. Mude a frequência no aplicativo do visor.') :
+    t('Set the rate in the headset app. We recommend starting at 90 Hz.',
+      'Escolha a frequência no aplicativo do visor. Recomendamos começar em 90 Hz.');
+}
+let scales;
+function image() {
+  const own=$('frames').value==='0', amd=state.amd;
+  const external=state.external_ofxr, conflict=own && external==='enabled';
+  const caution=own && ['registered','disabled'].includes(external);
+  $('forms').hidden=amd || !own;
+  $('native-rate').hidden=!own;
+  $('triple').disabled=!own || !canPreview(state);
+  ratePreview(own);
+  $('mode').textContent=own ?
+    t('The mod generates extra frames. Turn off other generators.','O mod gera quadros extras. Desligue outros geradores.') :
+    t('Stereo with no extra frames from the mod. External OFXR is optional.','Estéreo sem quadros extras do mod. O OFXR externo é opcional.');
+  const status={
+    off:t('No enabled OFXR layer detected.','Nenhuma camada ativa do OFXR detectada.'),
+    registered:t('OFXR layer registered. Check the DS2 profile in the tray.','Camada do OFXR registrada. Confira o perfil do DS2 na bandeja.'),
+    disabled:t('The DS2 profile is disabled in OFXR.','O perfil do DS2 está desativado no OFXR.'),
+    enabled:t('OFXR is enabled for DS2. Verify generation with F6.','OFXR ativado para o DS2. Confira a geração com F6.')
+  };
+  $('bridge').textContent=conflict ? conflictMessage() : status[external]+(caution ? ' '+layerWarning() : '');
+  $('bridge').classList.toggle('warn',conflict || caution);
+  $('scale-row').hidden=amd;
+  const scale=amd ? 80 : +$('scale').value;
+  $('scale-out').textContent=scale+'%';
+  const size=+$('quality').dataset.value;
+  const capped=amd || own || external==='enabled', limit=Math.min(size,capped ? 2 : 3);
+  // Highlight the effective size without replacing a stored Maximum preference.
+  const sizes=$('quality').children;
+  sizes[3].hidden=capped;
+  for(const index of [2,3]) {
+    sizes[index].classList.toggle('on',limit===index);
+    sizes[index].setAttribute('aria-pressed',String(limit===index));
+  }
+  // SnapEyeScale rounds the pair down to 16-pixel blocks, then its proportional height up to 8 lines.
+  const [width,height]=[[1280,1440],[1536,1728],[1792,2016],[2048,2304]][limit];
+  const drawn=Math.floor(width*scale/800)*8;
+  $('drawnpixels').textContent=drawn+' × '+Math.ceil(height*drawn/(width*8))*8;
+  $('eyepixels').textContent=width+' × '+height;
+  const profiles=['Balanced','Quality','Performance'];
+  const name=index=>Number.isInteger(index) && index>=0 && index<profiles.length ?
+    profiles[index] : t('Unavailable','Indisponível');
+  const profile=amd ? 'AMD FSR' : own ? name(+$('forms').dataset.value) : t('Stereo','Estéreo');
+  $('resolution').textContent=profile+t(' · Scale ',' · Escala ')+scale+'%';
+  $('wide-note').hidden=profile!=='Performance';
+  $('saved-profile').textContent=!amd && !state.legacy_ofxr && state.revision && state.revision!=='absent' ?
+    t('Saved profile · ','Perfil salvo · ')+(state.frames===1 ? t('Native without Framegen','Nativo sem Framegen') :
+      name(state.picture)) : '';
+  // The loader records half the viewport width, including for an asymmetric One Eye frame.
+  const {eye_width:w,eye_height:h,drawn_width:x,drawn_height:y}=state;
+  $('last-resolution').textContent=w && h && x && y ?
+    t('Last session · rendered frame ','Última sessão · quadro renderizado ')+(2*x)+' × '+y+t(' · output per eye ',' · saída por olho ')+w+' × '+h :
+    state.legacy_ofxr ? '' : t('No per-eye measurement from the last session.','Sem medição por olho na última sessão.');
+  $('size-note').textContent=amd ?
+    t('AMD FSR uses a fixed 80% render scale. Maximum is capped at Detail.',
+      'No AMD FSR, a escala é fixa em 80%. Máxima fica limitada a Detalhe.') :
+    own && profile!=='Performance' && scale<55 ?
+    t('For extra center sharpness, use at least 55%.','Para reforçar a nitidez no centro, use pelo menos 55%.') :
+    own && profile==='Quality' && scale<75 ?
+    t('For extra detail across the whole view in Quality, try 75% or higher.','Para reforçar a nitidez em toda a imagem no Quality, experimente 75% ou mais.') :
+    !own && size===3 && (external==='registered' || external==='disabled') ?
+    t('If OFXR loads, Maximum is capped at 1792 × 2016 per eye even with the DS2 profile off.',
+      'Se o OFXR carregar, Máxima fica limitada a 1792 × 2016 por olho mesmo com o perfil do DS2 desligado.') :
+    limit!==size ?
+    t('Detail is the limit here. Your Maximum preference is kept for compatible modes.',
+      'Detalhe é o limite aqui. Máxima continua salva para modos compatíveis.') :
+    t('The headset may request less. Each mode saves its own render scale before upscaling.',
+      'O visor pode pedir menos. Cada modo guarda sua escala de renderização antes da ampliação.');
+}
+function blocked(data) { return data.running || data.opening || data.launch_unavailable; }
+// A local draft after cancellation is safe. Saving still needs an idle game and
+// the same profile revision, and Steam may finish a launch after we stop measuring.
+function canPreview(data) {
+  return !!data.revision && !needsCheck && !data.launch_unavailable && (!blocked(data) || cancelledHere);
+}
+function calibrationReason(data) {
+  if (data.measure_simulator) return explain(Error('measure-simulator'));
+  if (!data.geforce) return explain(Error('measure-mode'));
+  if (data.frames) return t('Choose Native Framegen under Picture and save to calibrate.',
+    'Para calibrar, escolha Native Framegen em Imagem e salve.');
+  if (data.game_detected) return t('Close the game before starting a new calibration.',
+    'Feche o jogo antes de iniciar outra calibração.');
+  if (blocker(data)) return blocker(data);
+  if (!data.measure_save) return explain(Error('measure-save'));
+  return '';
+}
+function measurement(data) {
+  const trial=data.measure||{}, result=trial.result, phase=trial.phase, decision=data.advice.state;
+  const active=['queued','waiting','warming','measuring'].includes(phase);
+  $('calibration').hidden=data.installed!==1 && !active;
+  const ready=phase==='complete' && decision==='ready' && !data.measure_simulator;
+  const close=data.game_detected ? t('Close the game to review the result here.','Feche o jogo para conferir o resultado aqui.') :
+    blocker(data);
+  const reason=calibrationReason(data);
+  const guide=t('Keep this tab open. Continue a save and walk slowly on the same stretch with menus closed. Scale alternates between 80% and 100% for about 3 min. Opening the VR panel stops the measurement.',
+    'Deixe esta aba aberta. Continue um save e caminhe devagar no mesmo trecho, com os menus fechados. A escala alterna entre 80% e 100% por cerca de 3 min. Abrir o painel de VR interrompe a medição.');
+  const profile=['Balanced','Quality','Performance'][data.picture];
+  $('measure-current').textContent=data.geforce && !data.frames && data.revision ?
+    t('Saved · ','Salvo · ')+profile+' · '+data.own_scale+'%':'';
+  $('measure-hint').textContent=active ? guide : ready ?
+    blocked(data) ? close : dirty ? reason :
+    t('Only the settings in this suggestion will change.','Só os ajustes da sugestão serão alterados.') :
+    reason || t('Starts the game. Keep this tab open and walk for 3 min with menus and the VR panel closed.',
+      'Abre o jogo. Mantenha esta aba aberta e caminhe por 3 min com os menus e o painel de VR fechados.');
+  $('measure').hidden=active || ready;
+  $('measure').disabled=!!reason || $('play').disabled;
+  $('measure-cancel').hidden=!active || !measurePage;
+  for(const id of ['measure-apply','measure-keep']){
+    $(id).hidden=!ready;
+    $(id).disabled=blocked(data) || dirty || busy || needsCheck;
+  }
+  const seconds=Number.isFinite(trial.seconds) ? trial.seconds : 0;
+  const bar=$('measure-progress');
+  bar.hidden=!active;
+  if(phase==='warming'||phase==='measuring') bar.value=seconds;
+  else bar.removeAttribute('value');
+  const pairs=number=>Number(number).toLocaleString(pt?'pt-BR':'en',{maximumFractionDigits:1});
+  const stopped={
+    cancelled:t('Measurement cancelled.','Medição cancelada.'),
+    'measurement-error':t('Could not finish measuring.','Falha ao concluir a medição.'),
+    'measure-mode':explain(Error('measure-mode')),
+    'whole-refused':t('Measurement stopped. The game could not keep the full image at the chosen sharpness.',
+                      'Medição interrompida. O jogo não conseguiu manter a nitidez escolhida na imagem inteira.'),
+    'write-error':t('Measurement stopped. Unable to save progress.','Medição interrompida. Falha ao salvar o andamento.'),
+    'view-changed':t('Measurement stopped after the view or settings changed.','Medição interrompida após mudança na visão ou nos ajustes.'),
+    'view-count':t('Could not confirm the expected number of views for this profile.',
+      'Não foi possível confirmar o número de vistas desenhadas para este perfil.'),
+    'scale-unconfirmed':t('The game did not keep the measured render size.','O jogo não manteve o tamanho de renderização da medição.'),
+    'sample-gap':t('VR stopped reporting frames during the check.','O VR deixou de informar quadros durante a medição.'),
+    'too-few-samples':t('Too few readings to compare render scales.','Poucas leituras para comparar as escalas de renderização.'),
+    'game-fault':t('The mod reported a fault during measurement.','O mod registrou uma falha durante a medição.'),
+    'page-closed':t('Lost contact with the launcher. Retry with this tab open and awake.','A medição parou ao perder contato com o launcher. Tente de novo com esta aba aberta e sem suspensão.'),
+    'waiting-timeout':t('The game did not reach a stable VR view in time.','O jogo não chegou a uma visão estável em VR a tempo.'),
+    'launch-timeout':t('Calibration did not start in time. ','A calibração não começou a tempo. ')+
+      (data.game_detected?t('Close the game before retrying.','Feche o jogo antes de tentar de novo.'):
+        t('If the game opens later, close it before trying again.','Se o jogo abrir mais tarde, feche-o antes de tentar de novo.')),
+    'game-closed':t('Game not detected for measurement.','Jogo não detectado para a medição.')
+  };
+  let summary='';
+  if (phase==='queued') summary=data.launch_ended || data.launch_timeout ?
+    t('Waiting for the game. Check Steam.','Aguardando o jogo. Confira o Steam.') :
+    t('When the game opens, choose Continue.','Quando o jogo abrir, escolha Continuar.');
+  if (phase==='waiting') summary=t('Waiting for stable first-person VR · ','Aguardando VR estável em primeira pessoa · ')+seconds+'/120 s';
+  if (phase==='warming') summary=t('Warming up · ','Estabilizando a imagem · ')+seconds+'/30 s';
+  if (phase==='measuring') summary=t('Pass ','Passagem ')+trial.visit+'/4 · '+trial.scale+'% · '+seconds+'/170 s';
+  if (phase==='stopped') summary=(seconds ? seconds+' s · ' : '')+
+    (stopped[trial.why]||t('Measurement stopped.','Medição interrompida.'))+
+    t(' Your saved settings are unchanged.',' Seus ajustes salvos foram preservados.');
+  if (phase==='complete') {
+    if (trial.simulator || data.measure_simulator) summary=t('Simulator result. No settings changed.',
+      'Resultado do simulador. Nenhum ajuste foi alterado.');
+    else if (!result?.comparable) summary=t('The readings varied too much. Your settings are unchanged.',
+      'As leituras variaram demais. Seus ajustes foram preservados.');
+    else if (!result.scale) summary=t('No reliable suggestion. Your settings are unchanged.',
+      'Sem sugestão confiável. Seus ajustes foram preservados.');
+    else if (ready) summary=t('Suggested render scale · ','Escala sugerida · ')+result.scale+'%'+(result.triple72?' · 72 Hz ×3':'');
+    else if (decision==='kept') summary=t('You kept your settings.','Você manteve os ajustes.');
+    else if (decision==='applied') summary=t('Suggestion applied.','Sugestão aplicada.');
+    else if (data.running || data.opening) summary=close;
+    else summary=t('A previous result no longer applies. Your settings are unchanged.',
+      'O resultado anterior perdeu a validade. Seus ajustes foram preservados.');
+    if (result?.comparable && !trial.simulator && !data.measure_simulator &&
+        [result.hz,result.low_pairs,result.high_pairs].every(Number.isFinite)) {
+      summary+=' '+result.hz+' Hz · '+t('Lower rates','Ritmos mais baixos')+' · 80% '+pairs(result.low_pairs)+
+        t(' pairs/s · 100% ',' pares/s · 100% ')+pairs(result.high_pairs)+t(' pairs/s.',' pares/s.');
+    }
+  }
+  if ($('measure-status').textContent!==summary) $('measure-status').textContent=summary;
+}
+function saveIssue(data) {
+  return explain(Error(data.missing_documents?'missing-documents':data.unverified_saves?'saves-unverified':'saves-unavailable'));
+}
+function blocker(data) {
+  if (needsCheck) return t('Check the current state before retrying.','Confira o estado atual antes de tentar de novo.');
+  if (data.game_detected) return t('Game detected in this folder. Check VR in the headset.',
+    'Jogo detectado nesta pasta. Confira o VR no visor.');
+  if (data.running) return explain(Error('running'));
+  if (data.launch_ended) return t('The game was detected and closed. Wait before retrying.',
+    'O jogo foi detectado e fechou. Aguarde antes de tentar de novo.');
+  if (data.opening) return t('Request sent to Windows. Check Steam for sign-in or updates.',
+    'Pedido enviado ao Windows. Confira o login e as atualizações no Steam.');
+  if (data.launch_unavailable) return explain(Error('launch-state'));
+  const installed=data.installed===1;
+  if (dirty) return installed ? t('Save settings before playing.','Salve os ajustes antes de jogar.') :
+    t('Save settings before installing.','Salve os ajustes antes de instalar.');
+  if (data.installed===2) return explain(Error('occupied'));
+  if (!data.registered) return explain(Error('steam-location'));
+  if (!data.version) return explain(Error('version'));
+  if (!data.saves) return saveIssue(data);
+  if (installed && !data.revision) return explain(Error('profile'));
+  if (installed && !data.runtime) return explain(Error('runtime'));
+  if (installed && data.record_unavailable) return explain(Error('changedrecord'));
+  if (installed && data.frame_conflict) return conflictMessage();
+  return '';
+}
+function actions(data) {
+  const installed=data.installed===1, wait=blocked(data) || busy || needsCheck, reason=blocker(data);
+  const focused=document.activeElement;
+  $('blocker').textContent=busy?'':reason;
+  $('steam-timeout').hidden=!installed || !data.launch_timeout || busy || needsCheck || dirty || data.launch_unavailable;
+  if (!busy && ((focused===$('blocker') && !reason) ||
+      (focused===$('steam-timeout') && focused.hidden))) focusNotice();
+  $('blocker').classList.toggle('warn',needsCheck || !!data.launch_ended || (!data.game_detected && (data.running || !data.opening)));
+  $('recheck').hidden=dirty || (!needsCheck && !reason && !data.frame_warning);
+  $('language').disabled=wait || dirty || !data.revision;
+  $('save').hidden=!dirty;
+  $('save').disabled=wait || !data.revision;
+  $('discard').hidden=!dirty;
+  $('discard').disabled=busy;
+  $('remove').hidden=!installed || dirty;
+  $('remove').disabled=wait || dirty;
+  $('migrate').disabled=wait || dirty || !data.revision;
+  $('install').hidden=installed || dirty;
+  $('install').disabled=wait || !!reason;
+  $('play').hidden=!installed || dirty;
+  $('play').disabled=$('prepare').disabled=!installed || wait || !!reason;
+  presetActions(data);
+}
+function activity(data) {
+  const installed=data.installed===1, other=data.installed===2, known=!!data.version, wait=blocked(data);
+  if (!wait) cancelledHere=false;
+  const uncertain=data.running && !data.game_detected;
+  $('vr').className='big '+(uncertain || data.launch_ended || data.launch_unavailable || other?'warn':installed && known && !data.opening?'on':'');
+  $('vr').textContent=data.game_detected?t('Game detected','Jogo detectado'):uncertain?t('Game unconfirmed','Jogo não confirmado'):
+    data.launch_ended?t('Game closed','Jogo fechado'):data.opening?t('Waiting for game','Aguardando o jogo'):
+    other?t('Another DLL','Outra DLL'):installed?t('Installed','Instalado'):t('Not installed','Não instalado');
+  $('why').textContent=data.game_detected?t('Check VR in the headset.','Confira o VR no visor.'):
+    uncertain?t('Check DS2.exe.','Confira o DS2.exe.'):data.launch_ended?t('Check Steam.','Confira o Steam.'):data.opening?
+    t('Request sent to Windows.','Pedido enviado ao Windows.'):data.launch_unavailable?explain(Error('launch-state')):
+    data.record_unavailable?explain(Error('changedrecord')):data.frame_conflict?t('Check OFXR under Picture.','Confira o OFXR em Imagem.'):t('Steam edition','Versão Steam');
+  $('why').classList.toggle('warn',(data.frame_conflict || data.record_unavailable) && !wait);
+  document.querySelectorAll('#picture input,#picture button,#picture select,#comfort input,#comfort button,#comfort select')
+    .forEach(input=>input.disabled=!canPreview(data));
+  for (const id of ['record','browse']) $(id).disabled=wait || needsCheck;
+  for (const id of ['dismiss','report','measure-cancel']) $(id).disabled=needsCheck;
+  actions(data);
+  measurement(data);
+  image();
+}
+function node(name,cls,text) {
+  const e = document.createElement(name);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+function turning(smooth) {
+  select('turn',smooth?1:0);
+  for(const row of $('turn-settings').children) row.hidden=(row.dataset.turn==='smooth_turn_dps')!==smooth;
+}
+const presets=document.querySelectorAll('[data-preset]');
+const checkedKeys=()=>Array.from($('preset-list').querySelectorAll('input:checked'),input=>input.value);
+function closePreview() {
+  $('preset-preview').hidden=true;
+  $('preset-list').replaceChildren();
+  for(const button of presets) button.setAttribute('aria-pressed','false');
+}
+function presetActions(data) {
+  const unavailable=blocked(data) || busy || needsCheck || !data.revision || data.legacy_ofxr || dirty;
+  for(const button of presets) button.disabled=unavailable;
+  const preview=!$('preset-preview').hidden, count=$('preset-list').childElementCount;
+  $('preset-save').hidden=!count;
+  $('preset-save').disabled=unavailable || !checkedKeys().length;
+  const hint=dirty ? t('Save your edits before previewing a preset.','Salve suas alterações antes de conferir um perfil.') :
+    data.legacy_ofxr ? t('Confirm the change to your old profile first.','Confirme primeiro a mudança no perfil antigo.') :
+    !preview ? t('Choose a preset to preview changes.','Escolha um perfil para conferir as mudanças.') :
+    !count ? t('All these settings already match.','Todos esses ajustes já estão iguais.') :
+    t('Current → suggested. Uncheck any changes you want to skip.','Atual → sugerido. Desmarque o que quiser manter como está.');
+  if ($('preset-note').textContent!==hint) $('preset-note').textContent=hint;
+}
+function previewPreset(button) {
+  const preset=button.dataset.preset;
+  closePreview();
+  for (const [key,value] of Object.entries(state.presets[preset])) {
+    const field=state.fields.find(row=>row.key===key);
+    if(!field || field.value===value) continue;
+    const input=document.querySelector('[data-field="'+key+'"]');
+    const label=v=>input.type==='checkbox' ? v?t('On','Ligado'):t('Off','Desligado') :
+      [...input.options].find(option=>+option.value===v).textContent;
+    const row=node('label'), check=node('input'), text=node('span','',field.label);
+    Object.assign(check,{type:'checkbox',value:key,checked:true});
+    text.append(node('span','small',label(field.value)+' → '+label(value)));
+    row.append(check,text);
+    $('preset-list').append(row);
+  }
+  button.setAttribute('aria-pressed','true');
+  $('preset-preview').dataset.name=preset;
+  $('preset-preview').hidden=false;
+  presetActions(state);
+}
+function settings(fields) {
+  // Keep the disclosures in place across refreshes. Unlisted fields remain visible under Basic.
+  const groups = new Map();
+  for (const group of document.querySelectorAll('#advanced [data-keys]')) {
+    group.replaceChildren();
+    for (const key of group.dataset.keys.split(' ')) groups.set(key,group);
+  }
+  $('basic').replaceChildren();
+  $('turn-settings').replaceChildren();
+  const values = {
+    scene_way: [t('Window','Janela'), t('Around you','Em volta')],
+    game_notices: [t('Off','Desligado'),t('Important','Importantes'),t('All','Todos')],
+    tips: [t('Small','Pequena'),t('Large','Grande')],
+    tips_when: [t('Never','Nunca'),t('Until learned','Até aprender'),t('Always','Sempre')]
+  };
+  fields.forEach(item=>{
+    const row = node('label','line'), copy = node('span','words');
+    const smooth=item.key==='smooth_turn_dps', angle=item.key==='turn_degrees';
+    if(smooth || angle) {
+      row.dataset.turn=item.key;
+      item=smooth ? {...item,min:item.step,value:item.value||90,label:t('Turn speed','Velocidade de giro'),
+        hint:t('With the stick fully tilted','Com o analógico todo inclinado')} :
+        {...item,label:t('Angle per push','Ângulo por toque'),hint:t('Each push of the stick','A cada toque no analógico')};
+    }
+    copy.append(node('span','name',item.label),node('small','small',item.hint));
+    row.append(copy);
+    const choices = values[item.key];
+    const input = node(choices ? 'select' : 'input');
+    input.dataset.field = item.key;
+    if (choices) {
+      choices.forEach((label,i)=>input.add(new Option(label,i+item.min)));
+      input.value = item.value;
+      row.append(input);
+    } else if (item.toggle) {
+      input.type='checkbox'; input.checked=!!item.value;
+      row.append(input);
+    } else {
+      const range = node('span','set'), amount = node('output','value');
+      Object.assign(input,{type:'range',min:item.min,max:item.max,step:item.step,value:item.value});
+      const update=()=>amount.textContent=Number(input.value).toLocaleString(pt?'pt-BR':'en')+' '+item.unit;
+      input.oninput=update; update(); range.append(input,amount); row.append(range);
+    }
+    input.onchange=edit;
+    const target = smooth || angle ? $('turn-settings') : groups.get(item.key) || $('basic');
+    target.append(row);
+  });
+  turning(fields.some(item=>item.key==='smooth_turn_dps' && item.value>0));
+}
+function render(data) {
+  // State has no stable session identifier. A fresh snapshot can describe different report data.
+  clearReportConsent();
+  // A cancel can reach the Player even when its reply is lost. Only a fresh
+  // snapshot confirming cancellation can then unlock the local preview.
+  if (checkCancel && data.measure?.phase==='stopped' && data.measure.why==='cancelled') {
+    measurePage='';
+    cancelledHere=true;
+  }
+  checkCancel=false;
+  state=data; pt=data.language==='pt-BR'; dirty=false; needsCheck=false;
+  closePreview();
+  language();
+  const installed=data.installed===1, other=data.installed===2, known=!!data.version;
+  $('game').textContent=data.version || (data.game?t('Unknown version','Versão desconhecida'):t('Locate the game','Localize o jogo'));
+  $('location').textContent=data.game || t('Choose the folder containing DS2.exe.','Escolha a pasta com DS2.exe.');
+  $('path-recovery').hidden=!data.path_recovered;
+  $('installation').className=other||!known||!data.registered?'warn':'';
+  $('installation').textContent=other?t('A different version.dll is present. It will be preserved.','Há outro version.dll. O arquivo será preservado.'):
+    !data.registered?explain(Error('steam-location')):!known?t('Supported version ','Versão compatível ')+data.supported:
+    installed?t('The installed DLL matches this package.','A DLL instalada é idêntica à deste pacote.'):t('Version supported.','Versão compatível.');
+  $('mixed-profiles').hidden=!data.mixed_profiles;
+  $('saves-status').classList.toggle('warn',!data.saves && !data.running);
+  $('saves-status').textContent=data.running ? t('Saves are checked with the game closed.','Os saves são conferidos com o jogo fechado.') : data.empty_saves?
+    t('No local saves to copy yet.','Ainda não há saves locais para copiar.') : !data.saves?
+    saveIssue(data) : data.metadata_only ?
+    t('Only local metadata is available for backup. No saved progress found.',
+      'Apenas os metadados locais estão disponíveis para cópia. Nenhum progresso salvo foi encontrado.') :
+    t('Local saves are available for backup.','Os saves locais estão disponíveis para cópia.');
+  $('card').textContent=data.card||t('Unknown GPU','Placa desconhecida');
+  $('gpu-memory').textContent=data.card && data.mb ? (data.mb/1024).toLocaleString(pt?'pt-BR':'en',{maximumFractionDigits:1})+' GB' : '';
+  $('capability').classList.toggle('warn',!data.nvidia || data.mb<14000);
+  $('capability').textContent=data.amd?
+    t('Radeon hardware is untested. Run the game once without the mod to create its graphics settings.',
+      'Ainda não testamos em uma Radeon. Abra o jogo uma vez sem o mod para criar as opções gráficas.'):
+    !data.nvidia && !data.card?t('GPU detection failed. VR requires NVIDIA or AMD. Check which GPU the game uses.',
+                                  'Falha ao identificar a GPU. O VR requer NVIDIA ou AMD. Confira a placa usada pelo jogo.'):
+    !data.nvidia?t('Detected GPU unsupported. VR requires NVIDIA or AMD. Check which GPU the game uses.',
+                   'Placa detectada sem suporte. O VR requer NVIDIA ou AMD. Confira a placa usada pelo jogo.'):
+    !data.mb?t('Video memory unknown. Start with Light.','Memória de vídeo desconhecida. Comece em Leve.'):
+    data.mb<14000?t('Start with Light. We tested an RTX 4080 SUPER with 16 GB.','Comece em Leve. O teste foi com uma RTX 4080 SUPER de 16 GB.'):
+    t('Tested on an RTX 4080 SUPER 16 GB. No minimum GPU confirmed.','Teste com uma RTX 4080 SUPER de 16 GB. Ainda não há GPU mínima confirmada.');
+  $('fsr').hidden=!data.amd;
+  $('layer-warning').hidden=!data.frame_warning;
+  $('layer-warning').textContent=layerWarning();
+  $('migration').hidden=!data.legacy_ofxr;
+  $('dlssrow').hidden=!data.nvidia; $('dlss').textContent=data.dlss||t('Not found','Não encontrado');
+  $('runtime').classList.toggle('warn', !data.runtime);
+  $('runtime').textContent=data.runtime?t('OpenXR configured','OpenXR configurado'):t('Set up OpenXR','Configure o OpenXR');
+  $('controllers').textContent=data.controllers<0?t('Check controller tracking in VR.','Confira o rastreio dos controles em VR.'):
+    t('Controllers tracked last session · ','Controles rastreados na última sessão · ')+data.controllers+'/2';
+  $('last').textContent=data.hz?t('Last Player reading · ','Última leitura do Player · ')+data.hz+' Hz':
+    t('Waiting for a headset reading','Aguardando uma leitura do visor');
+  $('fault').hidden=!data.fault;
+  $('record').value=recording(data);
+  $('profile').hidden=!!data.revision;
+  $('profile').textContent=explain(Error('profile'));
+  $('frames').value=String(data.frames);
+  scales={own_scale:data.own_scale,other_scale:data.other_scale};
+  $('scale').value=scales[scaleKey()]; $('triple').checked=data.triple;
+  $('preferred-hz').value=String(data.preferred_hz||0);
+  select('forms',data.picture); select('quality',data.quality);
+  settings(data.fields);
+  activity(data);
+  if (selected==='guide') showGuide();
+}
+function changes() {
+  const data={pt:$('language').value==='pt-BR',picture:+$('forms').dataset.value,quality:+$('quality').dataset.value,
+    ...scales,frames:+$('frames').value,preferred_hz:+$('preferred-hz').value,triple:$('triple').checked,revision:state.revision};
+  document.querySelectorAll('[data-field]').forEach(x=>data[x.dataset.field]=x.type==='checkbox'?+x.checked:+x.value);
+  if ($('turn').dataset.value==='0') data.smooth_turn_dps=0;
+  return data;
+}
+const operations = {
+  record:()=>t('Recording preference saved for the next launch.','Opção de gravação salva para a próxima abertura.'),
+  preset:()=>t('Selected changes saved.','Mudanças marcadas salvas.'),
+  'measure-apply':()=>t('Suggestion applied. Check the result on your next playthrough.',
+    'Sugestão aplicada. Confira a imagem na próxima partida.'),
+  'measure-keep':()=>t('Current settings kept.','Ajustes atuais mantidos.'),
+  migrate:()=>t('Native without Framegen saved. Your render scales are unchanged.','Nativo sem Framegen salvo. Suas escalas foram preservadas.'),
+  state:()=>state.installed===1?t('The installed DLL matches this package.','A DLL instalada é idêntica à deste pacote.'):'',
+  install:()=>state.copied_metadata_only?t('Installed. Only metadata was found and backed up.','Instalado. Só havia metadados para copiar. Cópia conferida.'):
+    state.backed_up?t('Installed. Local saves backed up and verified.','Instalado. Saves locais copiados e conferidos.'):
+    t('Installed. There were no local saves to copy.','Instalado. Ainda não havia saves locais para copiar.'),
+  remove:()=>t('Removed. Your saves and settings were kept.','Removido. Seus saves e ajustes foram mantidos.'),
+  play:()=>state.copied_metadata_only?t('Metadata backed up. No saved progress found.','Metadados copiados. Sem progresso salvo.'):
+    state.backed_up?t('Local backup verified.','Cópia local conferida.'):
+    t('There were no local saves to copy.','Ainda não havia saves locais para copiar.'),
+  prepare:()=>t('Once the game opens, let it prepare shaders.','Quando o jogo abrir, aguarde a preparação dos shaders.'),
+  save:()=>t('Settings saved.','Ajustes salvos.')
+};
+function work(action) {
+  const labels={
+    send:t('Sending request to Player','Enviando pedido ao Player'),
+    check:t('Checking Steam and game files','Conferindo o Steam e o jogo'),
+    read:t('Reading local saves','Lendo os saves locais'),
+    copy:t('Copying local saves','Copiando os saves locais'),
+    verify:t('Verifying backup','Conferindo a cópia'),
+    install:t('Installing the mod','Instalando o mod'),
+    confirm:t('Verifying the installed DLL','Conferindo a DLL instalada'),
+    launch:t('Request sent to Windows','Pedido enviado ao Windows')
+  };
+  const label=$(action).querySelector('[data-pt]'), bar=$('progress'), started=performance.now();
+  label.textContent=action==='install'?t('Installing…','Instalando…'):t('Opening…','Abrindo…');
+  const tick=()=>{
+    const elapsed=Math.floor((performance.now()-started)/1000);
+    $('elapsed').textContent=elapsed+' s'+(elapsed>=10?t(' · This may take a few minutes.',' · Pode levar alguns minutos.'):'');
+  };
+  let launched=false;
+  const update=({stage,done,total})=>{
+    if(stage==='launch') launched=true;
+    if (!labels[stage]) throw Error('connection');
+    $('stage').textContent=labels[stage];
+    $('count').textContent=total ? done+' / '+total+t(' files',' arquivos') : '';
+    if(total) { bar.max=total; bar.value=done; }
+    else bar.removeAttribute('value');
+  };
+  update({stage:'send'});
+  tick();
+  const timer=setInterval(tick,1000);
+  $('work').hidden=false;
+  return {update,launched:()=>launched,finish(){
+    clearInterval(timer);
+    $('work').hidden=true;
+    label.textContent=t(label.dataset.en,label.dataset.pt);
+  }};
+}
+function run(action,params={}) {
+  return task(async()=>{
+    if (dirty && action!=='save') return say(t('Save your changes first.','Salve as mudanças primeiro.'),true);
+    const tracked=['install','play','prepare','measure'].includes(action);
+    const rechecking=action==='state' && !$('recheck').hidden;
+    if (tracked || action==='remove') params.game_revision=state.game_revision;
+    say(tracked?'':action==='state'?t('Checking the game and saves…','Conferindo o jogo e os saves…'):t('Please wait…','Aguarde…'));
+    if (['play','prepare','measure'].includes(action)) {
+      if (state.record_unavailable) return say(explain(Error('changedrecord')),true);
+      params.revision=state.revision;
+      params.expected_record=Number(recording(state));
+      params.mixed_profiles_hidden=$('mixed-profiles').hidden;
+    }
+    if(action==='measure') {
+      const bytes=crypto.getRandomValues(new Uint8Array(16));
+      params.page=measurePage=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    }
+    const progress=tracked ? work(action) : null;
+    try { render(await api(action,params,false,progress?.update)); }
+    catch(error) {
+      // Once the launch is acknowledged, a lost final line must not orphan the
+      // active measurement. Its page can still check again and cancel it.
+      if(action==='measure' && params.page===measurePage && !progress.launched()) measurePage='';
+      if(error.message==='mixed-profiles') {
+        state.mixed_profiles=true;
+        $('mixed-profiles').hidden=false;
+        return say($('mixed-profiles').textContent,true);
+      }
+      if (!tracked) {
+        if (error.message==='game-changed' || ['measure-apply','measure-keep','preset'].includes(action)) needsCheck=true;
+        throw error;
+      }
+      // The action may have finished even if its final line never arrived. A recheck only reads state.
+      needsCheck=true;
+      return say($('stage').textContent+' · '+explain(error),true);
+    } finally { progress?.finish(); }
+    if (action==='install') tab('home');
+    if (action==='record' && recording(state)!==(params.always?'2':params.on?'1':'0'))
+      return say(explain(Error('changedrecord')),true);
+    say(rechecking?t('Check complete.','Conferência concluída.'):operations[action]?.()||'');
+  });
+}
+$('migrate').onclick=()=>run('migrate',{revision:state.revision});
+for(const button of presets) button.onclick=()=>previewPreset(button);
+$('preset-list').onchange=()=>presetActions(state);
+$('preset-cancel').onclick=()=>{
+  const source=document.querySelector('[data-preset][aria-pressed=true]');
+  closePreview();
+  presetActions(state);
+  source?.focus();
+};
+$('preset-save').onclick=event=>{
+  const keys=checkedKeys(), preset=$('preset-preview').dataset.name;
+  if (event.detail<2 && keys.length) run('preset',{preset,keys,revision:state.revision});
+};
+for (const id of ['install','play','browse','measure']) $(id).onclick=event=>{
+  if (event.detail<2) run(id);
+};
+$('recheck').onclick=()=>run('state');
+for (const id of ['measure-apply','measure-keep']) $(id).onclick=event=>{
+  if (event.detail<2 && state.advice.state==='ready') run(id,{id:state.advice.id,revision:state.revision});
+};
+$('measure-cancel').onclick=()=>task(async()=>{
+  if (!measurePage) return;
+  say(t('Cancelling measurement…','Cancelando a medição…'));
+  let data;
+  try { data=await api('measure-cancel',{page:measurePage}); }
+  catch(error) {
+    // A missing reply does not prove cancellation. Keep ownership for a retry.
+    if (error.message==='connection') checkCancel=needsCheck=true;
+    if (error.message==='measure-ended') measurePage='';
+    throw error;
+  }
+  measurePage='';
+  cancelledHere=true;
+  render(data);
+  say(canPreview(data) && blocked(data) ?
+    t('Measurement cancelled. You can preview changes. Save once Steam and the game are idle.',
+      'Medição cancelada. Você pode editar a prévia. Salve quando o jogo fechar e a espera do Steam terminar.') :
+    t('Measurement cancelled.','Medição cancelada.'));
+});
+// Closing a tab does not close the launcher process. A lost page must also expire without a final message.
+window.addEventListener('pagehide',()=>{
+  const page=measurePage;
+  measurePage='';
+  if(page) api('measure-cancel',{page},true).catch(()=>{});
+});
+setInterval(async()=>{
+  const page=measurePage;
+  if(!page) return;
+  try { await api('measure-pulse',{page}); }
+  catch(error) { if(error.message==='measure-ended' && measurePage===page) measurePage=''; }
+},5000);
+$('prepare').onclick=()=>{if(confirm(t('Launch the game in VR through Steam to prepare shaders?','Abrir o jogo em VR pelo Steam para preparar os shaders?'))) run('prepare');};
+$('remove').onclick=()=>{
+  const message=t('Remove this package’s version.dll from the following folder?',
+    'Remover o version.dll deste pacote da pasta abaixo?');
+  if(confirm(message+'\n\n'+state.game)) run('remove',{confirm:true});
+};
+$('save').onclick=()=>{if(dirty) run('save',changes());};
+$('discard').onclick=()=>task(async()=>{
+  if (!dirty) return;
+  say(t('Reading saved settings…','Lendo ajustes salvos…'));
+  // Re-read the current profile, including edits made in VR or in another launcher. Never write on discard.
+  render(await api('state'));
+  say(t('Changes discarded.','Alterações descartadas.'));
+});
+$('record').onchange=()=>{
+  const choice=$('record').value;
+  $('record').value=recording(state);
+  run('record',{on:choice!=='0',always:choice==='2'});
+};
+$('dismiss').onclick=()=>run('ack',{fault_id:state.fault_id});
+$('language').onchange=({target})=>{
+  // Only a confirmed save changes the language. A rejected request must not leak into a later picture edit.
+  const lang=target.value, params=changes();
+  target.value=state.language;
+  if(!state.legacy_ofxr) return !dirty && run('save',params);
+  say(lang==='pt-BR'?'No aviso do OFXR, use “Confirm change” e escolha português de novo.':
+    'In the OFXR notice, choose “Confirmar mudança”, then select English again.',true,lang);
+};
+$('scale').oninput=()=>{scales[scaleKey()]=+$('scale').value;image();edit();};
+$('triple').onchange=$('preferred-hz').onchange=()=>{image();edit();};
+$('multiplier').onchange=()=>{
+  if ($('multiplier').disabled) return;
+  $('triple').checked=$('multiplier').value==='3';
+  image();edit();
+};
+$('rate-advanced').ontoggle=()=>{if(state) ratePreview($('frames').value==='0');};
+$('frames').onchange=()=>{$('scale').value=scales[scaleKey()];image();edit();};
+for (const group of ['forms','quality']) [...$(group).children].forEach((button,index)=>{
+  button.onclick=()=>{
+    if (group==='quality' && button.getAttribute('aria-pressed')==='true') return;
+    select(group,index);image();edit();
+  };
+});
+[...$('turn').children].forEach((button,index)=>{
+  button.onclick=()=>{turning(index===1);edit();};
+});
+function clearReportConsent() {
+  $('hands').checked=$('memory').checked=false;
+}
+// A hidden tab can miss a whole session between status checks.
+document.addEventListener('visibilitychange',()=>{if(document.hidden) clearReportConsent();});
+let reportResult;
+function reportNotice() {
+  if (!reportResult) return;
+  const failed=reportResult instanceof Error;
+  $('saved').classList.toggle('warn',failed);
+  $('saved').textContent=failed ? explain(reportResult) : t('On the desktop · ','Na área de trabalho · ')+reportResult.file;
+}
+async function saveReport() {
+  const options={description:$('description').value,hands:$('hands').checked,memory:$('memory').checked};
+  clearReportConsent();
+  say('');
+  $('saved').classList.remove('warn');
+  $('saved').textContent=t('Saving…','Salvando…');
+  try { reportResult=await api('report',options); }
+  catch(error) { reportResult=error; throw error; }
+  finally {
+    reportNotice();
+    $('saved').scrollIntoView({block:'nearest'});
+  }
+}
+$('report').onclick=event=>{if(event.detail<2) task(saveReport);};
+
+// The same shapes as the controls in VR, in the same 96-unit square.
+function draw(shapes) {
+  const canvas=node('canvas');
+  canvas.width=canvas.height=192; canvas.setAttribute('aria-hidden','true');
+  const c=canvas.getContext('2d'); c.scale(2,2); c.lineJoin=c.lineCap='round';
+  for (const s of shapes) {
+    if (!s.at.length) continue;
+    c.beginPath();
+    const [x,y]=s.at[0], [a,b]=s.at[1]||[];
+    c.fillStyle=c.strokeStyle=['#eaf2f6','#081119','#ffb75b'][s.ink];
+    if (s.type<=2) c.arc(x,y,s.size,s.type===2?s.from*Math.PI/180:0,s.type===2?s.to*Math.PI/180:Math.PI*2);
+    else if(s.type===5) c.roundRect(x-s.wider,y-s.wider,a-x+s.wider*2,b-y+s.wider*2,s.size+s.wider);
+    else {c.moveTo(x,y); for(const point of s.at.slice(1)) c.lineTo(...point); if(s.type===4) c.closePath();}
+    if (s.type===0||s.type>=4) c.fill();
+    const width=(s.type===4?2*s.size:s.thick)+2*s.wider;
+    if(width>0){c.lineWidth=width;c.stroke();}
+  }
+  return canvas;
+}
+function searchText(value) {
+  // Accept both "D-pad" and "dpad", and Portuguese words typed without accents.
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s-]+/g,'');
+}
+function search() {
+  const term=searchText($('search').value);
+  const titles=$('gestures').querySelectorAll('h3');
+  $('gestures').querySelectorAll('article').forEach(x=>x.hidden=!searchText(x.textContent).includes(term));
+  $('no-match').hidden=!!$('gestures').querySelector('article:not([hidden])');
+  for(const title of titles){
+    let next=title.nextElementSibling; title.hidden=true;
+    while(next && next.tagName!=='H3'){if(!next.hidden) title.hidden=false; next=next.nextElementSibling;}
+  }
+}
+async function showGuide(){
+  const id=++loadingGuide;
+  try {
+    const guide=await api('controls');
+    if(id!==loadingGuide) return;
+    const list=$('gestures'); list.replaceChildren();
+    for(const row of guide.controls){
+      if (!row.text) {list.append(node('h3','label',row.title));continue;}
+      const item=node('article'), pictures=node('div'), words=node('div');
+      for(const art of row.art) pictures.append(draw(art));
+      words.append(node('strong','',row.title),node('p','',row.text));
+      if(row.menu) words.append(node('p','small',t('In menus · ','Nos menus · ')+row.menu));
+      item.append(pictures,words);list.append(item);
+    }
+    search();
+  } catch(error) {say(explain(error),true);}
+}
+$('search').oninput=search;
+function tab(name) {
+  selected=name;
+  for(const link of document.querySelectorAll('[data-view]')){
+    if(link.dataset.view===name) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  for(const page of document.querySelectorAll('.view')) page.hidden=page.id!==name;
+  document.querySelector('main').scrollTop=0;
+  if(name==='guide') showGuide();
+}
+document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>tab(button.dataset.view));
+$('menu-guide').onclick=()=>{tab('guide');$('menu-tip').focus();};
+$('see').onclick=()=>{tab('issues');$('report-title').focus();};
+language();
+run('state');
+// A slow reply must not override a newer status while we keep a draft in place.
+let issuedPoll=0, finishedPoll=0;
+setInterval(async()=>{
+  if(busy || !state || needsCheck) return;
+  const previous=state, poll=++issuedPoll;
+  const stale=()=>busy || needsCheck || previous!==state || poll<finishedPoll;
+  try {
+    const r=await api('busy');
+    if(stale()) return;
+    if (recording(r)!==recording(state)) {
+      Object.assign(state,{record_unavailable:r.record_unavailable,record:r.record,always:r.always});
+      $('record').value=recording(state);
+      activity(state);
+      if (!r.running && !r.opening) say(explain(Error('changedrecord')),true);
+    }
+    state.measure=r.measure;
+    measurement(state);
+    if (r.running!==state.running || r.opening!==state.opening || r.launch_unavailable!==state.launch_unavailable ||
+        r.launch_timeout!==state.launch_timeout || r.game_detected!==state.game_detected || r.launch_ended!==state.launch_ended) {
+      clearReportConsent();
+      if (dirty) {
+        Object.assign(state,r);
+        activity(state);
+      } else {
+        const fresh=await api('state');
+        if(!dirty && !stale()) {
+          render(fresh);
+          say('');
+        }
+      }
+    }
+  } catch(error) {
+    if(stale()) return;
+    clearReportConsent();
+    say(explain(error),true);
+    if(!dirty) {
+      needsCheck=true;
+      activity(state);
+    }
+  } finally { finishedPoll=Math.max(finishedPoll,poll); }
+},5000);

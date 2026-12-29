@@ -1,0 +1,59 @@
+{
+  "revision": 2,
+  "ready": true,
+  "scenes": [
+    "slope",
+    "slope-2",
+    "interior"
+  ],
+  "en": {
+    "title": "Wrist, objectives and cargo",
+    "items": [
+      {
+        "id": "vitals",
+        "text": "Turn the left wrist while standing and walking. Check blood, stamina, breath and weather. A missing reading shows a dash. Look away and check that the details panel closes."
+      },
+      {
+        "id": "pages",
+        "text": "With 4+ accepted orders, check both directions and three per page. A valid right-stick page change must not turn the player. Repeat while aiming or holding cargo."
+      },
+      {
+        "id": "orders",
+        "text": "Compare accepted orders, progress and destination with the game's Orders screen. Compare the main objective separately. Recheck after a real order changes."
+      },
+      {
+        "id": "cargo",
+        "text": "Before and after moving one known package, compare the count, weight, capacity and exact units with the game's cargo screen in the same state."
+      },
+      {
+        "id": "gear-tabs",
+        "text": "Look at the wrist. From centre, push the right stick up for Weapons. Close the wheel and repeat down for Tools. Check that the player stays standing. Lower the wrist to cancel."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Pulso, objetivos e carga",
+    "items": [
+      {
+        "id": "vitals",
+        "text": "Vire o pulso esquerdo parado e andando. Confira sangue, resistência, fôlego e clima. Dados ausentes têm um traço. Desvie o olhar e confira se o painel de detalhes fecha."
+      },
+      {
+        "id": "pages",
+        "text": "Com 4 ou mais pedidos aceitos, confira ida e volta e três por página. Uma troca válida pelo analógico direito não deve girar o jogador. Repita mirando ou com carga na mão."
+      },
+      {
+        "id": "orders",
+        "text": "Compare pedidos aceitos, progresso e destino com a tela de pedidos do jogo. Confira o objetivo principal à parte. Repita após uma mudança real em um pedido."
+      },
+      {
+        "id": "cargo",
+        "text": "Antes e depois de mover um volume conhecido, compare volumes, peso, capacidade e unidades exatas com a tela de carga do jogo no mesmo estado."
+      },
+      {
+        "id": "gear-tabs",
+        "text": "Olhe para o pulso. Do centro, empurre o analógico direito para cima para Armas. Feche a roda e repita para baixo para Ferramentas. Confira se ficou em pé. Abaixe o pulso para cancelar."
+      }
+    ]
+  }
+}

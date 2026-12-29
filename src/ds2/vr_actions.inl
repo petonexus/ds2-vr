@@ -1,0 +1,51 @@
+// What he chose in the wheel, and what his hands feel of all that the mod shows. On the session's thread. Included after Output.
+
+void VrSession::Output::Idle(bool may, const core::Pose& head, const xr::StereoFrame& frame, const VrPorts& ports) {
+    const auto now = GetTickCount64();
+    const bool was = scope.looks_far();
+    const bool free = may && body->hand_free(0) && body->hand_free(1) && core::Ideas::On(core::Idea::FarHands);
+    const bool pushed = scope.HearPushes(free && xr::Tracked(frame, true), head, controllers, now);
+    // No hand counts as empty here, so none opens it at the eyes.
+    if (scope.LookFar(may && xr::Tracked(frame, true), head, {}, FarMarkOffer(scope.hint(), now), controllers, frame.display_time, now)) {
+        body->PressAction(core::FarMark::kPress);
+        NoteFarMark();
+        if (ports.log) ports.log("look far: marks what is in the middle");
+    }
+    if (was != scope.looks_far() && ports.log) ports.log(was ? "look far: closed" : pushed ? "look far: by both hands" : "look far: from the wheel");
+
+    const auto line = photo.Follow(now, [&](UINT64 list) { return gpu && gpu->finished(list); });
+    if (!line.empty() && ports.log) ports.log(line);
+    if (photo.TakeCount()) idle_ticks = {core::Tick{.25f, 20}, core::Tick{.25f, 20}};
+    if (photo.TakeShutter()) idle_ticks = {core::Tick{.6f, 30, 90}, core::Tick{.6f, 30, 90}};
+    if (auto thumb = photo.TakeSmall(); !thumb.empty()) {
+        photo_card.Show(std::move(thumb));
+        idle_ticks[0] = core::Tick{.4f, 25};  // the hand where it shows
+    }
+}
+
+// For each hand the one that goes first.
+xr::PerHand<core::Tick> VrSession::Output::TakeTicks() {
+    auto ticks = body->TakeTicks();
+    const auto eyes = scope.TakeTicks(), idle = std::exchange(idle_ticks, {});
+    ticks.left = core::StrongerTick(ticks.left, core::StrongerTick(eyes[0], idle[0]));
+    for (const auto& tick : {core::StrongerTick(eyes[1], idle[1]), panel->TakeTick(), gear.TakeTick(), cargo_view.TakeTick()})
+        ticks.right = core::StrongerTick(ticks.right, tick);
+    return ticks;
+}
+
+void VrSession::Output::Do(core::WheelAction action, const VrPorts& ports) {
+    if (action == core::WheelAction::None) return;
+    if (action == core::WheelAction::LookFar) scope.Choose();
+    else if (action == core::WheelAction::Photo) photo.AskSoon(GetTickCount64());
+    else body->PressAction(core::PressOf(action));
+    if (ports.log) ports.log("wheel: action " + std::to_string(static_cast<unsigned>(action)));
+}
+
+void VrSession::Output::DoWheel(const VrPorts& ports) {
+    if (gear.TakeCanteen()) {
+        body->GiveCanteen();
+        if (ports.log) ports.log("wheel: he has the canteen, for the mouth");
+    }
+    Do(gear.TakeAction(), ports);
+    if (const auto* note = gear.TakeNote(); note && ports.log) ports.log(std::string("wheel: ") + note);
+}

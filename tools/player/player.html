@@ -1,0 +1,426 @@
+</header>
+<main>
+  <div class="wide">
+    <nav class="tabs" aria-label="DS2 VR Player">
+      <button data-view="home" aria-controls="home" aria-current="page"><svg class="glyph" aria-hidden="true"><use href="#i-home"/></svg><span data-pt="Início">Home</span></button>
+      <button data-view="picture" aria-controls="picture"><svg class="glyph" aria-hidden="true"><use href="#i-picture"/></svg><span data-pt="Imagem">Picture</span></button>
+      <button data-view="comfort" aria-controls="comfort"><svg class="glyph" aria-hidden="true"><use href="#i-comfort"/></svg><span data-pt="Conforto">Comfort</span></button>
+      <button data-view="guide" aria-controls="guide"><svg class="glyph" aria-hidden="true"><use href="#i-guide"/></svg><span data-pt="Como jogar">How to play</span></button>
+      <button data-view="issues" aria-controls="issues"><svg class="glyph" aria-hidden="true"><use href="#i-issues"/></svg><span data-pt="Problemas">Problems</span></button>
+      <button data-view="about" aria-controls="about"><svg class="glyph" aria-hidden="true"><use href="#i-about"/></svg><span data-pt="Sobre">About</span></button>
+      <select id="language" aria-label="Language / Idioma"><option value="en">English</option><option value="pt-BR">Português (BR)</option></select>
+    </nav>
+    <div id="fault" role="alert" hidden>
+      <span data-pt="O mod registrou uma falha.">The mod recorded a fault.</span>
+      <button id="see" aria-controls="issues"><svg class="glyph" aria-hidden="true"><use href="#i-report"/></svg><span data-pt="Preparar relatório">Prepare report</span></button>
+      <button id="dismiss"><svg class="glyph" aria-hidden="true"><use href="#i-close"/></svg><span data-pt="Dispensar">Dismiss</span></button>
+    </div>
+    <p id="profile" class="warn" role="alert" hidden></p>
+    <div id="migration" hidden>
+      <span data-pt="Seu perfil usava o OFXR integrado. O Player agora usa Nativo sem Framegen e mantém a escala salva. Confira a compatibilidade em Imagem.">Your profile used integrated OFXR. The Player now uses Native without Framegen and keeps your saved scale. Check compatibility under Picture.</span>
+      <button id="migrate"><svg class="glyph" aria-hidden="true"><use href="#i-check"/></svg><span data-pt="Confirmar mudança">Confirm change</span></button>
+    </div>
+    <p id="mixed-profiles" class="warn" role="alert" hidden data-pt="Alguns perfis em Documentos não têm progresso reconhecido. Confira a conta e a nuvem do Steam antes de jogar.">Some profiles in Documents have no recognized progress. Check your account and Steam Cloud sync before playing.</p>
+    <div id="home" class="columns view">
+      <div class="alpha-note">
+        <strong>R47 · Alpha 1</strong>
+        <span data-pt="Faça uma cópia dos saves. Algumas cenas cortam o texto das escolhas. Evite confirmar sem ler.">Back up your saves. Some scenes cut off choice text. Avoid confirming a choice you cannot read.</span>
+        <button type="button" id="menu-guide" aria-controls="guide"><svg class="glyph" aria-hidden="true"><use href="#i-guide"/></svg><span data-pt="Menus e direcional">Menus and D-pad</span></button>
+      </div>
+      <p class="warn" id="layer-warning" role="status" hidden></p>
+      <section class="panel" id="calibration" hidden aria-labelledby="calibration-title">
+        <div>
+          <div class="measure-summary">
+            <h2 class="label" id="calibration-title" tabindex="-1"><svg class="glyph" aria-hidden="true"><use href="#i-measure"/></svg><span data-pt="Calibração opcional">Optional calibration</span></h2>
+            <div id="measure-current"></div>
+          </div>
+          <p id="measure-status" role="status"></p>
+          <progress id="measure-progress" max="170" aria-labelledby="measure-status" hidden></progress>
+          <p id="measure-hint" class="small"></p>
+        </div>
+        <div class="measure-buttons">
+          <button id="measure" disabled aria-describedby="measure-hint"><svg class="glyph" aria-hidden="true"><use href="#i-measure"/></svg><span data-pt="Calibrar imagem">Calibrate picture</span></button>
+          <button id="measure-cancel" hidden><svg class="glyph" aria-hidden="true"><use href="#i-close"/></svg><span data-pt="Cancelar medição">Cancel measurement</span></button>
+          <button id="measure-apply" hidden aria-describedby="measure-status"><svg class="glyph" aria-hidden="true"><use href="#i-check"/></svg><span data-pt="Aplicar sugestão">Apply suggestion</span></button>
+          <button id="measure-keep" hidden><svg class="glyph" aria-hidden="true"><use href="#i-save"/></svg><span data-pt="Manter ajuste atual">Keep current settings</span></button>
+        </div>
+      </section>
+      <section class="panel" id="steam">
+        <div class="panel-title">
+          <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-game"/></svg><span data-pt="Jogo no Steam">Steam game</span></h2>
+          <button id="browse"><svg class="glyph" aria-hidden="true"><use href="#i-folder"/></svg><span data-pt="Escolher pasta">Choose folder</span></button>
+        </div>
+        <div class="game-version">
+          <strong id="game" class="number"></strong>
+          <span id="installation"></span>
+        </div>
+        <div class="small path" id="location"></div>
+        <p class="warn" id="path-recovery" role="status" hidden data-pt="A pasta salva do jogo não está disponível. Confira a instalação no Steam antes de continuar.">The saved game folder is unavailable. Check the installation in Steam before continuing.</p>
+        <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-saves"/></svg><span data-pt="Saves locais">Local saves</span></h2>
+        <p id="saves-status" role="status"></p>
+        <p class="small" data-pt="O mod usa seus saves habituais. Confira a conta e aguarde a sincronização da Steam Cloud.">The mod uses your existing saves. Check your account and wait for Steam Cloud to sync.</p>
+        <details>
+          <summary data-pt="Onde fica a cópia?">Where is the backup?</summary>
+          <p class="small" data-pt="O Player cria e verifica o backup antes de instalar ou jogar. Confira seu progresso antes de começar um novo jogo. Se abrir direto pelo Steam, faça a cópia você mesmo.">The Player creates and verifies a backup before installing or playing. Check your progress before starting a new game. If you start directly from Steam, back up your saves yourself.</p>
+          <p class="path">%LOCALAPPDATA%\ds2vr\backups</p>
+        </details>
+      </section>
+      <div class="hardware">
+        <section class="panel">
+          <div class="panel-title">
+            <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-headset"/></svg><span data-pt="Visor e controles">Headset and controllers</span></h2>
+            <span id="runtime"></span>
+          </div>
+          <div id="last"></div>
+          <div id="home-rate" class="small"></div>
+          <div class="small" id="controllers"></div>
+          <details id="headset-help">
+            <summary data-pt="Configurar visor · 90 Hz recomendado">Set up headset · 90 Hz recommended</summary>
+            <p data-pt="Abra o aplicativo do visor e escolha o OpenXR dele no Windows. Use controles Touch. Desative a geração de quadros do aplicativo de streaming.">Start the headset app and select its OpenXR runtime in Windows. Use Touch controllers. Switch off extra frames in your streaming app.</p>
+            <div id="rate-help">
+              <p class="small" data-pt="Native Framegen · meta de pares reais/s × fator. Confira no aplicativo se o visor oferece a frequência.">Native Framegen · target real pairs/s × multiplier. Check available refresh rates in the headset app.</p>
+              <div class="rates">
+                <div data-hz="90" data-factor="3"><strong>90 Hz</strong><span></span><span class="highlight" data-pt="Recomendado">Recommended</span></div>
+                <div data-hz="80" data-factor="3"><strong>80 Hz</strong><span></span><span data-pt="Menos pares que a 90 Hz">Fewer pairs than at 90 Hz</span></div>
+                <div data-hz="120" data-factor="4"><strong>120 Hz</strong><span></span><span data-pt="Mais quadros gerados">More generated frames</span></div>
+                <div data-hz="72" data-factor="2"><strong>72 Hz</strong><span></span><span data-pt="Padrão">Standard</span></div>
+                <div data-hz="72" data-factor="3"><strong>72 Hz</strong><span></span><span data-pt="Economia · só no simulador">Economy · simulator only</span></div>
+              </div>
+            </div>
+          </details>
+        </section>
+        <section class="panel">
+          <div class="panel-title">
+            <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-gpu"/></svg><span data-pt="Placa de vídeo">Graphics card</span></h2>
+            <span id="gpu-memory"></span>
+          </div>
+          <div class="number" id="card"></div>
+          <div class="small" id="capability"></div>
+          <details id="dlssrow">
+            <summary><span data-pt="DLSS instalado">Installed DLSS</span> · <span id="dlss"></span></summary>
+            <p class="small" data-pt="Versão testada com o mod · 310.9.16, preset Default. O Player só consulta a versão local.">Tested with the mod · 310.9.16, Default preset. The Player only reads the local version.</p>
+            <p class="small" data-pt="Se a imagem estiver estável, mantenha a versão atual. Uma versão mais nova pode ainda não ter sido testada com o mod.">If the image is stable, keep your version. Newer releases may still be untested with the mod.</p>
+            <p class="small" data-pt="Para investigar falhas de imagem, feche o jogo e guarde a versão original. No DLSS Swapper, selecione o DS2 e troque apenas o DLSS Super Resolution. Compare o mesmo trecho e restaure a versão original se piorar.">To investigate image issues, close the game and keep the original version. In DLSS Swapper, select DS2 and change only DLSS Super Resolution. Compare the same area and restore the original if it looks worse.</p>
+          </details>
+        </section>
+      </div>
+      <section class="panel" id="shaders">
+        <div>
+          <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-shaders"/></svg><span data-pt="Preparar shaders">Prepare shaders</span></h2>
+          <p class="small" data-pt="Este botão abre o jogo em VR. Após a instalação ou uma atualização do driver, aguarde o fim da compilação.">This launches the game in VR. After installation or a driver update, wait for shader compilation to finish.</p>
+        </div>
+        <button id="prepare"><svg class="glyph" aria-hidden="true"><use href="#i-play"/></svg><span data-pt="Abrir para preparar">Open to prepare</span></button>
+      </section>
+    </div>
+    <div class="columns view" id="picture" hidden>
+      <section class="panel">
+        <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-frame"/></svg><span data-pt="Geração de quadros">Frame generation</span></h2>
+        <select id="frames" aria-label="Frame generation / Geração de quadros">
+          <option value="0" data-pt="Native Framegen">Native Framegen</option>
+          <option value="1" data-pt="Nativo sem Framegen">Native without Framegen</option>
+        </select>
+        <p id="mode" class="small"></p>
+        <div id="fsr" hidden>
+          <div class="number">AMD FSR</div>
+          <p data-pt="Estéreo com escala fixa de 80%. O desempenho em Radeon ainda não foi verificado.">Stereo at a fixed 80% render scale. Radeon performance is unverified.</p>
+        </div>
+        <div id="forms" class="tiles sizes" role="group" aria-label="Profile / Perfil">
+          <button class="tile"><svg class="glyph" aria-hidden="true"><use href="#i-measure"/></svg><span data-pt="Balanced">Balanced</span><small data-pt="Dois olhos · mais nitidez no centro.">Two eyes · sharper center.</small></button>
+          <button class="tile"><svg class="glyph" aria-hidden="true"><use href="#i-picture"/></svg><span data-pt="Quality">Quality</span><small data-pt="Dois olhos · mais nitidez e uso da GPU.">Two eyes · sharper view, higher GPU load.</small></button>
+          <button class="tile"><svg class="glyph" aria-hidden="true"><use href="#i-rate"/></svg><span data-pt="Performance">Performance</span><small><span class="description" data-pt="One Eye experimental. Reconstrói a outra vista.">Experimental One Eye. Reconstructs the other view.</span><span class="cost" data-pt="Se falhar, 2 vistas exigem mais da GPU. Confira mãos e folhas.">If it fails, 2 views raise GPU load. Check hands and leaves.</span></small></button>
+        </div>
+        <div id="native-rate">
+          <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-rate"/></svg><span data-pt="Frequência do visor">Headset refresh rate</span></h2>
+          <div id="rate-summary" role="status"></div>
+          <p id="rate-hint" class="small"></p>
+          <label id="economy-row" class="line" hidden><span data-pt="Economia a 72 Hz">Economy at 72 Hz</span><input id="triple" type="checkbox" aria-describedby="rate-warning"></label>
+          <details id="rate-advanced">
+            <summary data-pt="Avançado · frequência e multiplicador">Advanced · refresh rate and multiplier</summary>
+            <div class="rate-fields">
+              <label><span data-pt="Frequência desejada">Desired rate</span>
+                <select id="preferred-hz"><option value="0" data-pt="Seguir o visor">Follow headset</option></select>
+              </label>
+              <label><span data-pt="Multiplicador">Multiplier</span>
+                <select id="multiplier" aria-describedby="rate-warning"></select>
+              </label>
+            </div>
+          </details>
+          <p class="small" id="rate-warning" hidden data-pt="Economia pode aumentar o atraso. Testado apenas no simulador.">Economy can increase latency. Tested only in the simulator.</p>
+        </div>
+      </section>
+      <section class="panel">
+        <div id="pixels" aria-live="polite">
+          <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-eye"/></svg><span data-pt="Configuração por olho · prévia">Configured per eye · preview</span></h2>
+          <div id="resolution"></div>
+          <dl>
+            <div><dt data-pt="Renderização estimada">Estimated render</dt><dd id="drawnpixels"></dd></div>
+            <div><dt data-pt="Limite de saída">Output limit</dt><dd id="eyepixels"></dd></div>
+          </dl>
+          <div id="wide-note" class="small" hidden data-pt="One Eye pode renderizar uma imagem mais larga.">One Eye can render a wider image.</div>
+          <div id="saved-profile" class="small"></div>
+          <div id="last-resolution" class="small"></div>
+        </div>
+        <h3 class="label" id="limit-title"><svg class="glyph" aria-hidden="true"><use href="#i-eye"/></svg><span data-pt="Limite de saída por olho">Output limit per eye</span></h3>
+        <div id="quality" class="tiles" role="group" aria-labelledby="limit-title">
+          <button class="tile"><span data-pt="Leve">Light</span><span>1280 × 1440</span></button>
+          <button class="tile"><span data-pt="Média">Medium</span><span>1536 × 1728</span></button>
+          <button class="tile"><span data-pt="Detalhe">Detail</span><span>1792 × 2016</span></button>
+          <button class="tile"><span data-pt="Máxima">Maximum</span><span data-pt="Visor">Headset</span></button>
+        </div>
+        <label class="line" id="scale-row"><span data-pt="Escala de renderização">Render scale</span><span class="set"><input type="range" min="50" max="100" step="5" id="scale" aria-describedby="size-note"><output id="scale-out" for="scale"></output></span></label>
+        <p class="small" id="size-note"></p>
+        <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-external"/></svg><span data-pt="OFXR-Bridge externo · opcional">External OFXR-Bridge · optional</span></h2>
+        <p id="bridge" role="status"></p>
+        <details id="ofxr-guide">
+          <summary data-pt="Compatibilidade, instalação e verificação">Compatibility, setup and verification</summary>
+          <p class="small" data-pt="Use apenas um gerador de quadros por vez. Na Radeon, o jogo mantém o AMD FSR para ampliar a imagem. A combinação com OFXR ainda não foi testada em uma Radeon.">Use only one frame generator at a time. On Radeon, the game keeps AMD FSR for upscaling. We haven’t tested this combination with OFXR on Radeon hardware yet.</p>
+          <a href="https://github.com/tig3rmast3r/OFXR-Bridge/releases" target="_blank" rel="noopener noreferrer" data-pt="Versões oficiais do OFXR-Bridge ↗">Official OFXR-Bridge releases ↗</a>
+          <ol>
+            <li data-pt="Feche o jogo e salve Nativo sem Framegen. Esse modo também funciona sem OFXR.">Close the game and save Native without Framegen. This mode also works without OFXR.</li>
+            <li data-pt="Extraia o ZIP fora da pasta do jogo. Abra OFXRBridgeTray.exe, escolha Enable e ative o perfil de DS2.exe. Use estéreo normal e desligue outras formas de suavização, como o SSW.">Extract the ZIP outside the game folder. Start OFXRBridgeTray.exe, choose Enable and enable the DS2.exe profile. Use normal stereo and turn off extra smoothing such as SSW.</li>
+            <li data-pt="Na Radeon, escolha OpticalFlow com FidelityFX no OFXR, se disponível.">On Radeon, select OpticalFlow with FidelityFX in OFXR if available.</li>
+            <li data-pt="Abra o jogo e aguarde a preparação dos shaders. Use F6 para comparar as taxas de entrada e saída. Em 3×, procure cerca de 30 pares reais e 90 quadros de saída por segundo a 90 Hz.">Launch the game and wait for shaders to finish. Use F6 to compare input and output rates. At 3× and 90 Hz, look for about 30 real pairs and 90 output frames per second.</li>
+            <li data-pt="Para voltar ao Native Framegen, feche o jogo. Escolha Disable no ícone do OFXR na bandeja, saia do OFXR, salve o modo no Player e reabra o jogo.">To return to Native Framegen, close the game. Choose Disable from the OFXR tray icon, exit OFXR, save the mode in the Player and restart the game.</li>
+          </ol>
+          <p class="small" data-pt="Em 2×, procure 36 pares/s a 72 Hz ou 45 a 90 Hz. Em 3×, 30 a 90 Hz ou 40 a 120 Hz. O teste em VR usou uma RTX 4080 SUPER de 16 GB a 90 Hz. Confira a geração externa na sua placa.">At 2×, aim for 36 pairs/s at 72 Hz or 45 at 90 Hz. At 3×, aim for 30 at 90 Hz or 40 at 120 Hz. Headset tests used an RTX 4080 SUPER 16 GB at 90 Hz. Verify external generation on your GPU.</p>
+        </details>
+      </section>
+    </div>
+    <div id="comfort" class="columns view" hidden>
+      <section class="panel" id="presets" aria-labelledby="presets-title">
+        <div class="panel-title">
+          <h2 class="label" id="presets-title"><svg class="glyph" aria-hidden="true"><use href="#i-comfort"/></svg><span data-pt="Perfis opcionais">Optional presets</span></h2>
+          <div class="preset-buttons">
+            <button data-preset="immersive" aria-controls="preset-preview" aria-pressed="false" data-pt="Imersivo">Immersive</button>
+            <button data-preset="comfort" aria-controls="preset-preview" aria-pressed="false" data-pt="Conforto">Comfort</button>
+          </div>
+        </div>
+        <p class="small" id="preset-note" role="status"></p>
+        <div id="preset-preview" hidden>
+          <div id="preset-list"></div>
+          <div class="preset-buttons">
+            <button id="preset-cancel"><svg class="glyph" aria-hidden="true"><use href="#i-close"/></svg><span data-pt="Cancelar prévia">Cancel preview</span></button>
+            <button id="preset-save"><svg class="glyph" aria-hidden="true"><use href="#i-check"/></svg><span data-pt="Salvar mudanças marcadas">Save selected changes</span></button>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-comfort"/></svg><span data-pt="Básico">Basic</span></h2>
+        <div id="turn" class="tiles" role="group" aria-label="Turning / Giro">
+          <button class="tile" data-pt="Giro em passos">Snap turn</button>
+          <button class="tile" data-pt="Giro contínuo">Smooth turn</button>
+        </div>
+        <div id="turn-settings"></div>
+        <div id="basic"></div>
+      </section>
+      <section class="panel">
+        <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-shaders"/></svg><span data-pt="Avançado">Advanced</span></h2>
+        <div id="advanced">
+          <details>
+            <summary><svg class="glyph" aria-hidden="true"><use href="#i-measure"/></svg><span data-pt="Postura e movimento">Posture and movement</span></summary>
+            <div data-keys="crouch_depth_cm shoulders_lower_cm run_pace_percent lean_light immersive_climbing climb_with_both"></div>
+          </details>
+          <details>
+            <summary><svg class="glyph" aria-hidden="true"><use href="#i-headset"/></svg><span data-pt="Altura na prancha e nos veículos">Board and vehicle height</span></summary>
+            <div data-keys="board_height_cm truck_seat_cm motorcycle_seat_cm"></div>
+          </details>
+          <details>
+            <summary><svg class="glyph" aria-hidden="true"><use href="#i-rate"/></svg><span data-pt="Mãos, pulso e vibração">Hands, wrist and vibration</span></summary>
+            <div data-keys="vibration_percent wrist_always watch_buzz gloves_only sooner_hands"></div>
+          </details>
+          <details>
+            <summary><svg class="glyph" aria-hidden="true"><use href="#i-game"/></svg><span data-pt="Combate e recarga">Combat and reloading</span></summary>
+            <div data-keys="punch_on_b magazine_on_b auto_reload immersive_grenades throw_strength_percent"></div>
+          </details>
+          <details>
+            <summary><svg class="glyph" aria-hidden="true"><use href="#i-guide"/></svg><span data-pt="Dicas, avisos e legendas">Tips, notices and subtitles</span></summary>
+            <div data-keys="tips_when tips game_notices subtitle_distance_m subtitle_below_degrees"></div>
+          </details>
+        </div>
+      </section>
+    </div>
+    <div id="guide" class="view" hidden>
+      <section class="panel">
+        <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-guide"/></svg><span data-pt="Primeiros passos">First steps</span></h2>
+        <ol class="first-steps">
+          <li>
+            <h3><svg class="glyph" aria-hidden="true"><use href="#i-measure"/></svg><span data-pt="Centralizar">Recenter</span></h3>
+            <p data-pt="No Guia do visor, assuma a posição de jogo e olhe em frente. Aponte com a mão direita e use o gatilho direito em Ajustes → Centralizar. Aguarde Centralizado e feche com B.">In the headset Guide, get into playing position and face forward. Point with your right hand and use the right trigger on Settings → Recenter. Wait for Recentered, then press B.</p>
+          </li>
+          <li>
+            <h3><svg class="glyph" aria-hidden="true"><use href="#i-game"/></svg><span data-pt="Abrir o painel">Open the panel</span></h3>
+            <p data-pt="A pé, toque em Menu no controle esquerdo. Segure para o menu do jogo. Nos menus ou ao interagir no quarto, segure por 1 s para o painel VR. Em cena, o botão fica com o jogo.">On foot, tap Menu on the left controller. Hold for the game menu. In menus or while interacting in your room, hold for 1 s for the VR panel. In a cutscene, Menu goes to the game.</p>
+          </li>
+          <li>
+            <h3><svg class="glyph" aria-hidden="true"><use href="#i-comfort"/></svg><span data-pt="Ajustar altura">Adjust height</span></h3>
+            <p data-pt="A pé, use Ajustes → Conforto → Altura da câmera. Se mudar de posição ou se a centralização falhar, mantenha os controles à vista e centralize de novo.">On foot, use Settings → Comfort → Camera height. If you move or recentering fails, keep both controllers in view and recenter again.</p>
+          </li>
+        </ol>
+        <div class="menu-tip" id="menu-tip" tabindex="-1" role="group" aria-labelledby="dpad-title">
+          <h3 id="dpad-title" data-pt="O menu não responde ao analógico?">Menu ignoring the stick?</h3>
+          <p data-pt="Solte o analógico esquerdo. Mantenha a mão esquerda junto à orelha esquerda e mova o mesmo analógico. Ele vira o direcional (D-pad). Também funciona do lado direito. Não precisa apertar o Grip.">Center the left stick. Hold your left hand beside your left ear and move that stick again. It now acts as the D-pad. You can also use the right stick beside your right ear. No Grip needed.</p>
+        </div>
+        <details class="help">
+          <summary data-pt="Terminal, mapa, bússola e spray">Terminal, map, compass and spray</summary>
+          <div class="guide-tips">
+            <div>
+              <h3 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-panel"/></svg><span data-pt="Terminal de entrega">Delivery terminal</span></h3>
+              <p data-pt="Na lista principal do terminal, nos submenus e nas confirmações, use o analógico esquerdo com a mão baixa. A prévia do mapa fica parada.">On the main list at a delivery terminal, in submenus and in prompts, lower your hand and use the left stick. The map preview stays put.</p>
+              <h3 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-map"/></svg><span data-pt="Mapa e direcional">Map and D-pad</span></h3>
+              <p data-pt="No mapa interativo, o analógico esquerdo move a vista. Para escolher opções com o direcional, leve a mão esquerda à orelha e use o mesmo analógico.">On an interactive map, pan with the left stick. For D-pad options, raise your left hand to your left ear and use the same stick.</p>
+              <h3 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-check"/></svg><span data-pt="Preparações finais">Final Preparations</span></h3>
+              <p data-pt="Para destacar Sair, suba uma vez a partir da primeira linha.">Move up once from the first row to highlight Exit.</p>
+            </div>
+            <div>
+              <h3 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-compass"/></svg><span data-pt="Bússola no veículo">Vehicle compass</span></h3>
+              <p data-pt="Segure o Grip esquerdo junto à orelha esquerda para ver o rumo. Solte para ocultar.">Hold the left Grip by your left ear to see your heading. Release to hide it.</p>
+              <h3 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-measure"/></svg><span data-pt="Spray de reparo · pulso esquerdo">Repair spray · left wrist</span></h3>
+              <p data-pt="Com o spray na mão direita, a barra indica o estado da embalagem. Mire na caixa da mão esquerda ou confira a embalagem mais gasta da carga que você leva. Compare a mesma caixa antes e depois do jato.">With the spray in your right hand, the bar shows case condition. Aim at the case in your left hand or check the most worn case you carry. Compare the same case before and after spraying.</p>
+              <p data-pt="100% indica uma embalagem intacta. O spray repara a embalagem. O estado do conteúdo e a quantidade de spray restante são leituras separadas.">100% means the case is intact. The spray repairs the case. The condition of its contents and the amount left in the can are separate readings.</p>
+              <p class="small" data-pt="Sem leitura da caixa, aparece um traço após um breve intervalo. A barra some ao guardar o spray.">If the case reading is lost, a dash appears after a brief delay. Putting the spray away hides the bar.</p>
+            </div>
+          </div>
+        </details>
+        <details class="help">
+          <summary data-pt="Compatibilidade · Dúvidas comuns">Compatibility · Common questions</summary>
+          <dl>
+            <div>
+              <dt data-pt="Qual equipamento foi testado?">What hardware was tested?</dt>
+              <dd data-pt="A primeira hora da R47 usou uma RTX 4080 SUPER de 16 GB, Quest 3 a 90 Hz, Virtual Desktop OpenXR e controles Touch. Ainda não há GPU mínima confirmada. Com menos memória, comece em Leve. A RTX 5070 e as Radeon precisam de testes. Placas Intel ainda não têm suporte.">The first hour on R47 used an RTX 4080 SUPER 16 GB, Quest 3 at 90 Hz, Virtual Desktop OpenXR and Touch controllers. No minimum GPU is confirmed. Try Light with less memory. The RTX 5070 and Radeon still need testing. Intel graphics are unsupported.</dd>
+            </div>
+            <div>
+              <dt data-pt="Por que só aparece o direcional em uma escolha?">Why can I only see the D-pad during a choice?</dt>
+              <dd data-pt="A imagem pode cortar o texto das opções, inclusive em Janela. O gesto junto à orelha envia comandos e não recupera o texto. Evite escolher às cegas. Conte se o corte muda ao olhar para a frente.">The picture can crop the choice text, even in Window mode. The ear gesture sends directions and cannot restore the text. Avoid guessing. Tell us if looking straight ahead changes the crop.</dd>
+            </div>
+            <div>
+              <dt data-pt="A cena muda quando viro a cabeça. O que anoto?">What should I report if a scene changes as I turn?</dt>
+              <dd data-pt="Anote o modo de cena, o ângulo e qual olho foi afetado. Já vimos a luz acompanhar a cabeça, a câmera descer por instantes e a água ficar mais escura em um olho até em Balanced.">Note the scene mode, viewing angle and affected eye. Light may follow your head, the camera can briefly drop below the scene, and water can look darker in one eye even in Balanced.</dd>
+            </div>
+            <div>
+              <dt data-pt="Por que vejo uma tela plana?">Why do I see a flat screen?</dt>
+              <dd data-pt="Menus e alguns filmes usam a tela plana. Se a câmera de uma cena falhar, a tela do jogo assume até a exploração voltar. Se continuar plana ao andar, confira o OpenXR em Início e reinicie o jogo com o visor conectado.">Menus and some movies use a flat screen. If a scene camera fails, the game screen takes over until exploration resumes. If the picture stays flat when you walk, check OpenXR on Home and restart the game with the headset connected.</dd>
+            </div>
+            <div>
+              <dt data-pt="As mãos tremem ou a imagem engasga?">Do hands flicker or frames stutter?</dt>
+              <dd data-pt="Na GeForce, experimente Balanced se notar defeitos nas mãos ou nas folhas em Performance. Se ainda engasgar, escolha Leve e use apenas um gerador de quadros.">On GeForce, try Balanced if you see artifacts on hands or leaves in Performance. If motion still stutters, select Light and use just one frame generator.</dd>
+            </div>
+            <div>
+              <dt data-pt="Onde fica o meu progresso?">Where is my progress saved?</dt>
+              <dd data-pt="O Steam usa os saves normais. Aguarde a sincronização do Steam. Antes de instalar ou jogar por aqui, o launcher copia os saves locais e confere os arquivos. Se abrir o jogo direto pelo Steam, faça a cópia você mesmo.">Steam uses your usual saves. Wait for Steam to sync. The launcher creates and checks a local backup before installing or playing here. If you start the game directly from Steam, back up your saves yourself.</dd>
+            </div>
+          </dl>
+        </details>
+      </section>
+      <label class="find"><span class="label"><svg class="glyph" aria-hidden="true"><use href="#i-search"/></svg><span data-pt="Localizar um gesto">Find a gesture</span></span><input id="search" type="search" autocomplete="off"></label>
+      <p id="no-match" role="status" hidden data-pt="Nenhum gesto encontrado. Tente outra palavra.">No gestures found. Try another word.</p>
+      <div id="gestures"></div>
+    </div>
+    <div class="columns view" id="issues" hidden>
+      <section class="panel">
+        <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-record"/></svg><span data-pt="Registro de problemas">Record a problem</span></h2>
+        <p data-pt="O mod guarda registros breves das últimas 5 sessões. No visor, use Ajustes → Relatório → Marcar problema agora.">The mod keeps brief logs of the last 5 sessions. In VR, choose Settings → Report → Mark problem now.</p>
+        <label class="line tall"><span data-pt="Gravação detalhada na próxima abertura">Detailed recording on next launch</span>
+          <select id="record" aria-describedby="record-help record-files">
+            <option value="unknown" disabled hidden data-pt="Não foi possível ler a opção">Could not read the setting</option>
+            <option value="0" data-pt="Desligada">Off</option>
+            <option value="1" data-pt="Próxima sessão">Next session</option>
+            <option value="2" data-pt="Todas as sessões">Every session</option>
+          </select>
+        </label>
+        <p class="small" id="record-help" data-pt="Próxima sessão vale uma vez, inclusive na calibração ou ao preparar shaders. Quando o jogo aceita o pedido, a opção volta a Desligada. Veja a sessão atual no visor em Ajustes → Relatório.">Next session applies once, including calibration or shader preparation. When the game accepts, this resets to Off. See the current session in VR under Settings → Report.</p>
+        <p class="small" id="record-files" data-pt="Arquivos de até 200 MB em %LOCALAPPDATA%\ds2vr guardam movimentos das mãos até você apagá-los. Os movimentos só entram no ZIP com sua autorização.">Files of up to 200 MB in %LOCALAPPDATA%\ds2vr keep hand movements until you delete them. Movements go into the ZIP only with your consent.</p>
+      </section>
+      <section class="panel">
+        <h2 class="label" id="report-title" tabindex="-1"><svg class="glyph" aria-hidden="true"><use href="#i-report"/></svg><span data-pt="Criar relatório">Create report</span></h2>
+        <p class="small" data-pt="Salve o ZIP antes de reabrir o jogo. Se houver gravação, o mod usa a parte com a última marca confirmada ou a mais recente da sessão.">Save the ZIP before restarting the game. If available, the mod uses the recording part with the last verified mark or the latest part from that session.</p>
+        <label for="description" data-pt="O que aconteceu? Omita nomes e contas do Steam.">What happened? Leave out names and Steam accounts.</label>
+        <textarea id="description" rows="3" maxlength="1800" spellcheck="false"></textarea>
+        <label class="line"><span data-pt="Incluir posições das mãos">Include hand positions</span><input type="checkbox" id="hands" autocomplete="off"></label>
+        <label class="line"><span data-pt="Incluir registradores de controle da falha mais recente">Include control registers from the latest fault</span><input type="checkbox" id="memory" autocomplete="off"></label>
+        <p class="small" data-pt="O ZIP contém eventos e a falha mais recente, se houver. A descrição pode ser mascarada ou omitida. Saves e imagens ficam de fora. O mod não envia o arquivo. O Windows pode sincronizar a área de trabalho.">The ZIP contains events and the latest fault, if any. Your note may be redacted or omitted. It excludes saves and images. The mod never uploads it. Windows may sync your desktop.</p>
+        <p class="small" data-pt="Revise o ZIP antes de compartilhar. Em uma conversa pública, envie só os passos para reproduzir o problema.">Review the ZIP before sharing. In a public thread, share only the steps to reproduce the problem.</p>
+        <button id="report"><svg class="glyph" aria-hidden="true"><use href="#i-install"/></svg><span data-pt="Salvar ZIP na área de trabalho">Save ZIP to desktop</span></button>
+        <p id="saved" role="status"></p>
+      </section>
+    </div>
+    <section id="about" class="view" aria-labelledby="creator-title" hidden>
+      <div class="creator">
+        <figure>
+          <img src="visor.ico" alt="Capybud" width="160" height="160">
+          <figcaption class="label">Capybud</figcaption>
+        </figure>
+        <div class="creator-copy">
+          <h2 class="label" id="creator-title"><svg class="glyph" aria-hidden="true"><use href="#i-about"/></svg><span data-pt="Sobre o criador">About the creator</span></h2>
+          <h3>petonexus</h3>
+          <p data-pt="Sou modder, desenvolvedor de software e fã dos jogos de Hideo Kojima, principalmente de Death Stranding. Idealizei o mod de VR para o primeiro Trails of Cold Steel.">I’m a modder, software developer, and fan of Hideo Kojima’s games, especially Death Stranding. I came up with the idea for the Trails of Cold Steel I VR mod.</p>
+          <div class="creator-links">
+            <a href="https://ko-fi.com/petonexus" target="_blank" rel="noopener noreferrer" class="support">
+              <span data-pt="Apoiar no Ko-fi">Support on Ko-fi</span><svg class="glyph" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+            <a href="https://github.com/petonexus" target="_blank" rel="noopener noreferrer">
+              <span data-pt="Meu GitHub">My GitHub</span><svg class="glyph" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+            <a href="https://www.youtube.com/@petonexusgaming" target="_blank" rel="noopener noreferrer">
+              <span>YouTube</span><svg class="glyph" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="contribute">
+          <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-guide"/></svg><span data-pt="Como contribuir">How to contribute</span></h2>
+          <p class="small" data-pt="A licença padrão é GPL-3.0 ou posterior. Consulte as licenças específicas nos arquivos e os avisos de terceiros.">The default license is GPL-3.0 or later. See individual files and third-party notices for exceptions.</p>
+          <details name="contribution">
+            <summary><svg class="glyph" aria-hidden="true"><use href="#i-issues"/></svg><span data-pt="Relatar um problema">Report a problem</span></summary>
+            <p data-pt="Em Issues, explique em inglês como reproduzir o problema, o que esperava e o que aconteceu. Informe as versões do mod e do jogo, a GPU, o visor, os Hz, o runtime OpenXR e o modo de imagem.">In Issues, include the steps to reproduce, the expected result and what happened. List the mod and game versions, GPU, headset, refresh rate, OpenXR runtime and picture mode.</p>
+          </details>
+          <details name="contribution">
+            <summary><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 17v-1c0-3-4-3-4-8a7 7 0 0 1 14 0c0 5-4 5-4 8v1ZM9 20h6m-5 2h4"/></svg><span data-pt="Sugerir um recurso">Suggest a feature</span></summary>
+            <p data-pt="Em Issues, dê um exemplo em inglês de quem usaria o recurso e em que situação. Você pode contribuir com uma ideia sem escrever código.">In Issues, give an example of who would use the feature and when. You can suggest an idea without writing any code.</p>
+          </details>
+          <details name="contribution">
+            <summary><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 4l-4 16"/></svg><span data-pt="Enviar código">Submit code</span></summary>
+            <p data-pt="Leia o guia de contribuição e inclua um teste para a correção. Discuta novos recursos em Issues antes de abrir um pull request.">Read the contribution guide and include a test for your fix. Discuss new features in Issues before opening a pull request.</p>
+          </details>
+          <p class="small" data-pt="Use exemplos fictícios. Não anexe saves, relatórios privados, gravações nem arquivos do jogo.">Use fictional examples. Keep saves, private reports, recordings and game files out of public posts.</p>
+          <div class="creator-links">
+            <a href="https://github.com/petonexus/ds2-vr" target="_blank" rel="noopener noreferrer">
+              <span data-pt="GitHub do mod">Mod on GitHub</span><svg class="glyph" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+            <a href="https://github.com/petonexus/ds2-vr-releases/releases" target="_blank" rel="noopener noreferrer">
+              <span data-pt="Versões">Releases</span><svg class="glyph" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+            <a href="https://github.com/petonexus/ds2-vr/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">
+              <span data-pt="Guia de contribuição">Contribution guide</span><svg class="glyph" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+            <a href="https://github.com/petonexus/ds2-vr/issues" target="_blank" rel="noopener noreferrer">
+              <span>Issues</span><svg class="glyph" aria-hidden="true"><use href="#i-external"/></svg>
+            </a>
+          </div>
+          <p class="small" data-pt="Durante os testes fechados, esses links podem exigir acesso ao projeto.">During closed testing, these links may require project access.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>
+  <div class="acts wide">
+    <div class="told">
+      <div id="message" role="status" tabindex="-1"></div>
+      <div id="steam-timeout" class="warn" role="alert" tabindex="-1" hidden data-pt="Jogo não confirmado em 2 minutos. Abra o Steam, confira o login e aguarde a sincronização antes de tentar de novo.">Game not confirmed within 2 minutes. Open Steam, check sign-in and wait for sync before trying again.</div>
+      <div id="blocker" class="warn" role="status" tabindex="-1"></div>
+      <div id="work" hidden>
+        <div class="work-line">
+          <strong id="stage" role="status"></strong>
+          <span id="count"></span>
+          <span id="elapsed" class="small"></span>
+        </div>
+        <progress id="progress" aria-labelledby="stage"></progress>
+      </div>
+    </div>
+    <button id="recheck" hidden aria-describedby="message blocker"><svg class="glyph" aria-hidden="true"><use href="#i-recheck"/></svg><span data-pt="Conferir de novo">Check again</span></button>
+    <button id="discard" hidden aria-describedby="blocker"><svg class="glyph" aria-hidden="true"><use href="#i-discard"/></svg><span data-pt="Descartar alterações">Discard changes</span></button>
+    <button id="save" class="main" hidden aria-describedby="blocker"><svg class="glyph" aria-hidden="true"><use href="#i-save"/></svg><span data-pt="Salvar ajustes">Save settings</span></button>
+    <button id="remove" hidden><svg class="glyph" aria-hidden="true"><use href="#i-remove"/></svg><span data-pt="Remover">Remove</span></button>
+    <button id="install" class="main" disabled aria-describedby="message blocker"><svg class="glyph" aria-hidden="true"><use href="#i-install"/></svg><span data-pt="Instalar">Install</span></button>
+    <button id="play" class="main" hidden aria-describedby="message blocker"><svg class="glyph" aria-hidden="true"><use href="#i-play"/></svg><span data-pt="Jogar agora">Play now</span></button>
+  </div>
+</footer>

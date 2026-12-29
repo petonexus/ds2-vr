@@ -1,0 +1,63 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [],
+  "en": {
+    "title": "Play normally - optional review",
+    "items": [
+      {
+        "id": "view",
+        "text": "Play normally. Review only what you noticed, whenever you want. Could you read the horizon and distant targets while moving, without blur or a flat picture?"
+      },
+      {
+        "id": "movement",
+        "text": "Did walking, turning and crouching feel comfortable? Could you see past your collar and hold or stow cargo without unwanted actions?"
+      },
+      {
+        "id": "hands",
+        "text": "If you fought, could you aim, support the weapon, reload and feel the last shot? Did your hands and the new magazine line up in both eyes?"
+      },
+      {
+        "id": "tools",
+        "text": "If you used tools, did the preview follow your hand? Could you place, cancel, climb or build without unexpected movement or missing supplies?"
+      },
+      {
+        "id": "ride",
+        "text": "If you rode a board or vehicle, did steering and braking work? Did getting off restore the right height and full 3D view?"
+      },
+      {
+        "id": "return",
+        "text": "Could you read your wrist, map and prompts, use terminals and keep playing with VR controls alone? Leave anything you did not encounter unmarked."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Partida livre - resumo opcional",
+    "items": [
+      {
+        "id": "view",
+        "text": "Jogue normalmente. Quando quiser, avalie só o que percebeu. Deu para enxergar o horizonte e alvos distantes em movimento, sem borrão nem tela plana?"
+      },
+      {
+        "id": "movement",
+        "text": "Foi confortável caminhar, virar e agachar? A gola deixou a vista livre? Conseguiu segurar e guardar a carga sem ações involuntárias?"
+      },
+      {
+        "id": "hands",
+        "text": "Se houve combate, conseguiu mirar, apoiar a arma, recarregar e sentir o último tiro? As mãos e o carregador novo ficaram alinhados nos dois olhos?"
+      },
+      {
+        "id": "tools",
+        "text": "Se usou ferramentas, a prévia seguiu a mão? Conseguiu colocar, cancelar, escalar ou construir sem movimentos ou gastos inesperados?"
+      },
+      {
+        "id": "ride",
+        "text": "Se usou prancha ou veículo, conseguiu dirigir e frear? Ao descer, a altura e a visão em 3D voltaram ao normal?"
+      },
+      {
+        "id": "return",
+        "text": "Conseguiu ler pulso, mapa e avisos, usar terminais e seguir jogando só com os controles de VR? Deixe sem marca o que não encontrou."
+      }
+    ]
+  }
+}

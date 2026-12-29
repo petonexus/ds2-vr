@@ -1,0 +1,82 @@
+{
+  "revision": 2,
+  "ready": true,
+  "scenes": [
+    "open-ground",
+    "slope-2"
+  ],
+  "en": {
+    "title": "Scene detail and turning comfort",
+    "items": [
+      {
+        "id": "foliage",
+        "text": "Pick a bush or tree visible to both eyes and a still nearby surface. Check for missing leaves or uneven motion per eye while still and during the same slow turn."
+      },
+      {
+        "id": "sky-dome",
+        "text": "In steady light, look up across the sky and lower your view again. Compare the same area in both eyes. Check for a faint dome or boundary that follows the view."
+      },
+      {
+        "id": "distant-change",
+        "text": "Walk toward the same shaded hillside. Note where distant surfaces change, and whether it looks like shade, brightness or a change in object shape. Repeat at the same pace."
+      },
+      {
+        "id": "horizon-detail",
+        "text": "In daylight, pick a mountain edge and a bush. Compare them at three distances at fixed settings. Note where detail first becomes readable in each eye."
+      },
+      {
+        "id": "sky-flicker",
+        "text": "Hold your head still, then turn slowly while watching sky and ground. Record which eye flickers, whether the ground changes too and whether it coincides with weather."
+      },
+      {
+        "id": "night-rain",
+        "text": "If rain or night is available, revisit the same landmarks with the same settings. Compare outlines, contrast and blur. Note light level and rain separately."
+      },
+      {
+        "id": "smooth-turn",
+        "text": "Try low and high Smooth Turn speeds with the right stick and head still. Turn both ways. Check drag, stutter and black peripheral strips separately. Restore the setting."
+      },
+      {
+        "id": "quiet-combat",
+        "text": "If repeatable in-game combat is available, compare the same quiet and busy stretches at fixed settings. Note outline readability, stutter and discomfort separately."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Detalhes do cenário e conforto no giro",
+    "items": [
+      {
+        "id": "foliage",
+        "text": "Escolha um arbusto ou árvore visível aos dois olhos e uma superfície imóvel próxima. Confira folhas ausentes ou movimento desigual, parado e no mesmo giro lento."
+      },
+      {
+        "id": "sky-dome",
+        "text": "Com luz estável, olhe para cima e volte a baixar a visão. Compare a mesma área do céu nos dois olhos. Procure uma redoma fraca ou borda que acompanhe o olhar."
+      },
+      {
+        "id": "distant-change",
+        "text": "Caminhe para a mesma encosta sombreada. Anote onde a mudança distante ocorre e se parece sombra, brilho ou mudança na forma do objeto. Repita no mesmo ritmo."
+      },
+      {
+        "id": "horizon-detail",
+        "text": "De dia, escolha o contorno de uma montanha e um arbusto. Compare em três distâncias com os mesmos ajustes. Anote onde aparecem detalhes em cada olho."
+      },
+      {
+        "id": "sky-flicker",
+        "text": "Fique com a cabeça parada e depois gire devagar observando céu e chão. Anote qual olho pisca, se o chão muda junto e se coincide com o clima."
+      },
+      {
+        "id": "night-rain",
+        "text": "Se houver chuva ou noite, reveja os mesmos pontos com os mesmos ajustes. Compare contornos, contraste e borrão. Anote iluminação e chuva separadamente."
+      },
+      {
+        "id": "smooth-turn",
+        "text": "Teste Giro suave baixo e alto com o analógico direito e a cabeça parada. Gire para os dois lados. Separe arrasto, travadas e faixas pretas na borda. Volte ao ajuste inicial."
+      },
+      {
+        "id": "quiet-combat",
+        "text": "Se houver combate repetível no jogo, compare trechos calmos e agitados com os mesmos ajustes. Anote separadamente contornos legíveis, travadas e desconforto."
+      }
+    ]
+  }
+}

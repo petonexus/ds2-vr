@@ -1,0 +1,124 @@
+#include "decima/private_room.h"
+
+#include <windows.h>
+
+#include <array>
+#include <cstddef>
+#include <cstring>
+
+#include "decima/memory.h"
+
+namespace decima {
+namespace {
+
+using Address = std::uintptr_t;
+
+constexpr std::size_t kPlaceData = 0x226470;
+struct Place {
+    std::uint8_t state;
+    std::array<std::byte, 0x87> bodies;
+    std::int32_t offers, room_for;
+    Address first;
+    std::array<std::byte, 0x10> of_offers;
+    Address chosen;
+    std::uint8_t unknown, waiting;
+    std::array<std::byte, 6> rest;
+};
+static_assert(offsetof(Place, offers) == 0x88 && offsetof(Place, chosen) == 0xA8 && offsetof(Place, waiting) == 0xB1 &&
+              sizeof(Place) == 0xB8);
+
+constexpr int kMarks = 32;
+struct Mark {
+    std::uint8_t style;
+    std::array<std::byte, 3> gap;
+    std::int32_t action;
+    std::array<std::byte, 8> words;
+    std::array<double, 3> place;
+    std::array<std::byte, 8> more;
+    std::uint8_t flags;
+    std::array<std::byte, 7> rest;
+};
+static_assert(offsetof(Mark, place) == 0x10 && offsetof(Mark, flags) == 0x30 && sizeof(Mark) == 0x38);
+
+std::optional<Place> ReadPlace(const RoomTables& tables) noexcept {
+    Address world = 0, data = 0, again = 0;
+    Place place{};
+    if (!ReadMemory(tables.data, world) || !world || !ReadMemory(world + kPlaceData, data) || !data || !ReadMemory(data, place) ||
+        !ReadMemory(world + kPlaceData, again) || again != data) return {};  // the game frees one place before it makes the next
+    return place;
+}
+
+// The part of the interface with the room's marks, or 0.
+Address MarksPart(const RoomTables& tables) noexcept {
+    Address parts = 0, controller = 0, table = 0;
+    return ReadMemory(tables.parts, parts) && parts && ReadMemory(parts + 0x20, controller) && controller &&
+           ReadMemory(controller, table) && table == tables.marks ? controller : 0;
+}
+
+}  // namespace
+
+std::optional<RoomTables> ResolveRoomTables() noexcept {
+    const auto base = reinterpret_cast<Address>(GetModuleHandleW(nullptr));
+    std::array<Address, 4> slots{};
+    // The room's own camera, and the part of the interface that draws its marks.
+    if (!base || !ReadMemory(base + 0x3244D00, slots) || slots[3] != base + 0xE2F790 || !ReadMemory(base + 0x32E9D50, slots) ||
+        slots[0] != base + 0x163F020 || slots[1] != base + 0x163F0A0 || slots[3] != base + 0x17A4130) return {};
+    return RoomTables{base + 0x623E9C8, base + 0xA1DED00, base + 0x32E9D50, base + 0x623E690, base + 0x623E4A0};
+}
+
+std::optional<std::uint8_t> ReadRoomPlace(const RoomTables& tables) noexcept {
+    const auto read = ReadPlace(tables);
+    if (!read) return {};
+    const auto& place = *read;
+    constexpr std::uint8_t kDance = 10, kTalk = 12, kLast = 15;
+    if (place.waiting != 1 || place.chosen || place.offers < 1 || place.offers > kMarks || !place.first || place.state > kLast ||
+        place.state == kDance || place.state == kTalk) return {};
+    return place.state;
+}
+
+std::optional<RoomFields> ReadRoomFields(const RoomTables& tables) noexcept {
+    const auto place = ReadPlace(tables);
+    if (!place) return {};
+    return RoomFields{place->state, place->waiting, place->offers, place->first != 0, place->chosen != 0};
+}
+
+std::optional<std::uint8_t> RoomPlace() noexcept {
+    static const auto tables = ResolveRoomTables();
+    return tables ? ReadRoomPlace(*tables) : std::nullopt;
+}
+
+std::optional<RoomMarks> ReadRoomMarks(const RoomTables& tables) noexcept {
+    const auto controller = MarksPart(tables);
+    std::array<Mark, kMarks> marks{};
+    if (!controller || !ReadMemory(controller + 0x28, marks)) return {};
+    RoomMarks found;
+    for (const auto& mark : marks) {
+        constexpr std::uint8_t kNone = 9, kShown = 1, kLookedAt = 4;
+        if (mark.style >= kNone || !(mark.flags & kShown)) continue;
+        found.at[found.shown] = {mark.action, mark.place};
+        ++found.shown;
+        if (mark.flags & kLookedAt && !found.looked_at++) found.action = mark.action;
+    }
+    return found;
+}
+
+RoomHold ReadRoomHold(const RoomTables& tables) noexcept {
+    RoomHold hold;
+    Address speech = 0, talks = 0, list = 0, first = 0, talk = 0;
+    if (ReadMemory(tables.speech, speech) && speech && !ReadMemory(speech + 0x50, hold.speech)) hold.speech = 0;
+    std::uint8_t runs = 0;
+    hold.talk = ReadMemory(tables.talks, talks) && talks && ReadMemory(talks, list) && list && ReadMemory(list + 0x30, first) && first &&
+                ReadMemory(first + 0x20, talk) && talk && ReadMemory(talk + 0x10, runs) && runs == 1;
+    std::array<std::uint8_t, 3> still{};
+    const auto controller = MarksPart(tables);
+    if (controller && ReadMemory(controller + 0x730, still)) hold.busy = still[0] != 0, hold.kept = still[2] != 0;
+    return hold;
+}
+
+std::optional<int> PromptAction(const void* request) noexcept {
+    int action = 0;
+    if (!request || !ReadMemory(reinterpret_cast<Address>(request) + 4, action)) return {};
+    return action;
+}
+
+}  // namespace decima

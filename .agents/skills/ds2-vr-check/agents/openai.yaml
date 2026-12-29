@@ -1,0 +1,4 @@
+interface:
+  display_name: "DS2 VR Checks"
+  short_description: "Choose and run the smallest useful test suite"
+  default_prompt: "Use $ds2-vr-check to select checks for this change, run them and separate new results from skipped or reused checks."

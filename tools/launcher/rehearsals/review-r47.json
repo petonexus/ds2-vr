@@ -1,0 +1,57 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [],
+  "en": {
+    "title": "R47 · Headset and picture",
+    "items": [
+      {
+        "id": "vr-readings",
+        "text": "Real pairs/s and OpenXR Hz",
+        "do": "Open the Dev panel in VR. Switch tabs.",
+        "see": "The top bar shows real pairs per second and OpenXR refresh rate separately on every tab.",
+        "do_pt_br": "Abra o painel Dev no visor e troque de aba.",
+        "see_pt_br": "O topo de cada aba mostra separadamente os pares reais/s e a frequência do OpenXR em Hz."
+      },
+      {
+        "id": "scale-motion",
+        "text": "Picture in motion",
+        "do": "Keep your chosen render scale. Walk and turn your head past a sign.",
+        "see": "The letters stay readable and the picture moves smoothly.",
+        "do_pt_br": "Mantenha a escala de renderização escolhida. Caminhe e vire a cabeça ao passar por uma placa.",
+        "see_pt_br": "As letras continuam legíveis e a imagem se move sem engasgos."
+      },
+      {
+        "id": "desktop-cancel",
+        "text": "Desktop · Cancel launch",
+        "do": "Before playing, select Open in the headset, then Cancel. Switch from Picture to Tests.",
+        "see": "The game stays closed. Both tabs respond and the selected checklist stays in place.",
+        "do_pt_br": "Antes de jogar, clique em Abrir no headset e depois em Cancelar. Alterne entre Imagem e Testes.",
+        "see_pt_br": "O jogo continua fechado. As abas respondem e o roteiro escolhido continua selecionado."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "R47 · Visor e imagem",
+    "items": [
+      {
+        "id": "vr-readings",
+        "text": "Pares reais/s e Hz do OpenXR",
+        "do": "Abra o painel Dev no visor e troque de aba.",
+        "see": "O topo de cada aba mostra separadamente os pares reais/s e a frequência do OpenXR em Hz."
+      },
+      {
+        "id": "scale-motion",
+        "text": "Imagem em movimento",
+        "do": "Mantenha a escala de renderização escolhida. Caminhe e vire a cabeça ao passar por uma placa.",
+        "see": "As letras continuam legíveis e a imagem se move sem engasgos."
+      },
+      {
+        "id": "desktop-cancel",
+        "text": "PC · Cancelar abertura",
+        "do": "Antes de jogar, clique em Abrir no headset e depois em Cancelar. Alterne entre Imagem e Testes.",
+        "see": "O jogo continua fechado. As abas respondem e o roteiro escolhido continua selecionado."
+      }
+    ]
+  }
+}

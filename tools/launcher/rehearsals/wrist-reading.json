@@ -1,0 +1,58 @@
+{
+  "revision": 2,
+  "ready": true,
+  "scenes": [
+    "interior",
+    "slope-2"
+  ],
+  "en": {
+    "title": "Wrist display and HUD priority",
+    "items": [
+      {
+        "id": "glove-bars",
+        "text": "Turn the left wrist slowly, still and walking. Check the bars at the glove in both eyes for clipping or flicker. Look away with the wrist up to see what stays visible."
+      },
+      {
+        "id": "conditions",
+        "text": "When available, compare normal conditions, heat, cold and water. Check whether each condition is legible and changes independently of blood, stamina and breath."
+      },
+      {
+        "id": "priorities",
+        "text": "Near a terminal, check that its hold prompt and subtitles remain legible with the wrist details open. Follow the prompt once. After closing, check that the wrist display returns."
+      },
+      {
+        "id": "map-return",
+        "text": "Open the map, raise the wrist, centre the left stick and push left for the wheel. Lower the wrist and navigate. Leave using the game's controls and check normal walking."
+      },
+      {
+        "id": "missing",
+        "text": "If a reading is unavailable, check for a dash and that neighboring values stay readable. Compare bright and dark areas with the same page and distance to the wrist."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Mostrador do pulso e prioridade da interface",
+    "items": [
+      {
+        "id": "glove-bars",
+        "text": "Vire o pulso esquerdo devagar, parado e andando. Confira se as barras junto à luva piscam ou cortam nos dois olhos. Desvie o olhar com o pulso alto e veja o que permanece."
+      },
+      {
+        "id": "conditions",
+        "text": "Quando possível, compare condição normal, calor, frio e água. Confira se cada condição é legível e muda separadamente de sangue, resistência e fôlego."
+      },
+      {
+        "id": "priorities",
+        "text": "No terminal, confira se o aviso de segurar e as legendas continuam legíveis com os detalhes do pulso abertos. Siga o aviso uma vez. Ao fechar, confira se o mostrador do pulso volta."
+      },
+      {
+        "id": "map-return",
+        "text": "Abra o mapa, erga o pulso, centralize o analógico esquerdo e empurre à esquerda para a roda. Abaixe o pulso e navegue. Saia pelos comandos do jogo e volte a andar."
+      },
+      {
+        "id": "missing",
+        "text": "Se um dado estiver indisponível, confira o traço e a leitura dos dados vizinhos. Compare áreas claras e escuras com a mesma página e distância do pulso."
+      }
+    ]
+  }
+}

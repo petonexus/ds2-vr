@@ -1,0 +1,42 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [
+    "interior",
+    "slope-2"
+  ],
+  "en": {
+    "title": "Interactions and actions",
+    "items": [
+      {
+        "id": "prompt",
+        "text": "At a door or terminal, follow the game's tap or hold prompt for left X. Check for one action and clean release when entering or leaving a menu."
+      },
+      {
+        "id": "cargo",
+        "text": "Use a free case to test grip pickup, a still release and stowing. Confirm each result. Repeat with the cargo swing in a clear in-game area."
+      },
+      {
+        "id": "priority",
+        "text": "Walk with straps held, then test a prompt or equipment. Check interaction priority and that held input does not trigger another action when you leave."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Interações e ações",
+    "items": [
+      {
+        "id": "prompt",
+        "text": "Na porta ou no terminal, siga o aviso para tocar ou segurar X esquerdo. Confira uma ação e que o botão solta corretamente ao entrar ou sair de um menu."
+      },
+      {
+        "id": "cargo",
+        "text": "Com um volume livre, teste pegar pela empunhadura, soltar parado e guardar. Confira cada resultado. Repita com o gesto de arremesso em área livre no jogo."
+      },
+      {
+        "id": "priority",
+        "text": "Caminhe segurando as alças e depois teste uma interação ou equipamento. Verifique a prioridade e se um botão mantido dispara outra ação ao sair."
+      }
+    ]
+  }
+}

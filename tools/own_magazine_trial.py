@@ -1,0 +1,370 @@
+"""The hands reload a long gun with its own magazine: one falls, one goes in, the bolt is pulled, and every round is counted."""
+
+from ammo_trial import AmmoTrial
+from stage import AimedShots, Broken, Failed
+
+HANDS = {"left": (-0.24, 1.02, -0.1, 0, 0, 0), "right": (0.1, 1.5, -0.42, 0, 90, 0)}
+SYSTEM_ALONE = [19]  # the System page without the terminal under it: B closes it, the menu button does not
+HIP, UNDER_THE_GUN = (-0.24, 1.02, -0.1), (0.04, 1.34, -0.42)
+BOLT, BOLT_BACK = (0.04, 1.5, -0.55), (0.04, 1.5, -0.41)  # beside the receiver, the barrel ahead
+
+
+def prove(stage, model, kind="long"):
+    """Both reloads of the gun in the hand. Returns what failed, so that one gun does not hide the next."""
+    failed = None
+    stage.head(pitch=-38)
+    try:
+        proof = OwnMagazine(stage, str(model), kind)
+        proof.by_button(f"m{model}")
+        proof.by_running_dry(f"m{model}")
+    except Failed as why:
+        failed = f"{model}: {why}"
+    stage.sim("input clear")
+    stage.head()
+    stage.hands(**HANDS)
+    return failed
+
+
+def interrupt(stage, selection, choice, at):
+    """A lost hand, another gun, an empty holster and the menu, each in the middle of a reload. No round and no gun gets lost.
+    `at` takes one line before each step, so that a game that ends names its place. The menu comes first. With the aim's trigger
+    held the game shows its System page alone, and the reload waits behind it. The terminal's map makes the game clear the loose
+    magazines away, so the gun is whole again after it."""
+    proof = OwnMagazine(stage, str(choice["model"]))
+    at("one shot")
+    proof.ammo.fire("before")
+
+    def rounds():
+        row = proof.read()
+        return row["loaded"], row["reserve"]
+
+    kept = rounds()
+
+    def out(why):
+        at(f"the magazine falls: {why}")
+        stage.sim("btn b press 150")
+        proof.wait("out", 1.5)
+        stage.pause(1)  # it reaches the ground
+
+    def same(place, why):
+        row = proof.wait(place, 3)
+        stage.expect((row["loaded"], row["reserve"]) == kept, f"{why}: every round is still there")
+        stage.expect(place != "in" or row["pieces"] == [None, None], f"{why}: no loose magazine stays behind")
+
+    def menu(why, place):
+        def state():
+            return stage.ask("vr", "status")["state"]
+
+        def seen(when):
+            row, gun = stage.ask("gun", "magazine"), stage.ask("gun", "slot")
+            at(f"{when}: {row.get('place')}, {row.get('loaded')} loaded, {sum(map(bool, row.get('pieces') or []))} loose, "
+               f"gun {gun.get('model')} in state {gun.get('state')}")
+
+        at(f"the menu opens: {why}")
+        stage.game_menu()
+        stage.until("the menu as a screen", lambda: state() == "screen", 10)
+        seen("the menu is there")
+        stage.pause(1.5)
+        seen("the menu waits")
+        alone = stage.ask("menu").get("pages") == SYSTEM_ALONE
+        for last in (False, True):
+            pages = stage.ask("menu").get("pages")
+            button = "b" if last and pages == SYSTEM_ALONE else "menu"  # System without the map: B is known to close it
+            at(f"pages {pages}, {button} to close them: {why}")
+            stage.press(button)
+            try:
+                stage.until("both eyes back after the menu", lambda: state() == stage.ready, 10)
+                break
+            except Failed as stuck:
+                if last:
+                    raise Failed(f"{why}: {stuck}") from None
+        seen("both eyes are back")
+        stage.hands(**HANDS)
+        stage.pause(.5)
+        same(place if alone else "in", f"after a menu, {why}")
+        return alone
+
+    menu("no reload, the trigger held", "in")
+    out("menu with the trigger held")
+    if not menu("the magazine out, the trigger held", "out"):
+        out("menu with the trigger open")
+    stage.sim("trigger l 0")
+    stage.pause(.5)
+    if not menu("the magazine out, the trigger open", "out"):
+        stage.picture("after-the-map", full=True)
+        out("menu with a fresh one in the hand")
+    proof.lift()
+    if not menu("a fresh one in the hand, the trigger open", "hand"):
+        out("a hand out of sight")
+    proof.lift()
+    at("the hand out of sight for a moment")
+    stage.sim("hand l valid off")
+    stage.pause(.2)
+    stage.sim("hand l valid on")
+    same("hand", "a hand out of sight for a moment")
+    at("the hand out of sight for long")
+    stage.sim("hand l valid off")
+    stage.pause(2)
+    same("out", "a hand out of sight for long")
+    stage.sim("hand l valid on", "input clear")  # the wheel is read with the gun down
+    stage.hands(**HANDS)
+    stage.pause(.3)
+
+    def turn_to_it(now):
+        while now and now["slot"] != choice["slot"]:
+            at(f"the next gun after {now['model']}")
+            now = selection.cycle(now)
+        stage.expect(now is not None, "and the first one again")
+        stage.until("the gun's own magazine to be known again", lambda: stage.ask("gun", "magazine").get("available") is True, 3)
+        at("its magazine is known")
+
+    at("another gun")
+    other = selection.cycle(choice)
+    stage.expect(other is not None, "another gun in the middle of a reload")
+    turn_to_it(other)
+    same("in", "after another gun")
+
+    out("put away")
+    at("the gun goes away")
+    away = stage.weapon(False)
+    at("and a gun is drawn again")
+    if not away or not stage.weapon(True):
+        stage.unknown("the game did not put the gun away and draw one again")
+    stage.hands(**HANDS)
+    turn_to_it(stage.until("the drawn gun ready", selection.current, 5))  # the game may draw another one
+    same("in", "after the holster")
+
+    at("a whole reload after all of it")
+    proof = OwnMagazine(stage, f"{choice['model']}_after")
+    before = proof.read()["steps"]
+    out("the last one")
+    proof.reload("after_all", before=before, start=proof.ammo.ready())
+    at("done")
+
+
+def vr_off_in_the_page(stage, selection, choice, at, out):
+    """The clean-up of the run that ended at 05:16 on 22/12: System alone stays open, VR goes off, the D-pad is pressed, VR comes on."""
+    why = "a magazine out" if out else "no reload"
+    proof = OwnMagazine(stage, f"{choice['model']}_{'out' if out else 'in'}")
+    at(f"one shot: {why}")
+    proof.ammo.fire("out" if out else "in")
+    if out:
+        at("the magazine falls")
+        stage.sim("btn b press 150")
+        proof.wait("out", 1.5)
+        stage.pause(1)
+
+    def pages():
+        return stage.ask("menu").get("pages")
+
+    at(f"the menu opens, the trigger held: {why}")
+    stage.game_menu()
+    stage.until("the menu as a screen", lambda: stage.ask("vr", "status")["state"] == "screen", 10)
+    stage.pause(1.5)
+    if pages() != SYSTEM_ALONE:
+        stage.unknown(f"the game opened {pages()}, not System alone")
+    at("the menu button again")
+    stage.press("menu")
+    stage.pause(15)
+    at(f"pages {pages()}; every control let go")
+    stage.sim("input clear", "hand l valid on")
+    selection.current()  # four seconds that press nothing
+    ask = stage.ask
+
+    def told(*words, **more):
+        if words not in (("vr", "status"), ("arms",), ("viewpoint", "status")):
+            at(f"asks: {' '.join(words)}")
+        return ask(*words, **more)
+
+    stage.ask = told
+    try:
+        stage.weapon(False)
+    except (Broken, Failed) as late:  # both eyes cannot come back into a menu
+        at(f"the weapon's word: {late}")
+    finally:
+        stage.ask = ask
+    for second in range(15):
+        at(f"alive, {second} s after it, pages {pages()}")
+        stage.pause(1)
+    stage.picture(f"page-{'out' if out else 'in'}")
+    if pages() == SYSTEM_ALONE:
+        at("b to close the page")
+        stage.press("b")
+    stage.until("both eyes back", lambda: stage.ask("vr", "status")["state"] == stage.ready, 10)
+    at(f"both eyes back: {why}")
+
+
+class OwnMagazine:
+    def __init__(self, stage, name, kind="long"):
+        self.stage, self.name = stage, name
+        self.bolted = kind == "long"  # a pistol is ready as soon as its magazine is in
+        self.drawn = False  # True for a revolver: it has a drum and no magazine of the game's
+        self.rows = []
+        stage.note(**{f"magazine_{name}": self.rows})
+        gun = AimedShots(stage, draw=False, **HANDS)
+        self.ammo = AmmoTrial(stage, gun, kinds=(kind,))
+        self.gun = gun
+
+    def read(self):
+        reply = self.stage.ask("gun", "magazine")
+        if reply.get("available") is not True or not isinstance(reply.get("pieces"), list):
+            self.stage.unknown(f"the gun lost its own magazine: {reply}")
+        self.drawn = reply.get("drum") is True
+        key = ("place", "loaded", "reserve", "steps")
+        if not self.rows or any(self.rows[-1][k] != reply[k] for k in key):
+            self.rows.append(reply)
+        return reply
+
+    def wait(self, place, seconds):
+        self.stage.until(f"the magazine to be {place}", lambda: self.read()["place"] == place, seconds)
+        return self.read()
+
+    def quiet(self, start, seconds, what):
+        """Watch the count and the gun while nothing may fire, refill or play the game's own reload."""
+        end = self.stage.clock() + seconds
+        while self.stage.clock() < end:
+            row = self.ammo.sample()
+            if row:
+                self.stage.expect(row["state"] != 8, f"{what}: the game plays no reload of its own")
+                self.stage.expect((row["shots"], row["loaded"], row["reserve"]) == (start["shots"], start["loaded"], start["reserve"]),
+                                  f"{what}: no shot, no refill and no round lost")
+            self.stage.pause(.05)
+
+    def pull(self, start, what):
+        self.stage.sim("trigger r 1")
+        try:
+            self.quiet(start, .5, what)
+        finally:
+            self.stage.sim("trigger r 0")
+
+    def felt(self):
+        applied = (self.stage.state().get("hapticR") or {}).get("applied")
+        if type(applied) is not int:
+            self.stage.unknown("the right hand does not report haptics")
+        return applied
+
+    def fall(self):
+        """The empty one goes down and the fresh one stays out of sight."""
+        if self.drawn:
+            return
+        path, end = [], self.stage.clock() + .9
+        while self.stage.clock() < end:
+            empty, fresh = self.read()["pieces"]
+            if empty:
+                path.append([round(empty[axis], 3) for axis in ("x", "y", "z")])
+            self.stage.expect(not fresh or not fresh["visible"], "the fresh magazine waits out of sight")
+            self.stage.pause(.03)
+        self.stage.note(**{f"fall_{self.name}_{len(self.rows)}": path})
+        self.stage.expect(len(path) > 3 and path[0][2] - path[-1][2] > .3, "the empty magazine falls to the ground")
+
+    def move(self, start, end, steps, first=0, last=None):
+        for i in range(first + 1, (steps if last is None else last) + 1):
+            at = [a + (b - a) * i / steps for a, b in zip(start, end)]
+            self.stage.sim_sample("hand l grip pose {:.4f} {:.4f} {:.4f} 0 0 0".format(*at))
+
+    def lift(self):
+        """The left hand takes the fresh one at the hip and brings it half way. Returns the game's own piece in the hand."""
+        stage = self.stage
+        stage.sim("grip l 0", "hand l grip pose {} {} {} 0 0 0".format(*HIP))
+        stage.pause(.25)
+        stage.sim("grip l 1")
+        stage.pause(.2)
+        self.move(HIP, UNDER_THE_GUN, 12, last=7)
+        held = self.wait("hand", 1)["pieces"][1]
+        if self.drawn:
+            return None
+        stage.expect(held and held["visible"], "the game shows its own magazine in the hand")
+        return held
+
+    def seat(self, picture=None):
+        stage, held = self.stage, self.lift()
+        if picture:
+            stage.picture(picture, full=True)
+        self.move(HIP, UNDER_THE_GUN, 12, first=7)
+        stage.sim("hand l grip pose {} {} {} 0 0 0".format(*UNDER_THE_GUN))
+        moved = self.read()["pieces"][1]
+        stage.expect(self.drawn or moved and max(abs(moved[a] - held[a]) for a in ("x", "y", "z")) > .05, "and it follows the hand")
+        stage.pause(.1)
+        stage.sim("grip l 0")
+        return self.wait("bolt" if self.bolted else "in", 1.5)
+
+    def bolt(self):
+        stage = self.stage
+        stage.sim("hand l grip pose {} {} {} 0 0 0".format(*BOLT))
+        stage.pause(.15)
+        stage.sim("grip l 1")
+        stage.pause(.12)
+        self.move(BOLT, BOLT_BACK, 7)
+        stage.pause(.08)
+        stage.sim("grip l 0")
+        return self.wait("in", 1)
+
+    def reload(self, name, *, before, start, picture=None):
+        """From a magazine that is out of the gun to the next shot. `before` holds the steps counted before it fell."""
+        stage, total = self.stage, start["loaded"] + start["reserve"]
+        self.pull(start, f"{name}: the magazine out")
+        loaded = self.seat(picture)
+        full = min(start["capacity"], total)
+        # The mod counts before the update in which it loads the gun, so for one game frame the seat shows the old count.
+        end = stage.clock() + .5
+        while (loaded["loaded"], loaded["reserve"]) != (full, total - full) and stage.clock() < end:
+            stage.pause(.02)
+            loaded = self.read()
+        stage.expect((loaded["loaded"], loaded["reserve"]) == (full, total - full), f"{name}: the game loaded the gun from its reserve")
+        seated = {**start, "loaded": full, "reserve": total - full}
+        once = ["drop", "seat"] + ["loosen"] * (not self.drawn)
+        after = loaded["steps"]
+        if self.bolted:
+            felt = self.felt()
+            self.pull(seated, f"{name}: the bolt open")
+            stage.expect(self.felt() >= felt + 2, f"{name}: a trigger pulled on the open bolt gives two taps")
+            after = self.bolt()["steps"]
+            once += ["click", "slide", "rack"]
+        steps = {key: after[key] - before[key] for key in after}
+        stage.note(**{f"steps_{self.name}_{name}": steps})
+        stage.expect(all(steps[key] == (key in once) for key in steps if key not in ("take", "back")),
+                     f"{name}: each step once, and no more than this gun has")
+        self.quiet(seated, .5, f"{name}: the gun whole again")
+        self.ammo.fire(name)
+
+    def by_button(self, picture):
+        self.ammo.fire("before_button")
+        start, before = self.ammo.ready(), self.read()["steps"]
+        self.stage.sim("btn b press 150")
+        self.wait("out", 1)
+        self.fall()
+        self.stage.picture(f"{picture}-out", full=True)
+        self.stage.sim("btn b press 150")  # a second press lets nothing more fall
+        self.reload("button", before=before, start=start, picture=f"{picture}-hand")
+
+    def by_running_dry(self, picture, seconds=32):
+        """Hold the trigger until the last round has left. The empty one falls with no other input."""
+        stage, start, before = self.stage, self.ammo.ready(), self.read()["steps"]
+        stage.context["restore_private_scene"] = True
+        end, last, since = stage.clock() + seconds, start["shots"], stage.clock()
+        stage.sim("trigger r 1")
+        try:
+            while True:
+                row = self.ammo.sample()
+                if row and not row["loaded"]:
+                    break
+                if row and row["shots"] != last:
+                    last, since = row["shots"], stage.clock()
+                elif stage.clock() - since > .7:  # a gun that fires once for each pull
+                    stage.sim("trigger r 0")
+                    stage.sim("trigger r 1")
+                    since = stage.clock()
+                if stage.clock() >= end:
+                    stage.unknown("the gun did not run dry in time")
+                stage.pause(.03)
+            self.wait("out", 1.5)
+            self.fall()
+        finally:
+            stage.sim("trigger r 0")
+        stage.picture(f"{picture}-dry", full=True)
+        dry = self.ammo.ready()
+        stage.expect(dry["shots"] - start["shots"] == start["loaded"] and dry["reserve"] == start["reserve"],
+                     "every round of the magazine was a shot and none came from the reserve")
+        stage.sim("btn b press 150")
+        self.quiet(dry, 1, "dry")
+        self.reload("dry", before=before, start=dry)

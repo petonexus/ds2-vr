@@ -1,0 +1,97 @@
+// The truck, the motorcycle and the board: whose sticks, pedals and lever these are.
+#include "core/body_request.h"
+#include "core/ideas.h"
+#include "xr/body_step.h"
+
+namespace xr {
+
+void BodyFeed::ReadRide(Step& s) {
+    s.reported_vehicle = s.duplicate ? std::nullopt : core::InVehicle(s.arms);
+    // A brief missing action can leave the vehicle under the player. Only a current camera report gives back the wheel.
+    s.vehicle = s.duplicate || (vehicle_ == true && !s.reported_vehicle) ? vehicle_ : s.reported_vehicle;
+    s.wheeled = s.duplicate ? wheel_confirmed_ : core::WheeledRide(s.arms);
+    s.truck = s.duplicate ? truck_ : core::TruckRide(s.arms);
+    s.motorcycle = s.duplicate ? motorcycle_ : core::MotorcycleRide(s.arms);
+    s.changed_ride = wheel_confirmed_ && s.wheeled && (s.truck != truck_ || s.motorcycle != motorcycle_);
+    if (InWorld() && truck_ && !s.truck) buttons_.CancelScan(s.pad.keys);
+}
+
+void BodyFeed::Drive(Step& s) {
+    // Losing the ride clock takes back the steering mode. A held pedal still needs a tracked release or a confirmed exit.
+    s.vehicle_pedals = InWorld() && (s.vehicle == true || (!s.vehicle && vehicle_at_));
+    if (s.vehicle_pedals) {
+        // A loss between two game ticks still cancels the held pedal. A rejected opening cannot give it back.
+        for (std::size_t i = 0; i < vehicle_pedal_blocked_.size(); ++i) {
+            if (!s.pedal_tracked[i]) vehicle_pedal_blocked_[i] = true;
+            else if (!s.duplicate && !s.physical_pedals[i]) vehicle_pedal_blocked_[i] = false;
+        }
+    } else if (s.vehicle == false) vehicle_pedal_blocked_ = {};
+    if (!s.wheeled || s.changed_ride) wheel_ = {};
+    // Only the current truck reply can add steering, never a retained ride action or an exit press.
+    if (s.cab_hand && s.truck) lever_.Drive(s.pad, s.grips, s.controllers, s.duplicate, core::TruckHandle(s.arms), s.cab_controls);
+    else if (held_ || s.leaving || s.centred || !focused_) lever_.LetGo(held_ ? "panel" : s.leaving ? "exit_button" : s.centred ? "recentred" : "no_focus");
+    else if (s.vehicle == false || s.motorcycle) lever_.LetGo("left_truck");
+    else lever_.Miss(s.now);  // a missing reply only pauses it
+    DriveBars(s);
+}
+
+void BodyFeed::DriveBars(Step& s) {
+    if (s.bar_hands && s.motorcycle) {
+        const auto& eyes = s.eyes_before_turn;
+        const auto head = eyes.position && eyes.rotation ? std::optional(core::Pose{*eyes.rotation, *eyes.position}) : std::nullopt;
+        bars_.Drive(s.pad, {s.grips, s.physical, head, s.controllers, core::Handlebar(s.arms), s.duplicate, s.bar_controls});
+    } else if (held_ || s.leaving || s.centred || !focused_) {
+        bars_.LetGo(held_ ? "panel" : s.leaving ? "exit_button" : s.centred ? "recentred" : "no_focus");
+    } else if (s.vehicle == false || s.truck) bars_.LetGo("left_bike");
+    else bars_.Miss(s.now);
+}
+
+void BodyFeed::JumpBoard(Step& s) {
+    const bool rides = board_ && vehicle_ == true, his = InWorld() && focused_ && !held_ && !s.centred && !s.leaving;
+    const bool jumps = rides && his && core::Ideas::On(core::Idea::BoardJump);
+    std::array<std::optional<core::Vec3>, 2> hands;
+    for (std::size_t side = 0; side < hands.size(); ++side) if (s.physical[side]) hands[side] = s.physical[side]->position;
+    if (board_jump_.Follow(s.located, s.eyes_before_turn.position, hands, jumps)) s.pad.keys.buttons |= core::kPadA, Did(core::Taken::Board, "BoardJump");
+    const auto& eyes = s.eyes_before_turn.position;
+    if (board_boost_.Follow(s.located, eyes ? std::optional(eyes->y) : std::nullopt, s.pad.keys.right_trigger > 30,
+                            (s.physical_keys.buttons & core::kPadLeftStick) != 0, turbo_word_, rides, his))
+        s.pad.keys.buttons |= core::kPadLeftStick, Did(core::Taken::Board, "Turbo");
+}
+
+void BodyFeed::PressRide(Step& s) {
+    if (s.vehicle == true && (!s.wheeled || vehicle_ != true || s.changed_ride)) {
+        // The riding action can outlive its camera, so keep the thumb deflection on either edge.
+        s.pad.sticks.left = s.sticks.left;
+    } else if ((s.raw_vehicle_stick || s.changed_stick) && vehicle_ == true && s.vehicle == false) {
+        core::PadSample walking{s.now, s.sticks};
+        ForTheWorld(walking);
+        s.pad.sticks.left = walking.sticks.left;
+    }
+    // A fresh reply with no action cannot renew a virtual support grip. Rejected duplicate samples keep the last input.
+    const bool lost_support = s.vehicle == true || arms_.id.empty() ||
+                              (s.arms.starts_with("{\"ok\": true") && core::Aiming(s.arms) != true);
+    if (s.triggers && (held_ || (armed_ ? lost_support : (s.strap_in_use && !s.both_straps) || !core::StrapsClear(s.arms)))) {
+        s.pad.keys.left_trigger = s.physical_keys.left_trigger;
+        s.pad.keys.right_trigger = s.physical_keys.right_trigger;
+    }
+    if (s.vehicle_pedals) {
+        if (!s.pedal_tracked[0] || vehicle_pedal_blocked_[0]) s.pad.keys.left_trigger = 0;
+        if (!s.pedal_tracked[1] || vehicle_pedal_blocked_[1]) s.pad.keys.right_trigger = 0;
+    }
+}
+
+void BodyFeed::Throttle(Step& s) {
+    const auto& right = s.controllers.input.right;
+    const auto& left = s.controllers.input.left;
+    if (s.motorcycle && motorcycle_ && s.vehicle_pedals && InWorld() && !held_ && !s.centred && s.same_tracking &&
+        s.before == stance_.degrees() && !s.other_buttons && s.pedal_tracked[0] && s.pedal_tracked[1] &&
+        !left.squeeze_inactive && !right.squeeze_inactive && !vehicle_pedal_blocked_[1] &&
+        !s.physical_pedals[0] && !s.physical_pedals[1] && !(bars_.Both() && s.grips.paused)) {
+        const core::GripSample tracked{.time = s.now, .grips = s.physical, .curls = s.grips.curls, .paused = s.grips.paused};
+        if (bars_.TakeBoth()) throttle_.Open();
+        throttle_.Drive(s.pad, tracked, wheel_.Holding() || bars_.Both(), s.duplicate);
+    } else if (!bars_.Both()) throttle_ = {};  // hands on the bar only pause it: the brake or a lost hand, and it is as they left it
+    else if (s.physical_pedals[1]) throttle_.Rest();
+}
+
+}  // namespace xr

@@ -1,0 +1,4 @@
+interface:
+  display_name: "DS2 VR Issue Review"
+  short_description: "Turn a player report into a usable regression case"
+  default_prompt: "Use $ds2-vr-issue to triage this report, find a minimal reproduction and draft a spoiler-free issue for review."

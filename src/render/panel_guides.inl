@@ -1,0 +1,510 @@
+// Game interaction hints and the equipment wheel.
+static const char* ProjectName(core::UiLanguage language, unsigned category) {
+    const auto text = [&](const char* en, const char* pt) { return core::UiText(language, en, pt); };
+    switch (category) {
+        case 2: return text("Safe house", "Abrigo seguro");
+        case 3: return text("Postbox", "Caixa postal");
+        case 4: return text("Watchtower", "Torre de observação");
+        case 5: return text("Catapult", "Catapulta");
+        case 6: return text("Generator", "Gerador");
+        case 7: return text("Timefall shelter", "Abrigo temporal");
+        case 9: return text("Zip-line", "Tirolesa");
+        case 12: return text("Bridge", "Ponte");
+        case 15: return text("Chiral bridge", "Ponte quiral");
+        case 16: return text("Jump ramp", "Rampa de salto");
+        case 20: return text("Fast travel", "Viagem rápida");
+        case 26: return text("Boring machine", "Perfuratriz");
+        default: return nullptr;
+    }
+}
+
+// An action of the wheel: its name, and below it what it is for.
+static std::array<const char*, 2> ActionName(core::UiLanguage language, core::WheelAction action) {
+    const auto text = [&](const char* en, const char* pt) { return core::UiText(language, en, pt); };
+    switch (action) {
+        using enum core::WheelAction;
+        case LookFar: return {text("Look far", "Ver longe"), text("4x closer", "4x mais perto")};
+        case Photo: return {text("Photo", "Foto"), text("In 3 seconds", "Em 3 segundos")};
+        case CallOut: return {text("Call or like", "Chamar ou curtir"), text("The game picks", "O jogo escolhe")};
+        case Mark: return {text("Mark a place", "Marcar lugar"), text("Where you look", "Onde você olha")};
+        case SensorLight: return {text("Sensor light", "Luz do sensor"), text("On or off", "Liga e desliga")};
+        case Rest: return {text("Rest", "Descansar"), text("Sit down", "Sentar")};
+        case FloatingCarrier: return {text("Carrier", "Flutuador"), text("Fold or open", "Abre e fecha")};
+        case Sign: return {text("Sign", "Placa"), text("Choose one", "Escolher uma")};
+        default: return {text("Action", "Ação"), ""};
+    }
+}
+
+static const char* SignGroupName(core::UiLanguage language, core::SignGroup group) {
+    const auto text = [&](const char* en, const char* pt) { return core::UiText(language, en, pt); };
+    switch (group) {
+        using enum core::SignGroup;
+        case Symbols: return text("Symbols", "Símbolos");
+        case Places: return text("Places", "Lugares");
+        case Fun: return text("Fun", "Diversão");
+        case Talk: return text("Messages", "Recados");
+        case Help: return text("Calls for help", "Pedir ajuda");
+        default: return text("Signs", "Placas");
+    }
+}
+
+// Why a sign stays dark, in the middle of the wheel.
+static const char* SignRefusalText(core::UiLanguage language, core::SignRefusal refusal) {
+    const auto text = [&](const char* en, const char* pt) { return core::UiText(language, en, pt); };
+    switch (refusal) {
+        using enum core::SignRefusal;
+        case TooClose: return text("Another sign is too near", "Outra placa muito perto");
+        case NoPlace: return text("No place for it here", "Aqui não dá");
+        case TooMany: return text("You have too many", "Você já tem muitas");
+        case OnlineOnly: return text("Only while online", "Só com internet");
+        default: return text("Not possible now", "Agora não dá");
+    }
+}
+
+// An Item for which the game's own words could not be read.
+static const char* ItemName(core::UiLanguage language, unsigned detail) {
+    const auto text = [&](const char* en, const char* pt) { return core::UiText(language, en, pt); };
+    switch (detail) {
+        case 19: return text("Machine", "Máquina");
+        case 20: return text("Companion", "Companheiro");
+        case 21: return text("Disc", "Disco");
+        case 37: return text("Spray", "Spray");
+        default: return text("Item", "Item");
+    }
+}
+
+static const char* FirearmTypeName(core::UiLanguage language, unsigned detail) {
+    const auto text = [&](const char* en, const char* pt) { return core::UiText(language, en, pt); };
+    switch (detail) {
+        case 1: return text("Assault rifle", "Fuzil de assalto");
+        case 2: return text("Sniper rifle", "Fuzil de precisão");
+        case 3: return text("Submachine gun", "Submetralhadora");
+        case 4: return text("Light machine gun", "Metralhadora leve");
+        case 5: return text("Heavy machine gun", "Metralhadora pesada");
+        case 6: return text("Shotgun", "Escopeta");
+        case 7: return text("Handgun", "Pistola");
+        case 8: return text("Blood handgun", "Pistola de sangue");
+        case 9: return text("Bola gun", "Boleadeira");
+        case 10: return text("Sticky gun", "Arma adesiva");
+        case 11: return text("Maser gun", "Arma Maser");
+        case 12: return text("Rail gun", "Canhão eletromagnético");
+        case 13: return text("Grenade launcher", "Lança-granadas");
+        case 14: return text("Rocket launcher", "Lança-foguetes");
+        case 15: return text("Missile launcher", "Lança-mísseis");
+        default: return nullptr;
+    }
+}
+
+bool PanelUi::ProjectGuide(unsigned category, bool can_cycle) {
+    const auto* project = ProjectName(state_->language, category);
+    if (!project) return false;
+    State::Layout data{State::StaticView::Project, category};
+    data.shortcuts = can_cycle;
+    state_->Passive([&](ImDrawList* list) {
+        Card(list, {kProjectWidth, kProjectHeight});
+        const auto name = FitPlain(state_->medium, kMediumSize, project, kProjectWidth - 24);
+        const auto letters = Measure(state_->medium, kMediumSize, name.c_str());
+        const float name_height = can_cycle ? 58.f : static_cast<float>(kProjectHeight);
+        Put(list, state_->medium, kMediumSize, {(kProjectWidth - letters.x) * .5f, (name_height - letters.y) * .5f},
+            kText, name.c_str());
+        if (can_cycle) {
+            constexpr float size = 28.f;
+            const auto hint = FitPlain(state_->regular, size, state_->T("Tap X for next project", "Toque X: próximo projeto"), kProjectWidth - 24);
+            Put(list, state_->regular, size, {(kProjectWidth - Measure(state_->regular, size, hint).x) * .5f, 65.f}, kCyan, hint);
+        }
+    }, data);
+    return true;
+}
+
+void PanelUi::InteractionGuide(Interaction action) {
+    using enum Interaction;
+    const bool refused = action == CargoDoesNotFit || action == VehicleLoaded || action == CanteenEmpty || action == SceneNoPause;
+    const bool hold = action == Terminal || action == Construction;
+    const auto target = action == VehicleLoaded ? state_->T("Take its cargo off first", "Tire a carga dele antes") :
+                        action == CanteenEmpty ? state_->T("The canteen is empty", "O cantil está vazio") :
+                        action == SceneNoPause ? state_->T("No pause in this scene", "Esta cena não pausa") :
+                        refused ? state_->T("Load does not fit", "A carga não cabe") :
+                        action == Truck ? state_->T("Enter truck", "Entrar no caminhão") :
+                        action == Motorcycle ? state_->T("Ride motorcycle", "Subir na moto") :
+                        action == Terminal || action == TerminalTap || action == RingTerminal ? state_->T("Access terminal", "Acessar terminal") :
+                        action == LadderTap ? state_->T("Use ladder", "Usar escada") :
+                        action == RopeRelease ? state_->T("Let go of the rope", "Soltar a corda") :
+                        state_->T("Use structure", "Usar estrutura");
+    state_->Passive([&](ImDrawList* list) {
+        Card(list, {kRideWidth, kRideHeight}, refused ? kOrange : kCyan);
+        if (refused) {
+            const auto name = FitPlain(state_->medium, kMediumSize, target, kRideWidth - 24);
+            const auto size = Measure(state_->medium, kMediumSize, name.c_str());
+            Put(list, state_->medium, kMediumSize, {(kRideWidth - size.x) * .5f, (kRideHeight - size.y) * .5f},
+                kText, name.c_str());
+            return;
+        }
+        if (action == RingTerminal) {
+            Put(list, state_->light, kLightSize, {20, 8}, kCyan, state_->T("TOUCH YOUR WRIST", "TOQUE O PULSO"));
+            Put(list, state_->medium, kMediumSize, {19, 35}, kText, target);
+            return;
+        }
+        Plate(list, state_->medium, kMediumSize, {16, 14}, 56, "X");
+        Put(list, state_->light, kLightSize, {92, 8}, kCyan, hold ? state_->T("HOLD", "SEGURE") : state_->T("TAP", "TOQUE"));
+        Put(list, state_->medium, kMediumSize, {91, 35}, kText, target);
+    }, {State::StaticView::Ride, static_cast<unsigned>(action)});
+}
+
+bool PanelUi::Tip(const core::Lesson& lesson) {
+    state_->Passive([&](ImDrawList* list) {
+        constexpr float kArt = 96, kWords = 122, kRoom = static_cast<float>(kTipWidth) - kWords - 14;
+        const std::string_view how = lesson.How(state_->language), what = lesson.What(state_->language);
+        const auto first = FitPlain(state_->light, kLightSize, how, kRoom), second = FitPlain(state_->medium, kMediumSize, what, kRoom);
+        state_->tip_fits = first == how && second == what;
+        Card(list, {kTipWidth, kTipHeight});
+        Drawing(list, core::ReadArt(core::ArtNamed(lesson.art)), {12, 5}, kArt);
+        Put(list, state_->light, kLightSize, {kWords + 1, 17}, kCyan, first);
+        Put(list, state_->medium, kMediumSize, {kWords, 50}, kText, second);
+    }, {State::StaticView::Tip, static_cast<unsigned>(&lesson - core::Lessons().data())});
+    return state_->tip_fits;
+}
+
+void PanelUi::LikeSign() {
+    state_->Passive([&](ImDrawList* list) {
+        constexpr float half = kCountSize * .5f, art = 112;
+        list->AddCircleFilled({half, half}, half - 4, kGlass, 64);
+        list->AddCircle({half, half}, half - 8, kCyan, 64, 5);
+        Drawing(list, core::ReadArt(core::ArtNamed("ThumbUp")), {half - art * .5f, half - art * .5f}, art);
+    }, {State::StaticView::Like});
+}
+
+void PanelUi::ZiplineGuide(unsigned selected, unsigned count) {
+    const auto destination = std::string(state_->T("Destination ", "Destino "))
+        + std::to_string(selected) + " / " + std::to_string(count);
+    state_->Passive([&](ImDrawList* list) {
+        Card(list, {kRideWidth, kRideHeight});
+        Put(list, state_->medium, kMediumSize, {16, 6}, kText, destination.c_str());
+        Put(list, state_->light, kLightSize, {17, 48}, kCyan, state_->T("A  Confirm", "A  Confirmar"));
+        Put(list, state_->light, kLightSize, {197, 48}, kCyan, state_->T("B  Cancel", "B  Cancelar"));
+    }, {State::StaticView::Zipline, (count << 8) | selected});
+}
+
+void PanelUi::PlaceMark(bool refused) {
+    state_->Passive([&](ImDrawList* list) {
+        // Bright inside black, so one of the two stands out on snow, on sand and at night.
+        constexpr ImU32 key = IM_COL32(0, 0, 0, 255);
+        const ImU32 light = refused ? kOrange : kCyan;
+        const ImVec2 spot{kMarkWidth * .5f, kMarkHeight * (1 - core::kMarkFoot)}, ring{104, 34};
+        const auto shape = [&](ImU32 ink, ImU32 post, float extra) {
+            list->AddEllipse(spot, ring, ink, 0, 48, 10 + extra, ImDrawFlags_StrokeCenter);
+            list->AddLine(spot, {spot.x, 34}, post, 12 + extra);
+            list->AddCircleFilled({spot.x, 34}, 14 + extra / 2, post);
+            if (!refused) return;
+            list->AddLine(spot - ImVec2(56, 32), spot + ImVec2(56, 32), ink, 10 + extra);
+            list->AddLine(spot + ImVec2(-56, 32), spot + ImVec2(56, -32), ink, 10 + extra);
+        };
+        shape(key, key, 12);
+        shape(light, kText, 0);
+    }, {State::StaticView::Mark, refused});
+}
+
+unsigned PanelUi::EdgeLight(float left, float right, float apart) {
+    // In steps, so a hand that comes near does not draw a new picture for every hair's breadth.
+    constexpr unsigned kSteps = 12;
+    const auto steps = [](float light) { return static_cast<unsigned>(std::lround(std::clamp(light, 0.f, 1.f) * kSteps)); };
+    const std::array hands{steps(left), steps(right)};
+    const auto gap = static_cast<unsigned>(std::lround(std::clamp(apart, 0.f, 4.f) * kEdgeWidth));
+    static_assert(5 * kEdgeWidth <= kPanelWidth);
+    state_->Passive([&](ImDrawList* list) {
+        constexpr int kParts = 16;
+        constexpr float width = kEdgeWidth, middle = kEdgeHeight * .5f;
+        for (std::size_t side = 0; side < hands.size(); ++side) {
+            if (!hands[side]) continue;
+            const float strength = 255 * static_cast<float>(hands[side]) / static_cast<float>(kSteps);
+            const float start = side ? static_cast<float>(gap) : 0;
+            const auto ink = [&](float across, float part) {
+                const float fade = 1 - across * across;  // nothing left at either end
+                return IM_COL32(205, 240, 255, static_cast<int>(strength * part * fade * fade));
+            };
+            for (int i = 0; i < kParts; ++i) {
+                const float from = static_cast<float>(i) / kParts, to = static_cast<float>(i + 1) / kParts;
+                const float a = 2 * from - 1, b = 2 * to - 1, x0 = start + width * from, x1 = start + width * to;
+                const auto band = [&](float half, float part) {
+                    list->AddRectFilledMultiColor({x0, middle - half}, {x1, middle}, ink(a, 0), ink(b, 0), ink(b, part), ink(a, part));
+                    list->AddRectFilledMultiColor({x0, middle}, {x1, middle + half}, ink(a, part), ink(b, part), ink(b, 0), ink(a, 0));
+                };
+                band(middle - 1, .45f);  // the glow on the rock
+                band(5, .8f);            // and the line itself
+            }
+        }
+    }, {State::StaticView::Edge, hands[0] | hands[1] << 4 | gap << 8});
+    return kEdgeWidth + gap;
+}
+
+void PanelUi::LeanLight(std::size_t side, float strength) {
+    // In steps, so a lean that grows does not draw a new picture for every hair's breadth.
+    constexpr unsigned kSteps = 6;
+    const auto step = 1 + static_cast<unsigned>(std::lround(std::clamp(strength, 0.f, 1.f) * (kSteps - 1)));
+    state_->Passive([&](ImDrawList* list) {
+        constexpr int kParts = 24;
+        const float middle = kLeanHeight * .5f, radius = 210;
+        const float part = static_cast<float>(step) / kSteps, reach = .35f + .35f * part;  // radians to either end
+        const float way = side ? 1.f : -1.f, centre = kLeanWidth * .5f + way * (28 - radius);
+        const auto at = [&](float angle, float out) { return ImVec2{centre + way * (radius + out) * std::cos(angle), middle + (radius + out) * std::sin(angle)}; };
+        // Strongest along its middle, and nothing left at the ends or at either border.
+        const auto bow = [&](ImU32 colour, float strongest, float half) {
+            const auto ink = [&](float along) {
+                return (colour & ~IM_COL32_A_MASK) | static_cast<ImU32>(strongest * (1 - along * along)) << IM_COL32_A_SHIFT;
+            };
+            const ImU32 none = colour & ~IM_COL32_A_MASK;
+            const auto white = ImGui::GetFontTexUvWhitePixel();
+            for (int i = 0; i < kParts; ++i) {
+                const float from = 2.f * static_cast<float>(i) / kParts - 1, to = 2.f * static_cast<float>(i + 1) / kParts - 1;
+                for (const float border : {-half, half}) {
+                    const auto first = static_cast<ImDrawIdx>(list->_VtxCurrentIdx);
+                    list->PrimReserve(6, 4);
+                    for (const int corner : {0, 1, 2, 0, 2, 3}) list->PrimWriteIdx(static_cast<ImDrawIdx>(first + corner));
+                    list->PrimWriteVtx(at(from * reach, border), white, none);
+                    list->PrimWriteVtx(at(from * reach, 0), white, ink(from));
+                    list->PrimWriteVtx(at(to * reach, 0), white, ink(to));
+                    list->PrimWriteVtx(at(to * reach, border), white, none);
+                }
+            }
+        };
+        bow(IM_COL32(0, 0, 0, 255), 130 + 60 * part, 18 + 6 * part);  // dark behind it, for snow and sky
+        bow(kOrange, 150 + 105 * part, 9 + 6 * part);
+    }, {State::StaticView::Lean, static_cast<unsigned>(side) << 4 | step});
+}
+
+void PanelUi::PhotoCount(unsigned left) {
+    left = std::clamp(left, 1u, 9u);
+    state_->Passive([&](ImDrawList* list) {
+        constexpr float half = kCountSize * .5f, letters = 92;
+        const auto number = std::to_string(left);
+        const auto size = Measure(state_->medium, letters, number);
+        list->AddCircleFilled({half, half}, half - 4, kGlass, 64);
+        list->AddCircle({half, half}, half - 8, kCyan, 64, 5);
+        Put(list, state_->medium, letters, {half - size.x * .5f, half - size.y * .5f}, kText, number);
+    }, {State::StaticView::Count, left});
+}
+
+void PanelUi::DarkSign(float light, float breath, bool longer) {
+    // In steps, so that a slow breath is a picture now and then and not one for each frame.
+    constexpr unsigned kLights = 16, kBreaths = 32;
+    const auto step = [](float part, unsigned most) { return static_cast<unsigned>(std::lround(std::clamp(part, 0.f, 1.f) * static_cast<float>(most))); };
+    const unsigned lit = step(light, kLights), deep = step(breath, kBreaths);
+    state_->Passive([&](ImDrawList* list) {
+        constexpr float half = kDarkWidth * .5f, middle = 130;
+        constexpr ImU32 warm = IM_COL32(0xf0, 0x9a, 0x62, 255);
+        const float up = static_cast<float>(lit) / kLights, open = static_cast<float>(deep) / kBreaths;
+        const auto ink = [&](ImU32 colour, float alpha) { return (colour & ~IM_COL32_A_MASK) | static_cast<ImU32>(alpha * up) << IM_COL32_A_SHIFT; };
+        // Rings that lose their light faster and faster: laid in light, an even fall would end in a rim that the eye takes for an edge.
+        const auto glow = [&](float wide, float high, float strongest) {
+            constexpr int kParts = 64, kRings = 14;
+            const auto white = ImGui::GetFontTexUvWhitePixel();
+            const auto first = static_cast<ImDrawIdx>(list->_VtxCurrentIdx);
+            list->PrimReserve(6 * kParts * kRings, kParts * (kRings + 1));
+            for (int ring = 0; ring < kRings; ++ring)
+                for (int i = 0; i < kParts; ++i) {
+                    const int in = ring * kParts + i, next = ring * kParts + (i + 1) % kParts;
+                    for (const int corner : {in, next, next + kParts, in, next + kParts, in + kParts}) list->PrimWriteIdx(static_cast<ImDrawIdx>(first + corner));
+                }
+            for (int ring = 0; ring <= kRings; ++ring) {
+                const float out = static_cast<float>(ring) / kRings, left = 1 - out * out;
+                for (int i = 0; i < kParts; ++i) {
+                    const float angle = 2 * std::numbers::pi_v<float> * static_cast<float>(i) / kParts;
+                    list->PrimWriteVtx({half + wide * out * std::cos(angle), middle + high * out * std::sin(angle)}, white,
+                                       ink(warm, strongest * left * left * left * left));
+                }
+            }
+        };
+        glow(260 + 180 * open, 55 + 73 * open, 40 + 60 * open);
+        glow(300 + 140 * open, 9 + 13 * open, 90 + 90 * open);  // the gap between the lids
+        const auto line = [&](ImFont* font, float size, float top, ImU32 colour, const char* text) {
+            Put(list, font, size, {half - Measure(font, size, text).x / 2, top}, ink(colour, 235), text);
+        };
+        line(state_->medium, kMediumSize, 262, kText, state_->T("Coming round", "Voltando a si"));
+        line(state_->light, kLightSize, 314, kTextDim, longer ? state_->T("Only a few seconds more", "Só mais alguns segundos")
+                                                             : state_->T("The game goes on", "O jogo continua"));
+    }, {State::StaticView::Dark, lit << 8 | deep << 1 | (longer ? 1u : 0u)});
+}
+
+void PanelUi::Sight() {
+    state_->Passive([](ImDrawList* list) {
+        const ImVec2 at{32, 32};
+        // Keep the original centre and dark keyline. The surrounding ring obscured distant targets.
+        list->AddCircleFilled(at, 6, IM_COL32(0, 0, 0, 215));
+        list->AddCircleFilled(at, 3, kText);
+    }, {State::StaticView::Sight});
+}
+
+void PanelUi::Scope(float radius, bool gun, bool hint, bool marks, const core::scope::Marks& marked) {
+    constexpr float half = kWheelSize / 2.0f, corner = half * 1.42f;
+    const auto circle = static_cast<unsigned>(std::lround(half * std::clamp(radius, .1f, 1.f)));
+    State::Layout layout{State::StaticView::Scope, circle, gun, hint, {}, marks};
+    layout.marked = marked;
+    state_->Passive([&](ImDrawList* list) {
+        constexpr ImVec2 at{half, half};
+        constexpr ImU32 black = IM_COL32(0, 0, 0, 255);
+        const float r = static_cast<float>(circle);
+        list->AddCircle(at, (r + corner) / 2, black, 96, corner - r, ImDrawFlags_StrokeCenter);
+        if (hint) {
+            const auto* text = marks ? state_->T("The trigger marks. Any other button closes it", "O gatilho marca. Outro botão fecha")
+                                     : state_->T("Any button closes it", "Qualquer botão fecha");
+            Put(list, state_->light, kLightSize, {half - Measure(state_->light, kLightSize, text).x / 2, half + r + 24}, kTextDim, text);
+        }
+        // A pin stands with its point on what is marked, and leaves that free.
+        for (std::size_t i = 0; i < marked.count; ++i) {
+            const ImVec2 to = at + ImVec2{marked.at[i][0] * r, -marked.at[i][1] * r}, top = to - ImVec2{0, 30};
+            for (const auto& [wide, colour] : {std::pair{4.f, black}, {0.f, kCyan}}) {
+                list->AddTriangleFilled(to + ImVec2{0, wide}, top + ImVec2{-9 - wide, 4}, top + ImVec2{9 + wide, 4}, colour);
+                list->AddCircleFilled(top, 11 + wide / 2, colour);
+            }
+            list->AddCircleFilled(top, 4, black);
+        }
+        if (!gun) return;
+        // The line leaves the middle free, where the target is, and thickens toward the rim.
+        for (const auto way : {ImVec2{1, 0}, ImVec2{-1, 0}, ImVec2{0, 1}, ImVec2{0, -1}}) {
+            list->AddLine(at + way * 14, at + way * (r * .5f), black, 1.5f);
+            list->AddLine(at + way * (r * .5f), at + way * r, black, 4);
+        }
+        list->AddCircleFilled(at, 3.5f, black);
+        list->AddCircleFilled(at, 2, IM_COL32(230, 60, 45, 255));
+    }, layout);
+}
+
+void PanelUi::GearWheel(const core::GearList& rows, unsigned selected, std::optional<std::array<float, 2>> ray) {
+    State::Layout layout{State::StaticView::Wheel, selected, false, false, rows};
+    layout.ray = ray;
+    state_->Passive([&](ImDrawList* list) {
+        constexpr float half = kWheelSize / 2.0f;
+        const ImVec2 centre{half, half};
+        const auto label = [&](ImVec2 at, const char* text, ImU32 colour) {
+            const auto size = Measure(state_->light, kLightSize, text);
+            Put(list, state_->light, kLightSize, at - size / 2, colour, text);
+        };
+        const auto name = [this](core::Gear kind) {
+            switch (kind) {
+                case core::Gear::Pistol: return state_->T("Pistol", "Pistola");
+                case core::Gear::LongGun: return state_->T("Long gun", "Arma longa");
+                case core::Gear::Cord: return state_->T("Combat cord", "Cordão");
+                case core::Gear::Grenade: return state_->T("Grenade", "Granada");
+                case core::Gear::MechanicalDog: return state_->T("Mechanical dog", "Cão mecânico");
+                case core::Gear::Boomerang: return state_->T("Boomerang", "Bumerangue");
+                case core::Gear::Cqp: return state_->T("PCC", "CQP");
+                case core::Gear::Ladder: return state_->T("Ladder", "Escada");
+                case core::Gear::ClimbingAnchor: return state_->T("Anchor", "Âncora");
+                case core::Gear::ElectricPile: return state_->T("Electric pile", "Estaca elétrica");
+                case core::Gear::DeployableCover: return state_->T("Cover", "Cobertura");
+                case core::Gear::DeployableTurret: return state_->T("Turret", "Torreta");
+                case core::Gear::Canteen: return state_->T("Canteen", "Cantil");
+                default: return state_->T("Firearm", "Arma");
+            }
+        };
+        const auto count = std::min(rows.count, core::GearList::kMax);
+        list->AddCircleFilled(centre, half - 4, kGlass, 96);
+        list->AddCircle(centre, half - 5, kTealLine, 96, 2);
+        // A scale round the rim and a lit middle, as on the map of the game's own terminal.
+        for (int i = 0; i < 72; ++i) {
+            const float angle = static_cast<float>(i) * std::numbers::pi_v<float> / 36;
+            const ImVec2 way{std::sin(angle), -std::cos(angle)};
+            list->AddLine(centre + way * (half - (i % 6 ? 14.f : 22.f)), centre + way * (half - 8), i % 6 ? kCyanFaint : kTealLine, 2);
+        }
+        list->AddCircleFilled(centre, 138, kTealDeep, 72);
+        list->AddCircle(centre, 138, kTealLine, 72, 2);
+        bool takes = false, stays = false;  // X carries the lit tool, or cannot now
+        bool drink = false;                 // the lit item is the canteen, and goes to the mouth next
+        const char* by_hand = state_->T("Right grip or left Y", "Grip direito ou Y esquerdo");  // what takes the lit item, in 250 pixels
+        const char* action = state_->T("Reading equipment", "Lendo equipamento");
+        if (rows.tab) action = state_->T("No items available", "Nenhum item disponível");
+        if (count) action = state_->T("Point or tilt the stick", "Aponte ou use o analógico");
+        const bool tools = rows.tab == core::GearTab::Tools;
+        const bool projects = rows.tab == core::GearTab::Projects;
+        const bool signs = rows.tab == core::GearTab::Signs;
+        char title[36]{};
+        const char* heading = state_->T("EQUIPMENT", "EQUIPAMENTO");
+        if (projects) heading = state_->T("PROJECTS", "PROJETOS");
+        else if (rows.tab == core::GearTab::Actions) heading = state_->T("ACTIONS", "AÇÕES");
+        else if (signs) heading = SignGroupName(state_->language, rows.group);
+        else if (rows.tab) heading = tools ? state_->T("TOOLS", "FERRAMENTAS") : state_->T("WEAPONS", "ARMAS");
+        std::snprintf(title, sizeof title, "%s", heading);
+        for (unsigned i = 0; i < count; ++i) {
+            const auto& row = rows.rows[i];
+            const float angle = 2 * std::numbers::pi_v<float> * i / count;
+            const ImVec2 at = centre + ImVec2(std::sin(angle), -std::cos(angle)) * 246;
+            const bool hot = selected && row.slot == selected;
+            const ImVec2 radius{79, 41};
+            if (hot) Chosen(list, at - radius, at + radius, kPlate);
+            else list->AddRectFilledMultiColor(at - radius, at + radius, kDeep, kDeep, kTealDeep, kTealDeep);
+            list->AddRect(at - radius, at + radius, hot ? kCyan : row.equipped ? kTealLine : kCyanFaint, 0, kLine);
+            char slot[28];
+            // The PCC names the structure chosen in it; a gun tile shows its model, so two long guns differ.
+            const bool built = projects || (row.kind == core::Gear::Cqp && row.project_category);
+            const auto* project = built ? ProjectName(state_->language, row.project_category) : nullptr;
+            const auto* firearm = FirearmTypeName(state_->language, row.firearm_detail);
+            const char* title_name = built ? (project ? project : state_->T("Project", "Projeto"))
+                                           : (firearm ? firearm : name(row.kind));
+            const auto* slot_name = projects ? (row.equipped ? state_->T("Active  %u", "Ativo  %u") : "#%u")
+                : row.equipped ? state_->T("Held  %02u", "Na mão  %02u") : state_->T("Slot  %02u", "Pos.  %02u");
+            if (!projects && row.weapon && row.kind != core::Gear::Cqp)
+                std::snprintf(slot, sizeof slot, row.equipped ? state_->T("#%u  Held", "#%u  Na mão") : "#%u  %02u",
+                              static_cast<unsigned>(row.weapon), static_cast<unsigned>(row.slot));
+            else std::snprintf(slot, sizeof slot, slot_name, static_cast<unsigned>(projects ? row.weapon : row.slot));
+            if (row.kind == core::Gear::Item) title_name = row.text[0] ? row.text.data() : ItemName(state_->language, row.firearm_detail);
+            const bool canteen = row.kind == core::Gear::Canteen;
+            if (canteen) std::snprintf(slot, sizeof slot, state_->T("Water %u%%", "Água %u%%"), static_cast<unsigned>(row.water));
+            const auto does = core::ActionOf(row.slot);
+            const bool acts = row.kind == core::Gear::Action && does != core::WheelAction::None;
+            if (acts) {
+                title_name = ActionName(state_->language, does)[0];
+                std::snprintf(slot, sizeof slot, "%s", ActionName(state_->language, does)[1]);
+            }
+            char number[16];
+            if (signs) {
+                std::snprintf(number, sizeof number, state_->T("Sign %u", "Placa %u"), static_cast<unsigned>(row.slot));
+                title_name = row.text[0] ? row.text.data() : number;
+                std::snprintf(slot, sizeof slot, "%s", SignGroupName(state_->language, row.group));
+            } else if (row.empty) std::snprintf(slot, sizeof slot, "%s", canteen ? state_->T("Empty", "Vazio") : state_->T("Empty", "Vazia"));
+            const auto tile_name = FitPlain(state_->light, kLightSize, title_name, 2 * radius.x - 10);
+            label(at - ImVec2(0, 16), tile_name.c_str(), row.empty ? kTextDim : kText);
+            label(at + ImVec2(0, 16), FitPlain(state_->light, kLightSize, slot, 2 * radius.x - 10).c_str(), row.empty ? kOrange : hot ? kText : kCyan);
+            if (hot && projects) action = row.equipped ? state_->T("Active project", "Projeto ativo") : by_hand;
+            else if (hot && signs && row.empty) action = SignRefusalText(state_->language, row.refusal);
+            else if (hot && row.empty) action = canteen ? state_->T("No water in it", "Sem água") : state_->T("None left", "Não sobrou nenhuma");
+            else if (hot) action = row.equipped ? state_->T("Already held", "Já na mão") : by_hand;
+            takes |= hot && tools && row.takes && !row.equipped;
+            stays |= hot && tools && !row.takes && !row.equipped && !canteen;
+            drink |= hot && canteen && !row.empty;
+            if (hot && signs) std::snprintf(title, sizeof title, "%s", FitPlain(state_->light, kLightSize, title_name, 250).c_str());
+            else if (hot && acts) std::snprintf(title, sizeof title, "%s", title_name);
+            else if (hot && row.kind == core::Gear::Item)
+                std::snprintf(title, sizeof title, "%s", FitPlain(state_->light, kLightSize, title_name, 250).c_str());
+            else if (hot && row.weapon) std::snprintf(title, sizeof title, "%s #%u", title_name, static_cast<unsigned>(row.weapon));
+        }
+        label(centre - ImVec2(0, 39), title, kCyan);
+        label(centre, action, kText);
+        if (takes) label(centre + ImVec2(0, 39), state_->T("Left X: carry in right hand", "X esquerdo: na mão direita"), kCyan);
+        else if (drink) label(centre + ImVec2(0, 39), state_->T("Then to your mouth", "Depois, leve à boca"), kCyan);
+        else if (stays) label(centre + ImVec2(0, 39), rows.in_hand ? state_->T("Empty both hands first", "Esvazie as mãos antes")
+                                                                  : state_->T("Can't carry it now", "Não dá para levar agora"), kTextDim);
+        else label(centre + ImVec2(0, 39), state_->T("Lower wrist to exit", "Abaixe o pulso para sair"), kTextDim);
+        if (rows.more || rows.page) {
+            char page[32];
+            // On an item that can be carried X does that, and beside the items it turns the page.
+            if (takes) std::snprintf(page, sizeof page, state_->T("Page %u", "Página %u"), rows.page + 1);
+            else std::snprintf(page, sizeof page, state_->T("Page %u   X %s", "Página %u   X %s"), rows.page + 1,
+                               rows.more ? state_->T("next", "próxima") : state_->T("first", "primeira"));
+            label(centre + ImVec2(0, 77), page, kCyan);
+        }
+        if (rows.tab) {
+            const auto next = core::NextTab(*rows.tab, rows.has_projects);
+            const auto* other = next == core::GearTab::Projects ? state_->T("A  Projects", "A  Projetos") :
+                                next == core::GearTab::Actions ? state_->T("A  Actions", "A  Ações") :
+                                next == core::GearTab::Weapons ? state_->T("A  Weapons", "A  Armas") : state_->T("A  Tools", "A  Ferramentas");
+            char group[28];
+            std::snprintf(group, sizeof group, "A  %s", SignGroupName(state_->language, rows.next_group));
+            label(centre + ImVec2(0, (rows.more || rows.page) ? 103.f : 77.f), signs ? group : other, kCyan);
+        }
+        if (ray) {  // the pointer of the panel, over everything
+            const ImVec2 at = centre + ImVec2((*ray)[0], (*ray)[1]) * half;
+            list->AddCircle(at, kRingRadius, kShadow, 0, kRingLine + kShadowLine);
+            list->AddCircle(at, kRingRadius, kCyan, 0, kRingLine);
+            list->AddCircleFilled(at, kDotRadius, kCyan);
+        }
+    }, layout);
+}

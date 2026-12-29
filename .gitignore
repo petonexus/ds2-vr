@@ -1,4 +1,4 @@
-# Out-of-source builds and local IDE state
+# Build trees and local developer settings
 /build*/
 /out/
 /cmake-build-*/
@@ -7,11 +7,42 @@
 /.vscode/
 /CMakeUserPresets.json
 /compile_commands.json
-
-# Local configuration and test artifacts
+__pycache__/
+*.py[cod]
+.venv/
 .env
 .env.*
+.secrets/
+*.pfx
+*.p12
+*.key
+*.pem
+/local.*
+!/local.example.toml
 local.toml
+/.codex/
+# Share only the reviewed guides and their optional interface metadata.
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/ds2-vr-check/
+!/.agents/skills/ds2-vr-issue/
+!/.agents/skills/ds2-vr-bench/
+!/.agents/skills/ds2-vr-player/
+/.agents/skills/*/*
+!/.agents/skills/*/SKILL.md
+!/.agents/skills/*/agents/
+/.agents/skills/*/agents/*
+!/.agents/skills/*/agents/openai.yaml
+/.claude/
+/CLAUDE.md
+/tools/commands/land.py
+/tests/unit/**/recorded_*.h
+/tests/unit/**/recorded_*.inl
+/tests/unit/**/rope_hands.inl
+/replays/
+
+# Generated files and local evidence
 *.log
 *.dmp
 *.mdmp
@@ -25,6 +56,17 @@ local.toml
 *.7z
 *.sav
 *.save
+*.gpr
+*.rep/
+*.mp4
+*.mkv
 /captures/
 /dumps/
 /saves/
+/evidence/
+/backups/
+/recordings/
+/output/
+/sessions/
+/scenes/
+/credentials.*

@@ -1,0 +1,4 @@
+interface:
+  display_name: "DS2 VR Bench"
+  short_description: "Read local test results and compare equivalent runs"
+  default_prompt: "Use $ds2-vr-bench to review local trial results offline and explain what the measurements support."

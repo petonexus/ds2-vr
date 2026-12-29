@@ -1,18 +1,33 @@
 ---
-name: Core bug
-about: Report unexpected behavior in a calculation or input sequence
+name: Bug
+about: Report a problem in VR, a launcher, or the standalone core
 ---
+
+<!-- Search existing issues first. Keep the example spoiler-free. Never attach saves, game assets, support ZIPs, crash dumps, recordings, personal paths or complete logs. For a sensitive report, see SECURITY.md. -->
 
 ## What happened
 
-Describe what you saw and what you expected instead.
+What did you expect? What did you see or feel instead?
 
-## How to reproduce
+## Smallest way to reproduce it
 
-Which suite or function is involved? Give the smallest sequence of sample values and times that shows the problem. Include units.
+1.
+2.
+3.
+
+How often does it happen? What makes it stop?
 
 ## Environment
 
-List your operating system, compiler and build configuration if relevant. Paste only the failing check and any short, sanitized error message.
+<!-- Fill in the relevant items. Leave out names and account identifiers. -->
 
-<!-- Keep this report spoiler-free. Leave out game files, saves, dumps, recordings and personal data. -->
+- Mod version or commit, game build, Player or Dev
+- Headset, connection, OpenXR runtime, GPU, VRAM and driver
+- For image issues, include actual Hz, Framegen mode, multiplier, profile, render scale, output limit and affected eye
+- For cropped choices, include scene mode, direction of view and whether the icon or text was missing
+- For controls, include the controller, hand, button and menu or action. Did centering the stick and raising it to the same-side ear help?
+- For the standalone core, include the suite, compiler and sample inputs with units
+
+## Evidence
+
+A short, sanitized error message or a minimal synthetic example is enough. State whether you saw it on the desktop, in a simulator or in a headset.

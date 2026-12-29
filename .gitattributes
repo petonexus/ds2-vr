@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.webp binary
+
+# Keep the patch context markers and the upstream license verbatim.
+tools/xr-sim.patch whitespace=-blank-at-eol
+docs/licences/barlow-ofl.txt whitespace=-blank-at-eol

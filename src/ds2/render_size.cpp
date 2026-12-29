@@ -1,0 +1,112 @@
+#include "ds2/render_size.h"
+
+#include <windows.h>
+
+#include <atomic>
+#include <cstdio>
+#include <cstring>
+
+#include "core/json.h"
+#include "decima/display_size.h"
+#include "ds2/find.h"
+
+namespace ds2 {
+
+unsigned SessionBlocks(bool generation) {
+    // The launcher can lower the eye ceiling for this opening without changing the player's fit.
+    wchar_t height[5]{};
+    if (GetEnvironmentVariableW(L"DS2VR_EYE_HEIGHT", height, 5) == 4) {
+        if (std::wstring_view(height) == L"2016") return 14;
+        if (std::wstring_view(height) == L"1728") return 12;
+        if (std::wstring_view(height) == L"1440") return 10;
+    }
+    return generation ? core::kMostBlocksWithFrameGeneration : core::kMostBlocks;
+}
+
+namespace {
+
+constexpr std::uint64_t kPatientMs = 5000;
+
+std::atomic<decima::Size> g_asked{};  // zero: the game's own size
+void* const* g_monitors = nullptr;
+void* const* g_app = nullptr;
+void* const* g_swapchain = nullptr;
+std::atomic<bool> g_hooked = false;
+
+// Called by the swapchain's thread. With a size asked, the game takes its sizes from it, and puts back what it borrowed.
+std::uint8_t OnSize(live::Original<decima::SizeComputation>& original, void* swapchain, char* settings) {
+    const decima::Size asked = g_asked.load();
+    if (!asked.width) return original(swapchain, settings);
+    const decima::SizeAsked borrowed(g_monitors, settings, asked);
+    return original(swapchain, settings);
+}
+
+std::atomic<bool> g_lent = false;  // a size was asked since the game last had the desktop's: it must be given back
+
+// What a global of the game holds now. Null when it holds nothing yet.
+void* Held(void* const* global) {
+    void* object = nullptr;
+    if (global) std::memcpy(&object, global, sizeof object);
+    return object;
+}
+
+// Tells the game to apply the display settings it holds, in its own tick, and waits for it to clear the flag. The computation
+// then sees the size that is asked now, which may be none.
+bool Apply(bool wait) {
+    void* app = Held(g_app);
+    if (!g_hooked || !app) return false;
+    const auto until = GetTickCount64() + kPatientMs;
+    while (decima::ApplyPending(app) && GetTickCount64() < until) Sleep(5);  // an apply that is still on its way comes first
+    if (decima::ApplyPending(app) || !decima::AskForApply(app)) return false;
+    if (!wait) return true;
+    while (decima::ApplyPending(app) && GetTickCount64() < until + kPatientMs) Sleep(5);
+    return !decima::ApplyPending(app);
+}
+
+}  // namespace
+
+void StartRenderSize(const live::Host& host) {
+    auto* place = Find(host, decima::kSizeComputation);
+    g_monitors = decima::GlobalOf(Find(host, decima::kMonitorsLoad));
+    g_app = decima::GlobalOf(Find(host, decima::kAppLoad));
+    g_swapchain = decima::GlobalOf(Find(host, decima::kSwapChainLoad));
+    g_hooked = place && g_monitors && g_app && g_swapchain && live::Hook<OnSize>::Set(host, place);
+    if (!g_hooked) host.log("render size: the game keeps the size of the desktop");
+}
+
+void StopRenderSize() {
+    GiveBackRenderSize();
+    g_hooked = false;
+}
+
+bool AskRenderSize(core::PictureSize size) {
+    const decima::Size asked{static_cast<std::int32_t>(size.width), static_cast<std::int32_t>(size.height)};
+    if (!decima::PlausibleSize(asked)) return false;
+    if (g_asked.load() == asked) return true;
+    g_lent = true;  // from here the game may take the size, even if it applies it after the wait gives up
+    const auto before = g_asked.exchange(asked);
+    if (Apply(true)) return true;
+    g_asked = before;  // the game did not take it: the size it has is the size it keeps
+    return false;
+}
+
+void GiveBackRenderSize(bool exiting) {
+    if (!g_lent.exchange(false)) return;
+    g_asked = decima::Size{};
+    if (!exiting) Apply(false);  // no new display request after the native main loop is done
+}
+
+bool RenderSizeCommand(std::string_view request, char* answer, std::size_t size) {
+    if (request != "size") return false;
+    const auto asked = g_asked.load();
+    core::Json json;
+    json.Add("ok", true).Add("hooked", g_hooked.load()).Add("asked_width", asked.width).Add("asked_height", asked.height);
+    if (const auto sizes = decima::ReadSizes(Held(g_swapchain))) {
+        json.Add("game_width", sizes->game.width).Add("game_height", sizes->game.height).Add("swapchain_width", sizes->swapchain.width)
+            .Add("swapchain_height", sizes->swapchain.height);
+    }
+    std::snprintf(answer, size, "%s", json.Text().c_str());
+    return true;
+}
+
+}  // namespace ds2

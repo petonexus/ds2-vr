@@ -1,0 +1,8 @@
+#pragma once
+
+namespace player {
+inline constexpr wchar_t kApp[] = L"@app@";
+inline constexpr wchar_t kInstall[] = L"@folder@";
+inline constexpr wchar_t kSaves[] = L"@save@";
+inline constexpr wchar_t kProxy[] = L"@proxy@";
+}
