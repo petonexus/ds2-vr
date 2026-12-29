@@ -8,8 +8,8 @@
 
 | 目的 | 从这里开始 |
 | --- | --- |
-| <img src="docs/images/play.svg" width="24" height="24" align="center" alt="">&nbsp;**体验 VR** | [Player 使用指南](https://github.com/petonexus/ds2-vr-releases#install-and-play) · [下载版本](https://github.com/petonexus/ds2-vr-releases/releases) · [操作说明](docs/LIVE.md) |
-| <img src="docs/images/roadmap.svg" width="24" height="24" align="center" alt="">&nbsp;**了解项目** | [1.0 路线图](docs/ROADMAP.zh-CN.md) · [已知问题](https://github.com/petonexus/ds2-vr-releases#known-issues) |
+| <img src="docs/images/play.svg" width="24" height="24" align="center" alt="">&nbsp;**体验 VR** | [Player 使用指南](https://github.com/petonexus/ds2-vr-releases/blob/main/README.zh-CN.md#安装与启动) · [下载版本](https://github.com/petonexus/ds2-vr-releases/releases) · [操作说明](docs/LIVE.md) |
+| <img src="docs/images/roadmap.svg" width="24" height="24" align="center" alt="">&nbsp;**了解项目** | [1.0 路线图](docs/ROADMAP.zh-CN.md) · [已知问题](https://github.com/petonexus/ds2-vr-releases/blob/main/README.zh-CN.md#已知问题) |
 | <img src="docs/images/test.svg" width="24" height="24" align="center" alt="">&nbsp;**分享测试** | [提交兼容性报告](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) · 测试通过也欢迎反馈。 |
 | <img src="docs/images/feedback.svg" width="24" height="24" align="center" alt="">&nbsp;**反馈问题** | [搜索已有议题](https://github.com/petonexus/ds2-vr/issues) · [报告错误](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md) · [提出建议](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) |
 | <img src="docs/images/build.svg" width="24" height="24" align="center" alt="">&nbsp;**参与开发** | [入门指南](docs/DEVELOPMENT.md) · [构建与测试](#构建与测试) · [技能指南](docs/DEVELOPMENT.md#optional-skills) |
