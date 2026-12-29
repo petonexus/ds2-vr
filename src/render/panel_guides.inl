@@ -194,6 +194,31 @@ bool PanelUi::Tip(const core::Lesson& lesson) {
     return state_->tip_fits;
 }
 
+bool PanelUi::WheelTip(core::WheelCue cue) {
+    const bool first = cue == core::WheelCue::Look;
+    State::Layout layout{State::StaticView::Tip};
+    layout.wheel_cue = cue;
+    state_->Passive([&](ImDrawList* list) {
+        const auto title = first ? state_->T("1/4   EQUIPMENT WHEEL", "1/4   EQUIPAMENTOS") :
+                                   state_->T("4/4   NEXT WEAPON", "4/4   PRÓXIMA ARMA");
+        const auto move = first ? state_->T("Look at your left wrist", "Olhe o pulso esquerdo") :
+                                  state_->T("Hold left Grip and tap Y", "Grip esquerdo + toque em Y");
+        const auto hint = first ? state_->T("Skip in Menu > Guide", "Pular em Menu > Guia") :
+                                  state_->T("Y alone draws or holsters", "Só Y saca ou guarda");
+        Card(list, {kTipWidth, kTipHeight});
+        Drawing(list, core::ReadArt(core::ArtNamed(first ? "Wheel" : "Y")), {12, 6}, 96);
+        state_->tip_fits = true;
+        const auto line = [&](ImFont* font, float size, float y, ImU32 ink, const char* text) {
+            state_->tip_fits &= Measure(font, size, text).x <= kTipWidth - 126;
+            Put(list, font, size, {116, y}, ink, text);
+        };
+        line(state_->light, 25, 9, kCyan, title);
+        line(state_->medium, 32, 38, kText, move);
+        line(state_->regular, 25, 75, kText, hint);
+    }, layout);
+    return state_->tip_fits;
+}
+
 void PanelUi::LikeSign() {
     state_->Passive([&](ImDrawList* list) {
         constexpr float half = kCountSize * .5f, art = 112;
@@ -398,9 +423,10 @@ void PanelUi::Scope(float radius, bool gun, bool hint, bool marks, const core::s
     }, layout);
 }
 
-void PanelUi::GearWheel(const core::GearList& rows, unsigned selected, std::optional<std::array<float, 2>> ray) {
+void PanelUi::GearWheel(const core::GearList& rows, unsigned selected, std::optional<std::array<float, 2>> ray, core::WheelCue cue) {
     State::Layout layout{State::StaticView::Wheel, selected, false, false, rows};
     layout.ray = ray;
+    layout.wheel_cue = cue;
     state_->Passive([&](ImDrawList* list) {
         constexpr float half = kWheelSize / 2.0f;
         const ImVec2 centre{half, half};
@@ -443,6 +469,8 @@ void PanelUi::GearWheel(const core::GearList& rows, unsigned selected, std::opti
         const char* action = state_->T("Reading equipment", "Lendo equipamento");
         if (rows.tab) action = state_->T("No items available", "Nenhum item disponível");
         if (count) action = state_->T("Point or tilt the stick", "Aponte ou use o analógico");
+        if (cue == core::WheelCue::Center) action = state_->T("Release right stick", "Solte o analógico direito");
+        if (cue == core::WheelCue::Point) action = state_->T("Point or tilt right stick", "Aponte ou use o analógico");
         const bool tools = rows.tab == core::GearTab::Tools;
         const bool projects = rows.tab == core::GearTab::Projects;
         const bool signs = rows.tab == core::GearTab::Signs;
@@ -506,6 +534,8 @@ void PanelUi::GearWheel(const core::GearList& rows, unsigned selected, std::opti
                 std::snprintf(title, sizeof title, "%s", FitPlain(state_->light, kLightSize, title_name, 250).c_str());
             else if (hot && row.weapon) std::snprintf(title, sizeof title, "%s #%u", title_name, static_cast<unsigned>(row.weapon));
         }
+        if (cue == core::WheelCue::Center || cue == core::WheelCue::Point || cue == core::WheelCue::Confirm)
+            label(centre - ImVec2(0, 80), state_->T("3/4   SELECT", "3/4   ESCOLHER"), kCyan);
         label(centre - ImVec2(0, 39), title, kCyan);
         label(centre, action, kText);
         if (takes) label(centre + ImVec2(0, 39), state_->T("Left X: carry in right hand", "X esquerdo: na mão direita"), kCyan);

@@ -1,5 +1,5 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2 · Ultra Performance and headset refresh rates   |   A free, unofficial mod for Death Stranding 2 on Steam
+Alpha 2.2 · Equipment wheel tutorial   |   A free, unofficial mod for Death Stranding 2 on Steam
 Instruções em português no arquivo LEIA-ME.txt
 
 VRAM IN ALPHA 2
@@ -206,6 +206,14 @@ To climb vertical ropes and ladders with the stick, turn off Ropes and ladders b
 In VR, find the same switch under Settings → Comfort. Two hands on ledges applies only to pulling up over an edge.
 Some game graphics options are limited during VR. The mod keeps the installed version of DLSS.
 
+ITEM WHEEL AND WEAPONS
+On foot, release both Grips and triggers. Look at your left wrist as if checking a watch.
+From center, tilt the right stick up for Weapons, down for Tools or right for Actions.
+Let the stick return to center. Point with your right hand or tilt the stick. Press right Grip or Y to select.
+With the wheel closed, hold left Grip and tap Y to switch weapons. Tap Y alone to draw or holster.
+In the headset, open Guide → Wheel tutorial for Skip or Replay. If the tutorial is off, choose
+Until learned under Settings → Comfort → Tutorial.
+
 ALPHA LIMITATIONS
 Some scenes cannot pause. You may see clipping as you turn, repeated credits or light moving with your head.
 If a leg looks misplaced, recenter and check Camera height. Start at 0 cm.
@@ -253,6 +261,7 @@ To use the Dev launcher, close the game and click Remove in a Player that recogn
 To return to the Player, end the Dev session and wait for cleanup before installing. Keep your settings.
 
 UPDATING
+This Player recognizes the published Alpha 2 (dbcf53d) and Alpha 2.1 (cc4c1e4) DLLs.
 Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
 The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.

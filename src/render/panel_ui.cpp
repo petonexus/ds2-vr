@@ -250,6 +250,7 @@ struct PanelUi::State {
         core::GoalArrow way{};
         core::scope::Marks marked{};
         core::FpsReading fps{};
+        core::WheelCue wheel_cue = core::WheelCue::Hidden;
         bool operator==(const Layout&) const = default;
     };
     Layout last{StaticView::None};

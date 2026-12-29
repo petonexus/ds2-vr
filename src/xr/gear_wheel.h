@@ -21,6 +21,7 @@
 #include <utility>
 
 #include "core/gear_list.h"
+#include "core/wheel_tutorial.h"
 #include "core/rumble.h"
 #include "core/world_buttons.h"
 #include "xr/touch_input.h"
@@ -114,7 +115,10 @@ public:
         if (watch && bound && armed_ && !centred && rightward) block_right_ = true;  // before it is far enough to open, it would turn him
         if (!y_down) dull_y_ = false;
         if (!valid || !continuous) {
-            if (open_ || pending_) port(core::GearAction::Cancel, 0, now);
+            if (open_ || pending_) {
+                const auto reply = port(core::GearAction::Cancel, 0, now);
+                if (pending_ && reply && reply->accepted) equipment_choice_ = true;
+            }
             pending_ = false;
             if (open_) {
                 if (!continuous) note_ = "shut, for the headset's frames stopped";
@@ -129,7 +133,9 @@ public:
         if (valid && !open_) {
             if (pending_) {
                 // Keep cancellation live until the game consumes the one-shot request.
-                pending_ = !port(core::GearAction::Poll, 0, now);
+                const auto reply = port(core::GearAction::Poll, 0, now);
+                pending_ = !reply;
+                if (reply && reply->accepted) equipment_choice_ = true;
             } else if (centred && !y_down) armed_ = true;
             else if (travel >= .65f || y_down) {
                 if (armed_ && !y_down && ((rightward && !right_is_taken) || std::abs(x) < kLean * std::abs(y))) {
@@ -234,6 +240,16 @@ public:
     float fist() const { return fist_; }
     const std::optional<core::GearList>& rows() const { return rows_; }
     unsigned selected() const { return selected_; }
+    bool ready() const { return armed_; }
+    bool TakeEquipmentChoice() { return std::exchange(equipment_choice_, false); }
+    core::WheelCue tutorial_cue() const {
+        using enum core::WheelCue;
+        if (!open_ || !rows_ || !rows_->count ||
+            (rows_->tab != core::GearTab::Weapons && rows_->tab != core::GearTab::Tools)) return Hidden;
+        if (!selecting_) return Center;
+        if (!selected_) return Point;
+        return empty_ || equipped_ ? Hidden : Confirm;
+    }
     // Where to draw the point of the right hand's ray, and what that hand is to feel since the last time this was asked.
     std::optional<WheelPoint> ray() const { return aimed_ && !grasping_ && OnPicture() ? ray_ : std::nullopt; }
     // Where the line of light from that hand ends: in the middle, where no item is, too. None once the stick has chosen.
@@ -272,6 +288,7 @@ private:
     }
     void Ask(const core::GearPort& port, core::GearAction action, unsigned slot, std::uint64_t now) {
         canteen_ = slot == core::kCanteenSlot;
+        if (canteen_) equipment_choice_ = true;
         action_ = core::ActionOf(slot);
         const bool own = canteen_ || action_ != core::WheelAction::None;  // no item of the game, so it is asked for nothing
         pending_ = !own;
@@ -314,6 +331,7 @@ private:
     unsigned carried_ = 0;        // the item that X was pressed on, until X is let go
     const char* note_ = nullptr;
     bool canteen_ = false;
+    bool equipment_choice_ = false;
     core::WheelAction action_ = core::WheelAction::None;
     std::optional<WheelPoint> ray_;
     core::Tick tick_;

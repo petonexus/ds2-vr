@@ -68,7 +68,7 @@ class PlayerPackage(unittest.TestCase):
         for guide in ("LEIA-ME.txt", "README.txt"):
             title, channel = files[guide].decode("utf-8-sig").splitlines()[:2]
             alpha = channel.split(" · ", 1)[0]
-            self.assertEqual(alpha, "Alpha 2")
+            self.assertEqual(alpha, "Alpha 2.2")
             self.assertIn(f"<strong>{package.RELEASE} · {alpha}</strong>", page)
             self.assertEqual([part.strip() for part in title.split("|")], ["DS2 VR", name.split("-")[2], "abc1234"])
 
@@ -88,7 +88,7 @@ class PlayerPackage(unittest.TestCase):
             ("LEIA-ME.txt", "COM O LAUNCHER", ("texto das escolhas", "orelha esquerda", "analógico esquerdo", "cópia", "inglês")),
         ):
             first = files[name].decode("utf-8-sig").split(start)[0]
-            for phrase in ("Alpha 2", "D-pad", "RTX 4080 SUPER", "Quest 3", "RTX 5070", "90 Hz", *hints):
+            for phrase in ("Alpha 2.2", "D-pad", "RTX 4080 SUPER", "Quest 3", "RTX 5070", "90 Hz", *hints):
                 self.assertIn(phrase, first)
 
     def test_terminal_map_and_heading_match_the_player_controls(self):
@@ -123,11 +123,15 @@ class PlayerPackage(unittest.TestCase):
             ("LEIA-ME.txt", ("Ajustes → Centralizar", "Centralizado", "Conforto → Altura da câmera",
                              "Ajustes → Relatório → Marcar problema agora", "Ajustes → Desempenho → Mostrar FPS em VR",
                              "Imagem → Mostrar FPS em VR", "Não some Originais e Gerados", "Enviados", "Gerados mostra --",
+                             "Guia → Tutorial da roda", "Pular", "Repetir", "Ajustes → Conforto → Tutorial",
+                             "analógico direito", "voltar ao centro", "Grip direito ou Y", "Grip esquerdo e toque em Y",
                              "Cordas e escadas com as mãos", "Duas mãos nas bordas",
                              "Próxima sessão vale uma vez", "sessão atual", "até 200 MB"), "abra Básico"),
             ("README.txt", ("Settings → Recenter", "Recentered", "Comfort → Camera height",
                             "Settings → Report → Mark problem now", "Settings → Frame stats → Show FPS in VR",
                             "Picture → Show FPS in VR", "Do not add Original and Generated", "Submitted", "Generated shows --",
+                            "Guide → Wheel tutorial", "Skip", "Replay", "Settings → Comfort → Tutorial",
+                            "right stick", "return to center", "right Grip or Y", "left Grip and tap Y",
                             "Ropes and ladders by hand", "Two hands on ledges",
                             "Next session applies once", "current session", "up to 200 MB"), "open Basic"),
         ):

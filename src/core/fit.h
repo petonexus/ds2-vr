@@ -11,6 +11,7 @@
 
 #include "core/tip_memory.h"
 #include "core/ui_language.h"
+#include "core/wheel_tutorial.h"
 
 namespace core {
 
@@ -43,6 +44,7 @@ struct PlayerOptions {
     int frames = 0;     // Native Framegen, Native without Framegen
     bool triple72 = false;
     bool guided = false;
+    int wheel_tutorial = WheelTutorial::kStart;
     int preferred_hz = 0;  // Launcher guidance only. OpenXR supplies the actual refresh period.
     bool quad80 = false;
     bool ultra = false;
@@ -72,6 +74,8 @@ public:
     UiLanguage language() const { return language_; }
     void SetLanguage(UiLanguage language) { language_ = language; }
     PlayerOptions& Player();
+    int WheelTutorial() const { return player_ ? player_->wheel_tutorial : core::WheelTutorial::kDone; }
+    bool GuideClosed() const { return player_ && player_->guided; }
     // As the panel shows it: the number with its decimals, then the unit, such as "45°", "1.75 m" and "100 %", or a word.
     std::string Value(FitKey key) const;
 

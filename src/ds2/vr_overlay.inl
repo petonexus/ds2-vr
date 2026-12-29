@@ -182,9 +182,9 @@ void VrSession::Output::OfferTip(bool may, const core::EyePair& eyes, const core
     const auto day = core::Today();
     auto memory = fit.tips();
     if (memory.Note(worked, day)) panel->NoteTips(memory);
-    tip.shown = tip.tutorial.Follow(has, room, worked, static_cast<core::TipsWhen>(fit.Get(core::FitKey::TipsWhen)), memory, day, now);
-    if (!tip.shown) return tip.place.Restart();
-    if (std::exchange(tip.said, tip.shown) != tip.shown && ports.log) ports.log("tip: " + std::string(tip.shown->art));
+    tip.shown = tip.tutorial.Follow(has, room && !tip.wheel.card(), worked, static_cast<core::TipsWhen>(fit.Get(core::FitKey::TipsWhen)), memory, day, now);
+    if (!tip.shown && !tip.wheel.card()) return tip.place.Restart();
+    if (tip.shown && std::exchange(tip.said, tip.shown) != tip.shown && ports.log) ports.log("tip: " + std::string(tip.shown->art));
     constexpr auto aspect = static_cast<float>(render::kTipWidth) / render::kTipHeight;
     const bool compact = fit.Get(core::FitKey::Tips) < 2;
     tip.plane = flat ? core::TipOn({xr::ToCore(plane.pose), plane.width, plane.height}, compact, aspect) : tip.place.Follow(eyes, compact, aspect, now);
@@ -395,7 +395,7 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
     overlay.keep = open && panel->CanKeep();  // never carry over another page or a different use of this slot
     overlay.draw = overlays[kRayPlace].draw = nullptr;
     const auto count = scope.shown() || gear.open() ? 0 : photo.left(now);
-    if ((!open && !scope.shown() && !wrist_screen && !sight && !compass.heading() && !entry && !project_label && !edge_light && !lean_light.side() && !cargo_view.list_shown() && !cargo_view.label() && !prompts.shown() && !count && !like_sign.plane && !tip.shown) || !panel_picture) return;
+    if ((!open && !scope.shown() && !wrist_screen && !sight && !compass.heading() && !entry && !project_label && !edge_light && !lean_light.side() && !cargo_view.list_shown() && !cargo_view.label() && !prompts.shown() && !count && !like_sign.plane && !tip.shown && !tip.wheel.card()) || !panel_picture) return;
     auto place = panel->plane();
     overlay.image_width = overlay.width = render::kPanelWidth;
     overlay.image_height = overlay.height = render::kPanelHeight;
@@ -414,7 +414,7 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
     } else if (wrist_screen && gear.open()) {
         // Equipment borrows the watch, never the settings panel or another layer.
         overlays[1].draw = overlays[2].draw = nullptr;
-        panel->ui().GearWheel(gear.rows().value_or(core::GearList{}), gear.selected(), gear.ray());
+        panel->ui().GearWheel(gear.rows().value_or(core::GearList{}), gear.selected(), gear.ray(), tip.wheel.cue());
         overlay.width = overlay.height = render::kWheelSize;
         if (gear.rows()) overlay.shown = [this] { gear.Drew(); };
         const float size = render::kWheelSize * core::WristScreen::kPixel;
@@ -447,7 +447,7 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
         const bool step = main_order && (main_order->current || objective.empty());
         const auto way = main_order && main_order->current && core::Ideas::On(core::Idea::Goal) ?
             goal_sign.Follow(*wrist_screen, core::HeadFromEyes(xr::ToEyes(frame.views)), *body, now) : core::GoalArrow{};
-        const bool from_map = panel->ui().WristOrders(step ? std::string_view(main_order->action) : objective, cargo, wrist, way);
+        const bool from_map = panel->ui().WristOrders(step ? std::string_view(main_order->action) : objective, cargo, wrist, way, tip.wheel.cue());
         if (wrist) overlay.shown = [this, from_map] {
             details_ready = true;
             goal_ready = from_map;
@@ -494,12 +494,13 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
     } else if (cargo_view.label()) {
         place = cargo_view.DrawLabel(panel->ui(), overlay.width, overlay.height);
         overlay.shown = [] { ++g_cargo_label_frames; };
-    } else if (tip.shown && !project_label && !edge_light) {
-        panel->ui().Tip(*tip.shown);
+    } else if ((tip.shown || tip.wheel.card()) && !project_label && !edge_light) {
+        if (tip.wheel.card()) panel->ui().WheelTip(tip.wheel.cue());
+        else panel->ui().Tip(*tip.shown);
         overlay.width = render::kTipWidth;
         overlay.height = render::kTipHeight;
         place = tip.plane;
-        overlay.shown = [&notices] { ++notices; };
+        overlay.shown = [this, &notices, now] { ++notices; tip.wheel.Drew(now); };
     } else if (!project_label) {
         overlay.width = panel->ui().EdgeLight(edge_light->left, edge_light->right, edge_light->apart / core::kEdgeLightWidth);
         overlay.height = render::kEdgeHeight;
@@ -690,6 +691,32 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
         out.edge_light = core::LightEdge(head, out.body->TrackedGlows(head));
     }
     out.like_sign.Follow(out.body->liked() ? armed : watch, head, world && !panel_open_ && out.shown.light == 1 && xr::Tracked(frame, true), now);
+    if (out.for_player) {
+        const int saved = fit.WheelTutorial();
+        const bool disabled = !fit.GuideClosed() || !fit.On(core::FitKey::TipsWhen);
+        const bool due = saved != core::WheelTutorial::kDone && (saved != core::WheelTutorial::kPractice || seen);
+        const bool safe = !disabled && due && walker && !room && !apart && (seen || (speech_light <= 0 && !draws_prompt)) &&
+                          out.controllers.focused && xr::Tracked(frame, true) && out.shown.light == 1 && out.panel_picture &&
+                          out.controllers.input.left.active && out.controllers.input.right.active &&
+                          watch.valid && watch.tracked && armed.valid && armed.tracked &&
+                          !out.entry && !out.project_label && !out.edge_light && !out.lean_light.side() &&
+                          !out.prompts.shown() && !out.cargo_view.list_shown() && !out.cargo_view.label() &&
+                          !out.scope.shown() && !out.photo.left(now) && !out.like_sign.plane && !out.compass.heading() &&
+                          CalmWalk(now, out.body->gun_requests());
+        const core::WheelMoment moment{
+            .safe = safe,
+            .free = (out.body->hand_free(0) && out.body->hand_free(1)) ||
+                    (out.body->gun_in_hand() && !out.body->left_hand_full() && !out.body->magazines().pickup),
+            .wrist = seen,
+            .ready = out.gear.ready(),
+            .next_page = out.pages_input.has_next(),
+            .wheel = out.gear.tutorial_cue(),
+            .chosen = out.gear.TakeEquipmentChoice(),
+            .disabled = disabled,
+        };
+        const int next = out.tip.wheel.Follow(saved, moment, now);
+        if (next != saved) out.panel->SetWheelTutorial(next);
+    }
     out.OfferTip((world || (out.picture && out.picture->flat)) && !panel_open_ && xr::Tracked(frame, true) && out.shown.light == 1, eyes, fit, now, ports_);
 
     // The game's notices go on in first person, small in the corner. Without this they wait in line, and hold up the way back (issue 114).

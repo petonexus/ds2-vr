@@ -7,8 +7,20 @@
 
 #include "decima/breath_hold.h"
 #include "decima/player_run.h"
+#include "core/gun_events.h"
+#include "ds2/fist_contact.h"
+#include "ds2/steering.h"
 
 namespace ds2 {
+
+// RestPlayer already rules out vehicles, hit reactions and non-gameplay cameras.
+// Also wait out nearby targets, recent strikes and active weapon input.
+inline bool CalmWalk(std::uint64_t now, unsigned requests) {
+    if ((requests & (core::gun::kSight | core::gun::kAimRequest | core::gun::kFireRequest | core::gun::kReloadRequest)) ||
+        RecentMelee(now)) return false;
+    const auto blow = FightingRequests();
+    return !blow || !blow->tick || (now >= blow->tick && now - blow->tick >= 3000);
+}
 
 inline std::atomic<bool> g_breath_open = false, g_running = false, g_run_boosts = false;  // for the status
 inline std::atomic<unsigned> g_breaths = 0;  // how many times the game began to hold the breath

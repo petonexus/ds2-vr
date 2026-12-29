@@ -88,6 +88,19 @@ void Footer(const PanelView& view) {
         Put(list, light, kLightSize, ImVec2(x, y + (kPlateHeight - kLightSize) / 2), kText, does);
         x += Measure(light, kLightSize, does).x + 28;
     }
+    if (tab == PanelTab::Guide) {
+        const bool off = view.wheel_tutorial < 0;
+        const auto label = off ? T("Tutorial off in Comfort", "Tutorial desligado em Conforto") :
+                                 T("Wheel tutorial", "Tutorial da roda");
+        constexpr float end = kWidth - kMargin, wide = 160;
+        const float right = off ? end : end - 2 * (wide + kButtonGap);
+        Put(list, light, kLightSize, {right - Measure(light, kLightSize, label).x, y + (kPlateHeight - kLightSize) / 2}, kText, label);
+        if (off) return;
+        if (Button("wheel.skip", {right + kButtonGap, top + 6}, {wide, 48}, Glyph::Text, T("Skip", "Pular"), false, view.wheel_tutorial < core::WheelTutorial::kDone))
+            actions.push_back({PanelAction::Kind::SkipWheel});
+        if (Button("wheel.replay", {end - wide, top + 6}, {wide, 48}, Glyph::Text, T("Replay", "Repetir"), false, view.wheel_tutorial > 0))
+            actions.push_back({PanelAction::Kind::ReplayWheel});
+    }
     if (tab == PanelTab::Run && !view.rehearsals.empty()) {
         constexpr float wide = 270, high = 48;
         const auto* label = choosing_rehearsal ? T("Back to checks", "Voltar às marcas") : T("Rehearsals", "Roteiros");

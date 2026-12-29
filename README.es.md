@@ -2,7 +2,9 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · **Español** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Alpha 2**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
+**Alpha 2.2**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
+
+Mira tu muñeca izquierda para probar el tutorial de la rueda de equipo. Abre **Menu → Guide** para saltarlo o repetirlo.
 
 **[▶ Ver el tráiler del mod de VR en YouTube](https://youtu.be/k7Zs30qusLo)**
 

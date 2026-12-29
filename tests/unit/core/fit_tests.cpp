@@ -355,6 +355,21 @@ void PlayerProfile() {
     old->Player().triple72 = true;
     old->Player().picture = 1;
     Check(core::Fit::FromJson(old->Json()) == old, "player-only preferences survive a full round trip");
+    Check(core::Fit{}.WheelTutorial() == 3 && old->WheelTutorial() == 0, "old players can learn the wheel even after dismissing the first guide");
+    for (const auto bad_stage : {"-1", "1.5", "4", "true", "\"2\""}) {
+        const auto parsed = core::Fit::FromJson(std::string(R"({"first_steps":1,"wheel_tutorial":)") + bad_stage + "}");
+        Check(parsed && parsed->WheelTutorial() == 0, "invalid wheel progress starts the lesson from the beginning");
+    }
+    for (const int stage : {1, 2, 3}) {
+        const auto saved = R"({"version":4,"first_steps":1,"wheel_tutorial":)" + std::to_string(stage) + "}";
+        auto fit = core::Fit::FromJson(saved);
+        Check(fit && fit->Player().guided && fit->WheelTutorial() == stage, "the wheel is tracked separately from first steps");
+        fit->Player().quality = 3;
+        const auto key = "\"wheel_tutorial\": " + std::to_string(stage);
+        Check(fit->Json().find(key) != std::string::npos, "a Player preference edit preserves the wheel lesson");
+        Check(fit->Set(FitKey::TipsSeen, 0) && fit->Json().find("wheel_tutorial") == std::string::npos &&
+                  fit->Player().guided && fit->Player().quality == 3, "resetting tutorials also replays the wheel but keeps other choices");
+    }
     auto bad = core::Fit::FromJson(R"({"player_quality":99,"player_picture":-1,"player_frames":1.5,"triple_72":2})");
     Check(bad && bad->Player().quality == 2 && bad->Player().picture == 0 && bad->Player().frames == 0 && !bad->Player().triple72,
           "invalid options never reach an array index");

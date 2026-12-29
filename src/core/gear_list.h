@@ -62,6 +62,7 @@ struct GearList {
     std::array<std::uint16_t, 4> kept_back{};  // model IDs that he carries and the game does not offer now, zero for none. For the log
     std::array<std::uint16_t, 4> nameless{};   // and those left out because the game has no name for them
     SignGroup group = SignGroup::Latest, next_group = SignGroup::Latest;  // of the signs: this view, and the one that A shows next
+    bool accepted = false;  // final Poll or Cancel, only after the game accepted an equipment choice
     bool operator==(const GearList&) const = default;
 };
 

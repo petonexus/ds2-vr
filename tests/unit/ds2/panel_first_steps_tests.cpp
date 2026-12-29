@@ -49,6 +49,49 @@ void OpensByItselfOnce() {
     Check(bench.Ask("panel").Find("language")->text == "pt-BR", "and keeps the language");
 }
 
+void WheelLesson(core::UiLanguage language) {
+    Bench bench;
+    bench.panel->Welcome(language);
+    bench.Frames(400);
+    const auto skip = bench.Ask("panel where wheel.skip");
+    Check(skip.Find("ok")->yes && skip.Find("full")->yes, "skip the wheel lesson without scrolling");
+    bench.Click("wheel.skip");
+    const auto file = bench.folder / "fit.json";
+    Check(bench.Kept(file).find("\"wheel_tutorial\": 3") != std::string::npos, "the wheel alone was skipped");
+    bench.Menu(100);
+    bench.panel->Flush();
+    bench.Start();
+    bench.panel->Welcome(language);
+    bench.Frames(400);
+    Check(!bench.open, "skipping the wheel and closing the guide are remembered");
+    bench.OpenIt();
+    bench.Click("tab.guide");
+    bench.Click("wheel.replay");
+    Check(ds2::PlayerFit().WheelTutorial() == 0 && bench.Kept(file).find("wheel_tutorial") == std::string::npos,
+          "replay from the Guide without restarting the game");
+    bench.panel->SetWheelTutorial(1);
+    bench.Frames(3);
+    bench.Click("wheel.replay");
+    Check(ds2::PlayerFit().WheelTutorial() == 0, "a missed invitation can be replayed before any equipment is chosen");
+    bench.panel->SetWheelTutorial(2);
+    bench.Frames(3);
+    Check(ds2::PlayerFit().WheelTutorial() == 2 && bench.Kept(file).find("\"wheel_tutorial\": 2") != std::string::npos,
+          "the weapon shortcut is pending in the session and on disk");
+    bench.Click("wheel.replay");
+    Check(ds2::PlayerFit().WheelTutorial() == 0, "replay before learning the weapon shortcut");
+    bench.panel->SetWheelTutorial(2);
+    bench.Frames(3);
+    bench.Click("wheel.skip");
+    Check(ds2::PlayerFit().WheelTutorial() == 3, "skip a pending shortcut");
+    bench.Ask("panel set tips_when 0");
+    bench.Frames(3);
+    Check(!bench.Ask("panel where wheel.replay").Find("ok")->yes && ds2::PlayerFit().WheelTutorial() == 3,
+          "when tutorials are off no button promises a lesson or clears progress");
+    bench.Ask("panel set tips_seen 0");
+    Check(ds2::PlayerFit().WheelTutorial() == 0 && !ds2::PlayerFit().On(core::FitKey::TipsWhen),
+          "resetting tutorials clears wheel progress without turning tips on");
+}
+
 void MenuDismissesTheGuide() {
     for (int ms : {100, 1200}) {
         Bench bench(false);
@@ -739,6 +782,7 @@ int main() {
         for (const auto choice : {1, 2}) ShowsCurrentPicture(language, choice);
     for (const auto language : {core::UiLanguage::English, core::UiLanguage::Portuguese}) {
         FollowTheFirstSteps(language);
+        WheelLesson(language);
         ExternalLayer(language);
         RatePreference(language);
         ImageControls(language);

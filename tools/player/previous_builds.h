@@ -20,6 +20,8 @@ inline constexpr ds2vr::Build kPreviousPlayers[] = {
     {"R47 (28fa465)", 11763200, "6ad0080ba2dd8116cca1ce49a30da185e0c43da797b907dd09e916f13805007d"},
     {"R47 Alpha 2 (60adcf0 / c9efc51)", 11763200, "a485282717b86a7550367cc8a976c18f95ebaa9dc93016cebc67b4e9d7df466c"},
     {"R47 Alpha 2 (40c0276)", 11763200, "517f5d8e6d6dae7ccaea72ac3a77536678a5cd0ed68d87514c7006463e43de49"},
+    {"R47 Alpha 2 (dbcf53d)", 11770368, "c0b7eff0f43944bb1967be4d6a278cb51dbd8abb6d48a4687482c2a362f5daac"},
+    {"R47 Alpha 2.1 (cc4c1e4)", 11770368, "17b8971124b7826a100ee9c1fe76ce9d0428f921696c7e5df4b6e803727ea280"},
 };
 
 // A confirmation must name exactly one DLL, even when two builds are the same size.

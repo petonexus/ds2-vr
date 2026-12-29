@@ -41,6 +41,22 @@ void Panel::Welcome(core::UiLanguage language) {
     Refresh();
 }
 
+void Panel::NoteTips(const core::TipMemory& learned) {
+    const std::lock_guard lock(lock_);
+    if (fit_.SetTips(learned)) Changed(core::FitKey::TipsSeen);
+}
+
+void Panel::SetWheelTutorial(int stage) {
+    const std::lock_guard lock(lock_);
+    ChangeWheelTutorial(stage);
+}
+
+void Panel::ChangeWheelTutorial(int stage) {
+    if (!player_ || stage < 0 || stage > core::WheelTutorial::kDone || fit_.WheelTutorial() == stage) return;
+    fit_.Player().wheel_tutorial = stage;
+    Changed(core::FitKey::TipsSeen);
+}
+
 std::size_t Panel::PlayerGroup(core::FitKey key) {
     using enum core::FitKey;
     switch (key) {
@@ -223,6 +239,7 @@ void Panel::PlayerRows() {
     const auto language = fit_.language();
     const auto tr = [language](const char* en, const char* pt) { return core::UiText(language, en, pt); };
     view_.run = false;
+    view_.wheel_tutorial = fit_.On(core::FitKey::TipsWhen) ? fit_.WheelTutorial() : -1;
     view_.groups = {{tr("Picture", "Imagem"), render::PanelSign::Picture}, {tr("Comfort", "Conforto"), render::PanelSign::View},
                     {tr("Advanced", "Avançado"), render::PanelSign::Gear}, {tr("Report", "Relatório"), render::PanelSign::New},
                     {tr("Frame stats", "Desempenho"), render::PanelSign::Compare}};

@@ -84,7 +84,11 @@ bool Fit::Set(FitKey key, float value) {
         if (snapped > 0 && snapped < RangeOf(key).most) return false;
         TipMemory all;
         if (snapped > 0) all.uses.fill({TipMemory::kLearned, 0xFFFF});
-        return SetTips(all);
+        const bool changed = SetTips(all);
+        const int stage = snapped > 0 ? core::WheelTutorial::kDone : core::WheelTutorial::kStart;
+        if (!player_ || player_->wheel_tutorial == stage) return changed;
+        player_->wheel_tutorial = stage;
+        return true;
     }
     const bool changed = snapped != values_[Index(key)];
     values_[Index(key)] = snapped;
@@ -156,6 +160,7 @@ std::string Fit::Json() const {
         out += ",\n  \"player_picture\": " + std::to_string(player_->picture);
         out += ",\n  \"player_frames\": " + std::to_string(player_->frames);
         if (player_->guided) out += ",\n  \"first_steps\": 1";
+        if (player_->wheel_tutorial) out += ",\n  \"wheel_tutorial\": " + std::to_string(player_->wheel_tutorial);
         if (player_->triple72) out += ",\n  \"triple_72\": 1";
         if (player_->quad80) out += ",\n  \"quad_80\": 1";
         if (player_->ultra) out += ",\n  \"ultra\": 1";
@@ -191,7 +196,7 @@ std::optional<Fit> Fit::FromJson(std::string_view json) {
     }
     if (root->Find("player_quality") || root->Find("player_picture") || root->Find("player_frames") ||
         root->Find("first_steps") || root->Find("own_frames") || root->Find("triple_72") || root->Find("preferred_hz") ||
-        root->Find("quad_80") || root->Find("ultra") || root->Find("graphics")) {
+        root->Find("quad_80") || root->Find("ultra") || root->Find("graphics") || root->Find("wheel_tutorial")) {
         const auto index = [&](const char* key, int last, int fallback = 0) {
             const auto* v = root->Find(key);
             if (!v || !v->IsNumber() || v->number < 0 || v->number > last || std::trunc(v->number) != v->number) return fallback;
@@ -204,6 +209,7 @@ std::optional<Fit> Fit::FromJson(std::string_view json) {
         // Steam start with an old profile must not switch on the mod's generator.
         options.frames = std::min(1, index("player_frames", 3, 1 - index("own_frames", 1, 1)));
         options.guided = index("first_steps", 1) != 0;
+        options.wheel_tutorial = index("wheel_tutorial", core::WheelTutorial::kDone);
         options.triple72 = index("triple_72", 1) != 0;
         options.quad80 = index("quad_80", 1) != 0;
         options.ultra = index("ultra", 1) != 0;

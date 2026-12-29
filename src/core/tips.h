@@ -14,6 +14,7 @@
 #include "core/subtitles.h"
 #include "core/tip_memory.h"
 #include "core/ui_language.h"
+#include "core/wheel_tutorial.h"
 
 namespace core {
 
@@ -103,6 +104,7 @@ private:
 };
 
 struct TipCard {
+    WheelTutorial wheel;
     Tutorial tutorial;
     TipLearning learning;
     TipPlace place;

@@ -267,7 +267,8 @@ void Panel::Refresh() {
         }
         if (key == core::FitKey::SmoothTurn && !fit_.Get(key)) value = tr("Snap", "Passos");
         if (key == core::FitKey::TipsSeen) {  // one button, while there is a tip to start again
-            view_.settings.push_back({std::string(copy.label), hint, "", false, fit_.Get(key) > 0, group, -1, "", tr("Reset", "Reiniciar")});
+            const bool reset = fit_.Get(key) > 0 || (player_ && fit_.WheelTutorial() > 0);
+            view_.settings.push_back({std::string(copy.label), hint, "", false, reset, group, -1, "", tr("Reset", "Reiniciar")});
             continue;
         }
         const auto& range = core::RangeOf(key);
@@ -318,11 +319,6 @@ void Panel::Refresh() {
         view_.controls.push_back({std::string(row.control), std::string(title ? "" : row.world), std::string(in_menu ? row.menu : ""),
                                   ArtOf(core::PicturesOf(original.control))});
     }
-}
-
-void Panel::NoteTips(const core::TipMemory& learned) {
-    const std::lock_guard lock(lock_);
-    if (fit_.SetTips(learned)) Changed(core::FitKey::TipsSeen);
 }
 
 void Panel::SetLanguage(core::UiLanguage language) {
@@ -462,6 +458,9 @@ void Panel::Act(const render::PanelAction& action) {
     case Kind::Rehearsal:
         SelectRehearsal(action.index);
         break;
+    case Kind::SkipWheel: case Kind::ReplayWheel:
+        ChangeWheelTutorial(action.kind == Kind::SkipWheel ? core::WheelTutorial::kDone : core::WheelTutorial::kStart);
+        break;
     case Kind::Compare:
     case Kind::Whole:
         Compare(action.kind == Kind::Compare);
@@ -549,6 +548,7 @@ bool Panel::Follow(xr::ControllerFrame& controllers, const std::optional<core::E
         if (std::exchange(welcome_, false)) {
             left_.reset();
             fit_.Player().guided = true;
+            SetPlayerFit(fit_);
             SaveFit();
         }
         for (std::size_t i = 0; i < withheld_.size(); ++i) {

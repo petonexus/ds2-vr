@@ -12,6 +12,7 @@ namespace ds2 {
 struct HandsNow;
 // After each update in which the tracked hands posed the player's model.
 void FeelFists(std::uint64_t now, const HandsNow& hands);
+bool RecentMelee(std::uint64_t now);
 // "fists [left|right]" and core::kFistButton from the headset's side, on any thread, and "fists status" for a trial. It also sees "arms begin" go
 // by, and finds the game's row of blows then. Where that is not as this build has it, the log says so and the blows stay
 // the game's own.

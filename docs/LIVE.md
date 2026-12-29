@@ -1,10 +1,26 @@
 # Controls
 
-[Documentation](README.md) · [Scene choices](#reading-a-choice) · [FPS in VR](#fps-in-vr) · [Control table](#control-table) · [Editing the guide](#editing-the-guide)
+[Documentation](README.md) · [Item wheel](#item-wheel-and-weapons) · [Scene choices](#reading-a-choice) · [FPS in VR](#fps-in-vr) · [Control table](#control-table) · [Editing the guide](#editing-the-guide)
 
 On foot, tap **Menu** on the left controller to open the VR panel. Hold it to open the game's menu.
 While in a game menu, hold **Menu** for about a second to open the VR panel.
 Find illustrated gestures under **Controls** in VR or **How to play** in the Player launcher.
+
+## Item wheel and weapons
+
+On foot, use your **left wrist** for the radial menu. Raising your right hand to your ear activates the scanner and D-pad.
+
+1. Release both Grips and triggers. Look at your left wrist as if checking a watch.
+2. Start with the **right stick** centered. Tilt it **up** for Weapons, **down** for Tools or **right** for Actions.
+3. When the wheel opens, let the stick return to center. Keep looking at your wrist. Point with your right hand or tilt the right stick toward an item.
+4. Once the item lights up, squeeze **right Grip** or tap **Y**. Lower your wrist to cancel.
+
+If pushing right turns a wrist page, open Weapons and tap **A** with the stick centered to cycle tabs.
+Use **X** to turn pages with nothing highlighted. In Tools, **X** on a highlighted item puts the packed item in your right hand.
+
+For a quick weapon change, hold **left Grip** and tap **Y**. Tap **Y** alone to draw or holster.
+In the headset, look at the bottom of **Guide** for **Wheel tutorial** and choose **Skip** or **Replay**.
+If the tutorial is off, choose **Until learned** under **Settings → Comfort → Tutorial**.
 
 ## Menus and the D-pad
 
@@ -53,8 +69,8 @@ An unavailable reading is `null` in status and `--` on screen. With OFXR, press 
 The table uses Touch button names. Grip is the side button under your middle finger.
 Rows marked **Situation** start a new group of controls.
 
-In the **Left ear** and **Left wrist** rows, the wheel opens on the interactive terminal map.
-The route map also lets you pan, but does not open that wheel.
+The map wheel in the **In a menu** column opens on the interactive terminal map.
+The route map also lets you pan, but does not open the map wheel.
 
 To climb with the stick, turn off **Ropes and ladders by hand** under **Settings → Comfort** in VR.
 **Two hands on ledges** applies to pulling yourself over an edge.
@@ -77,9 +93,9 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | Like a structure or cargo | Near another player's item, hold Grip with your thumb off the buttons and give a thumbs-up. A small icon confirms the Like | Nothing |
 | Left ear | Raise your left hand and hold its Grip to show the compass and markers. Release or lower your hand to hide them. The left stick still walks | Left stick acts as the D-pad. On the map, press left to open the wheel |
 | Right ear | Raise your right hand to use the scanner. Keep it there to use the right stick as arrows while the left stick moves you | Right stick acts as the D-pad. No Grip needed |
-| Left wrist | Look at your wrist for health, objective and cargo. Right stick up opens weapons, down tools and right actions. A changes tabs, X turns pages and Y selects | On the map, look at your wrist and push the left stick left to open the wheel |
+| Left wrist | Release both Grips and triggers. Look at your left wrist. From center, tilt the right stick up for Weapons, down for Tools or right for Actions | On the map, look at your wrist and push the left stick left to open the wheel |
+| Wheel of items | Center the right stick again. Point with your right hand or tilt the stick. Press right Grip or Y. A changes tabs. X turns pages or takes a highlighted tool in its case | Nothing |
 | Jump with the body | Raise both arms above your head, even while running or holding a gun without aiming. As you land, your view stays up and only your hands are visible | Nothing |
-| Wheel of items | Point with your right hand or use the right stick. Press right Grip or Y to select. In Tools, press X to put the packed item in your right hand | Nothing |
 | Ladder or anchor | Hold the left trigger to aim. Move your hand sharply down or pull the right trigger to place the item | Nothing |
 | Length of a ladder | With the ladder out, close both hands. Spread them apart to extend the ladder or bring them together to shorten it | Nothing |
 | Ladder in both hands | Hold both Grips without touching the triggers to preview. Line up one hand ahead of the other to aim. Release both Grips to place the ladder | Nothing |

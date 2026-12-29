@@ -2,7 +2,7 @@
 
 Use the [Player release page](https://github.com/petonexus/ds2-vr-releases/releases) linked by the project. Match your game build to the release notes and check any published file hash before installing.
 
-The Alpha 2 executable and DLL are unsigned. Compare the named Player ZIP with the complete SHA-256 in the release notes. If the hash differs or your system blocks the package, stop. Keep your system protections enabled.
+The Player executable and DLL are unsigned. Compare the named Player ZIP with its full SHA-256 in the release asset `SHA256SUMS.txt`. If the hash differs or your system blocks the package, stop. Keep your system protections enabled.
 
 If Player shows **Previous version**, check the build and game folder. With the game closed, select **Remove**, confirm and then choose **Install**. If it shows **Another DLL**, stop and leave the unknown file untouched. See [how Player recognizes earlier builds](docs/BUILD.md#recognizing-an-earlier-player).
 

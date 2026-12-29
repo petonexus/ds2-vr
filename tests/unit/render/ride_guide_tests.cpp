@@ -120,6 +120,36 @@ int main() {
     for (const auto language : {core::UiLanguage::English, core::UiLanguage::Portuguese}) {
         ui.SetLanguage(language);
         std::uint64_t before = 0;
+        for (auto cue : {core::WheelCue::Look, core::WheelCue::Quick}) {
+            Check(ui.WheelTip(cue), "the full invitation and shortcut fit in either language");
+            Check(ui.picture() != before, "the shortcut replaces the invitation");
+            before = ui.picture();
+            ui.WheelTip(cue);
+            Check(ui.picture() == before, "the wheel cards reuse a picture");
+            for (const auto* list : ui.draw_data()->CmdLists)
+                for (const auto& v : list->VtxBuffer)
+                    Check(v.pos.x >= 0 && v.pos.x <= render::kTipWidth && v.pos.y >= 0 && v.pos.y <= render::kTipHeight, "wheel tip within the card");
+        }
+        for (auto cue : {core::WheelCue::Directions, core::WheelCue::DirectionsPage, core::WheelCue::Release, core::WheelCue::Hidden}) {
+            ui.WristOrders("", {}, true, {}, cue);
+            Check(ui.picture() != before, "the watch distinguishes a blocked stick from a fresh push");
+            before = ui.picture();
+            for (const auto* list : ui.draw_data()->CmdLists)
+                for (const auto& v : list->VtxBuffer)
+                    Check(v.pos.x >= 0 && v.pos.x <= render::kOrdersWidth && v.pos.y >= 0 && v.pos.y <= render::kOrdersHeight, "watch directions fit");
+        }
+        core::GearList rows;
+        rows.tab = core::GearTab::Weapons;
+        rows.count = 1;
+        rows.rows[0].slot = 1;
+        for (auto cue : {core::WheelCue::Center, core::WheelCue::Point, core::WheelCue::Confirm, core::WheelCue::Hidden}) {
+            ui.GearWheel(rows, cue == core::WheelCue::Confirm ? 1 : 0, {}, cue);
+            Check(ui.picture() != before, "wheel guidance follows the gesture");
+            before = ui.picture();
+            for (const auto* list : ui.draw_data()->CmdLists)
+                for (const auto& v : list->VtxBuffer)
+                    Check(v.pos.x >= 0 && v.pos.x <= render::kWheelSize && v.pos.y >= 0 && v.pos.y <= render::kWheelSize, "wheel lesson fits");
+        }
         for (const auto& lesson : core::Lessons()) {
             const bool whole = ui.Tip(lesson);
             if (!whole) std::fprintf(stderr, "%s / %s\n", lesson.How(language), lesson.What(language));

@@ -981,10 +981,19 @@ function searchText(value) {
   // Accept both "D-pad" and "dpad", and Portuguese words typed without accents.
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s-]+/g,'');
 }
+// The wrist gesture, selection and weapon shortcut are separate illustrated controls.
+const wheelTerms=new Set(['wheel','radial','radial menu','radial wheel','item wheel','items wheel',
+  'weapon wheel','weapons wheel','equipment wheel','roda','menu radial','roda de itens','roda de armas',
+  'roda de equipamentos'].map(searchText));
+const wheelRows=new Set(['Left wrist','Wheel of items','Left Y','Pulso esquerdo','Roda de itens','Y da esquerda']);
 function search() {
   const term=searchText($('search').value);
+  const wheel=wheelTerms.has(term);
   const titles=$('gestures').querySelectorAll('h3');
-  $('gestures').querySelectorAll('article').forEach(x=>x.hidden=!searchText(x.textContent).includes(term));
+  $('gestures').querySelectorAll('article').forEach(x=>{
+    const related=wheel && wheelRows.has(x.querySelector('strong').textContent);
+    x.hidden=!related && !searchText(x.textContent).includes(term);
+  });
   $('no-match').hidden=!!$('gestures').querySelector('article:not([hidden])');
   for(const title of titles){
     let next=title.nextElementSibling; title.hidden=true;

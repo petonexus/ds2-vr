@@ -1,5 +1,5 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2 · Ultra Performance e frequência do visor   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
+Alpha 2.2 · Tutorial da roda de equipamentos   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
 English instructions in README.txt
 
 VRAM NA ALPHA 2
@@ -207,6 +207,14 @@ Para subir em cordas verticais e escadas com o analógico, desative Cordas e esc
 No visor, use Ajustes → Conforto. A opção Duas mãos nas bordas só afeta a subida pela borda de um obstáculo.
 Algumas opções gráficas do jogo ficam limitadas durante o VR. O mod deixa o DLSS instalado como está.
 
+RODA DE ITENS E TROCA DE ARMAS
+A pé, solte os dois Grips e os gatilhos. Olhe para o pulso esquerdo como se fosse ver as horas.
+Do centro, mova o analógico direito para cima (Armas), para baixo (Ferramentas) ou à direita (Ações).
+Deixe o analógico voltar ao centro. Aponte com a mão direita ou mova o analógico. Confirme com o Grip direito ou Y.
+Com a roda fechada, segure o Grip esquerdo e toque em Y para trocar de arma. Toque só em Y para sacar ou guardar.
+No visor, abra Guia → Tutorial da roda para Pular ou Repetir. Se o tutorial estiver desligado, escolha
+Até aprender em Ajustes → Conforto → Tutorial.
+
 LIMITAÇÕES DA ALPHA
 Algumas cenas não permitem pausa. Pode haver recortes ao virar a cabeça, créditos repetidos ou luz se movendo.
 Se uma perna parecer fora do lugar, centralize de novo e confira a altura da câmera. Comece em 0 cm.
@@ -254,6 +262,7 @@ Para usar a versão Dev, feche o jogo e clique em Remover em um Player que recon
 Para voltar ao Player, encerre a sessão Dev e aguarde a limpeza antes de instalar. Guarde seus ajustes.
 
 ATUALIZAÇÃO
+Este Player reconhece as DLLs publicadas da Alpha 2 (dbcf53d) e da Alpha 2.1 (cc4c1e4).
 Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
 Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.
 O novo Player confere o tamanho e o SHA-256 de novo antes de remover a DLL, mesmo em instalações manuais.

@@ -2,7 +2,9 @@
 
 **English** · [Português](README.pt-BR.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Alpha 2**　Free, unofficial VR mod for *Death Stranding 2: On the Beach* on Steam. Carry cargo with both hands, check your wrist display and drive in first person.
+**Alpha 2.2**　Free, unofficial VR mod for *Death Stranding 2: On the Beach* on Steam. Carry cargo with both hands, check your wrist display and drive in first person.
+
+Look at your left wrist to try the equipment wheel tutorial. Open **Menu → Guide** to skip or replay it.
 
 **[▶ Watch the VR trailer on YouTube](https://youtu.be/k7Zs30qusLo)**
 

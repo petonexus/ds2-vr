@@ -28,6 +28,7 @@ namespace ds2 {
 namespace {
 
 FistBlows g_blows;
+std::atomic<std::uint64_t> g_danger = 0;
 decima::MeleeTables g_tables{};  // written once, before g_ready
 std::atomic<bool> g_ready = false, g_tried = false;
 thread_local bool g_in_blow = false;  // this thread is inside the game's update of the player's blow
@@ -225,6 +226,7 @@ void StopFists() {
     ForgetBlows();
     ThrowsHearEnemies(nullptr);
     g_blows.Forget();
+    g_danger = 0;
 }
 
 bool AskForBlow(const void* player, const std::function<bool()>& ask) {
@@ -252,7 +254,13 @@ void FeelFists(std::uint64_t now, const HandsNow& hands) {
             }
         }
     }
+    if (felt.hurt || felt.enemies.count) g_danger.store(now, std::memory_order_relaxed);
     g_blows.Feel(felt);
+}
+
+bool RecentMelee(std::uint64_t now) {
+    const auto at = g_danger.load(std::memory_order_relaxed);
+    return at && (now < at || now - at < 3000);
 }
 
 bool FistCommand(const live::Host& host, const char* request, char* answer, std::size_t size) {

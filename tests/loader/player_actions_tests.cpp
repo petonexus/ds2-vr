@@ -135,12 +135,12 @@ void Profile(player::App& app, const fs::path& home) {
             Field(saved, "revision").text == player::Revision(file), "saved options");
     const auto switched = Ask(app, settings(player::Revision(file), 95, 1));
     Require(Field(switched, "frames").number == 1 && Field(switched, "preferred_hz").number == 72 &&
-            Field(switched, "own_scale").number == 95 &&
-            Field(switched, "other_scale").number == 100, "switching generators preserves separate render scales");
+            Field(switched, "own_scale").number == 95 && Field(switched, "other_scale").number == 100, "switching generators preserves separate render scales");
     Ask(app, settings("absent", 85), "changedfit");
     auto fit = core::Fit::FromJson(Read(file));
     Require(fit && fit->language() == core::UiLanguage::Portuguese, "Portuguese saved in the game profile");
     fit->Player().guided = true;
+    fit->Player().wheel_tutorial = 1;
     fit->Set(core::FitKey::TipsWhen, 2);
     Save(file, fit->Json());
     const auto after_game = Read(file);
@@ -148,8 +148,8 @@ void Profile(player::App& app, const fs::path& home) {
     Require(Read(file) == after_game, "a stale PC tab cannot discard work in the headset");
     Ask(app, settings(player::Revision(file), 90));
     fit = core::Fit::FromJson(Read(file));
-    Require(fit && fit->Player().frames == 0 && fit->Player().guided && fit->Get(core::FitKey::TipsWhen) == 2,
-            "return to native frames while preserving first steps and unedited settings");
+    Require(fit && fit->Player().frames == 0 && fit->Player().guided && fit->WheelTutorial() == 1 && fit->Get(core::FitKey::TipsWhen) == 2,
+            "return to native frames while preserving first steps, wheel progress and unedited settings");
     const auto before_damage = Read(file);
     Save(file, "{");
     Require(Field(Ask(app, kState), "revision").text.empty(), "profile read failure shown");

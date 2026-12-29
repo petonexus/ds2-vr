@@ -10,6 +10,7 @@
 #include <numbers>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include "core/gun_hand.h"
 #include "core/gun_feel.h"
@@ -75,6 +76,7 @@ std::optional<decima::GunTables> g_tables;
 decima::GunSelector g_selector;
 struct WristRequest {
     bool open = false;
+    bool accepted = false;
     std::optional<core::GearList> rows;
     unsigned slot = 0;
     bool take = false;  // the item of that slot goes into the hand as a piece of cargo
@@ -367,6 +369,9 @@ void StopGunAim() {
 
 std::optional<core::GearList> WristGear(core::GearAction action, unsigned slot, std::uint64_t now) {
     const std::lock_guard lock(g_lock);
+    // Closing the watch cancels a pending request. A choice which the game
+    // has already accepted still belongs to this gesture, even on that frame.
+    const bool accepted = std::exchange(g_gear.accepted, false);
     if (action == core::GearAction::Open || action == core::GearAction::Cancel) {
         g_selector.Dismiss();
         g_gear = {};
@@ -374,7 +379,11 @@ std::optional<core::GearList> WristGear(core::GearAction action, unsigned slot, 
         if (g_gear.open) g_gear.tab = core::TabOfOpen(slot);
         g_gear.at = now;
     }
-    if (!g_gear.open) return core::GearList{};
+    if (!g_gear.open) {
+        core::GearList result;
+        result.accepted = accepted && (action == core::GearAction::Poll || action == core::GearAction::Cancel);
+        return result;
+    }
     const bool switch_tab = action == core::GearAction::SwitchTab;
     const bool page = action == core::GearAction::NextPage && g_gear.rows && (g_gear.rows->more || g_gear.page);
     if (g_gear.rows && g_gear.rows->tab && !g_gear.slot && (switch_tab || page)) {
@@ -438,6 +447,7 @@ void FeelGunAim(std::uint64_t now, const HandsNow& hands, const GunGrip& grip) {
     }
     if (g_gear.slot) {
         if (now >= g_gear.at) {
+            bool accepted = false;
             if (core::WheelGoesOn(now, g_gear.at)) {
                 if (g_gear.tab == core::GearTab::Projects) {
                     const auto& rows = *g_gear.rows;
@@ -452,13 +462,14 @@ void FeelGunAim(std::uint64_t now, const HandsNow& hands, const GunGrip& grip) {
                     const auto packed = g_selector.TakePacked(hands.player, *g_tables, &*hands.held, g_gear.slot);
                     TakeFromWheel(now, hands.player, packed ? packed->piece : 0, packed ? packed->id : 0);
                 } else {
-                    g_selector.SelectOnPress(hands.player, *g_tables, &*hands.held, false, g_gear.slot);
+                    accepted = g_selector.SelectOnPress(hands.player, *g_tables, &*hands.held, false, g_gear.slot);
                 }
             } else if (g_gear.take) {
                 NoteWheel("X brings nothing, for the game took too long");
             }
             g_selector.Dismiss();
             g_gear = {};
+            g_gear.accepted = accepted;
         }
     } else if (!DrawSlappedGun(now, hands, g_selector, *g_tables, active && !g_gear.open)) {
         g_selector.SelectOnPress(hands.player, *g_tables, active ? &*hands.held : nullptr, advance);

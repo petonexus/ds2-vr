@@ -98,6 +98,7 @@ public:
     void Drew() { submitted_page_ = ui_.page_picture(); ++drawn_; }
     bool CanKeep() const { return submitted_page_ && submitted_page_ == ui_.page_picture(); }
     void NoteTips(const core::TipMemory& learned);  // for his file
+    void SetWheelTutorial(int stage);
     std::optional<core::RecenterRequest> PendingRecenter() const;
     void RecenterResult(core::RecenterResult result);
 
@@ -148,6 +149,7 @@ private:
     void Act(const render::PanelAction& action);
     void Refresh();
     void Changed(core::FitKey key);
+    void ChangeWheelTutorial(int stage);  // the caller holds lock_
     void SetLanguage(core::UiLanguage language);
     void SaveFit();
     void SaveList();

@@ -25,6 +25,7 @@
 #include "core/suit_battery.h"
 #include "core/vitals.h"
 #include "core/wrist_orders.h"
+#include "core/wheel_tutorial.h"
 
 namespace core { struct Lesson; struct FpsReading; }
 
@@ -130,6 +131,7 @@ struct PanelView {
     bool can_recenter = false;
     PanelCompare compare;
     std::string dev_rates{};  // live readings at the top of the development panel only
+    int wheel_tutorial = 0;  // in Guide: -1 when tips are disabled, otherwise the player's progress
 };
 
 struct WristDetailCopy {
@@ -147,7 +149,7 @@ struct PanelPlace {
 };
 
 struct PanelAction {
-    enum class Kind { Less, More, Mark, Close, Recenter, Rehearsal, Compare, Form, Best, Whole } kind;  // Compare: the strip. Whole: the panel again
+    enum class Kind { Less, More, Mark, Close, Recenter, Rehearsal, Compare, Form, Best, Whole, SkipWheel, ReplayWheel } kind;
     std::size_t index = 0;  // the setting, the item or the form of the picture
     int mark = 0;           // for Mark: 1 ok, 2 not ok, 0 cleared
 };
@@ -183,11 +185,13 @@ public:
     void WristTouch();  // kTouchWidth by kTouchHeight: beside a menu on the flat screen, a finger here presses View
     // The objective of now and nothing of the others, in two small lines at most. False when it cannot be written.
     // `way` stands under it, at the right: where the goal is and how far.
-    bool WristOrders(std::string_view objective, const core::WristCargo& cargo, bool shortcuts = true, const core::GoalArrow& way = {});
+    bool WristOrders(std::string_view objective, const core::WristCargo& cargo, bool shortcuts = true, const core::GoalArrow& way = {},
+                     core::WheelCue cue = core::WheelCue::Hidden);
     unsigned RideCompass(unsigned heading, const core::GoalArrow& way);
     WristDetailCopy wrist_detail_copy() const;
     void InteractionGuide(Interaction action);
     bool Tip(const core::Lesson& lesson);  // false if its words had to be cut to fit
+    bool WheelTip(core::WheelCue cue);
     void LikeSign();                       // kCountSize each way: a thumb up on a dark disc
     bool ProjectGuide(unsigned category, bool can_cycle = true);
     void PlaceMark(bool refused);  // kMarkWidth by kMarkHeight: where the held tool would build
@@ -202,7 +206,8 @@ public:
     // The seconds that are left before a photo, 1 to 9, in a ring. kCountSize square.
     void PhotoCount(unsigned left);
     void ZiplineGuide(unsigned selected, unsigned count);
-    void GearWheel(const core::GearList& rows, unsigned selected, std::optional<std::array<float, 2>> ray = {});
+    void GearWheel(const core::GearList& rows, unsigned selected, std::optional<std::array<float, 2>> ray = {},
+                   core::WheelCue cue = core::WheelCue::Hidden);
     // The values of the box in his hand, kCargoLabelWidth by CargoLabelHeight. What is not known for certain is a dash. The last line,
     // only with a goal, is where the piece goes and how far that is.
     void CargoLabel(const core::CargoFacts& facts, const std::optional<core::CargoGoal>& goal = {});
