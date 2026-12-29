@@ -11,7 +11,9 @@ struct SceneShot {
     std::array<float, 3> looks{};  // where this head looked
     SceneWay seen = SceneWay::Flat;
     std::array<double, 3> camera{}, eyes{};  // the film's, and his own with his lean
+    bool cut = false, restart = false;
 } g_shot;
+SceneFrames g_scene_frames;
 SceneStand g_stand;
 SceneEyes g_eyes;
 SceneSubject g_subject;
@@ -68,14 +70,15 @@ std::optional<decima::EyeRecords> EyesOfScene(const void* source, const Route& r
     const auto* last = g_last_pair && !seen.moved && g_shot.scene && g_shot.screen == screen ? &*g_last_pair : nullptr;
     if (!last) RestartEyeDlss();  // or the place before would shine through this one
     if (screen) {
-        g_shot = {.scene = true, .screen = true, .seen = seen.way, .camera = route.frustum.position, .eyes = seen.view.position};
+        g_shot = {.scene = true, .screen = true, .looks = route.frustum.axis_forward, .seen = seen.way,
+                  .camera = route.frustum.position, .eyes = seen.view.position, .cut = cut, .restart = !last};
         return MakeSceneEyes(source, route.frustum, SceneLens(route.frustum, *g_scene), g_pair.builders, last);
     }
     const auto head = LastSceneHead();
     const auto eyes = EyesAround(seen.view, head);
     if (!eyes) return {};
     g_shot = {.scene = true, .head = head ? head->serial : 0, .light = seen.light, .level = seen.view, .looks = eyes->head.axis_forward,
-              .seen = seen.way, .camera = route.frustum.position, .eyes = eyes->head.position};
+              .seen = seen.way, .camera = route.frustum.position, .eyes = eyes->head.position, .cut = cut, .restart = !last};
     const auto& rect = route.frame.viewport;
     return MakeSceneEyes(source, eyes->head, eyes->lens, g_pair.builders, last, rect[2] - rect[0]);
 }
@@ -124,6 +127,7 @@ SceneView ViewOfShot(const SceneRequest& shot) {
 
 void BeginRun(const std::optional<SceneView>& scene = {}) {
     g_scene = scene;
+    g_scene_frames = {};
     g_shot = {};
     g_stand.Reset(), g_eyes.Reset();
     g_subject.Reset();

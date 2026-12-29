@@ -30,6 +30,15 @@ std::optional<decima::TopCamera> CameraNow(const live::Host& host) {
     return decima::ReadTopCamera(place);
 }
 
+std::string FrameJson(const SceneFrame& frame) {
+    if (!frame.pair) return "null";
+    return core::Json().Add("pair", frame.pair).Add("tick_ms", frame.ms).Add("cut", frame.cut).Add("restart", frame.restart)
+        .Add("shown", frame.window ? "window" : "around").Add("fade", frame.light)
+        .Raw("camera", views::Numbers(frame.camera)).Raw("eyes", views::Numbers(frame.eyes))
+        .Raw("forward", views::Numbers(frame.forward)).Raw("looks", views::Numbers(frame.looks))
+        .Add("up_z", frame.up_z).Add("near_m", frame.near_plane).Text();
+}
+
 // The run starts from a dry sample of a pair, which the renderer builds with one of its next pictures. One that came to nothing is asked
 // for again while there is time.
 std::string Start(const live::Host& host, std::string_view duration) {
@@ -81,6 +90,11 @@ std::string SceneJson(const std::optional<decima::GameStates>& states, const std
         // Degrees to the left of the world's own +Y.
         const auto heading = [](const std::array<float, 3>& axis) { return std::atan2(-axis[0], axis[1]) * 180 / std::numbers::pi_v<float>; };
         reply.Raw("stand", core::Json().Raw("at", views::Numbers(run->at)).Add("faces", heading(run->faces)).Add("looks", heading(run->looks)).Text());
+    }
+    if (run) {
+        const auto& f = run->frames;
+        reply.Raw("shot", f.latest.pair ? core::Json().Add("run", run->run).Raw("before", FrameJson(f.before))
+                                          .Raw("first", FrameJson(f.first)).Raw("latest", FrameJson(f.latest)).Text() : "null");
     }
     if (!states) reply.Add("why", "the game's states cannot be read");
     else if (!camera) reply.Add("why", "the game shows no camera that can be read");

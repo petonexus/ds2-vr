@@ -145,8 +145,11 @@ def drawn_from_it(stage, before):
     flat = stage.picture("flat", full=True)  # the world behind the glass lies few pixels apart, so at the headset's own size
     faults = stage.ask("status")["faults"]
 
-    def pair():
-        said = stage.ask("scene")["pair"]
+    def pair(record=False):
+        scene = stage.ask("scene")
+        said = scene["pair"]
+        if record and scene.get("shot") and said == "drawing":
+            stage.note(shot_window=scene["shot"])
         if said.startswith("ended"):
             raise Failed(f"both eyes from the game's camera: {said}")
         return said
@@ -165,7 +168,7 @@ def drawn_from_it(stage, before):
         deep = stage.picture("deep", full=True)
         began, pairs = stage.clock(), stage.ask("vr", "status")["pairs"]
         camera = watched(stage, 3)
-        stage.expect(pair() == "drawing", "both eyes last until they are measured")
+        stage.expect(pair(record=True) == "drawing", "both eyes last until they are measured")
         shown = stage.ask("vr", "status")
         rate = (shown["pairs"] - pairs) / (stage.clock() - began)
     finally:
@@ -250,11 +253,17 @@ def around_him(stage, before, yaw):
     reply = stage.ask("scene", "pair", str(AROUND_MS), "around")
     stage.expect(reply.get("ok"), f"the renderer takes a pair for all around him: {reply.get('why') or 'yes'}")
     try:
-        first = stage.until("a scene all around him in the headset", standing, WARM)["stand"]
+        straight = stage.until("a scene all around him in the headset", standing, WARM)
+        first = straight["stand"]
+        if straight.get("shot"):
+            stage.note(shot_around=straight["shot"])
         stage.picture("around")
         stage.head(yaw=yaw + TURN)
         stage.pause(1)
-        turned = stage.until("the scene still around the turned head", standing, 2)["stand"]
+        aside_view = stage.until("the scene still around the turned head", standing, 2)
+        turned = aside_view["stand"]
+        if aside_view.get("shot"):
+            stage.note(shot_turned=aside_view["shot"])
         deep = stage.picture("around_turned")
         shown = stage.ask("vr", "status")
         aside = sways(stage, yaw)

@@ -76,11 +76,20 @@ class ScenePair(unittest.TestCase):
 
     def test_all_around_him_the_world_stands_and_his_head_turns(self):
         facts = self.run_with().noted()
+        self.assertNotIn("shot_turned", facts)
         self.assertEqual(facts["stand"], {"at": [2, 0, 1.6], "faces": 90, "looks": 90})
         self.assertEqual(facts["stand_turned"], {"at": [2, 0, 1.6], "faces": 90, "looks": 120})
         self.assertEqual(facts["around_pairs"], facts["around_named"])
         self.assertEqual(facts["turn_aside_deg"], [0, 0])
         self.assertEqual(self.player.yaw, 200)
+
+    def test_the_incoming_camera_and_the_eyes_come_from_the_same_accepted_pair(self):
+        facts = self.run_with(shots=True).noted()
+        self.assertEqual(facts["shot_window"]["run"], 1)
+        self.assertEqual(facts["shot_around"]["run"], facts["shot_turned"]["run"])
+        self.assertEqual(facts["shot_turned"]["run"], 2)
+        self.assertLess(facts["shot_around"]["latest"]["tick_ms"], facts["shot_turned"]["latest"]["tick_ms"])
+        self.assertEqual(facts["shot_turned"]["latest"]["camera"], facts["shot_turned"]["latest"]["eyes"])
 
     def test_each_fault_of_all_around_has_its_name_too(self):
         for flaw, words in (("refuses", "takes a pair for all around him: a test"), ("flat", "all around him in the headset"),

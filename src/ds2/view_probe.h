@@ -33,6 +33,24 @@ struct TrackedHeadLease {
 };
 // Only a fresh, named tracking pose while the exact native camera service is still forced to first person.
 std::optional<TrackedHeadLease> ReadTrackedHeadLease(std::uint64_t now);
+// Both cameras belong to a single pair accepted by the renderer. A later poll of the top
+// camera can land in another shot entirely. Keep the boundary available between polls.
+struct SceneFrame {
+    std::uint64_t pair = 0, ms = 0;
+    bool cut = false, restart = false, window = false;
+    float light = 1;
+    std::array<double, 3> camera{}, eyes{};
+    std::array<float, 3> forward{}, looks{};
+    float up_z = 0, near_plane = 0;
+};
+struct SceneFrames {
+    SceneFrame before{}, first{}, latest{};
+
+    void Accept(const SceneFrame& frame) {
+        if (frame.restart || !latest.pair) before = latest, first = frame;
+        latest = frame;
+    }
+};
 // The last run of pairs, when it was from the camera that the game holds: `view pair scene`. Nothing after one of his own.
 struct SceneRun {
     SceneView view;
@@ -42,6 +60,8 @@ struct SceneRun {
     bool requested, restoring;  // restoring: the renderer is on its way back to the game's own picture
     std::uint64_t pairs;
     std::string_view ended;  // why the last run ended, once it is not requested
+    std::uint64_t run = 0;
+    SceneFrames frames{};
 };
 std::optional<SceneRun> LastSceneRun();
 // A line for the log when the game changed the renderer's settings under a pair since the last call. Empty otherwise.
