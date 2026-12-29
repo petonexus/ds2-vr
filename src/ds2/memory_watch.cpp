@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "core/json.h"
+#include "ds2/card_clock.h"
 
 namespace ds2 {
 namespace {
@@ -24,13 +25,13 @@ std::string Line(const core::MemoryNews& news, const core::CardMemory& now, std:
 
 }  // namespace
 
-MemoryWatch::Read CardMemoryReader(LUID card) {
+MemoryWatch::Read CardMemoryReader(LUID card, bool include_demotions) {
     using Microsoft::WRL::ComPtr;
     struct Way {
         ComPtr<IDXGIAdapter3> adapter;
         bool looked = false;
     };
-    return [card, way = std::make_shared<Way>()]() -> std::optional<core::CardMemory> {
+    return [card, include_demotions, way = std::make_shared<Way>()]() -> std::optional<core::CardMemory> {
         if (!std::exchange(way->looked, true)) {
             ComPtr<IDXGIFactory4> factory;
             if (SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(&factory)))) factory->EnumAdapterByLuid(card, IID_PPV_ARGS(&way->adapter));
@@ -38,7 +39,8 @@ MemoryWatch::Read CardMemoryReader(LUID card) {
         DXGI_QUERY_VIDEO_MEMORY_INFO on{}, outside{};
         if (!way->adapter || FAILED(way->adapter->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &on)) ||
             FAILED(way->adapter->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, &outside))) return std::nullopt;
-        return core::CardMemory{on.CurrentUsage >> 20, GrantOf(on.Budget >> 20), outside.CurrentUsage >> 20, outside.Budget >> 20};
+        return core::CardMemory{on.CurrentUsage >> 20, GrantOf(on.Budget >> 20), outside.CurrentUsage >> 20, outside.Budget >> 20,
+                                include_demotions ? DemotedMB(card) : -1};
     };
 }
 
@@ -119,6 +121,7 @@ std::string MemoryWatch::Json(std::uint64_t now_ms) const {
     const auto at = at_.load();
     return core::Json().Add("samples", samples_.load()).Add("samples_over", samples_over_.load()).Add("over_budget", over_.load())
         .Add("used_mb", last.used).Add("budget_mb", last.budget).Add("outside_mb", last.outside).Add("outside_budget_mb", last.outside_budget)
+        .Raw("demoted_mb", last.demoted >= 0 ? std::to_string(last.demoted) : "null")
         .Add("age_ms", at && now_ms > at ? now_ms - at : 0)
         .Add("crowded", crowded_.load()).Add("crowds", crowds_.load()).Add("crowded_samples", crowded_looks_.load())
         .Add("game_draws_percent", game_part_ * 100).Add("others_draw_percent", others_part_ * 100).Add("paging_percent", paging_part_ * 100).Text();

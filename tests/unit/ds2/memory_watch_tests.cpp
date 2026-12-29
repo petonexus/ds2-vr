@@ -66,6 +66,19 @@ void TheWatch() {
           "the status holds the last reading: " + status);
 }
 
+void Demotions() {
+    ds2::MemoryWatch watch;
+    for (const std::int64_t amount : {250, 0, -1}) {
+        watch.Start([amount] { return std::optional(core::CardMemory{6500, 8000, 900, 16000, amount}); }, {}, {}, 60s);
+        for (int i = 0; i < 2000 && watch.Json(1).find("\"samples\": 1,") == std::string::npos; ++i) Sleep(1);
+        watch.Stop();
+        const auto status = watch.Json(1);
+        const std::string expected = amount < 0 ? "null" : std::to_string(amount);
+        Check(status.find("\"demoted_mb\": " + expected) != std::string::npos, "known, zero and unavailable must differ: " + status);
+        Check(watch.Free() == 1500 && !watch.Crowded(), "demotions are a reading and do not change the grant or the crowd rule");
+    }
+}
+
 // Others drawing in the game's place is told once, with who draws how much, and so is the end of it. Which programs have memory on the card is
 // told in the first quiet pair, with each of the two, and again while it lasts.
 void TheCrowd() {
@@ -126,6 +139,11 @@ void TheRealCard() {
     if (!(about.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)) Check(now && now->budget > 0 && now->outside_budget > 0, "the card tells no budget");
     if (now) std::printf("%llu of %llu MB on the card, %llu of %llu outside\n", now->used, now->budget, now->outside, now->outside_budget);
     Check(!ds2::CardMemoryReader(LUID{0xFFFFFFFF, 0x7FFFFFFF})(), "a card that is not there was read");
+    Check(!now || now->demoted < 0, "the ordinary DXGI path should not ask for demotions");
+    if (const auto watched = ds2::CardMemoryReader(about.AdapterLuid, true)()) {
+        std::printf("process demotions: %lld MB (-1 when unavailable)\n", watched->demoted);
+        Check(watched->demoted >= -1, "invalid demotion reading");
+    }
 }
 
 }  // namespace
@@ -133,6 +151,7 @@ void TheRealCard() {
 int main() {
     WhatIsNews();
     TheWatch();
+    Demotions();
     TheCrowd();
     NobodyWaits();
     TheRealCard();

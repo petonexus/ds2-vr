@@ -376,7 +376,7 @@ void OnEvaluate(live::Original<Evaluate>& original, void* upscaler, const void* 
     }
 
     auto& steps = render::GameSteps();
-    steps.Begin(list);
+    steps.Begin(list, input.draw.at);
     const auto send = [&](const Arguments& mine, const Tile& tile, std::uint32_t to_viewport) {
         g_eye = {tile, mine.hint().resource != whole->hint().resource};
         timer.Aside([&] { original(upscaler, mine.bytes.data(), frame, to_viewport); });

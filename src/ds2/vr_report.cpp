@@ -121,7 +121,7 @@ std::string VrSession::Report() const {
     const auto recent_shots = shots.Text(), recent_controls = controls.Text();
     const auto ring = ring_.load();
     const auto subtitles = hud_[0].load();
-    const auto load = GamePairLoad().Json();
+    const auto load = GamePairLoad().Json(render::GameSteps().capturing() || render::OwnSteps().capturing());
     const auto alone = one_eye::Counted();
     core::Json whys;
     for (const auto& [what, pairs] : alone.whys) if (pairs) whys.Add(what, pairs);

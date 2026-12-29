@@ -22,7 +22,7 @@ public:
 
     // Every new pair that was shown. `follows` is false after a menu, a fade or a broken clock: that gap is no hitch.
     // `shown` is the time since the last pair on the display's clock, `from` and `to` are when the game presented the two.
-    void Pair(bool follows, std::int64_t shown, std::int64_t from, std::int64_t to) noexcept;
+    void Pair(bool follows, std::int64_t shown, std::int64_t from, std::int64_t to, std::uint64_t number = 0) noexcept;
     // The longest step of the headset's loop before a frame. Until the next new pair, the longest of all is kept.
     void Step(core::LongestStep step) noexcept { step_.Merge(step); }
     void Reset() noexcept;  // while no pair is shown
@@ -31,7 +31,7 @@ public:
     std::string Report(std::uint64_t now_ms) const;
 
 private:
-    enum Field { Shown, From, To, Refreshes, RefreshTicks, LongestRefresh, Reads, ReadBytes, Cpu, LongestOne, StepTicks, Count };
+    enum Field { Shown, From, To, Refreshes, RefreshTicks, LongestRefresh, Reads, ReadBytes, Cpu, LongestOne, StepTicks, Number, Count };
     using Values = std::array<std::int64_t, Count>;
     struct Slot {
         std::atomic<std::uint32_t> turn{0};  // odd while it is written

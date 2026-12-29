@@ -1,6 +1,12 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2.3 · VR controller compatibility   |   A free, unofficial mod for Death Stranding 2 on Steam
+Alpha 2.4 · Texture reuse, FPS and choices   |   A free, unofficial mod for Death Stranding 2 on Steam
 Instruções em português no arquivo LEIA-ME.txt
+
+WHAT CHANGED IN ALPHA 2.4
+The mod reuses textures and releases old image views gradually, keeping your resolution and effects.
+The FPS counter is smaller and sits closer to the center of each eye, clear of the aiming point.
+Repeating a frame during a stall can no longer trigger or prolong automatic choice framing on its own.
+Stutters around BT swarms and on elevated roads remain under investigation.
 
 VRAM IN ALPHA 2
 16 GB or more   Recommended for the best experience. Flicker, visual glitches and stuttering can still occur.
@@ -265,7 +271,8 @@ To use the Dev launcher, close the game and click Remove in a Player that recogn
 To return to the Player, end the Dev session and wait for cleanup before installing. Keep your settings.
 
 UPDATING
-This Player recognizes the published Alpha 2 (dbcf53d), Alpha 2.1 (cc4c1e4) and Alpha 2.2 (28da782) DLLs.
+This Player recognizes Alpha 2 (dbcf53d), 2.1 (cc4c1e4), 2.2 (28da782), 2.3 (ee74ae8)
+and the Alpha 2 preview (35e6e73).
 Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
 The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.

@@ -60,15 +60,16 @@ ScenePrompts::Result ScenePrompts::Follow(const Frame& frame, std::uint64_t now)
     // Keep reading available without any pixel match, before the player moves a stick.
     if (!frame.ear) ear_.Interrupt();
     const bool by_hand = ear_.Follow(frame.ear, now);
-    const bool wide = wide_.Follow(frame.offered && frame.cut, now);
-    // Headset frames can reuse the same game image. Only new samples count toward sustained side labels.
-    const auto sample = frame.offered ? frame.labels : 0;
-    if (!sample) labels_.Interrupt();
-    const bool labels = labels_.Follow(sample && sample != last_labels_, now);
-    last_labels_ = sample;
+    // Hundreds of headset frames can repeat one HUD read during a stall. Only new samples
+    // establish a sustained prompt or extend the reading time. The hand is tracked independently.
+    const bool fresh = frame.sample && frame.sample != last_sample_;
+    last_sample_ = frame.sample;
+    const bool wide = wide_.Follow(fresh && frame.cut, now);
+    if (!frame.sample || !frame.labels) labels_.Interrupt();
+    const bool labels = labels_.Follow(fresh && frame.labels, now);
     const auto full = labels ? FullScene::Labels : wide ? FullScene::Crop : by_hand ? FullScene::Ear : FullScene::No;
     // The native frame includes the entire interface. Follow the actual picture through both directions of the fade.
-    return {ask_.Follow(frame.offered, now), full, !frame.native};
+    return {ask_.Follow(fresh, now), full, !frame.native};
 }
 
 void NoteSceneAsks(bool asks, FullScene full) noexcept { g_asks = asks, g_full = full; }

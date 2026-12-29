@@ -42,6 +42,14 @@ ThreadStamp ThreadStamp::Now() {
     return stamp;
 }
 
+std::optional<std::uint64_t> ThreadStamp::CpuMicrosSince(const ThreadStamp& before) const {
+    if (!thread || thread != before.thread || at <= before.at || clock <= before.clock || cycles < before.cycles) return {};
+    // Windows counts a thread's cycles on the processor's constant clock, whose rate the two stamps give.
+    const double us = 1e6 / static_cast<double>(QpcFrequency());
+    return static_cast<std::uint64_t>(static_cast<double>(cycles - before.cycles) * static_cast<double>(at - before.at) * us /
+                                      static_cast<double>(clock - before.clock));
+}
+
 void PairLoad::Camera(const ThreadStamp& stamp) {
     if (const auto question = question_.load(); question != answered_) {
         answered_ = question;
@@ -53,10 +61,8 @@ void PairLoad::Camera(const ThreadStamp& stamp) {
     const double us = 1e6 / static_cast<double>(QpcFrequency());
     if (thread != thread_) {
         if (thread_) ++moved_;
-    } else if (now > at_ && clock > clock_ && cycles >= cycles_) {
-        // Windows counts a thread's cycles on the processor's constant clock, whose rate the two stamps give.
-        cpu_us_ += static_cast<std::uint64_t>(static_cast<double>(cycles - cycles_) * static_cast<double>(now - at_) * us /
-                                              static_cast<double>(clock - clock_));
+    } else if (const auto spent = stamp.CpuMicrosSince({at_, clock_, cycles_, thread})) {
+        cpu_us_ += *spent;
         if (const auto shown = shown_at_.load(); shown > at_ && now > shown) rest_us_ += static_cast<std::uint64_t>(static_cast<double>(now - shown) * us);
         ++pairs_;
         if (SlowCore(processor)) ++slow_;
@@ -74,14 +80,21 @@ void PairLoad::Finished(std::int64_t drawn, std::int64_t now) {
     }
 }
 
-void PairLoad::Seen(std::int64_t present, std::int64_t display) {
+std::uint64_t PairLoad::Seen(std::int64_t present, std::int64_t display, std::int64_t previous) {
     const std::lock_guard lock(lock_);
     for (std::uint64_t back = 1; back <= std::min<std::uint64_t>(count_, 8); ++back) {
         auto& pair = last_[(count_ - back) % kPairs];
         if (pair.present != present) continue;
-        if (!pair.seen) pair.seen = display;
-        return;
+        const auto number = count_ - back + 1;
+        if (!pair.seen) {
+            pair.seen = display;
+            pair.previous = previous && previous == seen_present_ ? seen_number_ : 0;
+            seen_present_ = present;
+            seen_number_ = number;
+        }
+        return number;
     }
+    return 0;
 }
 
 void PairLoad::Shown(unsigned behind, ID3D12CommandQueue* queue, std::int64_t drawn, std::int64_t present, std::int64_t now) {
@@ -110,7 +123,7 @@ PairLoad::Newest PairLoad::Last() const {
     return {count_, static_cast<double>(last_[(count_ - 1) % kPairs].drawn - last_[(count_ - 2) % kPairs].drawn) / static_cast<double>(QpcFrequency())};
 }
 
-std::string PairLoad::Json() const {
+std::string PairLoad::Json(bool clocks) const {
     std::string behind = "[";
     std::array<Pair, kPairs> last;
     std::uint64_t count = 0;
@@ -124,20 +137,25 @@ std::string PairLoad::Json() const {
     const auto since = [&](std::int64_t ticks, std::int64_t from) {
         return std::to_string(ticks ? static_cast<std::int64_t>(static_cast<double>(ticks - from) * us) : 0);
     };
-    std::string rows = "[";
+    std::string rows = "[", draws = "[";
+    core::Json links;  // only exceptions: most pairs follow the preceding one
     std::int64_t before = 0;
     for (auto i = count - std::min<std::uint64_t>(count, kPairs); i < count; ++i) {
         const auto& pair = last[i % kPairs];
+        if (clocks) draws += (draws.size() > 1 ? "," : "") + std::to_string(pair.drawn);
+        if (pair.seen && pair.previous != i) links.Add(std::to_string(i + 1), pair.previous);
         const auto seen = pair.seen ? pair.seen / 1000 - static_cast<std::int64_t>(static_cast<double>(pair.drawn) * us) : 0;
         rows += (rows.size() > 1 ? ",[" : "[") + (before ? since(pair.drawn, before) : "0") + "," + since(pair.present, pair.drawn) + "," +
                 since(pair.finished, pair.drawn) + "," + std::to_string(seen) + "]";
         before = pair.drawn;
     }
     for (const auto& deep : behind_) behind += (behind.size() > 1 ? "," : "") + std::to_string(deep.load());
-    return core::Json().Add("pairs", pairs_.load()).Add("camera_cpu_us", cpu_us_.load()).Add("camera_on_slow_core", slow_.load())
+    core::Json report;
+    if (clocks) report.Raw("draw_qpc", draws + "]");
+    return report.Add("pairs", pairs_.load()).Add("camera_cpu_us", cpu_us_.load()).Add("camera_on_slow_core", slow_.load())
         .Add("camera_thread_moved", moved_.load()).Add("present_to_camera_us", rest_us_.load())
         .Add("cameras_after_a_pair", asked_.load()).Add("card_busy_at_camera", busy_.load()).Raw("card_behind", behind + "]")
-        .Add("last_pair", count).Raw("last_pairs", rows + "]").Text();
+        .Add("last_pair", count).Raw("last_pairs", rows + "]").Raw("display_links", links.Text()).Text();
 }
 
 PairLoad& GamePairLoad() {

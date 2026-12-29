@@ -11,6 +11,7 @@ namespace core {
 struct CardMemory {  // of this process, in MB
     std::uint64_t used = 0, budget = 0;             // on the card, and what Windows grants it there now
     std::uint64_t outside = 0, outside_budget = 0;  // in the PC's memory, reached over the bus
+    std::int64_t demoted = -1;  // local allocations Windows has demoted, summed across priorities. -1 if not measured
 };
 
 struct MemoryNews {

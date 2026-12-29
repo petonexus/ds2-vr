@@ -111,6 +111,36 @@ int main() {
     log.Clear();
     Check(log.Json(false, {}) == empty, "start begins from nothing: " + log.Json(false, {}));
 
+    // Totals cover the entire capture. They separate the time inside the game function from reading its input,
+    // even after the corresponding frame has left the short list. Two jobs may finish in the opposite order.
+    ds2::ExtraForwardLog jobs;
+    Check(!jobs.active(), "a fresh probe has no clock or item reads on the game's jobs");
+    const auto token = jobs.Start();
+    const auto first = Draw(0, 1, 2, 3, 4, 7), second_eye = Draw(1, 2, 0, 0);
+    jobs.Note(1, first, token);
+    jobs.Note(1, second_eye, token);
+    jobs.Finish(token, second_eye, 320, 110, 40);
+    jobs.Finish(token, first, 1500, 420, 240);
+    jobs.Finish(token, Draw(-1, 0, 0, 0, 0, 2), 75, {}, 2);
+    jobs.Finish(token, Draw(3, 0, 1, 1), 100, 10, 1);
+    for (unsigned frame = 2; frame <= 11; ++frame) {
+        jobs.Note(frame, first, token);
+        jobs.Finish(token, first, 50, 25, 6);
+    }
+    jobs.Stop();
+    const auto costs = jobs.Json(false, {});
+    Check(!jobs.active() && costs.find(R"("view_0": {"completed": 11, "items": 187, "half": 11, "quarter": 22, "extra": 33, "unread": 77)") != costs.npos &&
+              costs.find(R"("wall_us": 2000, "longest_us": 1500, "cpu_us": 670, "cpu_samples": 11, "probe_us": 300)") != costs.npos,
+          "the full capture by view with separate time spent reading: " + costs);
+    Check(costs.find(R"("view_1": {"completed": 1, "items": 2)") != costs.npos && costs.find(R"("other_views": {"completed": 1)") != costs.npos &&
+              costs.find(R"("unknown": {"completed": 1)") != costs.npos && costs.find(R"("cpu_us": 0, "cpu_samples": 0)") != costs.npos,
+          "additional and unread views and clocks stay separate: " + costs);
+    Check(jobs.Start() != token, "a new capture has a fresh number");
+    jobs.Note(12, first, token);
+    jobs.Finish(token, first, 9000, 1000, 2500);
+    jobs.Stop();
+    Check(jobs.Json(false, {}) == empty, "a job already running when stopped cannot leak into the next capture");
+
     char answer[256] = "";
     Check(ds2::ExtraForwardCommand("tech29", answer, sizeof answer) && std::string(answer).find(R"("ok": false)") != std::string::npos,
           std::string("without the function the command says why: ") + answer);

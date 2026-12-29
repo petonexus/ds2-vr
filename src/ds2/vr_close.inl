@@ -85,6 +85,7 @@ void VrSession::Run() {
 void VrSession::Close() {
     NoteRestHead(nullptr, 0);
     GamePairClock().Stop();
+    CancelCardSample();
     GiveBackReflex();  // a game that ends is in a menu, where it does not rest: nothing is said to a driver that goes away
     shares_.Stop();
     memory_.Stop();

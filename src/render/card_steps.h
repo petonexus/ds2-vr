@@ -5,6 +5,8 @@
 #include <wrl/client.h>
 
 #include <array>
+#include <atomic>
+#include <cstdint>
 #include <map>
 #include <mutex>
 #include <string>
@@ -18,9 +20,9 @@ public:
     explicit CardSteps(UINT window) : window_(window) {}
 
     // On the thread that records the lists, one list after the other. Without a clock on the card nothing is told and nothing else changes.
-    void Begin(ID3D12GraphicsCommandList* list);
+    void Begin(ID3D12GraphicsCommandList* list, std::int64_t draw_qpc = 0);
     void Mark(const char* step);  // what was recorded since the mark before belongs to it. A literal
-    void End();
+    void End(bool generated = false);
     // The card may still write the last of them: they stay for the rest of the game.
     void Forget();
 
@@ -28,9 +30,40 @@ public:
     // between queues when it is full, and a step then takes as much longer: the low tenth is nearer to the work itself.
     std::string Json() const;
 
+    // A development trial can ask for a window shorter than the rolling report.
+    // Tag at recording time, not when a slot comes around for reading 32 lists later.
+    struct TimedList {
+        std::int64_t draw_qpc = 0;  // the source camera, if known; never a GPU timestamp
+        bool generated = false;
+        float total_us = 0;
+        UINT count = 0;
+        std::array<const char*, kMarks> names{};
+        std::array<float, kMarks> us{};
+    };
+    struct Measurement {
+        std::uint64_t run = 0, issued = 0, read = 0, invalid = 0, missed = 0;
+        std::vector<TimedList> rows;
+    };
+    void StartSample(std::uint64_t run);
+    void StopSample();  // pending lists keep their tags
+    void CancelSample();  // closing VR invalidates even pending lists, without touching the live query heap
+    bool capturing() const { return active_.load(std::memory_order_relaxed) != 0; }
+    Measurement Sample() const;
+
 private:
     bool Make(ID3D12GraphicsCommandList* list);
     void Read(UINT slot);
+    void Collect(UINT slot, const UINT64* times);
+
+    struct Tag {
+        std::uint64_t run = 0, old = 0;
+        std::int64_t draw_qpc = 0;
+        bool generated = false, overflow = false;
+    };
+    std::array<Tag, kLists> tags_{};
+    std::atomic<std::uint64_t> active_{0}, missed_{0};
+    mutable std::mutex sample_lock_;
+    Measurement sample_;
 
     const UINT window_;
     Microsoft::WRL::ComPtr<ID3D12QueryHeap> clock_;

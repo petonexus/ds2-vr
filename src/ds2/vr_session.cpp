@@ -30,6 +30,7 @@
 #include "ds2/gun_aim.h"
 #include "ds2/hand_cargo.h"
 #include "ds2/head_pulse.h"
+#include "ds2/hook_time.h"
 #include "ds2/like_sign.h"
 #include "ds2/news_view.h"
 #include "ds2/one_eye.h"
@@ -60,6 +61,7 @@
 #include "ds2/vr_photo.h"
 #include "ds2/walk_gate.h"
 #include "render/frame_ring.h"
+#include "render/frame_views.h"
 #include "render/card_steps.h"
 #include "render/gpu_work.h"
 #include "render/panel_picture.h"
@@ -118,14 +120,7 @@ struct VrSession::Output {
     VrPhoto photo;  // the card may still copy into it until its lists are gone
     std::unique_ptr<render::GpuWork> gpu;
 
-    // One view of each texture of the ring, for as long as the session lasts or until there are too many.
-    struct Bound {
-        Microsoft::WRL::ComPtr<ID3D12Resource> texture;
-        DXGI_COLOR_SPACE_TYPE color;
-        bool halves;
-        std::unique_ptr<render::SbsSource> source;
-    };
-    std::vector<Bound> bound;
+    render::FrameViews views;
     std::shared_ptr<const render::RingPicture> picture;
     const render::SbsSource* source = nullptr;
     xr::QuadPlane plane{{{0, 0, 0, 1}, {0, 0, -core::kScreenAway}}, 1, 1};
@@ -248,8 +243,6 @@ struct VrSession::Output {
     void ShowPart(std::size_t part, const render::RegionNewest& newest, float light, const core::Pose& pose, float width,
                   const core::PixelRect& box = {}, int place = -1);  // `place`: another overlay than the one with its number
 
-    const render::SbsSource* Bind(const render::RingPicture& next, std::string& error);
-
     // Never trade a known pose for an estimate, or cross a change of tracking space or camera.
     bool CanRefresh(const render::RingPicture& next) const {
         if (!tracked_source || next.publication <= picture->publication || next.head.board.exit != picture->head.board.exit ||
@@ -270,7 +263,7 @@ struct VrSession::Output {
 
     // `named`: the picture named the head it was drawn with, and that head was found among those sent.
     bool Take(std::shared_ptr<const render::RingPicture> next, std::string& error, bool& named) {
-        const auto* view = Bind(*next, error);
+        const auto* view = views.Of(next, *blit, *gpu, error);
         if (!view) return false;
         source = view;
         picture = std::move(next);
@@ -651,7 +644,7 @@ bool VrSession::Frame(std::string& error) {
         const auto ahead = out.own && !flat ? out.own->Ahead(*out.gpu, *out.blit, part, out.dense.get()) : std::nullopt;
         const bool queued = out.gpu->Run([&](ID3D12GraphicsCommandList* list) {
             auto& steps = render::OwnSteps();
-            steps.Begin(list);
+            steps.Begin(list, out.picture ? out.picture->head.draw_qpc : 0);
             const auto* between = ahead ? *ahead : out.own && !flat ? out.own->Record(list, *out.blit, part, out.dense.get()) : nullptr;
             auto* const image = out.dense ? out.dense->inner() : frame.image;
             made = between != nullptr;
@@ -680,7 +673,7 @@ bool VrSession::Frame(std::string& error) {
                 if (drew && detail) ++own_counts_.middles;
             }
             steps.Mark("finish");
-            steps.End();
+            steps.End(made);
         }, lost);
         drew &= queued; record_.Submitted(queued); out.photo.Submitted(queued, out.gpu->submitted());
         if (generation && drew && !flat) pair_path_.Released(out.picture->head.draw_id, out.picture->qpc, QpcTicks());

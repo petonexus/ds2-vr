@@ -53,6 +53,6 @@ private:
 };
 
 // Of this process on the card with this name, from DXGI. The way there is looked up at the first reading.
-MemoryWatch::Read CardMemoryReader(LUID card);
+MemoryWatch::Read CardMemoryReader(LUID card, bool include_demotions = false);
 
 }  // namespace ds2

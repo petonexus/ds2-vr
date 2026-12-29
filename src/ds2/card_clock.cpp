@@ -30,6 +30,18 @@ std::optional<UINT> DrawingEngine(LUID card) {
 
 }  // namespace
 
+std::int64_t DemotedMB(LUID card) {
+    D3DKMT_QUERYSTATISTICS ask{};
+    ask.Type = D3DKMT_QUERYSTATISTICS_PROCESS_SEGMENT_GROUP;
+    ask.AdapterLuid = card;
+    ask.hProcess = GetCurrentProcess();
+    ask.QueryProcessSegmentGroup = D3DKMT_MEMORY_SEGMENT_GROUP_LOCAL;
+    if (!NT_SUCCESS(D3DKMTQueryStatistics(&ask))) return -1;
+    std::uint64_t bytes = 0;
+    for (const auto amount : ask.QueryResult.ProcessSegmentGroupInformation.Demoted) bytes += amount;
+    return static_cast<std::int64_t>(bytes >> 20);
+}
+
 CardWork CardWorkReader(LUID card, WorkOf whose) {
     return [card, whose, looked = false, engine = std::optional<UINT>()]() mutable -> std::optional<std::int64_t> {
         if (!looked) looked = true, engine = DrawingEngine(card);

@@ -56,5 +56,14 @@ int main() {
     Check(ds2::TimeCommand("time", answer, sizeof answer) && std::string(answer).find("\"SourceSet\"") != std::string::npos,
           std::string("time answers with every hook: ") + answer);
     Check(!ds2::TimeCommand("timer", answer, sizeof answer), "and nothing else is its");
+    Check(ds2::TimeCommand("time card start", answer, sizeof answer) && std::string(answer).find(R"("capturing": true)") != std::string::npos,
+          "a card window starts independently of the hook averages");
+    Check(ds2::TimeCommand("time card start", answer, sizeof answer) && std::string(answer).find(R"("ok": false)") != std::string::npos,
+          "a second observer cannot replace the active sample");
+    Check(ds2::TimeCommand("time card stop", answer, sizeof answer) && std::string(answer).find(R"("capturing": false)") != std::string::npos,
+          "close the window without waiting for a GPU");
+    Check(ds2::TimeCommand("time card", answer, sizeof answer) && Field(answer, "game", "issued") == 0 && Field(answer, "eyes", "issued") == 0,
+          "an empty window has no game or headset samples");
+    Check(!ds2::TimeCommand("time card guess", answer, sizeof answer), "an unknown timing command is left alone");
     std::puts("hook time: all passed");
 }

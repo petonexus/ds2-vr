@@ -1,6 +1,8 @@
 """Compare the native skeleton, solved arms, confirmed model write and the tracked eye over the same root."""
 import math
 
+import pair_arrivals
+
 
 def context(arms):
     held = arms.get("held") or {}
@@ -148,6 +150,7 @@ class BoardRun:
 
     def __init__(self, stage):
         self.stage, self.rows = stage, []
+        self.samples, self.sections, self.views = [], [], []
 
     def sample(self, pressure):
         stage = self.stage
@@ -166,6 +169,10 @@ class BoardRun:
         row.update(pressure=pressure, first=vr.get("first_person"), state=vr.get("state"), action=held)
         prior = self.rows[-1] if self.rows else None
         self.rows.append(row)
+        self.samples.append((stage.clock(), vr, None))
+        memory = vr.get("game_memory") or {}
+        row.update(last_pair=(vr.get("pair_load") or {}).get("last_pair"), views_sent=vr.get("views_sent"),
+                   **{key: memory.get(key) for key in ("used_mb", "budget_mb", "outside_mb", "demoted_mb", "paging_percent")})
         stage.expect(ready and row["board_visit"] == self.rows[0]["board_visit"], "same uninterrupted board camera, no menu")
         if prior:
             if any(row[key] < prior[key] for key in keys):
@@ -174,6 +181,65 @@ class BoardRun:
         view = camera(stage)
         row.update(frame=view["frame"][0], time_ms=view["frame"][1], root=view["frame"][20:23],
                    eye=view["eye"], native=minus(view["frame"][2:5], view["frame"][20:23]))
+
+    def throttle(self, pressure):
+        """Keep diagnostics and captures outside the changes of speed."""
+        start = len(self.rows) - 1
+        self.stage.sim(f"trigger r {pressure}")
+        for _ in range(30):
+            self.stage.pause(.2)
+            self.sample(pressure)
+        self.section(start, pressure)
+
+    def section(self, start, pressure):
+        """Clock and position from the same observations that already guard the board camera."""
+        path = self.rows[start:]
+        distance = sum(math.dist(a["root"], b["root"]) for a, b in zip(path, path[1:]))
+        data = pair_arrivals.portion(self.samples[start:])
+        speed = round(distance / data["seconds"], 3) if data["seconds"] > 0 else None
+        self.sections.append(dict(pressure=pressure, first_row=start, last_row=len(self.rows) - 1,
+                                  distance_m=round(distance, 3), speed_m_s=speed, **data))
+        self.stage.note(board_sections=self.sections)
+
+    def stationary(self, where):
+        """The same look down and back at both ends. A moving board cannot serve as a parked control."""
+        pitch = 0
+        self.sample(0)
+        base = self.rows[-1]["root"]
+        try:
+            for label, pitch in (("level", 0), ("down", -25), ("back", 0)):
+                name = f"{where}-{label}"
+                self.stage.head(pitch=pitch)
+                self.stage.pause(1)
+                self.stage.look(name, full=True)
+                start = len(self.samples)
+                for _ in range(7):
+                    self.stage.pause(1)
+                    self.sample(0)
+                drift = max(math.dist(base, row["root"]) for row in self.rows[start:])
+                self.views.append(dict(part=name, drift_m=round(drift, 3), **pair_arrivals.portion(self.samples[start:])))
+                self.stage.note(board_views=self.views)
+                if drift > .25:
+                    self.stage.unknown("the board moved more than 25 cm during the parked comparison")
+        finally:
+            if pitch:
+                self.stage.head()
+
+    def card(self, capture):
+        first = self.sections[0]["first_row"]
+        gpu, why = capture.read(self.samples[first:])
+        why += pair_arrivals.portion(self.samples[first:])["interruptions"]
+        for window in gpu.values():
+            for row in window.get("slowest", []):
+                number = row["source_pair"]
+                matches = []
+                for section in self.sections:
+                    a = self.rows[section["first_row"]]["last_pair"]
+                    b = self.rows[section["last_row"]]["last_pair"]
+                    if number and a is not None and b is not None and a < number <= b:
+                        matches.append(section["pressure"])
+                row["pressure"] = matches[0] if len(matches) == 1 and not why else None
+        self.stage.note(board_gpu=dict(gpu=gpu, interruptions=why))
 
     def finish(self):
         first, last = self.rows[1], self.rows[-1]

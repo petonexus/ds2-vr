@@ -2,7 +2,9 @@
 
 [English](README.md) · **Português** · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Alpha 2.3**　Mod de VR gratuito e não oficial para *Death Stranding 2: On the Beach* no Steam. Carregue caixas com as duas mãos, consulte o pulso e dirija em primeira pessoa.
+**Alpha 2.4**　Mod de VR gratuito e não oficial para *Death Stranding 2: On the Beach* no Steam. Carregue caixas com as duas mãos, consulte o pulso e dirija em primeira pessoa.
+
+O contador de FPS ficou menor e mais perto do centro. O mod reaproveita texturas e confere se há novas leituras de texto antes de reenquadrar as escolhas. As travadas perto dos enxames de EPs e nas estradas suspensas continuam em investigação.
 
 Se os controles VR vibrarem e o menu continuar sem responder depois de fechar o Guia com **B**, saia do jogo. No Player, acesse **Início → Visor e controles**, ative **Compatibilidade dos controles VR**, salve e reabra o jogo. A opção vem desligada.
 

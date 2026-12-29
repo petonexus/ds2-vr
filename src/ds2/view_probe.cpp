@@ -240,6 +240,11 @@ std::optional<decima::EyeRecords> PreparePair(void* renderer, const void* source
                 else if (RunHasCamera(GetTickCount64()) &&
                          decima::ObserveRenderSettings(renderer) == g_dual.stereo_profile() && g_dual.Ready(GetTickCount64())) {
                     g_dual.Submitted();
+                    if (g_shot.scene) {
+                        const auto& camera = route->frustum;
+                        g_scene_frames.Accept({g_dual.submitted(), now, g_shot.cut, g_shot.restart, g_shot.screen, g_shot.light,
+                                               g_shot.camera, g_shot.eyes, camera.axis_forward, g_shot.looks, camera.axis_up[2], camera.near_plane});
+                    }
                     g_last_pair = pair;
                     return pair;
                 } else {
@@ -666,7 +671,8 @@ std::optional<SceneRun> LastSceneRun() {
     const std::lock_guard lock(g_lock);
     if (!g_scene) return {};
     g_dual.Ready(GetTickCount64());
-    return SceneRun{*g_scene, g_shot.scene && !g_shot.screen, g_shot.level.position, g_shot.level.axis_forward, g_shot.looks, g_dual.requested(), g_dual.releasing(), g_dual.submitted(), g_dual.ended().why};
+    return SceneRun{*g_scene, g_shot.scene && !g_shot.screen, g_shot.level.position, g_shot.level.axis_forward, g_shot.looks,
+                    g_dual.requested(), g_dual.releasing(), g_dual.submitted(), g_dual.ended().why, g_dual_id, g_scene_frames};
 }
 
 bool PairHolds() noexcept { return g_dual_activity; }
@@ -769,6 +775,7 @@ void StopViewProbe() {
     g_run_until = 0;
     g_scene.reset();
     g_shot = {};
+    g_scene_frames = {};
     g_stand.Reset(), g_eyes.Reset();
     g_subject.Reset();
     g_last_pair.reset();

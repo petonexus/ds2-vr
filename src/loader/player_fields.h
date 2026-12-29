@@ -58,7 +58,7 @@ inline std::string RecordedCard(std::string_view status) {
     if (!samples || !samples->IsNumber() || !(samples->number > 0)) return "null";
     core::Json result;
     result.Add("scope", "process");
-    for (auto key : {"used_mb", "budget_mb", "outside_mb", "outside_budget_mb", "age_ms"}) {
+    for (auto key : {"used_mb", "budget_mb", "outside_mb", "outside_budget_mb", "demoted_mb", "age_ms"}) {
         const auto* value = memory->Find(key);
         if (value && value->IsNumber() && value->number >= 0 && value->number <= 1e9)
             result.Add(key, static_cast<std::uint64_t>(value->number));

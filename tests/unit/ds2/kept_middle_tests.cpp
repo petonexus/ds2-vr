@@ -2,9 +2,12 @@
 #include "ds2/own_frames.h"
 #include "ds2/pair_guides.h"
 
+#include <algorithm>
 #include <array>
 #include <optional>
+#include <set>
 #include <string>
+#include <vector>
 
 #include "../render/region_bench.h"
 
@@ -129,6 +132,163 @@ void AnotherShareFindsTheSameRoom(bench::Gpu& gpu) {
     Check(guides.Find(next)->motion.width == kEye - 16 && of(next) == had, "a smaller pair is kept in the corner of the same textures");
 }
 
+// Two pairs are waiting for the card, two are in use by the headset. They need a fifth place to write the next
+// one. A late reader can extend that by one place without giving up any of the last four pictures.
+void ReuseAfterDisplay(bench::Gpu& gpu, bool slow) {
+    ds2::PairGuides guides;
+    Frame frame(gpu);
+    guides.Want(true);
+    guides.WantMiddle(true);
+    std::array<std::shared_ptr<const ds2::PairGuide>, 2> reading;
+    std::shared_ptr<const ds2::PairGuide> first;
+    std::set<ID3D12Resource*> depths, motions, middles;
+    for (std::uint64_t draw = 1; draw <= 32; ++draw) {
+        frame.Pair(gpu, guides, draw);
+        Must(frame.Middle(gpu, guides, draw), "both views keep their detail");
+        const auto written = guides.Written(draw);
+        depths.insert(written->motion.depth.Get());
+        motions.insert(written->motion.motion.Get());
+        middles.insert(written->middle.dense.Get());
+        for (std::uint64_t i = 1; i <= 4 && i < draw; ++i) {
+            const auto previous = guides.Find(draw - i);
+            Must(previous && previous->draw == draw - i && previous->serial == draw - i, "a recent pair still has its original motion");
+        }
+        if (draw > 2) {
+            const auto shown = guides.Find(draw - 2, true);
+            Must(shown && shown->middle.width && shown->motion.width == kEye, "a delayed picture still has both fields");
+            reading[draw % 2] = shown;
+            if (slow && draw == 3) first = shown;
+        }
+        if (first) Must(first->draw == 1 && first->motion.depth != written->motion.depth, "a slow reader keeps its own motion");
+    }
+    const std::size_t needed = slow ? 6 : 5;
+    std::printf("distinct textures for %s: %zu depth, %zu motion, %zu detail\n", slow ? "slow reader" : "two readers",
+                depths.size(), motions.size(), middles.size());
+    Check(depths.size() == needed && motions.size() == needed && middles.size() == needed,
+          "reuse completed textures before allocating spares");
+    Check(!guides.refused() && guides.kept() == 32, "no pair was skipped to save memory");
+}
+
+// An occasional second view must not make every place twice as wide. With seven places the old rotation used
+// exactly one wide place here. Blindly preferring a five-place rotation eventually widened all five.
+void OccasionalBoth(bench::Gpu& gpu, std::size_t readers, unsigned period = 7) {
+    ds2::PairGuides guides;
+    Frame frame(gpu);
+    guides.Want(true);
+    std::vector<std::shared_ptr<const ds2::PairGuide>> held(readers);
+    std::set<ID3D12Resource*> wide, narrow;
+    guides.Hurry(period > 7);
+    for (std::uint64_t draw = 1; draw <= 10 * period; ++draw) {
+        const bool single = draw % period != 0;
+        const auto* motion = guides.Place(frame.vectors.Get(), {kEye, kEye, kHeight}, draw, single);
+        Must(motion && motion->depth && motion->motion, "the change of view count never loses a pair");
+        const auto width = motion->motion->GetDesc().Width;
+        Must(width >= (single ? kEye : 2 * kEye), "enough motion for each view");
+        (width == kEye ? narrow : wide).insert(motion->motion.Get());
+        decima::sky::Transfer way{};
+        way.serial = static_cast<std::uint32_t>(draw);
+        guides.Keep(way, draw);
+        if (draw > 2) {
+            auto shown = guides.Find(draw - 2, true);
+            Must(shown && shown->serial == draw - 2, "the completed frame still has its own guide");
+            held[draw % readers] = std::move(shown);
+        }
+    }
+    std::printf("alternating with %zu readers: %zu narrow, %zu wide\n", readers, narrow.size(), wide.size());
+    Check(wide.size() == 1 && narrow.size() <= 6 && !guides.refused(), "one wide motion set serves the occasional second view");
+}
+
+// A backlog can come back every few seconds. Recreating depth and motion at the next
+// one would put allocations on the draw thread just when the game was already late.
+void RepeatedBacklog(bench::Gpu& gpu, bool tight, unsigned gap) {
+    ds2::PairGuides guides;
+    Frame frame(gpu);
+    guides.Want(true);
+    guides.Hurry(tight);
+    std::array<std::shared_ptr<const ds2::PairGuide>, ds2::PairGuides::kPlaces> burst;
+    std::array<std::shared_ptr<const ds2::PairGuide>, 2> reading;
+    std::array<bench::ComPtr<ID3D12Resource>, ds2::PairGuides::kPlaces> warm;
+    for (unsigned draw = 1; draw <= gap * 3; ++draw) {
+        const auto step = (draw - 1) % gap;
+        if (step == burst.size()) burst = {};
+        const auto* motion = guides.Place(frame.vectors.Get(), {kEye, kEye, kHeight}, draw);
+        Must(motion != nullptr, "room for each pair during the backlog");
+        guides.Keep({}, draw);
+        if (draw > 2) {
+            auto old = guides.Find(draw - 2, true);
+            Must(old && old->draw == draw - 2, "a delayed pair retains its guide");
+            reading[draw % reading.size()] = old;
+        }
+        if (step < burst.size()) burst[step] = guides.Written(draw);
+        // Hold only the resources to distinguish a new allocation even if a pointer is reused.
+        if (draw <= warm.size()) warm[draw - 1] = motion->motion;
+        else Must(std::ranges::find(warm, motion->motion) != warm.end(), "no new allocation on a recurring backlog of the same shape");
+    }
+    Check(!guides.refused(), "subsequent backlogs use the same seven textures");
+}
+
+// A burst reached every place. After it the game uses only five, perhaps at another scale.
+// A reader outliving the burst must see its original texture until it lets go.
+void AfterABurst(bench::Gpu& gpu, bool tight, UINT width) {
+    ds2::PairGuides guides;
+    Frame frame(gpu);
+    guides.Want(true);
+    guides.WantMiddle(true);
+    std::array<std::shared_ptr<const ds2::PairGuide>, ds2::PairGuides::kPlaces> pinned;
+    for (std::uint64_t draw = 1; draw <= pinned.size(); ++draw) {
+        frame.Pair(gpu, guides, draw);
+        Must(frame.Middle(gpu, guides, draw), "the burst keeps every middle");
+        pinned[draw - 1] = guides.Find(draw, true);
+    }
+    auto late = pinned.back();
+    pinned = {};
+    guides.Hurry(tight);
+    guides.WantMiddle(false);
+    const auto dense = late->middle.dense;
+    Must(dense != nullptr, "the slow reader has its detail");
+    std::array<bench::ComPtr<ID3D12Resource>, 5> buffers{frame.vectors};
+    for (std::size_t i = 1; i < buffers.size(); ++i)
+        buffers[i] = gpu.Texture(DXGI_FORMAT_R16G16_FLOAT, 2 * kEye, kHeight, D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET, kRead);
+    const unsigned until = tight ? 36 : 318;
+    std::array<std::shared_ptr<const ds2::PairGuide>, 2> reading;
+    std::set<ID3D12Resource*> steady;
+    for (std::uint64_t draw = pinned.size() + 1; draw <= until + 40; ++draw) {
+        const auto* motion = guides.Place(buffers[(draw - 1) % buffers.size()].Get(), {width, width, kHeight}, draw);
+        Must(motion && motion->width == width, "the route recovers without skipping a pair");
+        guides.Keep({}, draw);
+        if (draw > pinned.size() + 2) {
+            reading[draw % 2] = guides.Find(draw - 2, true);
+            Must(reading[draw % 2] && reading[draw % 2]->draw == draw - 2, "no early retirement");
+        }
+        if (draw == until) {
+            Must(late->draw == pinned.size() && late->middle.dense == dense && guides.holds_middles(), "a held texture stays live");
+            late.reset();
+        }
+        if (draw > until + 10) steady.insert(motion->motion.Get());
+    }
+    Check(!guides.holds_middles(), "even a place the new route skips gives back old detail after its reader leaves");
+    dense->AddRef();
+    Check(dense->Release() == 1, "no other game buffer holds the retired texture by name");
+    Check(steady.size() == 5 && !guides.refused(), "a temporary backlog does not permanently need seven motion sets");
+}
+
+void BothThenSingle(bench::Gpu& gpu) {
+    ds2::PairGuides guides;
+    Frame frame(gpu);
+    guides.Want(true);
+    std::set<ID3D12Resource*> unique;
+    std::array<std::shared_ptr<const ds2::PairGuide>, 2> held;
+    for (std::uint64_t draw = 1; draw <= 40; ++draw) {
+        const bool single = draw > 6 && draw % 4 == 0;
+        const auto* motion = guides.Place(frame.vectors.Get(), {kEye, kEye, kHeight}, draw, single);
+        Must(motion && motion->depth && motion->motion, "a slot for the wide route");
+        unique.insert(motion->motion.Get());
+        guides.Keep({}, draw);
+        if (draw > 2) held[draw % 2] = guides.Find(draw - 2, true);
+    }
+    Check(unique.size() == 5, "a single view fits into idle wide textures without opening or resizing any");
+}
+
 // The forms of the picture follow one another. None finds what another one kept, and what one of them needed goes back.
 void EachFormKeepsItsOwn(bench::Gpu& gpu) {
     ds2::PairGuides guides;
@@ -237,6 +397,17 @@ int main() {
     APairKnowsHowItsEyesStand(gpu);
     AMiddleThatFailedOnceIsNotTriedAgain(gpu);
     AnotherShareFindsTheSameRoom(gpu);
+    ReuseAfterDisplay(gpu, false);
+    ReuseAfterDisplay(gpu, true);
+    OccasionalBoth(gpu, 2);
+    OccasionalBoth(gpu, 3);
+    OccasionalBoth(gpu, 2, 43);
+    BothThenSingle(gpu);
+    RepeatedBacklog(gpu, true, 60);
+    RepeatedBacklog(gpu, false, 330);
+    AfterABurst(gpu, true, kEye - 16);
+    AfterABurst(gpu, false, kEye - 16);
+    AfterABurst(gpu, true, kEye);
     EachQualityFindsItsTextures(gpu);
     EachFormKeepsItsOwn(gpu);
 }

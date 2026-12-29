@@ -1,6 +1,5 @@
-"""The ride to the place where a headset session fell from 30 to 8 pairs a second with the card busy and drawing little power, and what the
-card, its memory and the bus do on the way, there, in one flat view, and with the card filled up in steps. A pace that fell there is
-hunted down to the one particle effect of the game that holds it."""
+"""Compare the view ahead, away and back at the same stop. Keep the player's picture throughout the first ride.
+The scene can change during a turn. Check the three pictures before interpreting a difference in pace."""
 import ctypes
 import json
 import os
@@ -10,9 +9,11 @@ import time
 from pathlib import Path
 
 import card_memory
+import card_window
 import gpu_meter
 import human_bike
 import motion_log
+from pair_arrivals import portion
 import saves
 import scenes
 
@@ -30,39 +31,77 @@ class Flock:
     def __init__(self, stage):
         self.stage, self.rows, self.fillers = stage, [], []
         self.memory = card_memory.Reader(getattr(stage, "pid", 0))
-        self.last = None
+        self.parts, self.began = [], stage.clock()
+        self.samples = []
 
     def now(self):
         vr = self.stage.ask("vr", "status")
-        return time.perf_counter(), vr.get("pairs", 0), self.stage.ask("status").get("frames", 0), vr.get("game_memory") or {}
+        return self.stage.clock() - self.began, vr, self.stage.ask("status").get("frames")
 
-    def part(self, name, seconds, each=1.0):
-        """One row about every second. Returns the pairs a second of the whole part, without its first second."""
-        first, last = None, self.now()
-        for step in range(max(2, round(seconds / each))):
+    def part(self, name, seconds, each=1.0, *, settled=False):
+        """Settle after a movement or a capture. At a steady pose use the entire instrumented window."""
+        samples, last = [], self.now()
+        if settled:
+            samples.append(last)
+        for _ in range(max(2, round(seconds / each))):
             self.stage.pause(each)
             last = self.row(name, last)
-            first = first or last
-        return (last[1] - first[1]) / max(1e-3, last[0] - first[0])
+            samples.append(last)
+        data = portion(samples)
+        self.samples = samples
+        self.parts.append(dict(part=name, start=round(samples[0][0], 3), **data))
+        self.stage.note(parts=self.parts)
+        return data["pairs_hz"]
+
+    def changes(self, first):
+        """A profile can switch between two windows that are each stable on their own."""
+        parts = self.parts[first:]
+        if first < 0 or len(parts) < 3:
+            return ["incomplete comparison"]
+        settings = parts[0]["settings"]
+        why = {key for key, value in settings.items() if any(part["settings"].get(key) != value for part in parts)}
+        for part in parts:
+            why.update(part["interruptions"])
+            if part["pairs_hz"] is None:
+                why.add("missing rate")
+        return sorted(why)
 
     def row(self, name, last):
         now = self.now()
-        span = max(1e-3, now[0] - last[0])
-        row = {"part": name, "pairs": round((now[1] - last[1]) / span, 1), "frames": round((now[2] - last[2]) / span, 1),
-               "game_mb": now[3].get("used_mb"), "outside_mb": now[3].get("outside_mb"), "fillers": len(self.fillers)}
+        data = portion([last, now])
+        memory = now[1].get("game_memory") or {}
+        budget, used = memory.get("budget_mb"), memory.get("used_mb")
+        row = {"part": name, "at": round(now[0], 3), "pairs": data["pairs_hz"], "frames": data["game_hz"],
+               "views_sent": now[1].get("views_sent"), "one_eye_why": now[1].get("one_eye_why"),
+               "camera_cpu_ms": data["camera_cpu_ms"], "present_to_camera_ms": data["present_to_camera_ms"],
+               "game_mb": used, "outside_mb": memory.get("outside_mb"), "demoted_mb": memory.get("demoted_mb"),
+               "free_mb": budget - used if budget and used is not None else None, "fillers": len(self.fillers),
+               "paging_percent": memory.get("paging_percent"), "others_draw_percent": memory.get("others_draw_percent")}
         self.rows.append(row | (gpu_meter.meter.read() or {}) | self.memory.read())
         self.stage.note(rows=self.rows)
         return now
 
     def moves(self, path, each=2.0):
         """What the player did there in the headset, from an export of the motion log, with a row every two seconds."""
-        steps, last = motion_log.exported(path), self.now()
-        while steps:
-            end = steps[0][0] + each
-            now, steps = [step for step in steps if step[0] < end], [step for step in steps if step[0] >= end]
-            motion_log.replay(self.stage, [(at - now[0][0], lines) for at, lines in now])
-            last = self.row(f"his moves to {end:.0f} s", last)
-        self.stage.sim("input clear")
+        steps = motion_log.exported(path)
+        if not steps:
+            self.stage.broken("no recorded moves for this ride")
+        samples = [self.now()]
+        began = self.stage.clock() - steps[0][0]
+        try:
+            start = 0
+            while start < len(steps):
+                end = start + 1
+                while end < len(steps) and steps[end][0] - steps[start][0] < each:
+                    end += 1
+                # One clock for the whole route. Polling time and sparse exports must not change how long the throttle is held.
+                motion_log.replay(self.stage, steps[start:end], began=began)
+                samples.append(self.row(f"moves to {steps[end - 1][0] - steps[0][0]:.1f} s", samples[-1]))
+                start = end
+        finally:
+            self.stage.sim("input clear")
+        self.parts.append(dict(part="moves", start=round(samples[0][0], 3), **portion(samples)))
+        self.stage.note(parts=self.parts)
 
     def ride(self):
         try:
@@ -74,9 +113,10 @@ class Flock:
     def drive(self, path):
         """The motorcycle that the player changed to, and off with the gas and the steering of their session, as the pad gets them: the walk to
         its seat goes by what the game says of it, since recorded steps on foot missed it (S115)."""
+        bike = Bike(self.stage)  # neutral_height reads and closes its own short path
         self.stage.ask("path", "start")
         try:
-            Bike(self.stage).mount()
+            bike.mount()
         finally:
             self.stage.ask("path", "stop")
         self.moves(path)
@@ -84,6 +124,8 @@ class Flock:
     def larger(self, name):
         """The same with half as many pixels again: a pace that pixels hold falls by as much, one that memory or objects hold does not."""
         before = self.stage.ask("panel").get("fit", {}).get(SCALE)
+        if not isinstance(before, (int, float)) or before <= 0:
+            self.stage.unknown("the current scale is unknown, leave it untouched")
         try:
             self.stage.ask("panel", "set", SCALE, "100")
             self.stage.pause(1)
@@ -114,12 +156,52 @@ class Flock:
             place.write_bytes(kept)
             os.utime(place, ns=(was.st_atime_ns, was.st_mtime_ns))
 
-    def reduced(self, name):
-        """How many translucent things and particles the game draws here in passes of their own, and by which technique."""
-        self.stage.ask("tech29", "start")
-        self.stage.pause(1)
-        self.stage.note(**{f"reduced {name}": self.stage.ask("tech29")})
-        self.stage.ask("tech29", "stop")
+    def card(self, name, before):
+        """Only the already marked DLSS and headset lists. No extra work on the GPU or wait for its queue."""
+        first = len(self.parts) - 1
+        with card_window.Capture(self.stage) as capture:
+            if not capture.run:
+                self.stage.note(**{f"card {name}": dict(before=before, unavailable=capture.error)})
+                return before
+            during = self.part(f"{name} GPU", 7, settled=True)
+            samples = self.samples
+        after = self.part(f"{name} GPU off", 8)
+        gpu, why = capture.read(samples)
+        self.stage.note(**{f"card {name}": dict(before=before, during=during, after=after, gpu=gpu,
+                                              interruptions=self.changes(first) + why)})
+        return after
+
+    def reduced(self, name, before):
+        """Time the game's draw jobs in a separate window, between two measurements without the item reader."""
+        first = len(self.parts) - 1
+        during = after = None
+        try:
+            armed = self.stage.ask("tech29", "start").get("armed")
+            if armed:
+                during = self.part(f"{name} draw probe", 7, settled=True)
+        finally:
+            report = self.stage.ask("tech29", "stop")
+        if armed:
+            after = self.part(f"{name} probe off", 8)
+        self.stage.note(**{f"reduced {name}": dict(before=before, during=during, after=after, draws=report,
+                                                 interruptions=self.changes(first))})
+        return after if armed else before
+
+    def survey(self, name, before):
+        """Count the original particle jobs without names or filters. Only stop a survey we started."""
+        first = len(self.parts) - 1
+        start = self.stage.ask("effects", "survey")
+        if not start.get("survey"):
+            self.stage.note(**{f"survey {name}": dict(before=before, unavailable=start.get("why", "no survey"))})
+            return before
+        try:
+            during = self.part(f"{name} particle survey", 7, settled=True)
+        finally:
+            report = self.stage.ask("effects", "stop")
+        after = self.part(f"{name} survey off", 8)
+        self.stage.note(**{f"survey {name}": dict(before=before, during=during, after=after, jobs=report,
+                                                interruptions=self.changes(first))})
+        return after
 
     def flat(self, name):
         """The same place in one view: VR off, the mod still loaded."""
@@ -144,7 +226,7 @@ class Flock:
             self.fillers.append(self.filler(program, 540))
             self.stage.pause(1.5)
             pace = self.part(f"filled {number * STEP}", 4)
-            if pace < SLOW:
+            if pace is None or pace < SLOW:
                 break
         return self.part("as full as his", 12) if pace else pace
 
@@ -153,26 +235,50 @@ class Flock:
         self.stage.ask("effects", "on")
         for one in names:
             self.stage.ask("effects", "off", one)
-        self.stage.pause(1.5)  # their particles die out
-        return self.part(name, 2)
+        self.stage.pause(1.5)
+        return self.part(name, 5)
 
     def hunt(self):
-        """Which one effect holds the pace down: all out, then half of the rest each time, and at last the one out, in and out again."""
-        self.stage.ask("effects", "start")
+        """Opt-in screening only. Logging locks the jobs and removing an effect can change what happens next.
+        Reject drift and interrupted runs. A repeatable candidate still needs independent timing and a visual check."""
+        first = len(self.parts)
+        before = self.part("before logging", 5)
         try:
-            self.stage.pause(1)
-            left = [row[0] for row in self.stage.ask("effects").get("effects") or []]
-            self.stage.note(effects=left)
-            if not left or self.without(left, "no effects") < SLOW:
-                return self.stage.note(culprit="no particle effect")
-            while len(left) > 1:
-                half = left[:len(left) // 2]
-                left = half if self.without(half, f"{len(half)} of {len(left)} out") >= SLOW else left[len(half):]
-            paces = [round(self.without(names, name), 1) for names, name in ((left, "one out"), ([], "all in"), (left, "one out again"))]
-            self.stage.note(culprit=left[0], paces=paces)
-            self.stage.look("without")
+            self.stage.ask("effects", "start")
+            baseline = self.without([], "logging only")
+            candidate = self.screen(baseline) if self.similar(before, baseline) else None
         finally:
             self.stage.ask("effects", "stop")
+        self.stage.pause(1.5)
+        after = self.part("after logging", 5)
+        changes = self.changes(first)
+        self.stage.note(logger_paces=[before, baseline, after], logger_interruptions=changes,
+                        candidate=candidate if not changes and self.similar(before, after) else None)
+
+    @staticmethod
+    def similar(reference, value):
+        return bool(reference and value and abs(value - reference) <= max(1, reference * .1))
+
+    def screen(self, baseline):
+        def faster(value):
+            return value is not None and value - baseline >= max(2, baseline * .2)
+
+        left = [row[0] for row in self.stage.ask("effects").get("effects") or [] if row[2] <= 1000]
+        self.stage.note(effects=left)
+        if not left or not faster(self.without(left, "recent effects out")):
+            return None
+        while len(left) > 1:
+            half = left[:len(left) // 2]
+            rate = self.without(half, f"{len(half)} of {len(left)} out")
+            if rate is None:
+                return None
+            left = half if faster(rate) else left[len(half):]
+        paces = [self.without(names, name) for names, name in
+                 ((left, "one out"), ([], "all in"), (left, "one out again"), ([], "restored"))]
+        self.stage.note(paces=paces)
+        if all(map(faster, paces[::2])) and all(self.similar(baseline, pace) for pace in paces[1::2]):
+            return left[0]
+        return None
 
     def field(self, address, width, value=None):
         words = ("read", hex(address)) if value is None else ("write", hex(address), str(value))
@@ -232,31 +338,32 @@ def run(stage):
         moves = os.environ.get("DS2VR_TRIAL_MOVES")
         if save or not moves:  # moves from the scene itself begin at once: the parked vehicle and what comes flying are where the player had them
             flock.part("start", 6)
-            flock.reduced("at the start")
-            flock.larger("start 100 %")
-            flock.flat("start flat")
         if moves:
             (flock.drive if os.environ.get("DS2VR_TRIAL_BIKE") else flock.moves)(moves)
             stage.look("after-his-moves", full=True)
         elif not save:
             flock.ride()
-        there = flock.part("there", 12)
-        if program and there >= SLOW and not flock.fillers:
-            there = flock.fill(program) or there
-        flock.reduced("there")
-        flock.larger("there 100 %")
-        for name, yaw in (("ahead", 0), ("left", 75), ("behind", 150), ("right", -75)):
+        for name, yaw in (("ahead", 0), ("aside", 90), ("back", 0)):
             stage.head(yaw=yaw, pitch=10)
-            stage.look(name, full=name == "ahead")
-        stage.sim(f"head pose 0 1.7 0 {20 if save else -40} 10 0", "head orbit -30 3000")  # do far figures turn with the world, in both eyes, in every kind of picture?
-        stage.pause(.4)
-        stage.burst(16)
-        stage.head()
-        if there < SLOW:
+            stage.pause(1)
+            stage.look(name, full=True)
+            there = flock.part(name, 8)  # the first second after each picture stays out
+            if os.environ.get("DS2VR_TRIAL_CARD") == "1":
+                there = flock.card(name, there)
+            if os.environ.get("DS2VR_TRIAL_TECH29") == "1":
+                there = flock.reduced(name, there)
+            if os.environ.get("DS2VR_TRIAL_SURVEY") == "1":
+                there = flock.survey(name, there)
+        if program and there is not None and there >= SLOW and not flock.fillers:
+            flock.fill(program)
+        if os.environ.get("DS2VR_TRIAL_EFFECTS") == "1":
             flock.hunt()
-            if options := os.environ.get("DS2VR_TRIAL_OPTIONS"):
-                flock.options(json.loads(Path(options).read_text(encoding="utf-8")), image_base(stage.pid))
-        flock.flat("there flat")
+        if there is not None and there < SLOW and (options := os.environ.get("DS2VR_TRIAL_OPTIONS")):
+            flock.options(json.loads(Path(options).read_text(encoding="utf-8")), image_base(stage.pid))
+        if os.environ.get("DS2VR_TRIAL_LARGER") == "1":
+            flock.larger("there 100 %")
+        if os.environ.get("DS2VR_TRIAL_FLAT") == "1":
+            flock.flat("there flat")
         if flock.fillers:
             flock.empty()
             flock.part("given back", 10)

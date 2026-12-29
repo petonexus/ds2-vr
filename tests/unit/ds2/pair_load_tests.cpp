@@ -106,10 +106,13 @@ int main() {
     Check(each.Last().number == 1 && each.Last().since == 0, "the first one has none before it");
     each.Shown(0, nullptr, kStart + 35 * kMs, kStart + 53 * kMs);
     Check(each.Last().number == 2 && std::abs(each.Last().since - .035) < 1e-4, "35 ms from one camera to the next");
-    each.Seen(kStart + 53 * kMs, shown / rate * 1'000'000'000 + shown % rate * 1'000'000'000 / rate);
-    each.Seen(kStart + 53 * kMs, 1);                     // shown again: the first time counts
+    Check(each.Seen(kStart + 53 * kMs, shown / rate * 1'000'000'000 + shown % rate * 1'000'000'000 / rate, 0) == 2, "the pair's number");
+    each.Seen(kStart + 53 * kMs, 1, 0);                  // shown again: the first time counts
     each.Finished(kStart + 7 * kMs, kStart + 40 * kMs);  // of no pair
     const auto two = each.Json();
+    Check(two.find("draw_qpc") == std::string::npos &&
+              each.Json(true).find("\"draw_qpc\": [" + std::to_string(kStart) + "," + std::to_string(kStart + 35 * kMs) + "]") != std::string::npos,
+          "only a targeted GPU sample carries the exact camera stamps alongside the same pairs");
     Check(Field(two, "last_pair") == 2 && two.find("\"last_pairs\": [[0,17000,0,0],[35000,18000,0,100000]]") != std::string::npos, "two pairs: " + two);
     each.Finished(kStart, kStart + 28 * kMs);
     each.Finished(kStart, kStart + 60 * kMs);
@@ -117,6 +120,16 @@ int main() {
     for (int i = 0; i < 200; ++i) each.Shown(0, nullptr, kStart + i * kMs, kStart + (1 + i) * kMs);
     const auto many = each.Json();
     Check(Field(many, "last_pair") == 202 && std::count(many.begin(), many.end(), '[') == 96 + 2, "no more than three seconds of them: " + many);
+
+    ds2::PairLoad skipped;
+    for (int i = 1; i <= 6; ++i) skipped.Shown(0, nullptr, kStart + i * 10 * kMs, kStart + (i * 10 + 1) * kMs);
+    const auto at = [](int i) { return kStart + (i * 10 + 1) * kMs; };
+    Check(skipped.Seen(at(1), 100, 0) == 1 && skipped.Seen(at(3), 120, at(1)) == 3 && skipped.Seen(at(4), 130, at(3)) == 4,
+          "pair 2 never reached the display");
+    Check(skipped.Seen(at(5), 180, 0) == 5 && skipped.Seen(at(6), 190, at(5)) == 6 && !skipped.Seen(at(7), 200, at(6)),
+          "a menu before pair 5, and an unknown pair has no number");
+    Check(skipped.Json().find(R"("display_links": {"3": 1, "5": 0})") != std::string::npos,
+          "only exceptions to consecutive first displays, zero for a break: " + skipped.Json());
 
     SYSTEM_INFO info{};
     GetSystemInfo(&info);

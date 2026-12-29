@@ -1,24 +1,5 @@
 // Opening and checking the headset session. Included after its private Output is defined.
 
-const render::SbsSource* VrSession::Output::Bind(const render::RingPicture& next, std::string& error) {
-    for (const auto& known : bound) {
-        if (known.texture == next.texture && known.color == next.color && known.halves == next.halves) return known.source.get();
-    }
-    const auto transfer = render::SbsTransferForColorSpace(next.color);
-    if (!transfer) {
-        error = "the game's picture has no color space that is known";
-        return nullptr;
-    }
-    if (bound.size() >= 16) {
-        gpu->Wait();
-        bound.clear();
-    }
-    auto made = next.halves ? blit->Bind(next.texture.Get(), *transfer, error) : blit->BindPlane(next.texture.Get(), *transfer, error);
-    if (!made) return nullptr;
-    bound.push_back({next.texture, next.color, next.halves, std::move(made)});
-    return bound.back().source.get();
-}
-
 bool VrSession::Permitted(std::uint64_t now, std::string& error) {
     auto& out = *output_;
     if (now < out.permit_at) return true;
@@ -184,7 +165,7 @@ bool VrSession::Open(std::string& error) {
     OpenPanel();
     const auto card = device_->GetAdapterLuid();
     const auto parts = std::make_shared<CardPartsReader>(std::array{CardWorkReader(card), CardWorkReader(card, WorkOf::Game), CardWorkReader(card, WorkOf::Paging)}, QpcSeconds);
-    memory_.Start(CardMemoryReader(card), ports_.log, [this] { return rate_.load(); }, std::chrono::seconds(1), [parts] { return parts->Read(); },
+    memory_.Start(CardMemoryReader(card, true), ports_.log, [this] { return rate_.load(); }, std::chrono::seconds(1), [parts] { return parts->Read(); },
                   [card] { return LineOf(ReadCardPrograms(card)); });
     if (out.own) {  // after the panel, which gives the eyes the player's. Its rule stands still while the game draws both eyes
         shares_.Start({CardWorkReader(device_->GetAdapterLuid()),

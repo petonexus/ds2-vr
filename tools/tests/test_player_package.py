@@ -68,9 +68,16 @@ class PlayerPackage(unittest.TestCase):
         for guide in ("LEIA-ME.txt", "README.txt"):
             title, channel = files[guide].decode("utf-8-sig").splitlines()[:2]
             alpha = channel.split(" · ", 1)[0]
-            self.assertEqual(alpha, "Alpha 2.3")
+            self.assertEqual(alpha, "Alpha 2.4")
             self.assertIn(f"<strong>{package.RELEASE} · {alpha}</strong>", page)
             self.assertEqual([part.strip() for part in title.split("|")], ["DS2 VR", name.split("-")[2], "abc1234"])
+
+    def test_player_recognizes_both_upgrade_paths_described_in_the_guides(self):
+        builds = (ROOT / "tools/player/previous_builds.h").read_text(encoding="utf-8")
+        for commit in ("ee74ae8", "35e6e73"):
+            self.assertIn(f"({commit})", builds)
+            for guide in ("README.txt", "LEIA-ME.txt"):
+                self.assertIn(commit, (ROOT / "docs/player" / guide).read_text(encoding="utf-8"))
 
     def test_return_from_the_external_layer_includes_saving_the_choice_before_restarting(self):
         files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
@@ -88,7 +95,7 @@ class PlayerPackage(unittest.TestCase):
             ("LEIA-ME.txt", "COM O LAUNCHER", ("texto das escolhas", "orelha esquerda", "analógico esquerdo", "cópia", "inglês")),
         ):
             first = files[name].decode("utf-8-sig").split(start)[0]
-            for phrase in ("Alpha 2.3", "D-pad", "RTX 4080 SUPER", "Quest 3", "RTX 5070", "90 Hz", *hints):
+            for phrase in ("Alpha 2.4", "D-pad", "RTX 4080 SUPER", "Quest 3", "RTX 5070", "90 Hz", *hints):
                 self.assertIn(phrase, first)
 
     def test_terminal_map_and_heading_match_the_player_controls(self):

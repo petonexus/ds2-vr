@@ -2,7 +2,9 @@
 
 **English** · [Português](README.pt-BR.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Alpha 2.3**　Free, unofficial VR mod for *Death Stranding 2: On the Beach* on Steam. Carry cargo with both hands, check your wrist display and drive in first person.
+**Alpha 2.4**　Free, unofficial VR mod for *Death Stranding 2: On the Beach* on Steam. Carry cargo with both hands, check your wrist display and drive in first person.
+
+The FPS counter is smaller and closer to the center. The mod reuses textures and checks for fresh text before it reframes dialogue choices. Stutters near BT swarms and on elevated roads are still under investigation.
 
 If the VR controllers vibrate but the main menu still ignores input after you close the Guide with **B**, quit the game. In the Player, go to **Home → Headset and controllers**, enable **VR Controller Compatibility**, save and restart the game. This option is off by default.
 

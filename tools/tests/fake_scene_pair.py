@@ -25,7 +25,8 @@ class ScenePlayer:
     world with the head, "mirrored" turns the head the wrong way, "guessed" names no head, "off" stands elsewhere, "sways" shows the world
     4 degrees aside while the head turns, "late" has a head that is there before the picture, "plain" makes no pictures in between."""
 
-    def __init__(self, folder, flaw="", offer="terminal_hold", pace=27):
+    def __init__(self, folder, flaw="", offer="terminal_hold", pace=27, shots=False):
+        self.shots = shots
         self.time, self.flaw, self.offer, self.pace = 0.0, flaw, offer, pace
         self.open_at = self.pair_at = self.off_at = None
         self.around, self.done, self.lasts = False, 0, 0  # done: pairs of the runs before this one
@@ -133,6 +134,9 @@ class ScenePlayer:
                 self.lasts = 0 if words[2] == "off" else int(words[2]) / 1000
                 return {"ok": True}
             told = {"ok": True, "states": [74], "camera": {"marked": False, "focus_m": None}, "pair": self.pair()}
+            if self.shots and told["pair"] == "drawing":
+                told["shot"] = {"run": 2 if self.around else 1,
+                                "latest": {"tick_ms": round(self.time * 1000), "camera": [2, 0, 1.6], "eyes": [2, 0, 1.6]}}
             if self.pair_at is None or not self.around:
                 return told
             # The camera faces 90 degrees to the left of +Y, and the screen stood before a head at 200.

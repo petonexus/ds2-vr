@@ -97,8 +97,8 @@ struct ProjectionCounts {
             if (present - last.present > frequency / 100000 * 3333 + frequency % 100000 * 3333 / 100000) ++present_gaps;
             if (display - last.display > 33330000) ++projection_gaps;
         }
-        GamePairLoad().Seen(present, display);
-        hitches.Pair(last.adjacent, display - last.display, last.present, present);
+        const auto number = GamePairLoad().Seen(present, display, last.adjacent ? last.present : 0);
+        hitches.Pair(last.adjacent, display - last.display, last.present, present, number);
         last = {id, present, display, 0, true};
     }
 };

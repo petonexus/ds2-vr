@@ -32,11 +32,12 @@ void FpsMeter::Observe(std::uint64_t now, std::uint64_t pairs, FpsFrame frame, b
 
 PanelPlane FpsCorner(const EyePair& eyes, const std::array<Frustum, 2>& fields, float aspect) {
     const auto face = Between(eyes.left.orientation, eyes.right.orientation, .5f);
-    constexpr float distance = 1.7f, across = .5f, above = .40f, half = .225f;
+    // About 17 degrees right and 12 up. The outer corner of the eye image can be hard to see through the lens.
+    constexpr float distance = 1.7f, across = .31f, above = .21f, half = .125f;
     const auto centre = HeadFromEyes(eyes).position + Rotate(face, {0, 0, -distance});
     const auto right = Rotate(face, {distance, 0, 0}), up = Rotate(face, {0, distance, 0});
     // Shrink the offset with the panel on narrow or canted displays. Leave the aiming point unobstructed.
-    const float scale = BinocularFit(eyes, fields, centre, right * (across + half), up * (above + half / aspect));
+    const float scale = BinocularFit(eyes, fields, centre, right * (across + half), up * (above + half / aspect), .85f);
     const float width = 2 * distance * half * scale;
     return {{face, centre + (right * across + up * above) * scale}, width, width / aspect};
 }

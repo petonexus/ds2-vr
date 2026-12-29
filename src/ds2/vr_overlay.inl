@@ -552,18 +552,18 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
     const bool upper = prompts.holds == render::Holds::Text && prompts.box.width;
     const bool lower = !upper && subtitles.holds == render::Holds::Text && subtitles.box.width;
     const bool offered = upper || lower;
+    const auto& source = lower ? subtitles : prompts;
     const auto scene = out.scene_prompts.Follow({.front = out.exploring ? decima::SceneFront::Covered : FrontOfScene(),
                                                 .native = out.picture && out.picture->flat && !out.picture->halves,
-                                                .offered = offered,
+                                                .sample = offered && source.picture ? source.picture->id : 0,
                                                 .cut = upper && prompts.picture && CutOff(prompts.box, prompts.picture->width),
                                                 .ear = out.body->at_menu_ear(),
-                                                .labels = upper && prompts.detached && prompts.picture ? prompts.picture->id : 0}, now);
+                                                .labels = upper && prompts.detached}, now);
     NoteSceneAsks(scene.asks, scene.full);
     out.subtitle_place.Set(fit.Get(core::FitKey::SubtitleDistance), fit.Get(core::FitKey::SubtitleBelow));
     const auto below = out.subtitle_place.Follow(eyes, now);
     const float light = out.subtitles_appear.Follow(tracked && subtitles.holds == render::Holds::Text && !subtitles.box.width, now);
     const float distance = fit.Get(core::FitKey::SubtitleDistance) / core::SubtitlePlace::kDistance;
-    const auto& source = lower ? subtitles : prompts;
     const float interface_height = source.picture ? source.picture->height / (lower ? core::kSubtitleBand : core::kPromptBand) : 0;
     const auto size = core::PromptView::Of(source.box, interface_height);
     const float width = size.width * distance;
