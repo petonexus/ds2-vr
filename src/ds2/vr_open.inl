@@ -1,24 +1,5 @@
 // Opening and checking the headset session. Included after its private Output is defined.
 
-const render::SbsSource* VrSession::Output::Bind(const render::RingPicture& next, std::string& error) {
-    for (const auto& known : bound) {
-        if (known.texture == next.texture && known.color == next.color && known.halves == next.halves) return known.source.get();
-    }
-    const auto transfer = render::SbsTransferForColorSpace(next.color);
-    if (!transfer) {
-        error = "the game's picture has no color space that is known";
-        return nullptr;
-    }
-    if (bound.size() >= 16) {
-        gpu->Wait();
-        bound.clear();
-    }
-    auto made = next.halves ? blit->Bind(next.texture.Get(), *transfer, error) : blit->BindPlane(next.texture.Get(), *transfer, error);
-    if (!made) return nullptr;
-    bound.push_back({next.texture, next.color, next.halves, std::move(made)});
-    return bound.back().source.get();
-}
-
 bool VrSession::Permitted(std::uint64_t now, std::string& error) {
     auto& out = *output_;
     if (now < out.permit_at) return true;

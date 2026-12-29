@@ -2,6 +2,7 @@
 #include "ds2/own_frames.h"
 #include "ds2/pair_guides.h"
 
+#include <algorithm>
 #include <array>
 #include <optional>
 #include <set>
@@ -197,6 +198,35 @@ void OccasionalBoth(bench::Gpu& gpu, std::size_t readers, unsigned period = 7) {
     Check(wide.size() == 1 && narrow.size() <= 6 && !guides.refused(), "one wide motion set serves the occasional second view");
 }
 
+// A backlog can come back every few seconds. Recreating depth and motion at the next
+// one would put allocations on the draw thread just when the game was already late.
+void RepeatedBacklog(bench::Gpu& gpu, bool tight, unsigned gap) {
+    ds2::PairGuides guides;
+    Frame frame(gpu);
+    guides.Want(true);
+    guides.Hurry(tight);
+    std::array<std::shared_ptr<const ds2::PairGuide>, ds2::PairGuides::kPlaces> burst;
+    std::array<std::shared_ptr<const ds2::PairGuide>, 2> reading;
+    std::array<bench::ComPtr<ID3D12Resource>, ds2::PairGuides::kPlaces> warm;
+    for (unsigned draw = 1; draw <= gap * 3; ++draw) {
+        const auto step = (draw - 1) % gap;
+        if (step == burst.size()) burst = {};
+        const auto* motion = guides.Place(frame.vectors.Get(), {kEye, kEye, kHeight}, draw);
+        Must(motion != nullptr, "room for each pair during the backlog");
+        guides.Keep({}, draw);
+        if (draw > 2) {
+            auto old = guides.Find(draw - 2, true);
+            Must(old && old->draw == draw - 2, "a delayed pair retains its guide");
+            reading[draw % reading.size()] = old;
+        }
+        if (step < burst.size()) burst[step] = guides.Written(draw);
+        // Hold only the resources to distinguish a new allocation even if a pointer is reused.
+        if (draw <= warm.size()) warm[draw - 1] = motion->motion;
+        else Must(std::ranges::find(warm, motion->motion) != warm.end(), "no new allocation on a recurring backlog of the same shape");
+    }
+    Check(!guides.refused(), "subsequent backlogs use the same seven textures");
+}
+
 // A burst reached every place. After it the game uses only five, perhaps at another scale.
 // A reader outliving the burst must see its original texture until it lets go.
 void AfterABurst(bench::Gpu& gpu, bool tight, UINT width) {
@@ -373,6 +403,8 @@ int main() {
     OccasionalBoth(gpu, 3);
     OccasionalBoth(gpu, 2, 43);
     BothThenSingle(gpu);
+    RepeatedBacklog(gpu, true, 60);
+    RepeatedBacklog(gpu, false, 330);
     AfterABurst(gpu, true, kEye - 16);
     AfterABurst(gpu, false, kEye - 16);
     AfterABurst(gpu, true, kEye);

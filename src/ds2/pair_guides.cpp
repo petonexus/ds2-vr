@@ -146,7 +146,9 @@ const render::PairMotion* PairGuides::Place(ID3D12Resource* vectors, render::Eye
         if (same && last_[i].fits_both) ++wide_count;
         if (at.use_count() != 1) continue;
         if (place == kPlaces || at->draw < places_[place]->draw) place = i;
-        if (at->draw && draw > at->draw && draw - at->draw > idle_after &&
+        // A backlog of the same shape can recur. Keep its motion textures warm:
+        // their allocation would fall on the next draw that was already late.
+        if (!same && at->draw && draw > at->draw && draw - at->draw > idle_after &&
             (idle == kPlaces || at->draw < places_[idle]->draw)) idle = i;
         if (!same || !last_[i].arrived || draw <= at->draw || draw - at->draw <= kFound) continue;
         auto& reuse = last_[i].fits_both ? wide : narrow;
@@ -161,9 +163,8 @@ const render::PairMotion* PairGuides::Place(ID3D12Resource* vectors, render::Eye
     // so use_count alone does not show that it has already reached the headset.
     if (single && narrow != kPlaces) place = narrow;
     else if (wide != kPlaces && (!single || wide_count > 1)) place = wide;
-    // Favor the most recent safe places. A temporary backlog or a change of size then
-    // leaves spares behind. Retire at most one per draw, after readers and the card
-    // have both finished, including its names on the game's texture.
+    // Favor the most recent safe places. Retire at most one obsolete size per draw,
+    // after readers and the card have finished, including its names on the game's texture.
     if (idle != kPlaces && idle != place) {
         *places_[idle] = {};
         last_[idle] = {};
@@ -185,7 +186,7 @@ const render::PairMotion* PairGuides::Place(ID3D12Resource* vectors, render::Eye
         go(middle.dense, middles_), go(middle.plain, middles_), go(middle.plants, std::max(middles_, stops_));
     };
     trim(guide.middle);
-    if (tight) {
+    if (tight || (stops_ && draw > stops_ + kUnused) || (middles_ && draw > middles_ + kUnused)) {
         for (std::size_t i = 0; i < kPlaces; ++i) {
             const auto& at = places_[i];
             if (i == place || at.use_count() != 1 || !at->draw || draw <= at->draw + kSettled) continue;
