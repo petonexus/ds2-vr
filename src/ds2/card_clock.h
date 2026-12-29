@@ -17,4 +17,8 @@ using CardWork = std::function<std::optional<std::int64_t>()>;  // in steps of 1
 enum class WorkOf : std::uint8_t { All, Game, Paging };
 CardWork CardWorkReader(LUID card, WorkOf whose = WorkOf::All);
 
+// Current demotions of this process in the local memory group. A separate number from non-local usage.
+// Only sampled on the memory watch's thread. -1 if Windows has no reading.
+std::int64_t DemotedMB(LUID card);
+
 }  // namespace ds2

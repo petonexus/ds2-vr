@@ -184,7 +184,7 @@ bool VrSession::Open(std::string& error) {
     OpenPanel();
     const auto card = device_->GetAdapterLuid();
     const auto parts = std::make_shared<CardPartsReader>(std::array{CardWorkReader(card), CardWorkReader(card, WorkOf::Game), CardWorkReader(card, WorkOf::Paging)}, QpcSeconds);
-    memory_.Start(CardMemoryReader(card), ports_.log, [this] { return rate_.load(); }, std::chrono::seconds(1), [parts] { return parts->Read(); },
+    memory_.Start(CardMemoryReader(card, true), ports_.log, [this] { return rate_.load(); }, std::chrono::seconds(1), [parts] { return parts->Read(); },
                   [card] { return LineOf(ReadCardPrograms(card)); });
     if (out.own) {  // after the panel, which gives the eyes the player's. Its rule stands still while the game draws both eyes
         shares_.Start({CardWorkReader(device_->GetAdapterLuid()),

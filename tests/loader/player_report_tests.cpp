@@ -541,6 +541,12 @@ void Measurements() {
     Require(card.find("2200") != std::string::npos && card.find("6300") != std::string::npos && card.find("9876") == std::string::npos &&
             card.find("total_mb") == std::string::npos, "process memory is labelled, the DXGI budget is not the board's total");
     Require(ds2vr::RecordedCard("{}") == "null", "no card measurement");
+    Require(ds2vr::RecordedCard(R"({"game_memory":{"samples":1,"demoted_mb":0}})").find(R"("demoted_mb": 0)") != std::string::npos,
+            "zero process demotions can be distinguished from an unavailable reading");
+    for (const auto* bad : {"null", "-1", "1e11", R"("private")"}) {
+        const std::string status = std::string(R"({"game_memory":{"samples":1,"demoted_mb":)") + bad + "}}";
+        Require(ds2vr::RecordedCard(status).find("demoted_mb") == std::string::npos, "omit unknown or invalid demotions");
+    }
     const std::string last = R"({"session":{"pid":42,"process":"DS2.exe"},"display_hz":90,"app_fps":30.5,"generating":true,"path":"PrivateName"})";
     const auto rates = ds2vr::RecordedRates(last, 42);
     Require(rates.find("PrivateName") == std::string::npos && rates.find("30.5") != std::string::npos &&
