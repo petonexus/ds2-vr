@@ -299,7 +299,10 @@ void Choices(Player& player, bool window) {
     const auto original = in_depth(1, "-before");
     bench.Sim("input clear\nhand l grip pose -0.2 1.3 -0.4 0 0 0\nhand r grip pose 0.2 1.3 -0.4 0 0 0");
     bench.Sim(window ? "head pose 0 1.7 0 18 0 0" : "head pose 0 1.7 0 -18 0 0");
+    player.Do("chart pad");
+    player.game.Until("the button before its words", [&] { return Double(bench.Status(), "prompt_light") > .9; }, 4 * kPatience);
     MorePictures(player);
+    Check(Number(bench.Status(), "scene_read_frames") == 0, "an isolated direction icon keeps the current view");
     player.Do("chart labels");
     const auto reading = whole("labels");
     Check(reading.size() == 3 && std::abs(reading[0]) > .7, "the screen moves to the initial turn");
@@ -328,6 +331,10 @@ void Choices(Player& player, bool window) {
     bench.Sim(window ? "stick l 0 1" : "stick r 0 1");
     player.game.Until("only D-pad up", [&] { return player.game.state().pad_buttons == core::kPadUp; });
     Check(!player.game.state().pad_axes, "no analog push behind the direction");
+    bench.Sim(window ? "stick l 0 0" : "stick r 0 0");
+    player.game.Until("centering the stick beside the ear", [&] { return !player.game.state().pad_buttons && !player.game.state().pad_axes; });
+    MorePictures(player);
+    Check(core::JsonString(bench.Status(), "scene_read_shown") == "ear", "the hand can stay up and read again without pressing");
     bench.Sim("input clear\nhand l grip pose -0.2 1.3 -0.4 0 0 0\nhand r grip pose 0.2 1.3 -0.4 0 0 0");
     player.game.Until("a neutral gamepad", [&] { return !player.game.state().pad_buttons && !player.game.state().pad_axes; });
     player.Do("chart blank");

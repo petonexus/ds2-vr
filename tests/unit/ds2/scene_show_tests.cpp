@@ -110,7 +110,7 @@ void Reading() {
     using ds2::FullScene;
     for (const bool icon : {true, false}) {
         ds2::ScenePrompts prompts;
-        ds2::ScenePrompts::Frame frame{.front = SceneFront::Live, .offered = icon};
+        ds2::ScenePrompts::Frame frame{.front = SceneFront::Live, .sample = icon ? 1u : 0u};
         const auto run = [&](std::uint64_t now) { return prompts.Follow(frame, now); };
         for (unsigned t = 1000; t < 5000; t += 10)
             Check(run(t).full == FullScene::No, "a compact action or an empty strip alone preserves depth");
@@ -137,10 +137,23 @@ void Reading() {
         Check(run(14011).overlay, "the stereo window and the surrounding view both need their HUD layers again");
     }
     ds2::ScenePrompts prompts;
-    ds2::ScenePrompts::Frame frame{.front = SceneFront::Live, .offered = true, .cut = true};
-    for (unsigned t = 0; t < 1000; t += 10)
+    ds2::ScenePrompts::Frame frame{.front = SceneFront::Live, .sample = 1, .cut = true};
+    for (unsigned t = 0; t < 5000; t += 10) {
+        const auto stale = prompts.Follow(frame, t);
+        Check(stale.full == FullScene::No && !stale.asks, "a single old strip held through a hitch cannot change the player's view");
+    }
+    prompts = ds2::ScenePrompts{};
+    for (unsigned t = 0; t < 1000; t += 10) {
+        if (t % 100 == 0) ++frame.sample;
         Check(prompts.Follow(frame, t).full == FullScene::No, "a brief cut stays in depth");
+    }
+    ++frame.sample;
     Check(prompts.Follow(frame, 1000).full == FullScene::Crop, "a sustained edge reaches the native frame after one second");
+    auto held = prompts;
+    frame.native = true;
+    for (unsigned t = 1010; t < 4000; t += 10)
+        Check(held.Follow(frame, t).full == FullScene::Crop, "the player still has time to read when the game stops drawing");
+    Check(held.Follow(frame, 4000).full == FullScene::No, "a repeated copy cannot keep the full picture open indefinitely");
     frame.front = SceneFront::Covered;
     frame.ear = frame.native = true;
     for (unsigned t = 1010; t < 6000; t += 10) {
@@ -155,19 +168,21 @@ void SideLabels() {
     using ds2::FullScene;
     for (const auto wanted : {SceneWay::Window, SceneWay::Around}) {
         ds2::ScenePrompts prompts;
-        ds2::ScenePrompts::Frame f{.front = SceneFront::Live, .offered = true, .labels = 7};
+        ds2::ScenePrompts::Frame f{.front = SceneFront::Live, .sample = 7, .labels = true};
         const auto read = [&](unsigned t) { return prompts.Follow(f, t); };
         for (unsigned t = 0; t < 2000; t += 10)
             Check(read(t).full == FullScene::No, "one old HUD sample seen by many headset frames is not evidence of a choice");
-        ++f.labels;
+        ++f.sample;
         Check(read(2000).full == FullScene::No, "a fresh sample starts a new observation");
-        f.labels = 0;
+        f.labels = false;
+        ++f.sample;
         read(2100);
-        f.labels = 9;
+        f.labels = true;
+        ++f.sample;
         Check(read(2200).full == FullScene::No, "a disappearing label cancels an unfinished observation");
-        f.labels = 10;
+        ++f.sample;
         Check(read(2300).full == FullScene::No, "a short flash of aligned text stays in depth");
-        f.labels = 11;
+        ++f.sample;
         const auto next = read(2400);
         Check(next.full == FullScene::Labels && next.overlay && ds2::WayOfScene(wanted, true, next.asks, next.full != FullScene::No) == SceneWay::Flat,
               "sustained labels on both sides request the complete game picture before input");
@@ -180,9 +195,8 @@ void SideLabels() {
         Check(back.full == FullScene::No && !back.overlay && ds2::WayOfScene(wanted, true, back.asks, back.full != FullScene::No) == wanted,
               "a stale sample cannot keep the scene flat, even with a compact action on screen");
         f.native = false;
-        f.offered = false;
+        f.sample = 0;
         for (unsigned t = 5410; t < 9000; t += 50) {
-            ++f.labels;
             Check(read(t).full == FullScene::No, "no change from a box with no prompt to show");
         }
     }
@@ -190,11 +204,11 @@ void SideLabels() {
 
 void FilmTitles() {
     ds2::ScenePrompts prompts;
-    ds2::ScenePrompts::Frame frame{.front = SceneFront::Film, .offered = true, .cut = true, .ear = true};
+    ds2::ScenePrompts::Frame frame{.front = SceneFront::Film, .sample = 1, .cut = true, .ear = true, .labels = true};
     Check(prompts.Follow(frame, 0).overlay, "keep the last stereo frame complete before the film arrives");
     frame.native = true;
     for (unsigned t = 10; t < 6000; t += 10) {
-        frame.labels = t;
+        frame.sample = t;
         const auto shown = prompts.Follow(frame, t);
         Check(!shown.overlay && !shown.asks && shown.full == ds2::FullScene::No, "film titles draw once and never change the scene mode");
     }

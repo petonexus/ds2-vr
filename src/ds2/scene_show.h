@@ -64,10 +64,10 @@ public:
     struct Frame {
         decima::SceneFront front = decima::SceneFront::Covered;
         bool native = false;  // the native picture actually reached the headset, not a stereo window
-        bool offered = false;
+        std::uint64_t sample = 0;  // picture ID of the sampled prompt, zero for no prompt
         bool cut = false;
         bool ear = false;
-        std::uint64_t labels = 0;  // ID of the sample that saw words outside the strip, zero otherwise
+        bool labels = false;
     };
     struct Result {
         bool asks;
@@ -79,7 +79,7 @@ public:
 private:
     static constexpr std::uint64_t kEarMs = 300, kLabelsMs = 200;
     SceneAsk ask_, wide_{SceneAsk::kWideMs}, ear_{kEarMs}, labels_{kLabelsMs};
-    std::uint64_t last_labels_ = 0;
+    std::uint64_t last_sample_ = 0;
 };
 void NoteSceneAsks(bool asks, FullScene full) noexcept;  // from the headset's thread
 FullScene SceneReading() noexcept;                      // why the player needs the native picture, from any thread
