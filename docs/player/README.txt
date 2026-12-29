@@ -8,7 +8,11 @@ VRAM IN ALPHA 2
 10 to under 12 GB   Experimental only. Try the same settings.
 Under 10 GB   Untested and currently discouraged.
 
-We ran two short Alpha 2 tests at 72 Hz on an RTX 4080 SUPER 16 GB. VRAM alone cannot predict performance.
+With everything on Low at 72 Hz, the RTX 4080 SUPER 16 GB averaged 8.07 GiB of VRAM and peaked at 8.31 GiB.
+We measured the entire GPU in a short test with Ultra Performance and the experimental Performance image mode.
+Other scenes may use more VRAM. We have yet to test an 8 GB card.
+If play feels smooth, raise one setting at a time and repeat the same route. See ULTRA PERFORMANCE below.
+
 If you try a 10 GB or 12 GB card, tell us what worked and what went wrong. Include the settings you used.
 Reply to your test invitation or fill out the compatibility form in English.
 https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md
@@ -94,9 +98,12 @@ Player selects it automatically on a supported card with up to 12 GB of detected
 If you already have settings, they stay in place. You can enable this profile on any supported card.
 The preset starts at Light (up to 1280 × 1440 per eye), 80% scale, Native Framegen and Low game graphics.
 It uses Balanced on GeForce and experimental FSR on Radeon. Playability with 12 GB is still unverified.
-In Advanced · in-game VR graphics, choose Low, Medium or High or adjust each of the eight groups.
-Try setting only Textures and filtering to Medium. Different levels show as Custom.
-Click Save settings, restart the game and compare the same route. Your desktop graphics settings stay intact.
+In Advanced · in-game VR graphics, set Overall quality → Low for all eight groups.
+Click Save settings and try a familiar route. Check how smooth it feels to walk and turn your head.
+If comfortable, close the game and raise only Textures and filtering to Medium. Overall quality now shows Custom.
+Save, restart and repeat the same route. Raise one group at a time while play feels smooth.
+If you notice stuttering or visual glitches, undo the last change, save and test again.
+Overall quality sets all groups to Low, Medium or High at once. Your desktop graphics settings stay intact.
 Restore Ultra Performance resets the VR starting settings and all eight groups. Save to keep the change.
 Turning Ultra Performance off keeps your custom levels for later.
 

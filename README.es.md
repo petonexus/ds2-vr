@@ -22,7 +22,11 @@
 > [!WARNING]
 > **VRAM para la Alpha 2** · Recomendamos **16 GB o más**. Incluso con 16 GB puede haber fallos gráficos, parpadeos y tirones. Si tienes **12 GB o más, pero menos de 16 GB**, empieza con [Ultra Performance](https://github.com/petonexus/ds2-vr-releases/blob/main/README.es.md#ultra-performance) en **Low**. De **10 GB a menos de 12 GB**, usa ese mismo ajuste solo para pruebas experimentales. Por debajo de 10 GB no se ha verificado el funcionamiento y desaconsejamos jugar.
 >
-> Hicimos las pruebas con una RTX 4080 SUPER de 16 GB. Si usas una tarjeta de 10 o 12 GB, [cuéntanos cómo te fue](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md). También nos sirve saber qué funcionó.
+> En una prueba breve de VR a **72 Hz** con una **RTX 4080 SUPER de 16 GB** y los ocho grupos en **Low**, el uso de VRAM de toda la tarjeta fue de **8,07 GiB de media** y llegó a **8,31 GiB**. Ese pico puede superarse. La prueba no demuestra que una tarjeta de 8 GB sea suficiente.
+>
+> Empieza con todo en **Low** y [sube un solo grupo cada vez](https://github.com/petonexus/ds2-vr-releases/blob/main/README.es.md#ajustar-la-imagen), solo si el juego va fluido.
+>
+> Si usas una tarjeta de 10 o 12 GB, [cuéntanos cómo te fue](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md). También nos sirve saber qué funcionó.
 
 <details>
 <summary><strong>Compatibilidad, equipo e idiomas</strong></summary>

@@ -22,7 +22,11 @@
 > [!WARNING]
 > **Alpha 2 の VRAM** · **16 GB 以上**を推奨します。16 GB でも映像の乱れやちらつき、カクつきが起きることがあります。**12 GB 以上 16 GB 未満**では [Ultra Performance](https://github.com/petonexus/ds2-vr-releases/blob/main/README.ja.md#ultra-performance) の **Low** から始めてください。**10 GB 以上 12 GB 未満**では同じ設定での試験的な利用に限ります。10 GB 未満は動作未確認のため、おすすめしません。
 >
-> 検証には RTX 4080 SUPER 16 GB を使用しました。10 GB または 12 GB の GPU で試した方は、問題の有無を問わず[結果をお知らせください](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md)。
+> **RTX 4080 SUPER 16 GB** を使い、**72 Hz** で全 8 グループを **Low** にして短時間の VR テストを行いました。GPU 全体の VRAM 使用量は**平均 8.07 GiB、ピーク 8.31 GiB** でした。使用量がこのピークを超えることもあり、8 GB の GPU で足りるかどうかは判断できません。
+>
+> まずはすべて **Low** にし、動作が滑らかな場合だけ [1 グループずつ画質を上げてください](https://github.com/petonexus/ds2-vr-releases/blob/main/README.ja.md#画質を調整する)。
+>
+> 10 GB または 12 GB の GPU で試した方は、問題の有無を問わず[結果をお知らせください](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md)。
 
 <details>
 <summary><strong>互換性、検証環境、対応言語</strong></summary>

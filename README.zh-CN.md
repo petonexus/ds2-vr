@@ -22,7 +22,11 @@
 > [!WARNING]
 > **Alpha 2 显存建议** · 推荐使用**显存至少为 16 GB** 的显卡。即使有 16 GB 显存，也可能出现画面异常、闪烁或卡顿。显存**达到 12 GB 但不足 16 GB** 时，请先用 [Ultra Performance](https://github.com/petonexus/ds2-vr-releases/blob/main/README.zh-CN.md#ultra-performance) 的 **Low** 档。显存**达到 10 GB 但不足 12 GB** 时，仅建议用同一设置进行实验性测试。显存不足 10 GB 的显卡尚未验证，不建议使用。
 >
-> 我们使用 RTX 4080 SUPER 16 GB 进行了测试。如果你用 10 GB 或 12 GB 显卡尝试过，无论运行是否正常，都欢迎[提交兼容性报告](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md)。
+> 在一次短时间的 VR 测试中，我们使用 **RTX 4080 SUPER 16 GB**，将头显设为 **72 Hz**，八组画质选项全部设为 **Low**。整张显卡的显存占用**平均为 8.07 GiB，峰值为 8.31 GiB**。实际占用可能超过这次的峰值，这项测试也无法证明 8 GB 显存就够用。
+>
+> 请先将全部选项设为 **Low**，只有运行流畅时才逐步调高画质，[每次只调一组](https://github.com/petonexus/ds2-vr-releases/blob/main/README.zh-CN.md#微调画质)。
+>
+> 如果你用 10 GB 或 12 GB 显卡尝试过，无论运行是否正常，都欢迎[提交兼容性报告](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md)。
 
 <details>
 <summary><strong>兼容性、测试设备和界面语言</strong></summary>

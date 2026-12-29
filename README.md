@@ -22,7 +22,9 @@
 > [!WARNING]
 > **Alpha 2 VRAM** · We recommend **16 GB or more**. Flicker, visual glitches and stuttering are possible at any capacity. With **12 GB to under 16 GB**, start with [Ultra Performance](https://github.com/petonexus/ds2-vr-releases#ultra-performance) on **Low**. With **10 GB to under 12 GB**, those settings are experimental. Cards under 10 GB are untested and currently discouraged.
 >
-> We tested a 16 GB RTX 4080 SUPER. If you try a 10 GB or 12 GB card, [tell us how it went](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md). Successful tests help too.
+> With **everything on Low** at 72 Hz, VRAM use across the RTX 4080 SUPER 16 GB **averaged 8.07 GiB** and **peaked at 8.31 GiB**. An 8 GB card is still untested. If play feels smooth, [raise one setting at a time](https://github.com/petonexus/ds2-vr-releases#fine-tune-the-picture) and repeat the same route.
+>
+> If you try a 10 GB or 12 GB card, [tell us how it went](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md). Successful tests help too.
 
 <details>
 <summary><strong>Compatibility, hardware and languages</strong></summary>

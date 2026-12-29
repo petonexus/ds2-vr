@@ -8,7 +8,11 @@ De 12 a menos de 16 GB   Comece com Imagem → Ultra Performance e gráficos no 
 De 10 a menos de 12 GB   Uso experimental. Se quiser testar, use os mesmos ajustes.
 Abaixo de 10 GB   Ainda não testamos e não recomendamos por enquanto.
 
-Fizemos dois testes curtos da Alpha 2 a 72 Hz em uma RTX 4080 SUPER de 16 GB. A VRAM sozinha não garante fluidez.
+Com tudo no Baixo a 72 Hz, a RTX 4080 SUPER de 16 GB usou 8,07 GiB de VRAM em média e chegou a 8,31 GiB.
+Medimos a placa inteira em um teste curto com Ultra Performance e o modo de imagem experimental Performance.
+Outros trechos podem exigir mais VRAM. Ainda não testamos uma placa de 8 GB.
+Se estiver fluido, suba um ajuste por vez e repita o mesmo trecho. Veja ULTRA PERFORMANCE abaixo.
+
 Se testar com 10 ou 12 GB, conte o que funcionou, as falhas que percebeu e quais ajustes usou.
 Responda ao convite do teste ou preencha o formulário de compatibilidade em inglês.
 https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md
@@ -94,9 +98,12 @@ Sem perfil salvo, o Player seleciona Ultra Performance em placas compatíveis co
 Quem já tem ajustes salvos mantém as escolhas. Você pode ativar o perfil em qualquer placa compatível.
 O perfil começa em Leve (até 1280 × 1440 por olho), escala de 80%, Native Framegen e gráficos no Baixo.
 Usa Balanced na GeForce e FSR experimental na Radeon. Ainda falta confirmar a jogabilidade em placas de 12 GB.
-Em Avançado · gráficos do jogo em VR, escolha Baixo, Médio ou Alto ou ajuste cada um dos oito grupos.
-Experimente subir só Texturas e filtragem para Médio. Quando os níveis diferem, aparece Personalizado.
-Clique em Salvar ajustes, reabra o jogo e compare o mesmo percurso. Os gráficos no monitor ficam preservados.
+Em Avançado · gráficos do jogo em VR, escolha Nível geral → Baixo para os oito grupos.
+Clique em Salvar ajustes e teste um trecho conhecido. Caminhe e vire a cabeça para conferir a fluidez.
+Se estiver confortável, feche o jogo e suba só Texturas e filtragem para Médio. O nível passa a Personalizado.
+Salve, reabra o jogo e repita o mesmo percurso. Suba um grupo por vez enquanto a imagem continuar fluida.
+Se surgirem engasgos ou falhas visuais, desfaça a última mudança, salve e teste de novo.
+Nível geral muda todos os grupos para Baixo, Médio ou Alto de uma vez. Os gráficos no monitor ficam preservados.
 Restaurar Ultra Performance repõe os ajustes iniciais de VR e os oito grupos. Salve para manter a mudança.
 Ao desligar Ultra Performance, o Player guarda os níveis personalizados para a próxima vez.
 
