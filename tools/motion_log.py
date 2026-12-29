@@ -177,9 +177,11 @@ def batches(frames):
         yield round((frame.display - frames[0].display) / 1e9, 4), lines
 
 
-def replay(stage, steps):
+def replay(stage, steps, *, began=None):
     """Sends exported batches at their own pace. A slow bench skips poses, never a button, and is not slowed down by them."""
-    steps, began, waiting = list(steps), stage.clock(), {}
+    steps, waiting = list(steps), {}
+    if began is None:
+        began = stage.clock()
     for i, (at, lines) in enumerate(steps):
         for line in lines:
             words = line.split()
