@@ -36,7 +36,7 @@ cmake --build out/core --config Release
 ctest --test-dir out/core -C Release --output-on-failure --no-tests=error
 ```
 
-[Full Windows build](docs/BUILD.md) · [Source map](docs/BUILD.md#source-map) · [Contribution guide](CONTRIBUTING.md)
+[Docs](docs/README.md) · [Full Windows build](docs/BUILD.md) · [Source map](docs/BUILD.md#source-map) · [Contribution guide](CONTRIBUTING.md)
 
 ---
 

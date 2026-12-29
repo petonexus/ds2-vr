@@ -2,7 +2,7 @@
 
 [English](ROADMAP.md) · [Português do Brasil](ROADMAP.pt-BR.md) · [Español](ROADMAP.es.md) · **简体中文** · [日本語](ROADMAP.ja.md)
 
-← [项目简介](../README.zh-CN.md)
+← [项目简介](../README.zh-CN.md) · [项目文档](README.zh-CN.md)
 
 **1.0 的目标是让玩家在 VR 中舒适地打通整个主线，全程都不需要传统游戏手柄。** 玩家可以照常使用 VR 控制器上的按键和摇杆。
 

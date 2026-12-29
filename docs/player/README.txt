@@ -3,7 +3,8 @@ Alpha 1   |   A free, unofficial mod for Death Stranding 2 on Steam
 Instruções em português no arquivo LEIA-ME.txt
 
 WHAT TO EXPECT
-The first hour on R47 included a delivery, combat, the map and a manual save. Full campaign progress is untested.
+About an hour in a headset on an earlier R47 build (aa9eb66) covered a delivery, combat, the map and a manual save.
+Check the release notes for tests on this package. The full campaign is still untested.
 The R47 reference setup used an RTX 4080 SUPER 16 GB, Quest 3 at 90 Hz, Virtual Desktop OpenXR and Touch controls.
 No minimum GPU is confirmed. The RTX 5070 and Radeon still need testing. Intel graphics are unsupported.
 Some scenes cut off choice text even in Window mode. Avoid confirming choices you cannot read.
@@ -116,8 +117,10 @@ Under Picture, select Native Framegen, save your settings and restart the game.
 
 OPTIONAL PRESETS
 Open Comfort to preview Immersive or Comfort. Only differences from your saved settings appear.
-Immersive includes scenes around you and manual reloads with B to release the magazine.
-Comfort includes windowed scenes, a visible wrist, watch vibration and tips until learned.
+Immersive includes scenes around you, manual reloads with B to release the magazine, gesture throws
+for grenades and hand climbing on ropes and ladders.
+Comfort uses windowed scenes, keeps the wrist visible, enables watch vibration and shows tips until learned.
+It turns off immersive climbing so you can climb ropes and ladders with the stick.
 Uncheck anything you want to keep, then choose Save selected changes. Cancel preview leaves all settings intact.
 
 IN THE GAME

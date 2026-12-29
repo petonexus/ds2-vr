@@ -10,7 +10,7 @@ For a short test on a new GPU, start at **Light** with external frame generation
 
 ## Report a problem
 
-[Search the open and closed issues](https://github.com/petonexus/ds2-vr/issues) first. If you can reproduce an existing problem, add a short example to that discussion. For a new problem, choose **Bug**.
+[Search open and closed issues](https://github.com/petonexus/ds2-vr/issues?q=is%3Aissue) first. If you can reproduce an existing problem, add a short example to that discussion. For a new problem, use the [bug report form](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md).
 
 - Include the mod version, game build, which launcher you used, and the smallest sequence of steps that reproduces the problem.
 - For a picture problem, add the headset, connection, OpenXR runtime, GPU, VRAM, driver, actual Hz, generation mode, multiplier, profile, render scale, output limit and affected eye. Distinguish real stereo pairs/s from generated output. For a cropped choice, include scene mode and whether facing forward changes the crop.
@@ -31,22 +31,15 @@ The [development workflow](docs/DEVELOPMENT.md) walks through a player report an
 
 1. Fork the project and create a branch for one change. Link the issue if one exists.
 2. Pick the smallest area that owns the behavior. See the [source map](docs/BUILD.md#source-map).
-3. For a bug, try to reproduce it with synthetic inputs. Add a focused regression test when possible. Mention the expected failure before the fix.
-4. Run the checks relevant to the change. Record the compiler and configuration, observed results and any remaining checks. Distinguish a simulator observation from a headset test.
-5. Open a pull request. Keep unrelated edits separate, use your own Git identity and retain existing attribution.
+3. For a bug, try to reproduce it with synthetic inputs. Add a focused regression test when possible. Record the failure you observed before the fix.
+4. Run the checks relevant to the change. Record results and remaining checks. For code changes, include the compiler and configuration. Distinguish a simulator observation from a headset test.
+5. Use the [pull request template](.github/pull_request_template.md) to submit your branch to `petonexus/ds2-vr:main`. Keep unrelated edits separate, use your own Git identity and retain existing attribution.
 
 If you edit interface text, check English and Brazilian Portuguese. Keep labels readable in a small window and verify keyboard focus when an action disappears. If you edit a heading or button, preserve its accessible name.
 
 ## Try a change without the game
 
-Follow the [standalone build](README.md#build-and-test). For example, add a case to [snap turning](tests/unit/core/snap_turn_tests.cpp) where a stick stays held while a menu closes. Check that another turn requires releasing the stick. Then run that suite, followed by all six.
-
-```sh
-cmake --build out/core --config Release --target snap_turn_tests
-ctest --test-dir out/core -C Release -R "^snap_turn$" --output-on-failure --no-tests=error
-cmake --build out/core --config Release
-ctest --test-dir out/core -C Release --output-on-failure --no-tests=error
-```
+Try the [snap-turn exercise](docs/DEVELOPMENT.md#first-ten-minutes). It extends an existing test to cover holding the stick left as a menu closes. The guide gives sample inputs, expected results and commands to run the focused test and all six portable suites.
 
 Use meters for pose positions and milliseconds for grip events. Keep the standalone code independent of the game, operating system and headset runtime. For changes to rendering, the loader, launchers or game integration, see [Windows checks](docs/BUILD.md#choosing-a-check).
 

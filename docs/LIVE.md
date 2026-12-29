@@ -1,14 +1,39 @@
 # Controls
 
-Use the left stick first in game menus. If a menu ignores it, let the stick return to center.
-Keep your left hand beside your left ear and move the same stick again. It now acts as the D-pad.
-The right hand and stick work the same way beside your right ear. You do not need to squeeze Grip.
+[Documentation](README.md) · [Control table](#control-table) · [Editing the guide](#editing-the-guide)
 
-If only the D-pad icon appears and the choices are missing, the text may be cropped.
-The gesture sends input but cannot restore missing labels. Report where it happened without spoiling the scene.
+On foot, tap **Menu** on the left controller to open the VR panel. Hold it to open the game's menu.
+While in a game menu, hold **Menu** for about a second to open the VR panel.
+Find illustrated gestures under **Controls** in VR or **How to play** in the Player launcher.
 
-Tap Menu on the left controller while walking to open the VR panel. Open **Controls** for illustrated gestures.
-The table below uses Touch button names. Grip is the side button under your middle finger.
+## Menus and the D-pad
+
+Start with your left hand down. The left stick moves through lists and pans the interactive map.
+If a menu calls for the D-pad, try this sequence.
+
+1. Let the left stick return to center.
+2. Hold your left hand beside your left ear. Leave Grip released.
+3. Move the left stick to send a direction. Center it again before lowering your hand.
+
+You can also use your right hand, right ear and right stick in menus.
+On foot, the left stick still moves you. Hold the left Grip by your left ear to show the compass.
+
+**If a scene shows only the D-pad icon, wait until you can read the choices before selecting one.**
+In R47 Alpha 1, the gesture changes the input, but the labels may remain outside the picture even in Window mode.
+Check the guide in your [Player package](https://github.com/petonexus/ds2-vr-releases/releases) for your build.
+In a [bug report](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md), include the build,
+scene mode, affected eye and whether facing forward helped. Leave out story details and screenshots.
+
+## Control table
+
+The table uses Touch button names. Grip is the side button under your middle finger.
+Rows marked **Situation** start a new group of controls.
+
+In the **Left ear** and **Left wrist** rows, the wheel opens on the interactive terminal map.
+The route map also lets you pan, but does not open that wheel.
+
+The reload gesture applies to manual reloads. If the magazine behaves differently, open
+**Comfort → Advanced → Combat and reloading** in Player and check **Automatic reload** and **Eject only with B**.
 
 <!-- CMake reads the following table. Keep the markers, header and column order intact. -->
 
@@ -78,3 +103,15 @@ The table below uses Touch button names. Grip is the side button under your midd
 | Menu button, held about 1 s | Open the game's menu (Start). At an interaction point in your private room, open this panel | Open this panel |
 | Finger on the left wrist | Look at your left wrist and touch it with a finger of your open right hand. This opens the game menu on foot or in a vehicle, or the terminal in your private room | Each touch presses View once |
 <!-- /controls -->
+
+## Editing the guide
+
+[CMake](../cmake/controls.cmake) turns the marked table into the English control guide for the VR panel and Player.
+Keep the markers, headers and column order intact. Use plain text in each cell. The first column also identifies
+the [illustrations](../src/core/control_pictures.cpp) and [Brazilian Portuguese text](../src/ds2/panel_copy.cpp).
+
+Trace a change to its input rule and check both languages. For example, the [ear gesture](../src/core/ear_pad.cpp)
+has [tests for returning the stick to center](../tests/unit/core/ear_pad_tests.cpp).
+The [control table tests](../tests/unit/core/controls_tests.cpp) check row names, text length and illustrations.
+When an instruction changes, check the [English](player/README.txt) and [Portuguese](player/LEIA-ME.txt)
+guides in the Player package as well.

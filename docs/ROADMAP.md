@@ -2,7 +2,7 @@
 
 **English** · [Português do Brasil](ROADMAP.pt-BR.md) · [Español](ROADMAP.es.md) · [简体中文](ROADMAP.zh-CN.md) · [日本語](ROADMAP.ja.md)
 
-← [Project overview](../README.md)
+← [Project overview](../README.md) · [Docs](README.md)
 
 **The goal for 1.0 is to finish the entire campaign comfortably in VR without ever needing a gamepad.** The buttons and sticks on the VR controllers are part of that experience.
 

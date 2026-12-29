@@ -2,7 +2,7 @@
 
 [English](ROADMAP.md) · [Português do Brasil](ROADMAP.pt-BR.md) · [Español](ROADMAP.es.md) · [简体中文](ROADMAP.zh-CN.md) · **日本語**
 
-← [プロジェクト概要](../README.ja.md)
+← [プロジェクト概要](../README.ja.md) · [ドキュメント](README.ja.md)
 
 **1.0 の目標は、ゲームパッドを一度も使わずに、キャンペーンを最初から最後まで快適に VR でプレイできることです。** VR コントローラーのボタンやスティックはそのまま使えます。
 

@@ -2,7 +2,7 @@
 
 [English](ROADMAP.md) · [Português do Brasil](ROADMAP.pt-BR.md) · **Español** · [简体中文](ROADMAP.zh-CN.md) · [日本語](ROADMAP.ja.md)
 
-← [Resumen del proyecto](../README.es.md)
+← [Resumen del proyecto](../README.es.md) · [Documentación](README.es.md)
 
 **El objetivo de la versión 1.0 es poder completar toda la campaña cómodamente en VR sin tener que recurrir a un mando convencional.** Los botones y las palancas de los mandos de VR forman parte de esa experiencia.
 

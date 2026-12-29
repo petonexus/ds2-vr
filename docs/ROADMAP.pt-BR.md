@@ -2,7 +2,7 @@
 
 [English](ROADMAP.md) · **Português do Brasil** · [Español](ROADMAP.es.md) · [简体中文](ROADMAP.zh-CN.md) · [日本語](ROADMAP.ja.md)
 
-← [Visão geral do projeto](../README.pt-BR.md)
+← [Visão geral do projeto](../README.pt-BR.md) · [Documentação](README.pt-BR.md)
 
 **A meta da 1.0 é conseguir terminar a campanha inteira confortavelmente em VR, sem precisar pegar um gamepad.** Os botões e analógicos dos controles de VR fazem parte dessa experiência.
 

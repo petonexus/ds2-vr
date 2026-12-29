@@ -36,7 +36,7 @@ cmake --build out/core --config Release
 ctest --test-dir out/core -C Release --output-on-failure --no-tests=error
 ```
 
-[Windows 完整构建](docs/BUILD.md) · [源码结构](docs/BUILD.md#source-map) · [贡献指南](CONTRIBUTING.md)
+[项目文档](docs/README.zh-CN.md) · [Windows 完整构建](docs/BUILD.md) · [源码结构](docs/BUILD.md#source-map) · [贡献指南](CONTRIBUTING.md)
 
 ---
 

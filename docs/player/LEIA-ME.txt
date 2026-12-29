@@ -3,7 +3,9 @@ Alpha 1   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
 English instructions in README.txt
 
 O QUE ESPERAR
-A primeira hora na R47 incluiu uma entrega, combate, mapa e salvamento. A campanha completa ainda não foi testada.
+Testamos uma versão anterior da R47 (aa9eb66) no visor por cerca de uma hora.
+A sessão incluiu uma entrega, combate, mapa e salvamento manual.
+Consulte as notas da versão para saber o que foi testado neste pacote. A campanha completa ainda não foi testada.
 A referência da R47 foi uma RTX 4080 SUPER de 16 GB com Quest 3 a 90 Hz, Virtual Desktop OpenXR e controles Touch.
 Ainda não há uma placa mínima confirmada. A RTX 5070 e as Radeon precisam de testes. Intel ainda sem suporte.
 Em algumas cenas, o texto das escolhas pode ficar cortado até em Janela. Evite confirmar sem conseguir ler.
@@ -115,8 +117,10 @@ Em Imagem, selecione Native Framegen, salve os ajustes e reabra o jogo.
 
 PERFIS OPCIONAIS
 Abra a aba Conforto e confira a prévia de Imersivo ou Conforto. Só aparecem diferenças dos seus ajustes salvos.
-Imersivo inclui cenas em volta e recarga manual com B para soltar o pente.
+Imersivo inclui cenas em volta, recarga manual com B para soltar o pente, arremesso de granadas por gesto
+e subida de cordas e escadas com as mãos.
 Conforto inclui cenas em janela, pulso visível, vibração do relógio e tutorial Até aprender.
+Também desativa a escalada imersiva para você subir cordas e escadas com o analógico.
 Desmarque o que quiser manter e escolha Salvar mudanças marcadas. Cancelar prévia conserva todos os ajustes.
 
 NO JOGO
