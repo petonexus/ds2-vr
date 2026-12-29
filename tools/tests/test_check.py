@@ -27,6 +27,7 @@ class Check(unittest.TestCase):
         self.cases = {**{f"core{n}": "unit" for n in range(20)}, "room": "sim", "meter": "sim"}
         self.kept, self.bad, self.uncompiled = {}, {}, set()  # what a preset keeps, fails and cannot build
         self.runs, self.now, self.together, self.lock = [], [], [], threading.Lock()
+        self.parallel_start = None
         self.begun = []  # how much had run when the check stepped back
         self.tools = types.SimpleNamespace(ran={"test_a.py": 4}, green={"test_b.py": GREEN}, failed={}, wait=0, fresh=[])
         self.enterContext(patch.object(machine, "toolchain", return_value=({}, {})))
@@ -57,7 +58,10 @@ class Check(unittest.TestCase):
                 self.now.append(preset)
                 self.runs.append((preset, report.stem, sorted(cases), jobs))
                 self.together.append(sorted(self.now))
-            time.sleep(.05)
+            if self.parallel_start and report.stem == "parallel":
+                self.parallel_start.wait(timeout=5)
+            else:
+                time.sleep(.05)
             suite = ElementTree.Element("testsuite")
             for name in cases:
                 row = ElementTree.SubElement(suite, "testcase", name=name)
@@ -89,6 +93,8 @@ class Check(unittest.TestCase):
         self.assertNotIn("again", said)
 
     def test_the_second_half_with_address_sanitizer_takes_the_slots_of_both(self):
+        # A slow start of the second worker must not turn a parallel round into two non-overlapping 50 ms sleeps.
+        self.parallel_start = threading.Barrier(2)
         self.check()
         blocks = [run for run in self.runs if run[0] != "tools"]
         self.assertEqual(sorted((run[0], run[1], run[3]) for run in blocks[:2]), [("asan", "parallel", "2"), ("dev", "parallel", "2")])
