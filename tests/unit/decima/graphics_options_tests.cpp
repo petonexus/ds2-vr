@@ -60,6 +60,69 @@ void StereoBudget() {
     }
 }
 
+void UltraGraphics() {
+    // A high desktop profile including ray tracing, and unrelated options on either side.
+    std::array<std::byte, decima::kGraphicsOptionsBytes> desktop{};
+    for (const auto field : {0x58, 0x6C, 0xA4, 0xAC}) Put(desktop, field, 3u);
+    for (const auto field : {0x60, 0x64, 0x88}) Put(desktop, field, 5u);
+    for (const auto field : {0x5C, 0x7C}) Put(desktop, field, 4u);
+    Put(desktop, 0x98, 1u);
+    Put(desktop, 0x90, 0xABABAB01u);  // Only the first byte belongs to screen-space shadows.
+    Put(desktop, 0x94, 2u);
+    Put(desktop, 0x8C, 4u);
+    Put(desktop, 0x100, 1u);
+    const std::array<int, 8> low{};
+    auto options = desktop;
+    Check(!decima::ApplyGraphicsOff(options, 1, true, false, &low) && options == desktop, "Ultra leaves other profiles intact");
+    Check(!decima::ApplyGraphicsOff(options, 0, false, false, &low) && options == desktop, "Ultra requires a successful desktop load");
+    auto expected = desktop;
+    for (const auto field : {0x58u, 0x5Cu, 0x6Cu, 0x88u, 0x8Cu, 0x94u, 0x98u, 0xA4u, 0xACu, 0x100u}) Put(expected, field, 0u);
+    expected[0x90] = std::byte{0};
+    for (const auto field : {0x60, 0x64, 0x7C}) Put(expected, field, 1u);
+    Check(decima::ApplyGraphicsOff(options, 0, true, false, &low) && options == expected, "Ultra starts at Low without changing unrelated fields");
+
+    // Each control can raise its own group from Low, even when the desktop setting was lower.
+    const auto base = expected;
+    constexpr std::array offsets{0x58u, 0xACu, 0xA4u, 0x60u, 0x7Cu, 0x88u, 0x6Cu, 0x98u};
+    for (std::size_t index = 0; index < offsets.size(); ++index) {
+        for (int level : {1, 2}) {
+            auto choice = low;
+            choice[index] = level;
+            options = expected = base;
+            constexpr std::array medium{1u, 1u, 1u, 2u, 2u, 1u, 1u, 0u};
+            constexpr std::array high{2u, 2u, 2u, 3u, 3u, 2u, 2u, 1u};
+            const auto value = (level == 1 ? medium : high)[index];
+            Put(expected, offsets[index], value);
+            if (index == 0) Put(expected, 0x5C, value * 2);
+            if (index == 1) Put(expected, 0x94, value);
+            if (index == 3) {
+                Put(expected, 0x64, value);
+                expected[0x90] = std::byte{1};
+            }
+            Check(decima::ApplyGraphicsOff(options, 0, true, false, &choice) && options == expected, "individual Ultra override stays inside its group");
+        }
+    }
+    // A mixed profile cannot enable either ray-traced mode. Unknown desktop values stay unchanged.
+    const std::array<int, 8> mixed{1, 0, 2, 1, 0, 2, 2, 2};
+    options = desktop;
+    Put(options, 0x5C, 99u);
+    options[0x90] = std::byte{2};
+    expected = base;
+    for (const auto field : {0x60, 0x64, 0x6C, 0x88, 0xA4}) Put(expected, field, 2u);
+    Put(expected, 0x58, 1u);
+    Put(expected, 0x5C, 99u);
+    Put(expected, 0x98, 1u);
+    expected[0x90] = std::byte{2};
+    Check(decima::ApplyGraphicsOff(options, 0, true, false, &mixed) && options == expected, "mixed Ultra settings with unrecognised fields");
+    for (int invalid : {-1, 3}) {
+        auto choice = low;
+        choice[5] = invalid;
+        options = expected = desktop;
+        Check(decima::ApplyGraphicsOff(expected, 0, true) && decima::ApplyGraphicsOff(options, 0, true, false, &choice) &&
+              options == expected, "invalid Ultra settings fall back to the regular VR profile");
+    }
+}
+
 void Options() {
     std::array<std::byte, decima::kGraphicsOptionsBytes> options;
     options.fill(std::byte{0xA7});
@@ -145,6 +208,7 @@ void Sites() {
 int main() {
     Options();
     StereoBudget();
+    UltraGraphics();
     Sites();
     return failures == 0 ? 0 : 1;
 }

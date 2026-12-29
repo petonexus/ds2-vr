@@ -14,17 +14,14 @@ public:
     ShortWait(const ShortWait&) = delete;
     ShortWait& operator=(const ShortWait&) = delete;
     // Optional pacing is skipped on systems without a high-resolution timer.
-    bool Budget(double seconds) const {
-        if (!timer_ || !(seconds > 0 && seconds <= .029)) return false;
-        LARGE_INTEGER due{.QuadPart = -static_cast<LONGLONG>(seconds * 1.0e7)};
-        return SetWaitableTimer(timer_, &due, 0, nullptr, nullptr, FALSE) && WaitForSingleObject(timer_, 32) == WAIT_OBJECT_0;
-    }
+    bool Budget(double seconds) const { return seconds > 0 && seconds <= .029 && ParkTimer(seconds, 32); }
 
     // Shorten the kernel wait by at most 300 us. Finish only the unspent fraction.
     // Never spin for a missed deadline or turn a failed timer into a busy wait.
     template<class Now, class Park, class Pause>
     static bool Finish(double start, double delay, Now now, Park park, Pause pause) {
-        if (!(start > 0 && delay > .0001 && delay <= .029)) return false;
+        // Four refreshes at a nominal 80 Hz can span just over 50 ms.
+        if (!(start > 0 && delay > .0001 && delay <= .051)) return false;
         constexpr double tail = .0003;
         const double end = start + delay;
         if (delay > tail && !park(delay - tail)) return false;
@@ -40,7 +37,7 @@ public:
 
     bool Pair(double start, double delay) const {
         if (!timer_) return false;
-        return Finish(start, delay, [] { return QpcSeconds(); }, [this](double s) { return Budget(s); },
+        return Finish(start, delay, [] { return QpcSeconds(); }, [this](double s) { return s <= .029 ? Budget(s) : ParkTimer(s, 55); },
                       [] { YieldProcessor(); });
     }
 
@@ -51,6 +48,12 @@ public:
     }
 
 private:
+    bool ParkTimer(double seconds, DWORD timeout_ms) const {
+        if (!timer_) return false;
+        LARGE_INTEGER due{.QuadPart = -static_cast<LONGLONG>(seconds * 1.0e7)};
+        return SetWaitableTimer(timer_, &due, 0, nullptr, nullptr, FALSE) && WaitForSingleObject(timer_, timeout_ms) == WAIT_OBJECT_0;
+    }
+
     HANDLE timer_;
 };
 

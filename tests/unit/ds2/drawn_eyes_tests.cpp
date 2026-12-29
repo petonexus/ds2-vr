@@ -705,7 +705,9 @@ void CameraDeadline() {
     Check(run(.005, .0007) && spins==0 && waits==1, "a missed deadline never spins");
     Check(!run(.005, 0., false) && spins==0 && waits==1, "a refused timer never spins");
     Check(run(.00023,0.) && waits==0 && spins<=231 && t>=30.00023, "a short tail does not ask Windows for a zero wait");
-    Check(!run(-.001,0.) && !run(.04,0.) && spins==0 && waits==0, "reject invalid lengths");
+    for (const double delay : {.035, .04, .05, .0503})
+        Check(run(delay, .0002) && t>=30.+delay && waits==1 && spins<=101, "pace fast scenes for up to four 80 Hz refreshes");
+    Check(!run(-.001,0.) && !run(.052,0.) && spins==0 && waits==0, "reject invalid lengths");
     Check(!run(.005,-.01) && spins==0, "a backwards clock cannot extend a wait");
     spins=0;
     Check(!ds2::ShortWait::Finish(30.,.0003, []{return 30.;}, [](double){return true;}, [&]{++spins;}) &&

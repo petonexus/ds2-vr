@@ -14,6 +14,7 @@
 #include "core/json.h"
 #include "core/json_read.h"
 #include "core/measure_scale.h"
+#include "core/pair_pace.h"
 #include "decima/fsr_choice.h"
 #include "loader/player_fields.h"
 
@@ -28,6 +29,7 @@ struct Bench {
     std::uint64_t now = 1'000;
     std::vector<unsigned> scales;
     unsigned hz = 90, base = 90;
+    int limit = -1;
     int faults = 0;
     bool menu = false, panel = false, simulator = false, one_eye = false, support = true, wrong_scale = false;
     bool changing_scene = false, own = true, external = false, frozen = false;
@@ -63,7 +65,7 @@ struct Bench {
                     Require(ds2vr::RequestPlayerMeasure(folder, now), "a new request can follow a confirmed cancellation");
             }
             if (!frozen) ++projected;
-            const auto low = hz == 72 ? 26 : 34, high = hz == 72 ? 20 : 27;
+            const auto low = hz == 80 ? 20 : hz == 72 ? 26 : 34, high = hz == 80 ? 16 : hz == 72 ? 20 : 27;
             const auto rate = changing_scene && now > 130'000 ? low - 12 : percent == 80 ? low : high;
             auto state = core::Json().Add("ok", true).Add("state", "eyes").Add("first_person", true)
                 .Add("panel", panel).Add("one_eye", one_eye && !single_unavailable).Add("own_frames", own)
@@ -71,6 +73,7 @@ struct Bench {
                 .Add("sample_tick_ms", now).Add("eye_width", 2160).Add("eye_height", 2016)
                 .Add("eye_percent", wrong_scale ? base : percent).Add("render_scale_percent", base)
                 .Add("picture_form", one_eye ? "one_eye" : whole ? "whole" : "sharp").Add("display_period_ns", std::llround(1e9 / hz)).Add("pairs_per_second", rate);
+            if (limit >= 0) state.Add("pair_limit_hz", limit);
             if (!no_views) {
                 const bool single = (one_eye && !single_unavailable) != wrong_views;
                 if (!frozen_views) ++(single ? singles : doubles);
@@ -141,6 +144,42 @@ void Complete(const fs::path& root, const char* name, unsigned hz, bool simulato
 
     ds2vr::PlayerMeasure reopened(b.folder);
     Require(!reopened.Wants(b.now), "a later game cannot consume the same request");
+}
+
+void EconomyAt80(const fs::path& root) {
+    for (const bool economy : {false, true}) {
+        core::QuadAt80(economy);
+        Bench b(root / (economy ? "80-economy" : "80-standard"));
+        b.hz = 80;
+        b.limit = economy ? 20 : 27;
+        b.Through(175'000);
+        const auto state = b.Status();
+        const auto& result = Field(state, "result");
+        Require(Field(state, "phase").text == "complete" && Field(result, "low_pairs").number == 20 &&
+                Field(result, "scale").number == (economy ? 80 : 0) && !Field(result, "triple72").yes,
+                "20 measured pairs pass only with the confirmed four-refresh cap");
+        b.FitUnchanged();
+    }
+    {
+        Bench b(root / "80-missing-limit");
+        b.hz = 80;
+        b.Through(40'000);
+        Require(Field(b.Status(), "phase").text == "waiting" && b.scales.empty(),
+                "the saved 80 Hz option alone cannot certify the current cap");
+    }
+    for (const int limit : {0, 27}) {
+        Bench b(root / (limit ? "80-limit-changed" : "80-limit-lost"));
+        b.hz = 80;
+        b.limit = 20;
+        b.Through(40'000);
+        Require(core::MeasureEyeScale(b.now) > 0, "a stable 20 pair cap starts the comparison");
+        b.limit = limit;
+        b.Step();
+        const auto state = b.Status();
+        Require(Field(state, "phase").text == "stopped" && Field(state, "why").text == "view-changed" &&
+                core::MeasureEyeScale(b.now) == 0, "a lost or mismatched cap invalidates the 80 Hz visit");
+    }
+    core::QuadAt80(false);
 }
 
 void Interrupted(const fs::path& root, const char* name, const char* reason, auto interrupt) {
@@ -466,6 +505,7 @@ int main() try {
     Complete(root, "native", 90, false, true, false, 80, false);
     Complete(root, "low-manual", 90, false, true, false, 80, false, false, 50);
     Complete(root, "72hz", 72, false, true, false, 80, true);
+    EconomyAt80(root);
     Complete(root, "sim", 72, true, true, false, 0, false);
     Complete(root, "no-timing", 90, false, false, false, 0, false);
     Complete(root, "72-no-timing", 72, false, false, false, 0, false);

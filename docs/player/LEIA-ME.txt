@@ -1,5 +1,5 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2 · FPS e escolhas em cena   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
+Alpha 2 · Ultra Performance e frequência do visor   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
 English instructions in README.txt
 
 O QUE ESPERAR
@@ -26,7 +26,7 @@ não envia uma direção. Quando conseguir ler as opções, mova o analógico de
 O modo de cena deve voltar alguns segundos depois que as opções sumirem. Se o texto continuar oculto,
 informe o modo de cena, o olho afetado e se virar a cabeça ajudou. Evite spoilers.
 
-Confira o SHA-256 do ZIP nas notas da versão. Os arquivos não têm assinatura digital.
+Confira o SHA-256 do ZIP no arquivo SHA256SUMS.txt da versão. Os arquivos não têm assinatura digital.
 Se o valor for diferente ou o Windows bloquear um arquivo, pare. Mantenha as proteções ativas.
 
 ANTES DE INSTALAR
@@ -78,9 +78,21 @@ CÓPIA MANUAL
 4. Antes de cada abertura, confira a conta e a sincronização do Steam e copie a pasta de saves.
 5. Prepare o OpenXR e abra o jogo pelo Steam. A instalação manual não faz cópias automáticas.
 
+ULTRA PERFORMANCE
+Com o jogo fechado, abra Imagem → Ultra Performance para reduzir o uso de VRAM.
+Sem perfil salvo, o Player seleciona Ultra Performance em placas compatíveis com até 12 GB de VRAM.
+Quem já tem ajustes salvos mantém as escolhas. Você pode ativar o perfil em qualquer placa compatível.
+O perfil começa em Leve (até 1280 × 1440 por olho), escala de 80%, Native Framegen e gráficos no Baixo.
+Usa Balanced na GeForce e FSR experimental na Radeon. Ainda falta confirmar a jogabilidade em placas de 12 GB.
+Em Avançado · gráficos do jogo em VR, escolha Baixo, Médio ou Alto ou ajuste cada um dos oito grupos.
+Experimente subir só Texturas e filtragem para Médio. Quando os níveis diferem, aparece Personalizado.
+Clique em Salvar ajustes, reabra o jogo e compare o mesmo percurso. Os gráficos no monitor ficam preservados.
+Restaurar Ultra Performance repõe os ajustes iniciais de VR e os oito grupos. Salve para manter a mudança.
+Ao desligar Ultra Performance, o Player guarda os níveis personalizados para a próxima vez.
+
 IMAGEM
-Em uma GeForce, comece com Native Framegen, Balanced, 80% e 90 Hz. Balanced dá nitidez ao centro dos dois olhos.
-Com menos VRAM, comece em Leve (até 1280 × 1440 por olho). Se estiver confortável, repita em Média.
+Fora do Ultra Performance em uma GeForce, comece com Native Framegen, Balanced, 80% e 90 Hz.
+Balanced dá nitidez ao centro dos dois olhos.
 A 90 Hz em 3×, a meta é de 30 pares reais/s. Veja a leitura em Ajustes → Desempenho no visor.
 Quality reforça a imagem inteira dos dois olhos. Performance é experimental. Desenha um olho e reconstrói o outro.
 Se perceber defeitos nas mãos, nas mangas ou nas folhas em Performance, experimente Balanced.
@@ -89,7 +101,11 @@ Na GeForce, ajuste de 50% a 100% em passos de 5 pontos. Uma escala menor pode re
 Em Imagem → Avançado, escolha a frequência desejada e confira a meta de pares por segundo.
 Selecione os mesmos Hz no aplicativo do visor. O mod segue a frequência que o OpenXR informar.
 A 72 Hz, o padrão pede 36 pares/s em 2×. Economia pede 24 em 3× e pode aumentar o atraso.
-Testamos a opção Economia apenas no simulador.
+A 80 Hz, o padrão pede cerca de 26,7 pares/s em 3×. Economia pede 20 em 4× e pode aumentar o atraso.
+Ultra Performance ativa as duas opções de Economia e sugere 72 Hz. Só vale a opção da frequência em uso.
+OpenXR agora mostra a leitura do jogo em execução. Última leitura do Player se refere à sessão anterior.
+A frequência em Hz e a escala de renderização em porcentagem são ajustes independentes.
+Se mudar Economia no visor, reabra o jogo para aplicar. Confira o conforto antes de jogar por mais tempo.
 O multiplicador não muda o perfil de imagem nem a resolução por olho.
 O limite por olho é um teto. O launcher mostra os tamanhos da última sessão quando disponíveis.
 No visor, em Ajustes → Desempenho, “Medição · 1 vista” indica a entrada da vista desenhada.

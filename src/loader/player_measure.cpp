@@ -10,6 +10,7 @@
 #include "core/json.h"
 #include "core/json_read.h"
 #include "core/measure_scale.h"
+#include "core/pair_pace.h"
 #include "decima/fsr_choice.h"
 
 namespace ds2vr {
@@ -315,13 +316,20 @@ PlayerMeasure::Sample PlayerMeasure::ReadSample(std::string_view status) {
     sample.setting.scale = static_cast<unsigned>(std::lround(num("render_scale_percent", 50, 100)));
     sample.setting.eye_width = static_cast<unsigned>(num("eye_width", 1, 20'000));
     sample.setting.eye_height = static_cast<unsigned>(num("eye_height", 1, 20'000));
-    const auto period = num("display_period_ns", 6'600'000, 14'300'000);
-    sample.setting.hz = period ? static_cast<unsigned>(std::lround(1e9 / period)) : 0;
+    const auto period = static_cast<std::int64_t>(num("display_period_ns", 6'600'000, 14'300'000));
+    sample.setting.hz = core::HeadsetHz(period);
     sample.setting.mode = Flag(*root, "frame_generation") ? 2 : Flag(*root, "own_frames") && Flag(*root, "frame_generation", false) ? 1 : 0;
     const auto hz = sample.setting.hz;
     const auto normal = hz ? static_cast<unsigned>(std::lround(static_cast<double>(hz) / std::max(2l, std::lround(hz / 30.0)))) : 0;
-    const auto paced = static_cast<unsigned>(std::lround(num("pair_limit_hz", 1, 144)));
+    const auto paced = num("pair_limit_hz", 1, 144);
     sample.setting.target = sample.setting.mode == 1 ? (hz == 72 && paced == 24 ? 24 : normal) : 0;
+    if (sample.setting.mode == 1 && hz == 80) {
+        // Twenty measured pairs can also mean a missed 3x target. Confirm the live
+        // camera limit against the active session before accepting either pace.
+        const auto expected = core::RefreshesPerPair(period) == 4 ? 20u : 27u;
+        if (paced != expected) return sample;
+        sample.setting.target = expected;
+    }
     sample.setting.picture = core::JsonString(status, "picture_form");
     sample.setting.one_eye = Flag(*root, "one_eye");
     // These counters advance at submission, including pairs between two launcher samples.

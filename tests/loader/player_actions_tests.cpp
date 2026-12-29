@@ -49,7 +49,7 @@ void StartSteam(const fs::path& game, bool require_fresh) {
 }
 bool Runtime() { return ready; }
 bool Simulator() { return simulator; }
-fs::path RunningImage() { return observed_image; }
+fs::path RunningImage(std::string& started) { started = "[2026-12-29 10:00:00.000] "; return observed_image; }
 std::string Dlss(const fs::path&) { return "1.2.3"; }
 }  // namespace player
 
@@ -441,6 +441,7 @@ bool StopRequested() {
 
 #include "player_backups.inl"
 #include "player_calibration.inl"
+#include "player_ultra.inl"
 
 void ExternalProfiles(player::Files files) {
     const auto before = launches;
@@ -614,6 +615,7 @@ void Exercise(const fs::path& root, bool serve) {
     CachedGame(files);
     Comfort(files);
     Radeon(files);
+    Ultra(files);
     Profile(app, home);
     Reports(app, files);
     const auto state = Ask(app, R"({"action":"browse"})");

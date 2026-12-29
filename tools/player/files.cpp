@@ -452,11 +452,12 @@ std::string Read(const fs::path& path, std::uintmax_t limit) {
     return text;
 }
 
-void Save(const fs::path& path, std::string_view text) {
+void Save(const fs::path& path, std::string_view text, bool replace) {
     if (!Missing(path) && !Regular(path)) throw Error("path");
     const auto temporary = path.parent_path() / (Stamp() + L".new");
     WriteNew(temporary, text);
-    if (!MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+    const DWORD flags = replace ? MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH : MOVEFILE_WRITE_THROUGH;
+    if (!MoveFileExW(temporary.c_str(), path.c_str(), flags)) {
         DeleteFileW(temporary.c_str());
         throw Error("write");
     }
@@ -482,7 +483,7 @@ void ForgetLaunch(const fs::path& home) noexcept try {
     // A request that cannot be cleared still expires by itself.
 }
 
-Last LastSession(const fs::path& home) {
+Last LastSession(const fs::path& home, std::string_view started) {
     Last last;
     const auto file = home / "ds2vr.log";
     if (!Regular(file)) return last;
@@ -494,6 +495,7 @@ Last LastSession(const fs::path& home) {
         total += line.size() + 1;
         if (!line.empty() && line.back() == '\r') line.pop_back();
         if (line.size() < 26 || line.front() != '[' || std::string_view(line).substr(24, 2) != "] ") continue;
+        if (!started.empty() && std::string_view(line).substr(0, 26) < started) continue;
         const auto value = [&](std::string_view key, int minimum, int maximum, int& target) {
             auto text = std::string_view(line).substr(26);
             if (!text.starts_with(key)) return;
@@ -502,7 +504,7 @@ Last LastSession(const fs::path& home) {
             const auto parsed = std::from_chars(text.data(), text.data() + text.size(), number);
             if (parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size() && number >= minimum && number <= maximum) target = number;
         };
-        value("display Hz ", 1, 250, last.hz);
+        value("display Hz ", started.empty() ? 1 : 0, 250, last.hz);
         value("tracked controllers ", 0, 2, last.controllers);
         auto pixels = std::string_view(line).substr(26);
         constexpr std::string_view label = "eye resolution ";

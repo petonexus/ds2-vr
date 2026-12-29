@@ -75,16 +75,17 @@
           <div id="home-rate" class="small"></div>
           <div class="small" id="controllers"></div>
           <details id="headset-help">
-            <summary data-pt="Configurar visor · 90 Hz recomendado">Set up headset · 90 Hz recommended</summary>
+            <summary data-pt="Configurar visor e comparar frequências">Set up headset and compare refresh rates</summary>
             <p data-pt="Abra o aplicativo do visor e escolha o OpenXR dele no Windows. Use controles Touch. Desative a geração de quadros do aplicativo de streaming.">Start the headset app and select its OpenXR runtime in Windows. Use Touch controllers. Switch off extra frames in your streaming app.</p>
             <div id="rate-help">
               <p class="small" data-pt="Native Framegen · meta de pares reais/s × fator. Confira no aplicativo se o visor oferece a frequência.">Native Framegen · target real pairs/s × multiplier. Check available refresh rates in the headset app.</p>
               <div class="rates">
-                <div data-hz="90" data-factor="3"><strong>90 Hz</strong><span></span><span class="highlight" data-pt="Recomendado">Recommended</span></div>
-                <div data-hz="80" data-factor="3"><strong>80 Hz</strong><span></span><span data-pt="Menos pares que a 90 Hz">Fewer pairs than at 90 Hz</span></div>
-                <div data-hz="120" data-factor="4"><strong>120 Hz</strong><span></span><span data-pt="Mais quadros gerados">More generated frames</span></div>
                 <div data-hz="72" data-factor="2"><strong>72 Hz</strong><span></span><span data-pt="Padrão">Standard</span></div>
-                <div data-hz="72" data-factor="3"><strong>72 Hz</strong><span></span><span data-pt="Economia · só no simulador">Economy · simulator only</span></div>
+                <div data-hz="72" data-factor="3"><strong>72 Hz</strong><span></span><span data-pt="Economia · Ultra Performance">Economy · Ultra Performance</span></div>
+                <div data-hz="80" data-factor="3"><strong>80 Hz</strong><span></span><span data-pt="Padrão">Standard</span></div>
+                <div data-hz="80" data-factor="4"><strong>80 Hz</strong><span></span><span data-pt="Economia · experimental">Economy · experimental</span></div>
+                <div data-hz="90" data-factor="3"><strong>90 Hz</strong><span></span><span data-pt="Padrão">Standard</span></div>
+                <div data-hz="120" data-factor="4"><strong>120 Hz</strong><span></span><span data-pt="Mais quadros gerados">More generated frames</span></div>
               </div>
             </div>
           </details>
@@ -113,6 +114,49 @@
       </section>
     </div>
     <div class="columns view" id="picture" hidden>
+      <section class="panel" id="ultra-panel" aria-labelledby="ultra-title">
+        <div class="ultra-top">
+          <label for="ultra" class="ultra-switch">
+            <svg class="glyph" aria-hidden="true"><use href="#i-gpu"/></svg>
+            <span id="ultra-title">Ultra Performance</span>
+            <input id="ultra" type="checkbox" aria-controls="graphics-advanced" aria-describedby="ultra-note ultra-start">
+          </label>
+          <div>
+            <div id="ultra-note" data-pt="Para reduzir o uso de VRAM. Recomendado para placas de até 12 GB.">Reduce VRAM use. Recommended for cards with 12 GB or less.</div>
+            <div id="ultra-start" class="small"></div>
+          </div>
+        </div>
+        <details id="graphics-advanced" hidden>
+          <summary><span data-pt="Avançado · gráficos do jogo em VR">Advanced · in-game VR graphics</span> · <span id="graphics-summary"></span></summary>
+          <div class="graphics-bar">
+            <label><span data-pt="Nível geral">Overall quality</span>
+              <select id="graphics-level">
+                <option value="0" data-pt="Baixo">Low</option>
+                <option value="1" data-pt="Médio">Medium</option>
+                <option value="2" data-pt="Alto">High</option>
+                <option value="custom" disabled data-pt="Personalizado">Custom</option>
+              </select>
+            </label>
+            <button id="ultra-reset" type="button" aria-describedby="ultra-defaults"><svg class="glyph" aria-hidden="true"><use href="#i-rate"/></svg><span data-pt="Restaurar Ultra Performance">Restore Ultra Performance</span></button>
+          </div>
+          <div id="graphics-fields">
+            <label><span data-pt="Texturas e filtragem">Textures and filtering</span><select data-graphic="textures"></select></label>
+            <label><span data-pt="Nuvens e luz volumétrica">Clouds and volumetric lighting</span><select data-graphic="clouds"></select></label>
+            <label><span data-pt="Terreno">Terrain</span><select data-graphic="terrain"></select></label>
+            <label><span data-pt="Sombras">Shadows</span><select data-graphic="shadows" aria-describedby="graphics-hints"></select></label>
+            <label><span data-pt="Nível de detalhe">Level of detail</span><select data-graphic="lod"></select></label>
+            <label><span data-pt="Reflexos">Reflections</span><select data-graphic="reflections" aria-describedby="graphics-hints"></select></label>
+            <label><span data-pt="Oclusão de ambiente">Ambient occlusion</span><select data-graphic="occlusion" aria-describedby="graphics-hints"></select></label>
+            <label><span data-pt="Translucência">Translucency</span><select data-graphic="translucency">
+              <option value="0" data-pt="Baixo · meia resolução">Low · half resolution</option>
+              <option value="1" data-pt="Médio · meia resolução">Medium · half resolution</option>
+              <option value="2" data-pt="Alto · resolução inteira">High · full resolution</option>
+            </select></label>
+          </div>
+          <p id="graphics-hints" class="small" data-pt="Sombras inclui resolução e sombras em espaço de tela. O nível Baixo desliga reflexos e oclusão. O ray tracing fica desligado em todos os níveis.">Shadows includes resolution and screen-space shadows. Low disables reflections and ambient occlusion. Ray tracing stays off at all levels.</p>
+          <p id="ultra-defaults" class="small"></p>
+        </details>
+      </section>
       <section class="panel">
         <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-frame"/></svg><span data-pt="Geração de quadros">Frame generation</span></h2>
         <select id="frames" aria-label="Frame generation / Geração de quadros">
@@ -145,6 +189,7 @@
           <div id="rate-summary" role="status"></div>
           <p id="rate-hint" class="small"></p>
           <label id="economy-row" class="line" hidden><span data-pt="Economia a 72 Hz">Economy at 72 Hz</span><input id="triple" type="checkbox" aria-describedby="rate-warning"></label>
+          <label id="economy80-row" class="line" hidden><span data-pt="Economia a 80 Hz">Economy at 80 Hz</span><input id="quad80" type="checkbox" aria-describedby="rate-warning"></label>
           <details id="rate-advanced">
             <summary data-pt="Avançado · frequência e multiplicador">Advanced · refresh rate and multiplier</summary>
             <div class="rate-fields">
@@ -156,7 +201,7 @@
               </label>
             </div>
           </details>
-          <p class="small" id="rate-warning" hidden data-pt="Economia pode aumentar o atraso. Testado apenas no simulador.">Economy can increase latency. Tested only in the simulator.</p>
+          <p class="small" id="rate-warning" hidden data-pt="Economia é experimental e pode aumentar o atraso.">Economy is experimental and can increase latency.</p>
         </div>
       </section>
       <section class="panel">

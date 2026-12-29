@@ -122,6 +122,27 @@ PlayerOptions& Fit::Player() {
     return *player_;
 }
 
+std::string PlayerOptions::GraphicsJson() const {
+    std::string out = "[";
+    for (const int level : graphics) {
+        if (out.size() > 1) out += ',';
+        out += std::to_string(level);
+    }
+    return out + ']';
+}
+
+bool PlayerOptions::ReadGraphics(const JsonValue& value) {
+    if (!value.IsArray() || value.items.size() != graphics.size()) return false;
+    auto next = graphics;
+    for (std::size_t i = 0; i < next.size(); ++i) {
+        const auto& v = value.items[i];
+        if (!v.IsNumber() || v.number < 0 || v.number > 2 || std::trunc(v.number) != v.number) return false;
+        next[i] = static_cast<int>(v.number);
+    }
+    graphics = next;
+    return true;
+}
+
 std::string Fit::Json() const {
     std::string out = "{\n  \"version\": 4";
     for (std::size_t i = 0; i < values_.size(); ++i) {
@@ -136,6 +157,10 @@ std::string Fit::Json() const {
         out += ",\n  \"player_frames\": " + std::to_string(player_->frames);
         if (player_->guided) out += ",\n  \"first_steps\": 1";
         if (player_->triple72) out += ",\n  \"triple_72\": 1";
+        if (player_->quad80) out += ",\n  \"quad_80\": 1";
+        if (player_->ultra) out += ",\n  \"ultra\": 1";
+        if (player_->ultra || std::ranges::any_of(player_->graphics, [](int value) { return value != 0; }))
+            out += ",\n  \"graphics\": " + player_->GraphicsJson();
         if (player_->preferred_hz) out += ",\n  \"preferred_hz\": " + std::to_string(player_->preferred_hz);
         if (Get(FitKey::RenderScale) < 80 || Get(FitKey::OwnRenderScale) < 80)
             out += ",\n  \"player_scale_min\": 50";
@@ -165,7 +190,8 @@ std::optional<Fit> Fit::FromJson(std::string_view json) {
         else fit.values_[i] = value;
     }
     if (root->Find("player_quality") || root->Find("player_picture") || root->Find("player_frames") ||
-        root->Find("first_steps") || root->Find("own_frames") || root->Find("triple_72") || root->Find("preferred_hz")) {
+        root->Find("first_steps") || root->Find("own_frames") || root->Find("triple_72") || root->Find("preferred_hz") ||
+        root->Find("quad_80") || root->Find("ultra") || root->Find("graphics")) {
         const auto index = [&](const char* key, int last, int fallback = 0) {
             const auto* v = root->Find(key);
             if (!v || !v->IsNumber() || v->number < 0 || v->number > last || std::trunc(v->number) != v->number) return fallback;
@@ -179,6 +205,9 @@ std::optional<Fit> Fit::FromJson(std::string_view json) {
         options.frames = std::min(1, index("player_frames", 3, 1 - index("own_frames", 1, 1)));
         options.guided = index("first_steps", 1) != 0;
         options.triple72 = index("triple_72", 1) != 0;
+        options.quad80 = index("quad_80", 1) != 0;
+        options.ultra = index("ultra", 1) != 0;
+        if (const auto* levels = root->Find("graphics"); levels && !options.ReadGraphics(*levels)) options.ultra = false;
         const auto hz = index("preferred_hz", 120);
         if (PlayerOptions::SupportsRateHint(hz)) options.preferred_hz = hz;
     }

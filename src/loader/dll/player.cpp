@@ -84,13 +84,15 @@ void RunMod(Host& host) {
     PlayerWalk walk(host.folder());
     PlayerMeasure measure(host.folder());
     if (!secondary_views_prepared) host.log().Line("the second eye could not be prepared: VR shows the game on a screen");
-    if (native_graphics_requested && !PrepareGraphics(why)) host.log().Line("the game's graphics options stay as they are: " + why);
     const auto options = detail::ReadPlayerOptions(host.folder());
+    if (native_graphics_requested && !PrepareGraphics(why, options.ultra ? &options.graphics : nullptr))
+        host.log().Line("the game's graphics options stay as they are: " + why);
     const bool own = options.frames == 0;
     constexpr const wchar_t* heights[] = {L"1440", L"1728", L"2016", nullptr};
     SetEnvironmentVariableW(L"DS2VR_EYE_HEIGHT", heights[options.quality == 3 && own ? 2 : options.quality]);
     SetEnvironmentVariableW(L"DS2VR_OWN_FRAMES", own ? L"1" : L"0");
     core::TripleAt72(options.triple72);
+    core::QuadAt80(options.quad80);
     host.log().Line(own ? "Native Framegen requested" : "Native without Framegen");
     presentation_probe::WatchPresents(nullptr);
     host.Offer(live::kPresented, PresentedPlace());

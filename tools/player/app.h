@@ -35,7 +35,7 @@ fs::path ChooseFolder();
 std::vector<fs::path> ImplicitLayers();
 std::string_view ExternalOfxr(const Files& files);
 bool Running();
-fs::path RunningImage();
+fs::path RunningImage(std::string& started);
 void StartSteam(const fs::path& game, bool require_fresh);
 bool Runtime();
 bool Simulator();
@@ -55,6 +55,8 @@ private:
     enum class LaunchWatch { Idle, Pending, Observed, TimedOut };
     struct Activity {
         bool running, detected, opening, unavailable, timeout, ended;
+        std::string started;
+        Last Session(const fs::path& home) const;
     };
     Activity CheckActivity();
     std::string State(std::optional<SaveData> copied = {}, bool confirm_install = false);

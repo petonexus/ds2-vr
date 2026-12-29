@@ -1,5 +1,6 @@
 #include "decima/graphics_options.h"
 
+#include <algorithm>
 #include <bit>
 #include <cstring>
 
@@ -9,6 +10,8 @@ namespace decima {
 namespace {
 
 constexpr std::size_t kAntialiasing = 0x8C, kUpscaleMethod = 0xC4, kFrameGeneration = 0x100, kMotionBlur = 0x70;
+constexpr std::size_t kTextureQuality = 0x58, kTextureFiltering = 0x5C, kTerrainQuality = 0xA4;
+constexpr std::size_t kScreenShadows = 0x90, kVolumetricLighting = 0x94, kTranslucencyQuality = 0x98;
 constexpr std::size_t kOcclusion = 0x6C, kReflections = 0x88, kClouds = 0xAC;
 constexpr std::size_t kShadowQuality = 0x60, kShadowResolution = 0x64, kLevelOfDetail = 0x7C;
 // The game copies this byte once, at start-up, to the switch of its lens flares (0x3B34D67, at 0x6718AD), which draws for any
@@ -42,7 +45,7 @@ std::optional<GraphicsOptionsSites> LocateGraphicsOptions(std::span<const std::u
 }
 
 std::optional<GraphicsOptions> ApplyGraphicsOff(std::span<std::byte> options, std::uint8_t profile,
-                                               bool native_loaded, bool use_saved_quality) noexcept {
+                                               bool native_loaded, bool use_saved_quality, const std::array<int, 8>* ultra) noexcept {
     if (!native_loaded || profile != kDesktopGraphicsProfile || options.size() != kGraphicsOptionsBytes) return {};
     const GraphicsOptions previous{
         Read(options, kAntialiasing), Read(options, kUpscaleMethod), Read(options, kFrameGeneration),
@@ -57,18 +60,35 @@ std::optional<GraphicsOptions> ApplyGraphicsOff(std::span<std::byte> options, st
     Disable(options, kMotionBlur);
     options[kLensFlares] = std::byte{0};
     if (use_saved_quality) return previous;
-    // These caps are private to the desktop load while the corresponding save is suppressed.
-    // Keep texture, terrain and filtering intact. Leave unrecognised and lower settings alone.
-    const auto cap = [&](std::size_t field, std::uint32_t first, std::uint32_t last, std::uint32_t level) {
+    // Only replace values inside the known range of the desktop field.
+    const auto set = [&](std::size_t field, std::uint32_t first, std::uint32_t last, std::uint32_t level) {
         const auto value = Read(options, field);
         if (first <= value && value <= last) std::memcpy(options.data() + field, &level, sizeof level);
     };
-    cap(kOcclusion, 3, 3, 2);
-    cap(kReflections, 4, 5, 2);
-    cap(kShadowQuality, 3, 5, 2);
-    cap(kShadowResolution, 4, 5, 3);
-    cap(kLevelOfDetail, 4, 4, 3);
-    cap(kClouds, 3, 3, 2);
+    if (ultra && std::ranges::all_of(*ultra, [](int level) { return 0 <= level && level <= 2; })) {
+        const auto& [textures, clouds, terrain, shadows, detail, reflections, occlusion, translucency] = *ultra;
+        set(kTextureQuality, 0, 3, textures);
+        set(kTextureFiltering, 0, 4, textures * 2);
+        set(kClouds, 0, 3, clouds);
+        set(kVolumetricLighting, 0, 2, clouds);
+        set(kTerrainQuality, 0, 3, terrain);
+        set(kShadowQuality, 0, 5, shadows + 1);
+        set(kShadowResolution, 0, 5, shadows + 1);
+        if (options[kScreenShadows] <= std::byte{1}) options[kScreenShadows] = shadows ? std::byte{1} : std::byte{0};
+        set(kLevelOfDetail, 0, 4, detail + 1);
+        // Low disables both effects. The two higher levels stay below the ray tracing modes.
+        set(kReflections, 0, 5, reflections);
+        set(kOcclusion, 0, 3, occlusion);
+        set(kTranslucencyQuality, 0, 1, translucency == 2 ? 1u : 0u);
+        return previous;
+    }
+    // Regular VR keeps texture, terrain, filtering and lower settings intact.
+    set(kOcclusion, 3, 3, 2);
+    set(kReflections, 4, 5, 2);
+    set(kShadowQuality, 3, 5, 2);
+    set(kShadowResolution, 4, 5, 3);
+    set(kLevelOfDetail, 4, 4, 3);
+    set(kClouds, 3, 3, 2);
     return previous;
 }
 

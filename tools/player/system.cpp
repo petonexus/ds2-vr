@@ -198,7 +198,7 @@ bool FindGameProcess(DWORD* candidate) {
 
 bool Running() { return FindGameProcess(nullptr); }
 
-fs::path RunningImage() {
+fs::path RunningImage(std::string& started) {
     DWORD candidate = 0;
     if (!FindGameProcess(&candidate) || !candidate) return {};
     const auto process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, candidate);
@@ -207,6 +207,14 @@ fs::path RunningImage() {
     DWORD length = static_cast<DWORD>(std::size(path)), exit_code = 0;
     const bool read = QueryFullProcessImageNameW(process, 0, path, &length) &&
                       GetExitCodeProcess(process, &exit_code) && exit_code == STILL_ACTIVE;
+    // The previous log can still be in place between process creation and loader startup.
+    FILETIME created{}, ended{}, kernel{}, user{}, local{};
+    SYSTEMTIME time{};
+    if (read && GetProcessTimes(process, &created, &ended, &kernel, &user) &&
+        FileTimeToLocalFileTime(&created, &local) && FileTimeToSystemTime(&local, &time)) {
+        started = ds2vr::FormatLogLine({time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond,
+                                        time.wMilliseconds}, "").substr(0, 26);
+    }
     CloseHandle(process);
     return read ? fs::path(path) : fs::path{};
 }

@@ -296,37 +296,63 @@ void RatePreference(core::UiLanguage language) {
         Check(current.has_value(), "saved picture is readable");
         return current->Player();
     };
-    const auto standard = told();
+    const auto read_only = [&] {
+        return !bench.Ask("panel where setting.6.more").Find("ok")->yes &&
+               !bench.Ask("panel where setting.6.less").Find("ok")->yes;
+    };
+    const auto period = [&](std::int64_t ns) {
+        bench.panel->SetPicture(picture, ns);
+        bench.Frame();
+        return told();
+    };
+    const auto current = told();
+    Check(current.find("OpenXR 90 Hz") != std::string::npos && current.find("120 Hz") == std::string::npos &&
+              current.find("72 Hz") == std::string::npos && current.find("80 Hz") == std::string::npos && read_only(),
+          "90 Hz shows the actual rate and no unrelated preferences: " + current);
+    Check(bench.Kept(file) == fit.Json(), "viewing the effective output and rate does not write the profile");
+    const auto standard = period(13'888'889);
     Check(standard.find(pt ? "Preferência para 72 Hz | Padrão" : "72 Hz preference | Standard") != std::string::npos &&
               standard.find(pt ? "36 pares/s × 2" : "36 pairs/s × 2") != std::string::npos &&
-              standard.find("OpenXR 90 Hz") != std::string::npos && standard.find("120 Hz") == std::string::npos,
-          "the saved headset hint is not the OpenXR reading: " + standard);
-    Check(bench.Kept(file) == fit.Json(), "viewing the effective output and rate does not write the profile");
+              standard.find("OpenXR 72 Hz") != std::string::npos && standard.find("90 Hz") == std::string::npos,
+          "a change of OpenXR period alone enables the corresponding preference: " + standard);
     bench.Click("setting.6.more");
     const auto economy = told();
     auto expected = saved;
     expected.triple72 = true;
     Check(economy.find(pt ? "Preferência para 72 Hz | Economia" : "72 Hz preference | Economy") != std::string::npos &&
               economy.find(pt ? "Ao reabrir em 72 Hz · 24 pares/s × 3" : "At 72 Hz on restart · 24 pairs/s × 3") != std::string::npos &&
-              economy.find("OpenXR 90 Hz") != std::string::npos && kept() == expected &&
+              economy.find("OpenXR 72 Hz") != std::string::npos && kept() == expected &&
               core::RefreshesPerPair(13'888'889) == active,
           "economy affects only the future 72 Hz preference: " + economy);
-    bench.panel->SetPicture(picture, 13'888'889);
-    bench.Frame();
-    Check(told().find("OpenXR 72 Hz") != std::string::npos && told().find("90 Hz") == std::string::npos,
-          "a change of OpenXR period alone updates the reading");
-    bench.panel->SetPicture(picture, 33'333'333);
-    bench.Frame();
-    Check(told().find("OpenXR -- Hz") != std::string::npos && told().find("30 Hz") == std::string::npos && kept() == expected,
+    const auto eighty = period(12'500'000);
+    Check(eighty.find("OpenXR 80 Hz") != std::string::npos && eighty.find("72 Hz") == std::string::npos &&
+              eighty.find(pt ? "26,7 pares/s × 3" : "26.7 pairs/s × 3") != std::string::npos,
+          "80 Hz has its own standard pace: " + eighty);
+    bench.Click("setting.6.more");
+    expected.quad80 = true;
+    const auto slower = told();
+    Check(slower.find(pt ? "Preferência para 80 Hz | Economia" : "80 Hz preference | Economy") != std::string::npos &&
+              slower.find(pt ? "Ao reabrir em 80 Hz · 20 pares/s × 4" : "At 80 Hz on restart · 20 pairs/s × 4") != std::string::npos &&
+              kept() == expected && core::RefreshesPerPair(12'500'000) == 3,
+          "80 Hz economy is saved independently for the next session: " + slower);
+    Check(period(8'333'333).find("OpenXR 120 Hz") != std::string::npos && read_only(),
+          "an ordinary 120 Hz reading has no economy buttons");
+    const auto unknown = period(33'333'333);
+    Check(unknown.find("OpenXR -- Hz") != std::string::npos && unknown.find("30 Hz") == std::string::npos &&
+              read_only() && kept() == expected,
           "a game period cannot replace a headset reading or the saved preference");
+    period(12'500'000);
     bench.Click("setting.5.more");
     expected.frames = 1;
-    Check(!bench.Ask("panel where setting.6.more").Find("ok")->yes &&
-              !bench.Ask("panel where setting.6.less").Find("ok")->yes &&
-              told().find("72 Hz") == std::string::npos && told().find("2048 x 2304") != std::string::npos && kept() == expected,
-          "native stereo hides the multiplier and restores Maximum without erasing the 72 Hz choice");
+    Check(read_only() && told().find("OpenXR 80 Hz") != std::string::npos &&
+              told().find("2048 x 2304") != std::string::npos && kept() == expected,
+          "native stereo reports Hz without offering pacing or erasing either choice");
     bench.Click("setting.5.less");
     Check(told().find(pt ? "Economia" : "Economy") != std::string::npos, "the preference comes back with Native Framegen");
+    bench.Click("setting.6.less");
+    expected.frames = 0;
+    expected.quad80 = false;
+    Check(kept() == expected && period(13'888'889) == economy, "restoring 80 Hz leaves 72 Hz untouched");
     bench.Click("setting.6.less");
     Check(kept() == saved && core::RefreshesPerPair(13'888'889) == active, "standard preserves the desktop hint and active pace");
 }
@@ -337,6 +363,9 @@ void ImageControls(core::UiLanguage language) {
     using enum core::FitKey;
     fit.SetLanguage(language);
     fit.Player().guided = true;
+    fit.Player().ultra = true;
+    fit.Player().graphics[0] = 1;
+    fit.Player().quad80 = true;
     fit.Set(OwnRenderScale, 80);
     fit.Set(RenderScale, 85);
     fit.Set(SmoothTurn, 120);
@@ -396,6 +425,10 @@ void ImageControls(core::UiLanguage language) {
     Check(ds2::CurrentPictureForm() == ds2::PictureForm::Whole && told().find("Quality") != std::string::npos, "Quality selects two full eyes");
     bench.Click("setting.1.more");
     Check(ds2::CurrentPictureForm() == ds2::PictureForm::OneEye && told().find("Performance") != std::string::npos, "Performance selects One Eye");
+    auto preferences = core::Fit::FromJson(bench.Kept(file));
+    Check(preferences && preferences->Player().ultra && preferences->Player().graphics == fit.Player().graphics &&
+              preferences->Player().quad80 && told().find("Ultra") != std::string::npos,
+          "changing the picture preserves the saved Ultra graphics and 80 Hz pace");
     for (int i = 1; i <= 4; ++i) {
         bench.Click("own_render_scale_percent.more");
         Check(bench.Fit("render_scale_percent") == 80 + 5 * i, "each click raises this session's scale by five points");

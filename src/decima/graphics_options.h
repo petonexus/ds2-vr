@@ -1,6 +1,7 @@
-// Desktop graphics preferences for the opt-in development session on DS2 1.10.89.0.
+// Temporary graphics preferences for VR sessions on DS2 1.10.89.0.
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -41,7 +42,9 @@ struct GraphicsOptions {
 
 // After a successful private load, before native startup. Returns the five original override fields.
 // The default caps shadow, object, cloud, occlusion and reflection costs while saving is suppressed.
+// Ultra Performance sets each recognised group to its selected level, even above a lower desktop setting.
 std::optional<GraphicsOptions> ApplyGraphicsOff(std::span<std::byte> options, std::uint8_t profile,
-                                               bool native_loaded, bool use_saved_quality = false) noexcept;
+                                               bool native_loaded, bool use_saved_quality = false,
+                                               const std::array<int, 8>* ultra = nullptr) noexcept;
 
 }  // namespace decima

@@ -8,15 +8,26 @@
 
 namespace core {
 
-// Chosen before the session opens. A slower 24 pairs/s is available on a 72 Hz display only.
+// Chosen before the session opens. Only the option for the current OpenXR period applies.
 inline std::atomic<bool> triple_at_72 = false;
+inline std::atomic<bool> quad_at_80 = false;
 inline void TripleAt72(bool on) { triple_at_72 = on; }
+inline void QuadAt80(bool on) { quad_at_80 = on; }
+
+// Use the same nominal rate for the headset controls and pacing. An external layer
+// may supply a game period much longer than a headset refresh.
+inline unsigned HeadsetHz(std::int64_t period) {
+    if (period < 6'600'000 || period > 14'300'000) return 0;
+    return static_cast<unsigned>((1'000'000'000 + period / 2) / period);
+}
 
 // The refreshes of the display for one pair when the mod makes the frames in between: about 30 pairs a second, which a game
 // that manages fewer than 45 can hold.
 inline unsigned RefreshesPerPair(std::int64_t refresh_ns) {
     if (refresh_ns < 4'000'000 || refresh_ns > 20'000'000) return 2;
-    if (refresh_ns >= 13'790'000 && refresh_ns <= 13'990'000 && triple_at_72.load(std::memory_order_relaxed)) return 3;
+    const auto hz = HeadsetHz(refresh_ns);
+    if (hz == 72 && triple_at_72.load(std::memory_order_relaxed)) return 3;
+    if (hz == 80 && quad_at_80.load(std::memory_order_relaxed)) return 4;
     return static_cast<unsigned>(std::max(2l, std::lround(1.0e9 / (30.0 * static_cast<double>(refresh_ns)))));
 }
 

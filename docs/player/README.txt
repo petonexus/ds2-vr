@@ -1,5 +1,5 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2 · FPS and scene choices   |   A free, unofficial mod for Death Stranding 2 on Steam
+Alpha 2 · Ultra Performance and headset refresh rates   |   A free, unofficial mod for Death Stranding 2 on Steam
 Instruções em português no arquivo LEIA-ME.txt
 
 WHAT TO EXPECT
@@ -26,7 +26,7 @@ Once you can read the options, move the stick on that side. Let it return to cen
 Your scene view should return a few seconds after the labels disappear. If the text stays hidden, report
 the scene mode, which eye was affected and whether turning your head helped. Leave out story details.
 
-Check the ZIP's SHA-256 against the release notes. The executable and DLL are unsigned.
+Check the ZIP's SHA-256 against SHA256SUMS.txt in the release. The executable and DLL are unsigned.
 If the value differs or Windows blocks a file, stop. Leave system protections enabled.
 
 BEFORE YOU START
@@ -78,9 +78,21 @@ MANUAL COPY
 4. Before each launch, check your Steam account and sync status and back up the save folder.
 5. Set up OpenXR and start the game from Steam. A manual install makes no automatic backups.
 
+ULTRA PERFORMANCE
+With the game closed, go to Picture → Ultra Performance to reduce VRAM use.
+Player selects it automatically on a supported card with up to 12 GB of detected VRAM if you have no saved profile.
+If you already have settings, they stay in place. You can enable this profile on any supported card.
+The preset starts at Light (up to 1280 × 1440 per eye), 80% scale, Native Framegen and Low game graphics.
+It uses Balanced on GeForce and experimental FSR on Radeon. Playability with 12 GB is still unverified.
+In Advanced · in-game VR graphics, choose Low, Medium or High or adjust each of the eight groups.
+Try setting only Textures and filtering to Medium. Different levels show as Custom.
+Click Save settings, restart the game and compare the same route. Your desktop graphics settings stay intact.
+Restore Ultra Performance resets the VR starting settings and all eight groups. Save to keep the change.
+Turning Ultra Performance off keeps your custom levels for later.
+
 PICTURE
-On GeForce, start with Native Framegen, Balanced, 80% and 90 Hz. Balanced sharpens the center of both eyes.
-With less VRAM, start at Light (up to 1280 × 1440 per eye). If comfortable, repeat the route at Medium.
+Outside Ultra Performance on GeForce, start with Native Framegen, Balanced, 80% and 90 Hz.
+Balanced sharpens the center of both eyes.
 At 90 Hz with 3× generation, the target is 30 real pairs/s. Check Settings → Frame stats in VR.
 Quality sharpens both views edge to edge. Performance is experimental. It draws one eye and reconstructs the other.
 If you see glitches on hands, sleeves or leaves in Performance, try Balanced.
@@ -89,7 +101,11 @@ On GeForce, choose 50% to 100% in steps of five percentage points. Lower scales 
 Under Picture → Advanced, choose your desired rate and check the target in real pairs per second.
 Select the same Hz in your headset app. The mod follows the actual refresh rate reported by OpenXR.
 At 72 Hz, the default targets 36 pairs/s at 2×. Economy targets 24 at 3× and may increase latency.
-We have only tested Economy in the simulator.
+At 80 Hz, the default targets about 26.7 pairs/s at 3×. Economy targets 20 at 4× and may increase latency.
+Ultra Performance enables both Economy options and suggests 72 Hz. Only the option for the active rate applies.
+OpenXR now shows a reading from the running game. Last Player reading refers to the previous session.
+The refresh rate in Hz and the rendering scale in percent are separate settings.
+If you change Economy in the headset, restart the game to apply it. Check comfort before playing for longer.
 The multiplier leaves the picture profile and per-eye resolution unchanged.
 The per-eye limit is a ceiling. The launcher shows sizes from the last session when available.
 In the headset, under Settings → Frame stats, “Measured · 1 view” shows the input size of the rendered view.

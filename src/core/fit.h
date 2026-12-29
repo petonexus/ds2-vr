@@ -14,6 +14,8 @@
 
 namespace core {
 
+struct JsonValue;
+
 enum class FitKey : std::size_t {
     CameraHeight, TurnDegrees, CrouchDepth, Vibration, SubtitleDistance, SubtitleBelow, Sharpness, RenderScale, SmoothTurn, TruckSeat,
     BoardHeight, AutoReload, ImmersiveGrenades, WristAlways, MotorcycleSeat, GlovesOnly, MagazineOnB, ClimbWithBoth, ThrowStrength,
@@ -42,6 +44,12 @@ struct PlayerOptions {
     bool triple72 = false;
     bool guided = false;
     int preferred_hz = 0;  // Launcher guidance only. OpenXR supplies the actual refresh period.
+    bool quad80 = false;
+    bool ultra = false;
+    // Texture, clouds, terrain, shadows, objects, reflections, occlusion, translucency.
+    std::array<int, 8> graphics{};  // 0 low, 1 medium, 2 high. Kept when Ultra is off.
+    std::string GraphicsJson() const;
+    bool ReadGraphics(const JsonValue& value);
     static constexpr bool SupportsRateHint(int hz) {
         return hz == 0 || hz == 72 || hz == 80 || hz == 90 || hz == 120;
     }

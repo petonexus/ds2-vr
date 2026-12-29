@@ -52,6 +52,37 @@ void RockBeside() {
     }
 }
 
+void EconomyAt80() {
+    constexpr std::int64_t period = 12'500'000;
+    Check(core::RefreshesPerPair(period) == 3, "80 Hz stays at three refreshes by default");
+    core::QuadAt80(true);
+    const auto every = core::RefreshesPerPair(period);
+    Check(every == 4 && core::PairPulse::From(5, period, every).Limit(5.001) == 20,
+          "optional 80 Hz pacing gives each real pair four refreshes");
+    core::PairPace clock;
+    double now = 5.0031;
+    clock.Wait(now, core::PairPulse::From(5, period, every));
+    for (int i = 0; i < 100; ++i) {
+        now += .03;
+        const double sent = 5 + std::floor((now - 5) * 80) / 80;
+        now += clock.Wait(now, core::PairPulse::From(sent, period, every));
+    }
+    Check(std::abs(now - 10.0031) < .001, "an 80 Hz display paces 100 real pairs over five seconds");
+    Check(core::RefreshesPerPair(12'490'000) == 4 && core::RefreshesPerPair(12'510'000) == 4 &&
+              core::RefreshesPerPair(12'400'000) == 3 && core::RefreshesPerPair(12'600'000) == 3,
+          "only periods that read as 80 Hz select the lower rate");
+    Check(core::RefreshesPerPair(13'888'889) == 2 && core::RefreshesPerPair(11'111'111) == 3 &&
+              core::RefreshesPerPair(8'333'333) == 4 && core::RefreshesPerPair(0) == 2,
+          "changing headset frequency leaves economy automatically");
+    core::TripleAt72(true);
+    Check(core::RefreshesPerPair(period) == 4 && core::RefreshesPerPair(13'888'889) == 3,
+          "both lower rates can be saved together");
+    core::QuadAt80(false);
+    Check(core::RefreshesPerPair(period) == 3 && core::RefreshesPerPair(13'888'889) == 3,
+          "restoring the 80 Hz default preserves the 72 Hz choice");
+    core::TripleAt72(false);
+}
+
 void ThirdRate() {
     using core::PairPace, core::PairPulse;
     const auto pulse = [](double now, unsigned every) {
@@ -145,6 +176,7 @@ int main() {
     BodyUnderTheEyes();
     RockBeside();
     ThirdRate();
+    EconomyAt80();
     std::printf(g_failures ? "made frame: %d checks failed\n" : "made frame: all passed\n", g_failures);
     return g_failures ? 1 : 0;
 }

@@ -322,6 +322,20 @@ void PlayerProfile() {
     }
     auto hz = core::Fit::FromJson(R"({"triple_72":1})");
     Check(hz && hz->Player().triple72, "72 Hz option without other preferences");
+    auto ultra = core::Fit::FromJson(R"({"quad_80":1,"ultra":1,"graphics":[2,1,0,2,1,0,2,1]})");
+    Check(ultra && ultra->Player().ultra && ultra->Player().quad80 && !ultra->Player().triple72 &&
+          ultra->Player().graphics == std::array<int, 8>{2,1,0,2,1,0,2,1} &&
+          core::Fit::FromJson(ultra->Json()) == ultra, "custom Ultra graphics and 80 Hz economy round trip");
+    if (ultra) {
+        ultra->Player().ultra = false;
+        Check(core::Fit::FromJson(ultra->Json()) == ultra, "switching Ultra off keeps custom graphics");
+    }
+    auto invalid_graphics = core::Fit::FromJson(R"({"quad_80":2,"ultra":1,"graphics":[2,1,3.5,2,1,3,2,1]})");
+    Check(invalid_graphics && !invalid_graphics->Player().ultra && !invalid_graphics->Player().quad80 &&
+          invalid_graphics->Player().graphics == std::array<int, 8>{}, "a malformed preset cannot enable graphics overrides");
+    auto defaults = core::Fit::FromJson(R"({"ultra":1})");
+    Check(defaults && defaults->Player().ultra && defaults->Player().graphics == std::array<int, 8>{},
+          "Ultra without explicit levels defaults to Low");
     for (const int requested : {0, 72, 80, 90, 120}) {
         auto manual = core::Fit{};
         manual.Player().preferred_hz = requested;

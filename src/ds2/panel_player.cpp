@@ -14,7 +14,7 @@
 namespace ds2 {
 namespace {
 
-enum Row : std::size_t { MarkNow, ImageType, Quality, Record, MakeZip, Frames, At72, RowCount };
+enum Row : std::size_t { MarkNow, ImageType, Quality, Record, MakeZip, Frames, HeadsetRate, RowCount };
 
 enum Group : std::size_t { Picture, Comfort, Advanced, ReportGroup, Performance };
 
@@ -102,9 +102,9 @@ void Panel::UpdatePlayerImage() {
 std::string Panel::PlayerImageTold() const {
     const auto& image = view_.settings[ImageType];
     const auto& quality = view_.settings[Quality];
-    const auto& rate = view_.settings[At72];
+    const auto& rate = view_.settings[HeadsetRate];
     std::string told = image.value + " | " + image.hint + " | " + view_.settings[Frames].hint + " | " + quality.value + " | " + quality.hint;
-    if (!rate.label.empty()) told += " | " + rate.label + " | " + (rate.less ? rate.on : rate.off) + " | " + rate.hint;
+    told += " | " + rate.label + " | " + (rate.read_only ? rate.value : rate.less ? rate.on : rate.off) + " | " + rate.hint;
     for (std::size_t i = player_rows_; i < rows_.size(); ++i) {
         if (rows_[i] == core::FitKey::RenderScale || rows_[i] == core::FitKey::OwnRenderScale)
             told += " | " + view_.settings[i].value;
@@ -196,17 +196,24 @@ void Panel::PerformanceRows() {
 void Panel::UpdatePlayerRate(unsigned hz) {
     player_hz_ = hz;
     const auto& options = fit_.Player();
-    auto& row = view_.settings[At72];
-    if (options.frames) {
-        // Keep every following control's ID stable while hiding the multiplier in native stereo.
-        row = {"", "", "", false, false, view_.groups.size()};
+    auto& row = view_.settings[HeadsetRate];
+    const auto tr = [this](const char* en, const char* pt) { return core::UiText(fit_.language(), en, pt); };
+    const auto current = "OpenXR " + RateText(hz);
+    if (options.frames || (hz != 72 && hz != 80)) {
+        row = {tr("Headset refresh rate", "Frequência do visor"),
+               hz ? tr("Change it in the headset app.", "Altere no aplicativo do visor.") :
+                    tr("Waiting for a reading.", "Aguardando uma leitura."),
+               current, false, false, Picture, -1, {}, {}, true};
         return;
     }
-    const auto tr = [this](const char* en, const char* pt) { return core::UiText(fit_.language(), en, pt); };
-    const auto target = options.triple72 ? tr("24 pairs/s × 3", "24 pares/s × 3") : tr("36 pairs/s × 2", "36 pares/s × 2");
-    const auto hint = tr("Now · OpenXR ", "Agora · OpenXR ") + RateText(hz) +
-                      tr("\nAt 72 Hz on restart · ", "\nAo reabrir em 72 Hz · ") + target;
-    row = {tr("72 Hz preference", "Preferência para 72 Hz"), hint, "", options.triple72, !options.triple72,
+    const bool economy = hz == 72 ? options.triple72 : options.quad80;
+    const auto target = hz == 72 ?
+        (economy ? tr("24 pairs/s × 3", "24 pares/s × 3") : tr("36 pairs/s × 2", "36 pares/s × 2")) :
+        (economy ? tr("20 pairs/s × 4", "20 pares/s × 4") : tr("26.7 pairs/s × 3", "26,7 pares/s × 3"));
+    const auto label = hz == 72 ? tr("72 Hz preference", "Preferência para 72 Hz") : tr("80 Hz preference", "Preferência para 80 Hz");
+    const auto hint = tr("Now · ", "Agora · ") + current + tr("\nAt ", "\nAo reabrir em ") + RateText(hz) +
+                      tr(" on restart · ", " · ") + target;
+    row = {label, hint, "", economy, !economy,
            Picture, -1, tr("Standard", "Padrão"), tr("Economy", "Economia")};
 }
 
@@ -277,6 +284,7 @@ void Panel::PlayerRows() {
     const auto next = options.frames ? tr("Native without Framegen", "Nativo sem Framegen") : "Native Framegen";
     rows[Frames] = {tr("Frame generation", "Geração de quadros"), std::string(tr("For next launch · ", "Para a próxima · ")) + next,
                     "", options.frames > 0, options.frames == 0, Picture, -1, tr("Native", "Nativa"), tr("Off", "Desligada")};
+    if (options.ultra) rows[Frames].hint += tr("\nSaved preset · Ultra Performance", "\nPredefinição salva · Ultra Performance");
     UpdatePlayerRate(HeadsetHz(period_ns_));
     player_rows_ = RowCount;
     rows_.assign(player_rows_, core::FitKey::Count);
@@ -304,10 +312,13 @@ void Panel::PlayerAction(std::size_t row, bool more) {
         break;
     }
     case Frames: options.frames = more ? 1 : 0; break;
-    case At72:
-        if (options.frames || options.triple72 == more) return;
-        options.triple72 = more;
+    case HeadsetRate: {
+        if (options.frames || (player_hz_ != 72 && player_hz_ != 80)) return;
+        auto& economy = player_hz_ == 72 ? options.triple72 : options.quad80;
+        if (economy == more) return;
+        economy = more;
         break;
+    }
     default: return;
     }
     SaveFit();

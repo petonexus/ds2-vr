@@ -141,13 +141,21 @@ class Kept(unittest.TestCase):
         self.assertEqual(self.launcher.set_fit("tips", 2), {"ok": True})
         self.assertEqual((self.file()["tips_when"], self.file()["tips"]), (0, 2))
 
+    def test_invalid_ultra_graphics_cannot_become_an_active_preset_after_an_edit(self):
+        path = self.lab / "fit.json"
+        path.write_text('{"version":4,"ultra":1,"graphics":[3]}', encoding="utf-8")
+        self.assertTrue(self.launcher.set_fit("turn_degrees", 60)["ok"])
+        self.assertNotIn("graphics", self.file())
+        self.assertFalse(self.file().get("ultra"))
+
     def test_development_edits_keep_manual_player_scales_and_legacy_defaults_separate(self):
         regular, own = "render_scale_percent", "own_render_scale_percent"
         path = self.lab / "fit.json"
-        kept = {"version": 4, "player_frames": 0, "preferred_hz": 72, "triple_72": 1, regular: 65, own: 50, "player_scale_min": 50}
+        kept = {"version": 4, "player_frames": 0, "preferred_hz": 72, "triple_72": 1, "quad_80": 1, "ultra": 1,
+                "graphics": [1, 0, 2, 1, 2, 1, 0, 2], regular: 65, own: 50, "player_scale_min": 50}
         path.write_text(json.dumps(kept), encoding="utf-8")
         self.assertTrue(self.launcher.set_fit("turn_degrees", 60)["ok"])
-        self.assertLessEqual(kept.items(), self.file().items())
+        self.assertEqual(kept, {key: self.file()[key] for key in kept})
         self.assertTrue(self.launcher.set_fit(own, 100)["ok"])
         self.assertEqual((self.file()[regular], self.file()["player_scale_min"]), (65, 50))
         self.assertTrue(self.launcher.set_fit(regular, 85)["ok"])

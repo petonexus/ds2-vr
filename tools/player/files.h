@@ -75,7 +75,7 @@ private:
 };
 
 std::string Read(const fs::path& path, std::uintmax_t limit = 1024 * 1024);
-void Save(const fs::path& path, std::string_view text);
+void Save(const fs::path& path, std::string_view text, bool replace = true);
 bool Regular(const fs::path& path);
 bool Directory(const fs::path& path);
 void RequireLocal(const fs::path& directory);
@@ -85,7 +85,7 @@ void Create(const fs::path& path);
 bool SameFolder(const fs::path& first, const fs::path& second) noexcept;
 fs::path DecodePath(std::string_view text);
 SteamInstall FindSteamInstall(const fs::path& root, std::string_view app, std::wstring_view executable) noexcept;
-Last LastSession(const fs::path& home);
+Last LastSession(const fs::path& home, std::string_view started = {});
 LaunchPhase LaunchState(const fs::path& home, std::uint64_t now) noexcept;
 void MarkLaunch(const fs::path& home, std::uint64_t now);
 void ForgetLaunch(const fs::path& home) noexcept;

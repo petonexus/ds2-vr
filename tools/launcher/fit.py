@@ -122,10 +122,15 @@ def text(found, portuguese, kept):
         value = kept.get(key)
         if is_number(value) and 0 <= value <= last and value == int(value):
             out[key] = min(1, int(value)) if key == "player_frames" else int(value)
-    for key, allowed in (("triple_72", (0, 1)), ("preferred_hz", RATE_HINTS)):
+    for key, allowed in (("triple_72", (0, 1)), ("quad_80", (0, 1)), ("ultra", (0, 1)), ("preferred_hz", RATE_HINTS)):
         value = kept.get(key)
         if type(value) is int and value in allowed:
             out[key] = value
+    graphics = kept.get("graphics")
+    if isinstance(graphics, list) and len(graphics) == 8 and all(type(n) is int and 0 <= n <= 2 for n in graphics):
+        out["graphics"] = graphics
+    elif "graphics" in kept:
+        out.pop("ultra", None)
     if "player_frames" in out and min(found["render_scale_percent"], found["own_render_scale_percent"]) < 80:
         out["player_scale_min"] = 50
     if is_number(old):

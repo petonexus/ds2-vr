@@ -185,6 +185,71 @@ const layerWarning = () =>
     'O OFXR pode carregar mesmo com o perfil do DS2 desligado. Para usar Native Framegen, escolha Disable na bandeja e saia do OFXR.');
 const scaleKey = () => $('frames').value==='0'?'own_scale':'other_scale';
 const recording = data => data.record_unavailable?'unknown':data.always?'2':data.record?'1':'0';
+// In the same order as the Player's graphics array. Keep the choices when Ultra is off.
+const graphicsFields=[...document.querySelectorAll('#graphics-fields [data-graphic]')];
+for (const field of graphicsFields) {
+  if (!field.options.length) for (const level of $('graphics-level').options) {
+    if (!level.disabled) field.add(level.cloneNode(true));
+  }
+  field.onchange=()=>{graphicsSummary();edit();};
+}
+function graphicsSummary() {
+  const level=$('graphics-level'), first=graphicsFields[0].value;
+  level.value=graphicsFields.every(field=>field.value===first) ? first : 'custom';
+  $('graphics-summary').textContent=level.selectedOptions[0].textContent;
+}
+function graphicsValues(values) {
+  graphicsFields.forEach((field,index)=>field.value=String(values?.[index]??0));
+  graphicsSummary();
+}
+$('graphics-level').onchange=()=>{
+  graphicsValues(graphicsFields.map(()=>$('graphics-level').value));
+  edit();
+};
+function ultraPreview() {
+  const active=$('ultra').checked;
+  $('graphics-advanced').hidden=!active;
+  const start='Native Framegen · '+(state.amd?'AMD FSR':'Balanced')+t(' · Light · 80% · 72 Hz × 3',' · Leve · 80% · 72 Hz × 3');
+  $('ultra-start').textContent=active ?
+    t('Fine-tune game graphics below. Set your refresh rate in the headset app.',
+      'Ajuste os gráficos do jogo abaixo. Escolha a frequência no aplicativo do visor.') :
+    t('Starting settings · ','Ajustes iniciais · ')+start;
+  $('ultra-defaults').textContent=t('Restore sets all graphics to Low and resets these VR settings · ',
+    'Restaurar coloca os gráficos em Baixo e repõe estes ajustes de VR · ')+start+' · 80 Hz × 4';
+}
+function vrChoices() {
+  return {frames:+$('frames').value,picture:+$('forms').dataset.value,quality:+$('quality').dataset.value,
+    ...scales,preferred_hz:+$('preferred-hz').value,triple:$('triple').checked,quad80:$('quad80').checked};
+}
+function setVrChoices(data) {
+  $('frames').value=String(data.frames);
+  scales={own_scale:data.own_scale,other_scale:data.other_scale};
+  $('scale').value=scales[scaleKey()];
+  $('triple').checked=data.triple;
+  $('quad80').checked=!!data.quad80;
+  $('preferred-hz').value=String(data.preferred_hz||0);
+  select('forms',data.picture);
+  select('quality',data.quality);
+}
+function ultraDefaults() {
+  setVrChoices({frames:0,picture:0,quality:0,own_scale:80,other_scale:scales.other_scale,preferred_hz:72,triple:true,quad80:true});
+}
+let beforeUltra;
+$('ultra').onchange=()=>{
+  if ($('ultra').checked && !state.ultra) {
+    beforeUltra=vrChoices();
+    ultraDefaults();
+  } else if (!$('ultra').checked && beforeUltra) {
+    setVrChoices(beforeUltra);
+    beforeUltra=null;
+  }
+  ultraPreview();image();edit();
+};
+$('ultra-reset').onclick=()=>{
+  graphicsValues(graphicsFields.map(()=>0));
+  ultraDefaults();
+  image();edit();
+};
 // The help rows also supply the supported choices in Picture. A preferred rate
 // is a reminder, never a request to change OpenXR or a claim about live FPS.
 const rates=[...document.querySelectorAll('#rate-help [data-hz]')].map(row=>({
@@ -193,15 +258,29 @@ const rates=[...document.querySelectorAll('#rate-help [data-hz]')].map(row=>({
 for (const hz of [...new Set(rates.map(rate=>rate.hz))].sort((a,b)=>a-b))
   $('preferred-hz').add(new Option(hz+' Hz',String(hz)));
 function ratePreview(own) {
-  const preferred=+$('preferred-hz').value, measured=state.hz, hz=preferred || measured;
-  const selected=$('triple').checked, choices=rates.filter(rate=>rate.hz===hz);
-  const plan=choices[hz===72 && selected ? 1 : 0];
+  const preferred=+$('preferred-hz').value, session=state.running || state.opening;
+  const measured=session && !state.game_detected ? 0 : state.hz;
+  const current=session && measured;
+  // Only an explicitly cancelled calibration allows a draft during play. Its
+  // preferred rate and multiplier are next-launch settings, separate from OpenXR.
+  const draft=session && canPreview(state);
+  const hz=draft ? preferred || measured : session ? current : preferred || measured;
+  const choices=rates.filter(rate=>rate.hz===hz);
+  const economy=rate=>rate===72 ? 'triple' : rate===80 ? 'quad80' : null;
+  const field=economy(hz), selected=field && $(field).checked;
+  const plan=choices[selected?1:0];
+  const liveField=economy(current);
+  const live=current && rates.filter(rate=>rate.hz===current)[liveField && state[liveField]?1:0];
+  const reading=current ? t('OpenXR now · ','OpenXR agora · ')+current+' Hz' :
+    !session && measured ? t('Last Player reading · ','Última leitura do Player · ')+measured+' Hz' :
+    t('Waiting for a headset reading','Aguardando uma leitura do visor');
+  $('last').textContent=reading;
   const pairs=rate=>rate.hz%rate.factor===0 ? String(rate.hz/rate.factor) :
     '≈ '+(rate.hz/rate.factor).toLocaleString(pt?'pt-BR':'en',{maximumFractionDigits:1});
   const amounts=rate=>pairs(rate)+t(' pairs/s × ',' pares/s × ')+rate.factor;
   for (const rate of rates) {
     rate.row.children[1].textContent=pairs(rate)+' × '+rate.factor;
-    rate.row.classList.toggle('current',own && rate===plan);
+    rate.row.classList.toggle('current',own && rate===(session?live:plan));
   }
   $('rate-help').hidden=!own;
   const selector=$('multiplier');
@@ -213,20 +292,23 @@ function ratePreview(own) {
   }
   selector.disabled=!own || !canPreview(state) || choices.length<2;
   selector.value=String(plan?.factor||0);
+  $('rate-advanced').hidden=!!session && !draft;
   $('economy-row').hidden=hz!==72 || $('rate-advanced').open;
-  $('rate-warning').hidden=!selected || hz!==72;
+  $('economy80-row').hidden=hz!==80 || $('rate-advanced').open;
+  $('rate-warning').hidden=!selected;
   const target=plan ? hz+' Hz · '+amounts(plan) : t('Automatic · follow headset','Automático · seguir o visor');
-  $('rate-summary').textContent=t('Target · ','Meta · ')+target;
-  $('home-rate').textContent=own ? t('Native Framegen target · ','Meta do Native Framegen · ')+target :
+  $('rate-summary').textContent=session ? reading : t('Target · ','Meta · ')+target;
+  const goal=current ? (live?t('Saved target · ','Meta salva · ')+amounts(live):'') :
+    session ? '' : t('Native Framegen target · ','Meta do Native Framegen · ')+target;
+  $('home-rate').textContent=own ? goal :
     t('Native without Framegen','Nativo sem Framegen');
-  const last=measured ? t('Last reading · ','Última leitura · ')+measured+' Hz. ' : '';
-  $('rate-hint').textContent=preferred ?
-    last+t('Set ','Escolha ')+hz+t(' Hz in the headset app. The mod follows the actual rate.',
+  $('rate-hint').textContent=session ? goal :
+    preferred ? (measured && measured!==preferred ? reading+'. ' : '')+
+    t('Set ','Escolha ')+preferred+t(' Hz in the headset app. The mod follows the actual rate.',
       ' Hz no aplicativo do visor. O mod usa a frequência real.') :
     plan ? t('Based on the last reading. Change the rate in the headset app.',
       'Com base na última leitura. Mude a frequência no aplicativo do visor.') :
-    t('Set the rate in the headset app. We recommend starting at 90 Hz.',
-      'Escolha a frequência no aplicativo do visor. Recomendamos começar em 90 Hz.');
+    t('Set the refresh rate in the headset app.','Escolha a frequência no aplicativo do visor.');
 }
 let scales;
 function image() {
@@ -235,7 +317,7 @@ function image() {
   const caution=own && ['registered','disabled'].includes(external);
   $('forms').hidden=amd || !own;
   $('native-rate').hidden=!own;
-  $('triple').disabled=!own || !canPreview(state);
+  $('triple').disabled=$('quad80').disabled=!own || !canPreview(state);
   ratePreview(own);
   $('mode').textContent=own ?
     t('The mod generates extra frames. Turn off other generators.','O mod gera quadros extras. Desligue outros geradores.') :
@@ -604,7 +686,8 @@ function render(data) {
     t('Local saves are available for backup.','Os saves locais estão disponíveis para cópia.');
   $('card').textContent=data.card||t('Unknown GPU','Placa desconhecida');
   $('gpu-memory').textContent=data.card && data.mb ? (data.mb/1024).toLocaleString(pt?'pt-BR':'en',{maximumFractionDigits:1})+' GB' : '';
-  $('capability').classList.toggle('warn',!data.nvidia || data.mb<14000);
+  const lowMemory=data.mb>0 && data.mb<=12288 && (data.nvidia || data.amd);
+  $('capability').classList.toggle('warn',!data.nvidia || !data.mb);
   $('capability').textContent=data.amd?
     t('Radeon hardware is untested. Run the game once without the mod to create its graphics settings.',
       'Ainda não testamos em uma Radeon. Abra o jogo uma vez sem o mod para criar as opções gráficas.'):
@@ -613,8 +696,12 @@ function render(data) {
     !data.nvidia?t('Detected GPU unsupported. VR requires NVIDIA or AMD. Check which GPU the game uses.',
                    'Placa detectada sem suporte. O VR requer NVIDIA ou AMD. Confira a placa usada pelo jogo.'):
     !data.mb?t('Video memory unknown. Start with Light.','Memória de vídeo desconhecida. Comece em Leve.'):
-    data.mb<14000?t('Start with Light. We tested an RTX 4080 SUPER with 16 GB.','Comece em Leve. O teste foi com uma RTX 4080 SUPER de 16 GB.'):
+    lowMemory?'':
     t('Tested on an RTX 4080 SUPER 16 GB. No minimum GPU confirmed.','Teste com uma RTX 4080 SUPER de 16 GB. Ainda não há GPU mínima confirmada.');
+  if (lowMemory) $('capability').textContent+=(data.ultra ?
+    t(' Ultra Performance is selected under Picture.',' Ultra Performance está selecionado em Imagem.') :
+    t(' Try Picture → Ultra Performance.',' Experimente Imagem → Ultra Performance.'))+
+    t(' No minimum GPU confirmed.',' Ainda não há GPU mínima confirmada.');
   $('fsr').hidden=!data.amd;
   $('layer-warning').hidden=!data.frame_warning;
   $('layer-warning').textContent=layerWarning();
@@ -624,24 +711,22 @@ function render(data) {
   $('runtime').textContent=data.runtime?t('OpenXR configured','OpenXR configurado'):t('Set up OpenXR','Configure o OpenXR');
   $('controllers').textContent=data.controllers<0?t('Check controller tracking in VR.','Confira o rastreio dos controles em VR.'):
     t('Controllers tracked last session · ','Controles rastreados na última sessão · ')+data.controllers+'/2';
-  $('last').textContent=data.hz?t('Last Player reading · ','Última leitura do Player · ')+data.hz+' Hz':
-    t('Waiting for a headset reading','Aguardando uma leitura do visor');
   $('fault').hidden=!data.fault;
   $('record').value=recording(data);
   $('profile').hidden=!!data.revision;
   $('profile').textContent=explain(Error('profile'));
-  $('frames').value=String(data.frames);
-  scales={own_scale:data.own_scale,other_scale:data.other_scale};
-  $('scale').value=scales[scaleKey()]; $('triple').checked=data.triple;
-  $('preferred-hz').value=String(data.preferred_hz||0);
-  select('forms',data.picture); select('quality',data.quality);
+  beforeUltra=null;
+  $('ultra').checked=!!data.ultra;
+  graphicsValues(data.graphics);
+  ultraPreview();
+  setVrChoices(data);
   settings(data.fields);
   activity(data);
   if (selected==='guide') showGuide();
 }
 function changes() {
-  const data={pt:$('language').value==='pt-BR',picture:+$('forms').dataset.value,quality:+$('quality').dataset.value,
-    ...scales,frames:+$('frames').value,preferred_hz:+$('preferred-hz').value,triple:$('triple').checked,revision:state.revision};
+  const data={pt:$('language').value==='pt-BR',...vrChoices(),revision:state.revision,
+    ultra:$('ultra').checked,graphics:graphicsFields.map(field=>+field.value)};
   document.querySelectorAll('[data-field]').forEach(x=>data[x.dataset.field]=x.type==='checkbox'?+x.checked:+x.value);
   if ($('turn').dataset.value==='0') data.smooth_turn_dps=0;
   return data;
@@ -827,10 +912,12 @@ $('language').onchange=({target})=>{
     'In the OFXR notice, choose “Confirmar mudança”, then select English again.',true,lang);
 };
 $('scale').oninput=()=>{scales[scaleKey()]=+$('scale').value;image();edit();};
-$('triple').onchange=$('preferred-hz').onchange=()=>{image();edit();};
+$('triple').onchange=$('quad80').onchange=$('preferred-hz').onchange=()=>{image();edit();};
 $('multiplier').onchange=()=>{
-  if ($('multiplier').disabled) return;
-  $('triple').checked=$('multiplier').value==='3';
+  const multiplier=$('multiplier');
+  if (multiplier.disabled) return;
+  if (multiplier.dataset.hz==='72') $('triple').checked=multiplier.value==='3';
+  if (multiplier.dataset.hz==='80') $('quad80').checked=multiplier.value==='4';
   image();edit();
 };
 $('rate-advanced').ontoggle=()=>{if(state) ratePreview($('frames').value==='0');};
@@ -967,10 +1054,17 @@ setInterval(async()=>{
           say('');
         }
       }
+    } else if ((r.running || r.opening) && r.hz!==state.hz) {
+      // The first OpenXR reading often arrives after Steam has reported the game.
+      // Refresh just the reading, including a lost session, without replacing a local draft.
+      state.hz=r.hz||0;
+      ratePreview($('frames').value==='0');
     }
   } catch(error) {
     if(stale()) return;
     clearReportConsent();
+    if (state.running || state.opening) state.hz=0;
+    ratePreview($('frames').value==='0');
     say(explain(error),true);
     if(!dirty) {
       needsCheck=true;

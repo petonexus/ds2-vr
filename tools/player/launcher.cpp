@@ -124,7 +124,10 @@ bool GeForce(const Card& card) {
 // Bind the comparison to its launch and picture. Learning a tip in the game must not invalidate a measurement.
 std::string Setup(const Card& card, core::Fit& fit, std::string_view issued) {
     const auto& options = fit.Player();
-    return core::Json().Add("issued", issued).Add("card", card.name).Add("mb", card.mb)
+    core::Json setup;
+    if (options.ultra) setup.Raw("graphics", options.GraphicsJson());
+    if (options.quad80) setup.Add("quad80", true);
+    return setup.Add("issued", issued).Add("card", card.name).Add("mb", card.mb)
         .Add("quality", options.quality).Add("frames", options.frames).Add("picture", options.picture)
         .Add("triple", options.triple72).Add("scale", fit.Get(Key::OwnRenderScale)).Text();
 }
@@ -220,7 +223,14 @@ core::Fit App::Profile(std::string* revision, bool* legacy) const {
     if (PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_PORTUGUESE) fit.SetLanguage(core::UiLanguage::Portuguese);
     try {
         const auto before = Revision(path);
-        if (before != "absent") {
+        if (before == "absent" && (card_.nvidia || card_.amd) && card_.mb && card_.mb <= 12 * 1024) {
+            // A saved profile always wins, including one from an earlier Player.
+            auto& options = fit.Player();
+            options.ultra = options.triple72 = options.quad80 = true;
+            options.quality = 0;
+            options.preferred_hz = 72;
+            fit.Set(Key::OwnRenderScale, 80);
+        } else if (before != "absent") {
             const auto raw = Read(path);
             const auto parsed = core::Fit::FromJson(raw);
             if (!parsed || before != Revision(path)) throw Error("profile");
@@ -242,12 +252,19 @@ core::Fit App::Profile(std::string* revision, bool* legacy) const {
     return fit;
 }
 
+Last App::Activity::Session(const fs::path& home) const {
+    if (!running && !opening) return LastSession(home);
+    if (!detected || started.empty()) return {};
+    return LastSession(home, started);
+}
+
 App::Activity App::CheckActivity() {
     const auto phase = LaunchState(files_.home, clock_());
     const bool opening = phase == LaunchPhase::Requested;
     // A conservative lock is not a positive match. Keep the observed path and PID out of JSON and logs.
     const bool running = files_.running();
-    const auto image = running && !files_.game.empty() ? RunningImage() : fs::path{};
+    std::string started;
+    const auto image = running && !files_.game.empty() ? RunningImage(started) : fs::path{};
     const bool detected = !image.empty() && _wcsicmp(image.filename().c_str(), files_.executable.c_str()) == 0 &&
                           SameFolder(image.parent_path(), files_.game) && Regular(files_.game / files_.executable);
     // A timeout belongs only to the instance that issued the request. Observing a short-lived game
@@ -259,7 +276,7 @@ App::Activity App::CheckActivity() {
         if (launch_watch_ == LaunchWatch::Observed) launch_watch_ = LaunchWatch::Idle;
     } else if (opening && launch_watch_ == LaunchWatch::TimedOut) launch_watch_ = LaunchWatch::Idle;
     return {running, detected, opening, phase == LaunchPhase::Unavailable, launch_watch_ == LaunchWatch::TimedOut,
-            opening && !running && launch_watch_ == LaunchWatch::Observed};
+            opening && !running && launch_watch_ == LaunchWatch::Observed, std::move(started)};
 }
 
 std::string App::State(std::optional<SaveData> copied, bool confirm_install) {
@@ -269,7 +286,6 @@ std::string App::State(std::optional<SaveData> copied, bool confirm_install) {
     auto fit = Profile(&revision, &legacy);
     const auto& options = fit.Player();
     const auto external = ExternalOfxr(files_);
-    const auto last = LastSession(home);
     bool record_unavailable = false;
     const auto recording = ds2vr::RecordMode(home, false, &record_unavailable);
     const auto fault = ds2vr::LastPlayerFault(home).filename().string();
@@ -287,6 +303,7 @@ std::string App::State(std::optional<SaveData> copied, bool confirm_install) {
     const bool no_progress = saves == SaveData::Empty || saves == SaveData::Metadata;
     const bool first = no_progress && registered && steam.fresh;
     const auto activity = CheckActivity();
+    const auto last = activity.Session(home);
     const bool local = registered || LocalGameFolder(files_.game);
     const auto installed = local ? files_.State() : Installation{};
     if (confirm_install && installed.kind != Installed::Ours) throw Error("verify-install");
@@ -329,7 +346,8 @@ std::string App::State(std::optional<SaveData> copied, bool confirm_install) {
         .Add("record", recording != 0).Add("always", recording == 2).Add("picture", options.picture).Add("quality", options.quality)
         .Add("frames", options.frames).Add("frame_conflict", FrameConflict(external, options.frames))
         .Add("frame_warning", FrameWarning(external, options.frames)).Add("triple", options.triple72)
-        .Add("preferred_hz", options.preferred_hz)
+        .Add("preferred_hz", options.preferred_hz).Add("quad80", options.quad80)
+        .Add("ultra", options.ultra).Raw("graphics", options.GraphicsJson())
         .Add("own_scale", fit.Get(Key::OwnRenderScale)).Add("other_scale", fit.Get(Key::RenderScale))
         .Raw("presets", core::Json().Raw("immersive", Preview(kImmersive)).Raw("comfort", Preview(kComfort)).Text())
         .Raw("fields", Fields(fit)).Text();
@@ -348,6 +366,7 @@ std::string App::Action(std::string_view body, const Progress& progress) try {
         bool unavailable = false;
         const auto recording = ds2vr::RecordMode(home, false, &unavailable);
         return core::Json().Add("ok", true).Add("running", activity.running).Add("game_detected", activity.detected)
+            .Add("hz", activity.detected ? activity.Session(home).hz : 0)
             .Add("opening", activity.opening).Add("launch_unavailable", activity.unavailable)
             .Add("launch_timeout", activity.timeout).Add("launch_ended", activity.ended)
             .Add("record_unavailable", unavailable).Add("record", recording != 0).Add("always", recording == 2)
@@ -488,6 +507,14 @@ std::string App::Action(std::string_view body, const Progress& progress) try {
             if (!SameFolder(files_.game, current.game)) throw Error("steam-location");
             if (!HasProgress(saves) && !current.fresh) throw Error("changed");
             check_launch();
+            // A first install can go straight to Steam without an explicit Settings save.
+            // Publish the preset once, never replacing a profile created by another window.
+            std::string revision;
+            auto initial = Profile(&revision);
+            if (revision == "absent" && initial.Player().ultra) {
+                if (files_.running()) throw Error("running");
+                Save(home / "fit.json", initial.Json(), false);
+            }
         };
         if (installing) files_.Install(saves, verify, progress);
         else files_.Play(saves, verify, [&] {
@@ -531,6 +558,13 @@ std::string App::Action(std::string_view body, const Progress& progress) try {
         if (!card_.amd) options.picture = picture;
         options.frames = Number(*request, "frames", 1);
         options.triple72 = Yes(*request, "triple");
+        for (const auto key : {"quad80", "ultra"}) {
+            const auto* value = request->Find(key);
+            if (value && !value->IsBool()) throw Error("choice");
+        }
+        if (request->Find("quad80")) options.quad80 = Yes(*request, "quad80");
+        if (request->Find("ultra")) options.ultra = Yes(*request, "ultra");
+        if (const auto* levels = request->Find("graphics"); levels && !options.ReadGraphics(*levels)) throw Error("choice");
         if (request->Find("preferred_hz")) {
             const int hz = Number(*request, "preferred_hz", 120);
             if (!core::PlayerOptions::SupportsRateHint(hz)) throw Error("choice");

@@ -11,6 +11,7 @@
 
 #include "core/json.h"
 #include "core/json_read.h"
+#include "core/pair_pace.h"
 #include "ds2/issues.h"
 #include "loader/host.h"
 #include "loader/player_fields.h"
@@ -83,7 +84,8 @@ PlayerRecord::PlayerRecord(Host& host) : host_(host), folder_(host.folder()), hi
 }
 
 void PlayerRecord::Display(const std::string& status) {
-    if (core::JsonString(status, "state") == "eyes") {
+    const auto state = core::JsonString(status, "state");
+    if (state == "eyes") {
         std::string pair;
         if (host_.Ask("view pair", pair)) {
             const auto line = core::JsonString(MeasuredStatus(status, pair, false), "measure_eye_resolution");
@@ -96,8 +98,14 @@ void PlayerRecord::Display(const std::string& status) {
     std::string error;
     const auto root = core::ReadJson(status, error);
     const auto* p = root ? root->Find("display_period_ns") : nullptr;
-    if (!p || !p->IsNumber() || p->number < 4'000'000 || p->number > 20'000'000 || folder_.empty()) return;
-    const auto hz = static_cast<unsigned>(std::lround(1e9 / p->number));
+    if (folder_.empty()) return;
+    const auto hz = p && p->IsNumber() && p->number > 0 && p->number < 1e9
+        ? core::HeadsetHz(static_cast<std::int64_t>(p->number)) : 0u;
+    if ((state != "eyes" && state != "screen") || !hz) {
+        // Clear the live reading once. Reconnecting at the same rate must emit a fresh sample.
+        if (std::exchange(hz_, 0u)) host_.log().Line("display Hz 0");
+        return;
+    }
     if (const auto* hands = root->Find("tracked_controllers"); hands && hands->IsNumber() && hands->number >= 0 &&
         hands->number <= 2 && hands->number == std::trunc(hands->number)) {
         const int seen = static_cast<int>(hands->number);
