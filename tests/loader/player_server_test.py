@@ -166,7 +166,7 @@ def picture_and_controls(page):
         assert hint in menu_help, hint
     assert "cannot restore the text" not in page and "não recupera o texto" not in page
     assert 'aria-describedby="message blocker"' in re.search(r'<button id="recheck"[^>]*>', footer)[0]
-    for hint in ("$('install').hidden=installed || dirty", "$('play').hidden=!installed || dirty",
+    for hint in ("$('install').hidden=installed || previous || dirty", "$('play').hidden=!installed || dirty",
                  "$('discard').hidden=!dirty", "Changes discarded", "Alterações descartadas"):
         assert hint in page, hint
     for hint in ('id="steam-timeout"', "launch_timeout", "within 2 minutes", "em 2 minutos"):
@@ -328,6 +328,11 @@ def exercise(server):
     assert f'<meta name="language" content="{before["language"]}">' in page
     assert "navigator.language" not in page, "browser locale must not override the Player profile"
     assert before["installed"] == 0 and before["saves"] and before["registered"]
+    assert before["previous_build"] == ""
+    for hint in ("previous_build", "Previous version", "Versão anterior", "choose Remove, then Install",
+                 "clique em Remover e depois em Instalar", "(!installed && !previous) || dirty",
+                 "Saves, backups and settings will be kept.", "Seus saves, backups e ajustes serão mantidos."):
+        assert hint in page, hint
     assert before.get("metadata_only") is False and before.get("frame_conflict") is False
     assert before.get("mixed_profiles") is True and "mixed_profiles" in page
     assert "12345678901234567" not in json.dumps(before) and "12345678901234568" not in json.dumps(before)

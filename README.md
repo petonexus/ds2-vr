@@ -22,7 +22,7 @@ A free, unofficial VR mod for the Steam edition of *Death Stranding 2: On the Be
 ## Playing
 
 1. Check the [Player guide](https://github.com/petonexus/ds2-vr-releases#install-and-play) and [release notes](https://github.com/petonexus/ds2-vr-releases/releases). Use the named Player ZIP under **Assets** when available. It contains `DS2 VR Player.exe` and the matching guides. GitHub’s automatic source archives are for developers.
-2. Close the game, check your Steam account, wait for sync and [back up your saves](docs/SAVES.md). Verify the SHA-256 in the release notes. Extract the ZIP outside the game folder and follow `README.txt` to install or remove the mod.
+2. Close the game, check your Steam account, wait for sync and [back up your saves](docs/SAVES.md). Verify the SHA-256 in the release notes. Extract the ZIP outside the game folder and follow `README.txt` to install or remove the mod. If the new Player shows **Previous version**, check the build and folder, then select **Remove** and confirm. Select **Install** to update. An unrecognized `version.dll` stays in place.
 3. Connect your OpenXR headset and controllers. Start with **Balanced** on GeForce, **Light** for a lower output limit and external frame generation off. Recenter in VR under **Settings → Recenter**. Stop if you feel uncomfortable.
 
 The Player, developer launcher and VR panel use Brazilian Portuguese on Portuguese Windows installations and English everywhere else. A saved choice takes priority. You can change it at the top of the launcher or under **Settings → Comfort → Language** in VR.

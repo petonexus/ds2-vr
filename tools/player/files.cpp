@@ -126,6 +126,20 @@ public:
         }
         return true;
     }
+    Installation Inspect(const Files& files) const {
+        if (Equals(files.payload)) return {Installed::Ours};
+        BY_HANDLE_FILE_INFORMATION info{};
+        if (!Ordinary(info) || info.nFileSizeHigh || !ds2vr::SizeIsKnown(files.previous, info.nFileSizeLow))
+            return {Installed::Other};
+        // Equals may have read the beginning of a same-size build. Hash from byte zero on this handle.
+        std::string hash;
+        DWORD error = 0;
+        if (ds2vr::Sha256HandleHex(file_, hash, error)) {
+            if (const auto* old = ds2vr::Identify(files.previous, info.nFileSizeLow, hash))
+                return {Installed::Previous, old->version};
+        }
+        return {Installed::Other};
+    }
     void WriteAndCheck(std::string_view bytes) {
         if (!WriteAll(file_, bytes) || !SetFilePointerEx(file_, {}, nullptr, FILE_BEGIN) || !Equals(bytes)) throw Error("write");
     }
@@ -521,10 +535,10 @@ std::string Files::GameVersion() const {
     return {};
 }
 
-Installed Files::State() const {
-    if (game.empty() || Missing(game / proxy)) return Installed::Missing;
-    if (payload.empty() || !Regular(game / proxy)) return Installed::Other;
-    return Held(game / proxy).Equals(payload) ? Installed::Ours : Installed::Other;
+Installation Files::State() const {
+    if (game.empty() || Missing(game / proxy)) return {};
+    if (payload.empty() || !Regular(game / proxy)) return {Installed::Other};
+    return Held(game / proxy).Inspect(*this);
 }
 
 void Files::Ready() const {
@@ -606,7 +620,7 @@ Backup CopySaves(const Files& files, SaveData expected, const Progress& progress
 
 void Files::Install(SaveData expected, const std::function<void()>& verify, const Progress& progress) const {
     Ready();
-    if (State() != Installed::Missing) throw Error("occupied");
+    if (State().kind != Installed::Missing) throw Error("occupied");
     const auto backup = CopySaves(*this, expected, progress);
     progress("install");
     const Held program(game / executable);
@@ -628,21 +642,29 @@ void Files::Install(SaveData expected, const std::function<void()>& verify, cons
     }
 }
 
-void Files::Remove() const {
+void Files::Remove(std::string_view previous_build) const {
     Closed(*this);
     Local(game);
     // Removal still works after a game update. Delete on the handle just compared, never by a path checked earlier.
     if (!Regular(game / executable) || !Regular(game / proxy) || payload.empty()) throw Error("foreign");
-    Held file(game / proxy, GENERIC_READ | DELETE);
-    if (!file.Equals(payload)) throw Error("foreign");
-    Closed(*this);
-    file.Remove();
+    {
+        Held file(game / proxy, GENERIC_READ | DELETE);
+        const auto found = file.Inspect(*this);
+        const auto expected = previous_build.empty() ? Installed::Ours : Installed::Previous;
+        if (found.kind != expected || found.previous_build != previous_build) throw Error("foreign");
+        Closed(*this);
+        BY_HANDLE_FILE_INFORMATION info{};
+        if (!file.Ordinary(info)) throw Error("foreign");
+        file.Remove();
+    }
+    // Windows may defer deletion while a reader is still open. Never retry by name.
+    if (!Missing(game / proxy)) throw Error("verify-remove");
 }
 
 void Files::Play(SaveData expected, const std::function<void()>& verify, const std::function<void()>& launch,
                  const Progress& progress) const {
     Ready();
-    if (State() != Installed::Ours) throw Error("foreign");
+    if (State().kind != Installed::Ours) throw Error("foreign");
     const auto backup = CopySaves(*this, expected, progress);
     // Hold both files through the last save check and the call that hands the request to Steam.
     const Held program(game / executable), file(game / proxy);

@@ -46,7 +46,8 @@ WITH THE LAUNCHER
 1. Open DS2 VR Player.exe. The local page opens in a separate Edge window when available.
    If Edge is missing or cannot start, the launcher uses your default browser. No Python is required.
    If you see the old OFXR notice, click Confirm change before switching languages or playing.
-2. Check the game folder. If you see Installed, skip to step 3. To switch versions, see UPDATING.
+2. Check the game folder. If you see Installed, skip to step 3.
+   If you see Previous version, check the build, click Remove and confirm. See UPDATING below.
    If another mod uses version.dll, stop. The Player keeps that file intact.
    Click Install. Stop if the backup fails.
    Watch the file count as the saves are copied and checked. Wait for Installed and the Play now button.
@@ -202,20 +203,24 @@ The ZIP excludes images and saves. Hand positions and fault registers require yo
 
 REMOVAL
 Exit from the game menu. Wait until the game and VR have closed. If either stays open, note how long you waited.
-Click Remove in the same Player that installed the mod.
+In this Player, check the game folder and the installed build. Click Remove and confirm.
+This removes only the verified version.dll. It also works with recognized earlier builds, including Alpha 1.
 Check the regular game and your progress through Steam. Removing the mod does not restore older saves.
 Without the launcher, check version.dll against the SHA-256 in the installed version's guide. If it differs, stop.
 If it matches, remove only that version.dll from the game folder.
 Keep %LOCALAPPDATA%\ds2vr. It contains your save backups, settings and logs.
 
 SWITCHING VERSIONS
-To use the Dev launcher, close the game and click Remove in the Player that installed the mod.
+To use the Dev launcher, close the game and click Remove in a Player that recognizes the installed build.
 To return to the Player, end the Dev session and wait for cleanup before installing. Keep your settings.
 
 UPDATING
-Keep the old package. Remove the installed version with the launcher from that package.
-For a manual install, check version.dll against the SHA-256 in the previous guide before removing it.
-If the file differs, stop. Extract the new package to a separate folder and follow the installation steps again.
+Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
+If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
+The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.
+You can stop after removal. Your saves, backups and settings stay in place.
+If it shows Another DLL, stop. Leave the file in place and check which mod or build installed it.
+You can use the original Player if your build is missing from the list. Never overwrite an unknown DLL.
 
 UNSIGNED FILES   |   SHA-256
 DS2 VR Player.exe

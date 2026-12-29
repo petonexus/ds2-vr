@@ -152,6 +152,17 @@ class PlayerPackage(unittest.TestCase):
         self.assertEqual(target.read_bytes(), saved)
         self.assertFalse(list(self.root.glob("*.partial")))
 
+    def test_the_new_player_can_remove_a_verified_earlier_build(self):
+        files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
+        for name, section, terms in (
+            ("README.txt", "UPDATING", ("new Player", "Previous version", "Remove", "Install", "SHA-256", "Another DLL")),
+            ("LEIA-ME.txt", "ATUALIZAÇÃO", ("novo Player", "Versão anterior", "Remover", "Instalar", "SHA-256", "Outra DLL")),
+        ):
+            text = files[name].decode("utf-8-sig").replace("\r\n", "\n").split("\n" + section + "\n")[1].split("\n\n")[0]
+            for term in terms:
+                self.assertIn(term, text)
+                text = text.split(term, 1)[1]
+
     def test_switching_to_development_preserves_the_player_profile(self):
         files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
         for name, action in (("LEIA-ME.txt", "Remover"), ("README.txt", "Remove")):
@@ -177,7 +188,7 @@ class PlayerPackage(unittest.TestCase):
 
     def test_stale_launcher_is_checked_independently_of_the_dll(self):
         made = self.launcher.stat().st_mtime
-        for name in ("player/files.cpp", "player/player.js", "player/player.html", "player/player.css", "player/icon.py",
+        for name in ("player/files.cpp", "player/previous_builds.h", "player/player.js", "player/player.html", "player/player.css", "player/icon.py",
                      "player/assets.rc.in", "player/names.h.in", "player/CMakeLists.txt", "launcher/page.html", "launcher/page.css"):
             with self.subTest(asset=name):
                 asset = self.root / "tools" / name

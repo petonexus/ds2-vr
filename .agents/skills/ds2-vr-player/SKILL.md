@@ -21,6 +21,7 @@ Start with [AGENTS.md](../../../AGENTS.md) and [the Windows setup](../../../docs
 3. For menus, distinguish analog navigation from D-pad input. Center the stick, keep the hand beside the same ear, then move that stick again. Both sides work in menus without Grip. For missing labels in a real-time scene, check the build. Alpha 2 can request a flat picture while the stick stays centered. Verify both eyes and neutral input before sending a direction. The original Alpha 1 lacks this feature.
 4. Keep setup advice conservative. A previous play session is evidence for the recorded hardware and build only. Distinguish an unknown GPU from an unsupported one.
 5. For FPS changes, check the switch under Picture in Player, Comfort → Picture and text in Dev and Settings → Frame stats in the Player headset panel. Start with the counter off. Reload both saved states. Check both eyes during a head turn, menu entry and return, and the wrist photo. Compare Original, Generated and Submitted independently. Use F6 for OFXR output.
+6. For updates, follow [Recognizing an earlier Player](../../../docs/BUILD.md#recognizing-an-earlier-player). In a stand-in, test **Previous version → Remove → Install**, cancellation, a DLL changed after confirmation and a file from another mod. The new Player must preserve saves, backups, settings and all unrecognized DLLs.
 
 ## Choose checks from the root
 

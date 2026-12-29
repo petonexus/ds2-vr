@@ -12,7 +12,7 @@ A **R47 · Alpha 2** traz um contador opcional de FPS no visor e uma forma de ve
 ## Quero jogar
 
 1. Consulte o [guia do Player](https://github.com/petonexus/ds2-vr-releases/blob/main/README.pt-BR.md) e as [notas da versão](https://github.com/petonexus/ds2-vr-releases/releases). Quando o pacote estiver disponível, escolha em **Assets** o ZIP do mod que contém `DS2 VR Player.exe` e `LEIA-ME.txt`. Os arquivos automáticos “Source code” são para desenvolvimento.
-2. Feche o jogo, confira a conta do Steam, aguarde a sincronização e [guarde uma cópia dos saves](docs/SAVES.md). Confira o SHA-256 nas notas da versão. Extraia o ZIP fora da pasta do jogo e siga o `LEIA-ME.txt` para instalar ou remover o mod.
+2. Feche o jogo, confira a conta do Steam, aguarde a sincronização e [guarde uma cópia dos saves](docs/SAVES.md). Confira o SHA-256 nas notas da versão. Extraia o ZIP fora da pasta do jogo e siga o `LEIA-ME.txt` para instalar ou remover o mod. Se o novo Player mostrar **Versão anterior**, confira a versão e a pasta, clique em **Remover** e confirme. Clique em **Instalar** para atualizar. O Player preserva uma `version.dll` desconhecida.
 3. Conecte o visor OpenXR e os controles. Na GeForce, comece em **Balanced**. Para reduzir a resolução, escolha **Leve**. Deixe a geração externa de quadros desligada. No visor, use **Ajustes → Centralizar**. Pare se sentir desconforto.
 
 Se o Windows estiver em português, o Player, o launcher Dev e o painel de VR começam em português do Brasil. Em qualquer outro idioma, inclusive se a detecção falhar, começam em inglês. A escolha salva tem prioridade. Para trocar, use o seletor no topo do launcher ou **Ajustes → Conforto → Idioma** no visor.

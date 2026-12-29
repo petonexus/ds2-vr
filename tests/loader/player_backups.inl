@@ -221,13 +221,56 @@ void Handoff(player::Files files) {
     fs::remove(proxy);
     files.Install(present, protect_game);
     auto next = files;
-    next.payload = "new build";
-    Require(next.State() == player::Installed::Other, "a new package leaves its predecessor intact");
-    files.Remove();
+    next.payload = "newer package";  // All three have the same size. A failed byte comparison must rewind for hashing.
+    Require(next.State().kind == player::Installed::Other, "an unlisted predecessor stays protected");
+    const ds2vr::Build earlier[] = {
+        {"first", 13, "779dc47aba84c6adaed5ca7dc23445e0faa83ebf22b52f34708a5c5c32e114d7"},
+        {"second", 13, "b3ceccd4312910664adbe08539975ae132d33d41839352288f3c5a4ac2998807"},
+    };
+    next.previous = earlier;
+    bool running = false;
+    next.running = [&] { return running; };
+    player::App updater(next, {});
+    const auto recognized = Ask(updater, kState);
+    Require(Field(recognized, "installed").number == 3 && Field(recognized, "previous_build").text == "first",
+            "identify a verified previous build without the old launcher");
+    constexpr auto remove_first = R"({"action":"remove","game_revision":"0","confirm":true,"previous_build":"first"})";
+    Ask(updater, kRemove, "foreign");
+    Ask(updater, R"({"action":"remove","game_revision":"0","previous_build":"first"})", "choice");
+    Ask(updater, R"({"action":"remove","game_revision":"0","confirm":true,"previous_build":1})", "choice");
+    running = true;
+    Ask(updater, remove_first, "running");
+    running = false;
+    bool blocked = false;
+    try {
+        next.Play(present, [] {}, [] { Require(false, "never start Steam with a previous package"); });
+    } catch (const std::runtime_error& e) { blocked = std::string_view(e.what()) == "foreign"; }
+    Require(blocked && Read(proxy) == files.payload, "recognition permits only confirmed removal");
+    const auto alias = files.home / "linked";
+    fs::create_hard_link(proxy, alias);
+    Require(next.State().kind == player::Installed::Other, "a linked DLL cannot be removed");
+    Ask(updater, remove_first, "foreign");
+    fs::remove(alias);
+    for (const std::string_view replacement : {"current builD", "other payload", "newer package"}) {
+        Save(proxy, replacement);
+        Ask(updater, remove_first, "foreign");
+        Require(Read(proxy) == replacement, "confirmation does not carry over to a different DLL");
+    }
+    Save(proxy, files.payload);
+    const auto profile = files.home / "fit.json";
+    Save(profile, "{}");
+    const auto retained = files.home / "backups" / "existing";
+    Save(retained, "backup");
+    Save(exe, "game update");
+    const auto removed = Ask(updater, remove_first);
+    Require(!fs::exists(proxy) && Field(removed, "installed").number == 0 && Field(removed, "previous_build").text.empty() &&
+            Read(retained) == "backup" && Read(profile) == "{}" && Read(exe) == "game update",
+            "remove a recognized build after a game update without changing the profile or backups");
+    Save(exe, "abc");
     next.Install(present, [] {});
-    Require(next.State() == player::Installed::Ours && files.State() == player::Installed::Other,
-            "remove with the old launcher before installing the new package");
-    next.Remove();
+    Require(next.State().kind == player::Installed::Ours && files.State().kind == player::Installed::Other,
+            "the new launcher installs after removal, the old one cannot remove a future build");
+    Ask(updater, kRemove);
     clean();
     Require(!fs::exists(proxy) && Read(exe) == "abc" && Read(files.saves / kManual) == "untouched",
             "upgrade followed by removal leaves the game and save alone");

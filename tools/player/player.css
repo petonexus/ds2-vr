@@ -21,7 +21,8 @@ button.main:has(.glyph){min-width:164px;min-height:50px;font-size:22px}
 button:not(.main,.tile):disabled{color:var(--dim);opacity:.75}
 #play .glyph{fill:currentColor;stroke-width:1}
 #remove{border-color:transparent;color:var(--dim)}
-#remove:hover:enabled{border-color:var(--warn);color:var(--warn)}
+#remove.previous:enabled,#remove:hover:enabled{border-color:var(--warn);color:var(--warn)}
+#remove.previous:hover:enabled{background:#37271d}
 :focus-visible{outline:2px solid #fff2a7;outline-offset:2px}
 .panel .label{letter-spacing:.11em}
 .panel .label .glyph{color:var(--cyan)}
