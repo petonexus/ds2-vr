@@ -2,7 +2,11 @@
 
 [English](README.md) · **Português** · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**R47 · Alpha 2**　Mod de VR gratuito e não oficial para *Death Stranding 2: On the Beach* no Steam. Carregue caixas com as duas mãos, consulte o pulso e dirija em primeira pessoa.
+**Alpha 2**　Mod de VR gratuito e não oficial para *Death Stranding 2: On the Beach* no Steam. Carregue caixas com as duas mãos, consulte o pulso e dirija em primeira pessoa.
+
+**Nosso foco é uma experiência imersiva em VR.** A [meta para a versão 1.0](docs/ROADMAP.pt-BR.md) é que você consiga terminar a campanha com conforto usando apenas os dois controles de VR, combinando gestos, botões e analógicos.
+
+O suporte dedicado a **gamepad** depende de uma contribuição da comunidade. Quem quiser implementá-lo pode [propor um esquema de controles](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) e [enviar um pull request para avaliação](CONTRIBUTING.md#gamepad-support).
 
 [FPS no visor](https://github.com/petonexus/ds2-vr-releases/blob/main/README.pt-BR.md#fps-em-vr) · [Como ler as escolhas](https://github.com/petonexus/ds2-vr-releases/blob/main/README.pt-BR.md#como-ler-uma-escolha) · [Atualizar o Player](https://github.com/petonexus/ds2-vr-releases/blob/main/README.pt-BR.md#remover-ou-atualizar)
 

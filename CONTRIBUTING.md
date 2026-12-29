@@ -25,6 +25,12 @@ Keep saves, recordings, game files, extracted assets, decompiled code, crash dum
 
 Read the [roadmap](docs/ROADMAP.md) for current priorities. Ideas beyond it are welcome. Use [Feature idea](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) to describe one moment that could be easier in VR. Include an interaction that should keep working and a way to check the improvement. Discuss large changes before implementing them. The project currently reviews optional features as changes to the source tree.
 
+## Gamepad support
+
+Our priority is immersive first-person VR with two motion controllers. Dedicated gamepad support is outside the current roadmap and depends on a community implementation.
+
+If you want to build it, [propose a control scheme](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) for discussion. Pick an action such as picking up cargo. Describe how the player would do it with a gamepad and how the existing VR gesture would keep working. When you [submit a pull request](#make-a-change), include steps to check both input methods and flag anything you couldn't test.
+
 ## Make a change
 
 The [development workflow](docs/DEVELOPMENT.md) walks through a player report and shows which checks to run. If you use a coding agent, start with [AGENTS.md](AGENTS.md). The [optional skills](docs/DEVELOPMENT.md#optional-skills) also work as manual checklists.

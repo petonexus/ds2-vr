@@ -2,7 +2,11 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · **简体中文** · [日本語](README.ja.md)
 
-**R47 · Alpha 2**　这是 Steam 版《死亡搁浅 2：冥滩之上》的免费非官方 VR 模组。你可以用第一人称视角行走，双手搬运货物，用体感控制器驾驶载具。
+**Alpha 2**　这是 Steam 版《死亡搁浅 2：冥滩之上》的免费非官方 VR 模组。你可以用第一人称视角行走，双手搬运货物，用体感控制器驾驶载具。
+
+**我们优先考虑第一人称 VR 的沉浸感。** [1.0 版的目标](docs/ROADMAP.zh-CN.md)是让你只用左右两个 VR 控制器，配合手势、按键和摇杆，就能舒适地完成全部主线剧情。
+
+**传统游戏手柄**的专门支持需要社区成员来实现。如果你愿意参与开发，欢迎先[提出操作方案](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md)，再[通过拉取请求提交代码供审核](CONTRIBUTING.md#gamepad-support)。
 
 [头显内的帧率显示](https://github.com/petonexus/ds2-vr-releases/blob/main/README.zh-CN.md#帧率显示) · [查看完整选项](https://github.com/petonexus/ds2-vr-releases/blob/main/README.zh-CN.md#查看选项) · [更新 Player](https://github.com/petonexus/ds2-vr-releases/blob/main/README.zh-CN.md#卸载或更新)
 
