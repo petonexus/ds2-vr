@@ -59,8 +59,9 @@ public:
     bool KeepStops(ID3D12GraphicsCommandList* list, ID3D12Resource* vectors, ID3D12Resource* picture, D3D12_RESOURCE_STATES state,
                    const std::array<render::MiddleOutput, 2>& eyes, std::uint64_t draw, std::string_view made, std::string& why, bool more = false);
     // What was kept for this draw, or null. The card has written it once it has finished the picture of the same draw. A
-    // reader holds it until the card has read it.
-    std::shared_ptr<const PairGuide> Find(std::uint64_t draw) const;
+    // reader holds it until the card has read it. Only the headset, after the ring's copy has finished, says
+    // arrived. Looking up a guide for any other reason must not shorten the history of pictures still in flight.
+    std::shared_ptr<const PairGuide> Find(std::uint64_t draw, bool arrived = false);
     // With the option of one eye, on the thread that shows the picture: what the game wrote for this draw, and what is found for it from
     // then on, which has both eyes.
     std::shared_ptr<const PairGuide> Written(std::uint64_t draw) const;
@@ -83,10 +84,19 @@ private:
         std::uint64_t draw = 0;
     };
 
-    void Name(ID3D12Resource* vectors, std::size_t place);
+    void Name(ID3D12Resource* vectors, std::size_t place, bool clear_old = false);
+    void Retired(std::size_t place) { retired_[place] = ++revision_; }
+    void ClearOldNames(ID3D12Resource* vectors, std::size_t writing);
 
     mutable std::mutex lock_;
     std::array<std::shared_ptr<PairGuide>, kPlaces> places_;
+    struct LastUse {
+        bool fits_both = false, arrived = false;
+    };
+    std::array<LastUse, kPlaces> last_{};
+    std::array<std::uint64_t, 2> shapes_{};  // last pair needing both views, last needing only one
+    std::array<std::uint64_t, kPlaces> retired_{};
+    std::uint64_t revision_ = 0;
     std::size_t next_ = kPlaces;  // where Place let SkyMotion write
     std::vector<Replaced> replaced_;
     std::deque<std::shared_ptr<const PairGuide>> complete_;

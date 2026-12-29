@@ -105,7 +105,7 @@ void OwnFrames::Arrived(std::shared_ptr<const render::RingPicture> picture, std:
     before_ = std::move(newest_);
     newest_ = {std::move(picture), nullptr, head};
     const auto& at = *newest_.picture;
-    if (!at.flat) newest_.guide = GamePairGuides().Find(at.head.draw_id);
+    if (!at.flat) newest_.guide = GamePairGuides().Find(at.head.draw_id, true);
     const bool pairs = !at.flat && before_.picture && !before_.picture->flat && KindOf(at) == KindOf(*before_.picture);
     if (!at.flat) ++unhelped_;
     const bool heads = pairs && head && before_.head && head->epoch == before_.head->epoch;
