@@ -93,18 +93,23 @@ def middle(values, part=.5):
     return round(values[min(len(values) - 1, int(len(values) * part))] / 1000, 1) if values else None
 
 
+def session(status):
+    return (status.get("pair_path") or {}).get("xr_session_generation")
+
+
 def stretches(statuses, after=0):
     """Keep each ring entry once. A menu, new clock or restart breaks the link to the preceding camera."""
-    batch, clock, last = [], None, after or 0
+    batch, clock, last, epoch = [], None, after or 0, None
     for status in statuses:
         number = (status.get("pair_load") or {}).get("last_pair")
         playing = status.get("on", True) and status.get("state", "eyes") == "eyes"
         current = (status.get("display_period_ns") or 0, status.get("pair_limit_hz") or 0) if playing else None
         restart = number is not None and number < last
-        if restart or current != clock:
+        if restart or current != clock or session(status) != epoch:
             if batch:
                 yield clock, new_pairs(batch, after), batch
             batch, clock, after = [], current, 0 if restart else last
+            epoch = session(status)
         if current:
             batch.append(status)
         if number is not None:
@@ -236,6 +241,9 @@ def portion(samples):
     settings = {key: statuses[0].get(key) for key in SETTINGS}
     counts = {key: delta(statuses, key) for key in COUNTERS}
     why = [key for key in SETTINGS if any(vr.get(key) != settings[key] for vr in statuses)]
+    settings["xr_session_generation"] = session(statuses[0])
+    if any(session(vr) != settings["xr_session_generation"] for vr in statuses):
+        why.append("xr_session_generation")
     if any(not vr.get("on", True) or vr.get("state") != "eyes" for vr in statuses):
         why.append("outside gameplay")
     if not settings["display_period_ns"] or elapsed <= 0:

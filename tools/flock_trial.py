@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import card_memory
+import card_window
 import gpu_meter
 import human_bike
 import motion_log
@@ -31,6 +32,7 @@ class Flock:
         self.stage, self.rows, self.fillers = stage, [], []
         self.memory = card_memory.Reader(getattr(stage, "pid", 0))
         self.parts, self.began = [], stage.clock()
+        self.samples = []
 
     def now(self):
         vr = self.stage.ask("vr", "status")
@@ -46,6 +48,7 @@ class Flock:
             last = self.row(name, last)
             samples.append(last)
         data = portion(samples)
+        self.samples = samples
         self.parts.append(dict(part=name, start=round(samples[0][0], 3), **data))
         self.stage.note(parts=self.parts)
         return data["pairs_hz"]
@@ -151,6 +154,21 @@ class Flock:
         finally:
             place.write_bytes(kept)
             os.utime(place, ns=(was.st_atime_ns, was.st_mtime_ns))
+
+    def card(self, name, before):
+        """Only the already marked DLSS and headset lists. No extra work on the GPU or wait for its queue."""
+        first = len(self.parts) - 1
+        with card_window.Capture(self.stage) as capture:
+            if not capture.run:
+                self.stage.note(**{f"card {name}": dict(before=before, unavailable=capture.error)})
+                return before
+            during = self.part(f"{name} GPU", 7, settled=True)
+            samples = self.samples
+        after = self.part(f"{name} GPU off", 8)
+        gpu, why = capture.read(samples)
+        self.stage.note(**{f"card {name}": dict(before=before, during=during, after=after, gpu=gpu,
+                                              interruptions=self.changes(first) + why)})
+        return after
 
     def reduced(self, name, before):
         """Time the game's draw jobs in a separate window, between two measurements without the item reader."""
@@ -329,6 +347,8 @@ def run(stage):
             stage.pause(1)
             stage.look(name, full=True)
             there = flock.part(name, 8)  # the first second after each picture stays out
+            if os.environ.get("DS2VR_TRIAL_CARD") == "1":
+                there = flock.card(name, there)
             if os.environ.get("DS2VR_TRIAL_TECH29") == "1":
                 there = flock.reduced(name, there)
             if os.environ.get("DS2VR_TRIAL_SURVEY") == "1":

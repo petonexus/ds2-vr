@@ -43,7 +43,7 @@ public:
         double since = 0;          // seconds from the camera of the pair before to its own. 0: not two yet
     };
     Newest Last() const;
-    std::string Json() const;  // lifetime sums, to be read as differences, and the last pairs one by one
+    std::string Json(bool clocks = false) const;  // sums, last pairs, and their camera stamps only for a GPU sample
     unsigned camera_thread() const { return thread_; }
     unsigned showing_thread() const { return showing_; }
 

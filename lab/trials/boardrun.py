@@ -1,5 +1,7 @@
 import os
+from contextlib import nullcontext
 
+from card_window import Capture
 from body_measure import BoardRun
 
 
@@ -17,15 +19,21 @@ def trial(stage):
         views = os.environ.get("DS2VR_TRIAL_BOARD_VIEWS") == "1"
         if views:
             ride.stationary("start")
-        for pressure in (.52, 1.0, .75, 0.0):
-            start = len(ride.rows) - 1
-            stage.sim(f"trigger r {pressure}")
-            for _ in range(30):
-                stage.pause(.2)
-                ride.sample(pressure)
-            ride.section(start, pressure)
+        with Capture(stage) if os.environ.get("DS2VR_TRIAL_CARD") == "1" else nullcontext() as capture:
+            if capture and capture.run:
+                ride.sample(0)
+            try:
+                for pressure in (.52, 1.0, .75, 0.0):
+                    ride.throttle(pressure)
+            finally:
+                if capture and capture.run:
+                    stage.sim("trigger r 0")
         ride.finish()
         stage.look("coasting")
+        if capture:
+            if capture.run:
+                stage.pause(8)
+            ride.card(capture)
         if views:
             ride.stationary("end")
     finally:

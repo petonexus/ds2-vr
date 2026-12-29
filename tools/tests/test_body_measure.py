@@ -167,12 +167,17 @@ class Floor(unittest.TestCase):
 
 
 class Riding(unittest.TestCase):
-    def measure(self, views=False):
+    def measure(self, views=False, gpu=False):
         player, calls = Player(), []
         player.driving = player.riding_board = True
         player.stage.context["scene"] = "open-ground"
 
         def record(*words):
+            if words[:2] == ("time", "card"):
+                self.assertFalse(player.pressed.get(("trigger", "r")))
+                data = dict(run=17, issued=2, valid=2, pending=0, invalid=0, missed=0,
+                            slowest=[dict(draw_qpc=8050), dict(draw_qpc=18000)])
+                return dict(ok=True, run=17, capturing=words[-1] == "start", game=data, eyes=data.copy())
             reply = player.answer(*words)
             if words == ("vr", "status"):
                 calls.append(words)
@@ -184,12 +189,12 @@ class Riding(unittest.TestCase):
                     rows[49 - n][0] = 176000
                 reply.update(pairs=n, frames=3 * n, one_eye_single=n, frames_repeated=n, pair_limit_hz=30,
                              display_period_ns=11111111, picture_form="balanced", eye_percent=80,
-                             pair_load=dict(pairs=n, last_pair=n, last_pairs=rows),
+                             pair_load=dict(pairs=n, last_pair=n, last_pairs=rows, draw_qpc=list(range(8001 + n - len(rows), 8001 + n))),
                              game_memory=dict(used_mb=11500, budget_mb=12000, demoted_mb=78 if n == 50 else 0))
             return reply
 
         player.stage.ask.side_effect = record
-        with mock.patch.dict(os.environ, {"DS2VR_TRIAL_BOARD_VIEWS": "1" if views else "0"}):
+        with mock.patch.dict(os.environ, {"DS2VR_TRIAL_BOARD_VIEWS": "1" if views else "0", "DS2VR_TRIAL_CARD": "1" if gpu else "0"}):
             trial.load("boardrun")(player.stage)
         notes = {key: v for call in player.stage.note.call_args_list for key, v in call.kwargs.items()}
         return player, notes, len(calls)
@@ -205,6 +210,18 @@ class Riding(unittest.TestCase):
         self.assertEqual(sections[3]["speed_m_s"], 0)
         self.assertEqual(notes["board_run"][49]["demoted_mb"], 78)
         self.assertFalse(p.pressed.get(("trigger", "r")))
+        self.assertNotIn("board_gpu", notes)
+
+    def test_card_window_labels_only_the_section_that_includes_the_original_camera(self):
+        player, notes, calls = self.measure(gpu=True)
+        self.assertEqual(calls, 123)
+        self.assertFalse(player.pressed.get(("trigger", "r")))
+        self.assertEqual(notes["board_gpu"]["interruptions"], [])
+        for group in ("game", "eyes"):
+            linked, unknown = notes["board_gpu"]["gpu"][group]["slowest"]
+            self.assertEqual([linked["source_pair"], linked["pressure"]], [50, 1.0])
+            self.assertEqual(linked["source_spacing_us"], 176000)
+            self.assertIsNone(unknown["pressure"])
 
     def test_the_optional_road_and_ground_comparisons_happen_parked_at_both_ends(self):
         player, notes, _ = self.measure(views=True)

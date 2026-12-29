@@ -46,8 +46,18 @@ void Own(const fs::path& stand_in, const fs::path& mod) {
         Check(more("own_made") > more("pairs") && more("frames") > 2 * more("pairs"), std::string("two frames in three are made: ") + when);
         Check(Number(bench.Status(), "xr_failures") == refused, "the runtime takes them all");
     };
+    Check(Has(game.Ask("time card start"), "\"capturing\": true"), "mark only this stretch of the headset queue");
     makes("first");
+    Check(Has(bench.Status(), "\"draw_qpc\": ["), "the source pairs carry their unrounded camera clocks during the sample");
+    Check(Has(game.Ask("time card stop"), "\"capturing\": false"), "close the window without waiting on the card");
     CheckMotion(bench);
+    const auto since = Number(bench.Status(), "frames");
+    game.Until("the outstanding timestamp slots to come around again", [&] { return Number(bench.Status(), "frames") > since + 40; });
+    const auto measured = game.Ask("time card");
+    Check(Has(measured, "\"eyes\": {") && Number(measured, "issued") == 0, "the stand-in has no DLSS pass: " + measured);
+    const auto eyes = measured.substr(measured.find("\"eyes\": {"));
+    Check(!Number(eyes, "pending") && Number(eyes, "valid") > 20 && Has(eyes, "\"generated\": {") &&
+              !Has(bench.Status(), "\"draw_qpc\": ["), "measured the generated pictures and stopped collecting camera stamps: " + eyes);
 
     // The stand-in reports the input scale passed through the panel and the actual OpenXR pacing.
     // It has no DLSS render pass, so neither the pixel count nor sharpness can be measured here.
@@ -107,7 +117,11 @@ void Own(const fs::path& stand_in, const fs::path& mod) {
         game.Ask("vr off");
         game.Until("VR to stop when asked", [&] { return Has(bench.Status(), "\"state\": \"off\""); });
     };
+    Check(Has(game.Ask("time card start"), "\"capturing\": true"), "a trial that gets interrupted by closing VR");
     off();
+    const auto ended = game.Ask("time card");
+    Check(Has(ended, "\"capturing\": false") && Has(ended, "\"game\": {\"run\": 0") && Has(ended, "\"eyes\": {\"run\": 0") &&
+              !Has(bench.Status(), "\"draw_qpc\": ["), "closing VR cancels both samples: " + ended);
     Check(Has(game.Ask("refuse queue"), "\"ok\": true") && Has(game.Ask("vr on"), "\"ok\": true"), "the mode cannot open");
     bench.WaitEyes();
     status = bench.Status();

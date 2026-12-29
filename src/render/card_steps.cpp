@@ -22,23 +22,38 @@ bool CardSteps::Make(ID3D12GraphicsCommandList* list) {
     return !refused_;
 }
 
-void CardSteps::Begin(ID3D12GraphicsCommandList* list) {
+void CardSteps::Begin(ID3D12GraphicsCommandList* list, std::int64_t draw_qpc) {
     list_ = nullptr;
     if (!seen_ && !Make(list)) return;
     slot_ = (slot_ + 1) % kLists;
     Read(slot_);
+    auto& tag = tags_[slot_];
+    tag = {};
+    if (const auto run = active_.load(std::memory_order_relaxed)) {
+        const std::unique_lock lock(sample_lock_, std::try_to_lock);
+        if (!lock) ++missed_;
+        else if (run == active_) {
+            tag = {run, used_[slot_] ? seen_[slot_ * kMarks] : 0, draw_qpc};
+            ++sample_.issued;
+        }
+    }
     used_[slot_] = 0;
     list_ = list;
     Mark("");
 }
 
 void CardSteps::Mark(const char* step) {
-    if (!list_ || used_[slot_] >= kMarks) return;
+    if (!list_) return;
+    if (used_[slot_] >= kMarks) {
+        tags_[slot_].overflow = true;
+        return;
+    }
     names_[slot_][used_[slot_]] = step;
     list_->EndQuery(clock_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, slot_ * kMarks + used_[slot_]++);
 }
 
-void CardSteps::End() {
+void CardSteps::End(bool generated) {
+    if (list_) tags_[slot_].generated = generated;
     if (list_) list_->ResolveQueryData(clock_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, slot_ * kMarks, used_[slot_], times_.Get(), UINT64{slot_} * kMarks * sizeof(UINT64));
     list_ = nullptr;
 }
@@ -49,11 +64,16 @@ void CardSteps::Forget() {
     seen_ = nullptr;
     used_ = {}, lists_ = 0;
     taken_.clear();
+    tags_ = {};
+    CancelSample();
+    const std::lock_guard lock(told_);
+    json_ = "{}";
 }
 
 void CardSteps::Read(UINT slot) {
-    if (used_[slot] < 2) return;
     const auto* at = seen_ + slot * kMarks;
+    if (tags_[slot].run) Collect(slot, at);
+    if (used_[slot] < 2) return;
     const auto us = [&](UINT64 from, UINT64 to) { return static_cast<float>(static_cast<double>(to - from) * 1e6 / static_cast<double>(ticks_)); };
     for (UINT i = 1; i < used_[slot]; ++i)
         if (at[i] >= at[i - 1]) taken_[names_[slot][i]].push_back(us(at[i - 1], at[i]));
@@ -74,6 +94,66 @@ void CardSteps::Read(UINT slot) {
 std::string CardSteps::Json() const {
     const std::scoped_lock lock(told_);
     return json_;
+}
+
+void CardSteps::StartSample(std::uint64_t run) {
+    const std::lock_guard lock(sample_lock_);
+    sample_ = {};
+    sample_.rows.reserve(4096);  // a board ride at 144 Hz, allocated on the requesting thread
+    sample_.run = run;
+    missed_ = 0;
+    active_ = run;
+}
+
+void CardSteps::StopSample() {
+    const std::lock_guard lock(sample_lock_);
+    active_ = 0;
+}
+
+void CardSteps::CancelSample() {
+    const std::lock_guard lock(sample_lock_);
+    active_ = 0;
+    missed_ = 0;
+    sample_ = {};
+}
+
+CardSteps::Measurement CardSteps::Sample() const {
+    const std::lock_guard lock(sample_lock_);
+    auto copy = sample_;
+    copy.missed = missed_.load();
+    return copy;
+}
+
+void CardSteps::Collect(UINT slot, const UINT64* times) {
+    const auto& tag = tags_[slot];
+    const std::unique_lock lock(sample_lock_, std::try_to_lock);
+    if (!lock) {
+        ++missed_;
+        return;
+    }
+    if (tag.run != sample_.run) return;
+    ++sample_.read;
+    const auto n = used_[slot];
+    // If the game discarded the command list, its readback still holds the previous
+    // occupant's marks. Do not attribute those to the new camera.
+    if (n < 2 || tag.overflow || !times[0] || times[0] == tag.old || !std::is_sorted(times, times + n)) {
+        ++sample_.invalid;
+        return;
+    }
+    if (sample_.rows.size() == sample_.rows.capacity()) {
+        ++missed_;
+        return;
+    }
+    const auto us = [&](UINT64 ticks) { return static_cast<float>(static_cast<double>(ticks) * 1e6 / static_cast<double>(ticks_)); };
+    auto& row = sample_.rows.emplace_back();
+    row.draw_qpc = tag.draw_qpc;
+    row.generated = tag.generated;
+    row.total_us = us(times[n - 1] - times[0]);
+    row.count = n - 1;
+    for (UINT i = 1; i < n; ++i) {
+        row.names[i - 1] = names_[slot][i];
+        row.us[i - 1] = us(times[i] - times[i - 1]);
+    }
 }
 
 CardSteps& OwnSteps() {

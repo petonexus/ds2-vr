@@ -59,6 +59,50 @@ int main() {
     gpu.Finish();
 
     steps.Forget();
+    Check(steps.Json() == "{}", "a session that starts again cannot report the previous GPU times");
     run(render::CardSteps::kLists + kWindow);
     Check(Of(steps.Json(), "copies", 2) == kWindow, "it starts again after it was let go");
+
+    // A slow scene can end before a single rolling average covers it. The sample
+    // belongs to the list at Begin, even if the result is read in a later scene.
+    const auto one = [&](std::int64_t camera, bool submit = true) {
+        steps.Begin(gpu.list.Get(), camera);
+        gpu.list->CopyResource(to.Get(), large.Get());
+        steps.Mark("eye");
+        gpu.list->CopyResource(to.Get(), large.Get());
+        steps.Mark("eye");
+        steps.End(camera == 101);
+        if (submit) gpu.Finish();
+        else {
+            bench::Must(SUCCEEDED(gpu.list->Close()) && SUCCEEDED(gpu.list->Reset(gpu.allocator.Get(), nullptr)), "discard a recorded list");
+        }
+    };
+    steps.StartSample(1);
+    one(100);
+    one(101);
+    steps.StopSample();
+    const auto closed = steps.Sample();
+    Check(closed.issued == 2 && closed.rows.empty() && !steps.capturing(), "neither stale data nor a wait when the window closes");
+    run(render::CardSteps::kLists - 2);
+    Check(steps.Sample().rows.empty(), "the first GPU result is still pending");
+    run(1);
+    const auto first = steps.Sample();
+    Check(first.rows.size() == 1 && first.rows[0].draw_qpc == 100 && !first.rows[0].generated, "one list, labeled with its original camera");
+    run(1);
+    const auto both = steps.Sample();
+    Check(both.rows.size() == 2 && both.rows[1].draw_qpc == 101 && both.rows[1].generated &&
+              both.rows[1].count == 2 && both.rows[1].total_us > 0 && !both.invalid, "the second list has both steps and the generated label");
+    steps.StartSample(2);
+    one(102);
+    steps.StopSample();
+    steps.StartSample(3);
+    one(103);
+    one(104, false);
+    steps.StopSample();
+    run(render::CardSteps::kLists + 1);
+    const auto last = steps.Sample();
+    Check(last.run == 3 && last.issued == 2 && last.rows.size() == 1 && last.rows[0].draw_qpc == 103 && last.invalid == 1,
+          "a previous run and a skipped list that left old timestamps cannot leak into this one");
+    steps.Forget();
+    Check(!steps.capturing() && !steps.Sample().run, "closing the device also clears the partial sample");
 }

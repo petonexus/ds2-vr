@@ -110,6 +110,9 @@ int main() {
     each.Seen(kStart + 53 * kMs, 1, 0);                  // shown again: the first time counts
     each.Finished(kStart + 7 * kMs, kStart + 40 * kMs);  // of no pair
     const auto two = each.Json();
+    Check(two.find("draw_qpc") == std::string::npos &&
+              each.Json(true).find("\"draw_qpc\": [" + std::to_string(kStart) + "," + std::to_string(kStart + 35 * kMs) + "]") != std::string::npos,
+          "only a targeted GPU sample carries the exact camera stamps alongside the same pairs");
     Check(Field(two, "last_pair") == 2 && two.find("\"last_pairs\": [[0,17000,0,0],[35000,18000,0,100000]]") != std::string::npos, "two pairs: " + two);
     each.Finished(kStart, kStart + 28 * kMs);
     each.Finished(kStart, kStart + 60 * kMs);

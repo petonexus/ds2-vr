@@ -10,6 +10,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tools"), str(Path(__file__).resolve().parent)]
 import card_memory
+import card_window
 import flock_trial
 import stage as stages
 from fake_player import Player
@@ -108,7 +109,7 @@ class Moves(unittest.TestCase):
         game, done = Player(), []
         said = lambda name: lambda self, *_: done.append(name) or 30
         with mock.patch.dict(flock_trial.os.environ, environment), \
-             mock.patch.multiple(flock_trial.Flock, **{name: said(name) for name in ("part", "moves", "drive", "visit", "ride", "reduced", "survey", "larger", "flat")}):
+             mock.patch.multiple(flock_trial.Flock, **{name: said(name) for name in ("part", "moves", "drive", "visit", "ride", "reduced", "survey", "card", "larger", "flat")}):
             flock_trial.run(game.stage)
         return done
 
@@ -122,6 +123,7 @@ class Moves(unittest.TestCase):
             self.assertNotIn("survey", self.order())
             self.assertEqual(self.order(DS2VR_TRIAL_SURVEY="1")[2:], ["part", "survey"] * 3)
             self.assertEqual(self.order(DS2VR_TRIAL_SURVEY="1", DS2VR_TRIAL_TECH29="1")[2:], ["part", "reduced", "survey"] * 3)
+            self.assertEqual(self.order(DS2VR_TRIAL_CARD="1", DS2VR_TRIAL_TECH29="1")[2:], ["part", "card", "reduced"] * 3)
 
     def test_the_first_pass_keeps_the_players_settings_and_effects_even_when_slow(self):
         game, seen = Player(), []
@@ -177,6 +179,73 @@ class Moves(unittest.TestCase):
 
 
 class Portion(unittest.TestCase):
+    def test_gpu_camera_numbers_are_not_shared_across_game_or_headset_restarts(self):
+        for last, generation in ((2, 1), (4, 2)):
+            a = self.sample(0, 3, pair_path={"xr_session_generation": 1})
+            b = self.sample(.5, last, pair_path={"xr_session_generation": generation})
+            a[1]["pair_load"]["draw_qpc"] = [101, 102, 103]
+            b[1]["pair_load"]["draw_qpc"] = [101, 102, 103, 104][:last]
+            self.assertEqual(card_window.by_camera([a, b]), {})
+        self.assertEqual(set(card_window.by_camera([a])), {101, 102, 103})
+
+    def test_gpu_report_waits_for_the_control_window_and_keeps_only_exact_camera_matches(self):
+        stage = Player().stage
+        flock = flock_trial.Flock(stage)
+        times = dict(run=71, valid=3, issued=3, pending=0, missed=0, invalid=0)
+        game = dict(**times, slowest=[dict(draw_qpc=102), dict(draw_qpc=103), dict(draw_qpc=555)])
+        eyes = dict(**times, slowest=[dict(draw_qpc=102, generated=True)])
+        calls = []
+        def ask(*words):
+            calls.append(words)
+            if words[-1] == "start":
+                return dict(ok=True, run=71, capturing=True)
+            if words[-1] == "stop":
+                return dict(ok=True, run=71, capturing=False)
+            return dict(ok=True, run=71, capturing=False, game=game, eyes=eyes)
+        def part(name, seconds, *, settled=False):
+            calls.append((name, seconds, settled))
+            samples = [self.sample(0, 1), self.sample(.2, 3), self.sample(.4, 5)]
+            samples[1][1]["pair_load"]["draw_qpc"] = [0, 102, 103]
+            samples[2][1]["pair_load"]["draw_qpc"] = [0, 102, 103, 103, 105]
+            flock.samples = samples
+            flock.parts.append(dict(part=name, **flock_trial.portion(samples)))
+            return 10
+        stage.ask.side_effect = ask
+        flock.part = part
+        self.assertEqual(flock.card("ahead", part("ahead", 8)), 10)
+        self.assertEqual(calls[1:], [("time", "card", "start"), ("ahead GPU", 7, True), ("time", "card", "stop"),
+                                     ("ahead GPU off", 8, False), ("time", "card")])
+        out = stage.note.call_args.kwargs["card ahead"]
+        self.assertEqual(out["interruptions"], [])
+        self.assertEqual([r["source_pair"] for r in out["gpu"]["game"]["slowest"]], [2, None, None])
+        self.assertEqual(out["gpu"]["eyes"]["slowest"][0]["source_pair"], 2)
+
+    def test_a_gpu_window_never_takes_over_another_trial_and_stops_on_an_interruption(self):
+        stage = Player().stage
+        stage.ask.side_effect = [dict(ok=False, why="busy"), dict(ok=True, run=9, capturing=True), dict(ok=True, run=9, capturing=False)]
+        flock = flock_trial.Flock(stage)
+        flock.part = mock.Mock(side_effect=stages.Broken("interrupted"))
+        self.assertEqual(flock.card("ahead", 12), 12)
+        stage.ask.assert_called_once_with("time", "card", "start")
+        with self.assertRaises(stages.Broken):
+            flock.card("back", 12)
+        self.assertEqual(stage.ask.call_args_list[-1], mock.call("time", "card", "stop"))
+
+    def test_a_stale_or_incomplete_gpu_measurement_never_passes_as_a_fresh_one(self):
+        for key, value, reason in (("run", 1, "game window changed"), ("pending", 2, "game incomplete"),
+                                  ("valid", 0, "game unavailable"), ("invalid", 1, "game incomplete"), ("missed", 1, "game incomplete")):
+            times = dict(run=2, issued=10, valid=10, missed=0, invalid=0, pending=0, slowest=[])
+            stage = Player().stage
+            stage.ask.side_effect = [dict(ok=True, run=2, capturing=True), dict(ok=True, run=2, capturing=False),
+                                     dict(ok=True, run=2, capturing=False, game=times | {key: value}, eyes=times)]
+            flock = flock_trial.Flock(stage)
+            flock.part = mock.Mock(side_effect=[10, 11])
+            flock.card("back", 10)
+            out = stage.note.call_args.kwargs["card back"]
+            self.assertIn(reason, out["interruptions"])
+            if key == "run":
+                self.assertNotIn("game", out["gpu"])
+
     def test_profile_change_only_between_clean_windows_invalidates_the_comparison(self):
         for probe in ("reduced", "survey"):
             for switched in (False, True):

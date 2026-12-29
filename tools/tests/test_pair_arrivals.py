@@ -15,6 +15,18 @@ ROWS = [[0, 17000, 40000, 90000], [33333, 17000, 41000, 90000], [35000, 17000, 3
 
 
 class PairArrivals(unittest.TestCase):
+    def test_a_headset_reopening_between_polls_starts_a_new_clock_even_if_the_game_counter_continues(self):
+        def capture(n, epoch):
+            return dict(status(n, ROWS[:n]), state="eyes", pairs=n, frames=3 * n, pair_limit_hz=30,
+                        pair_path={"xr_session_generation": epoch})
+
+        a, b = capture(2, 8), capture(4, 9)
+        report = pair_arrivals.portion([(0, a, 1), (1, b, 2)])
+        self.assertIsNone(report["pairs_hz"])
+        self.assertIn("xr_session_generation", report["interruptions"])
+        self.assertEqual(report["arrivals"]["refreshes"], {4: 1})  # only the pairs after the first poll
+        self.assertEqual(pair_arrivals.summary([a, b])["refreshes"], {3: 1, 4: 1})
+
     def test_statuses_that_overlap_join_without_a_gap_or_a_double(self):
         pairs = pair_arrivals.join([status(12, ROWS[:3]), status(13, [[0, *ROWS[1][1:]], *ROWS[2:]])])
         self.assertEqual([p.number for p in pairs], [10, 11, 12, 13])

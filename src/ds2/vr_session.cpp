@@ -30,6 +30,7 @@
 #include "ds2/gun_aim.h"
 #include "ds2/hand_cargo.h"
 #include "ds2/head_pulse.h"
+#include "ds2/hook_time.h"
 #include "ds2/like_sign.h"
 #include "ds2/news_view.h"
 #include "ds2/one_eye.h"
@@ -651,7 +652,7 @@ bool VrSession::Frame(std::string& error) {
         const auto ahead = out.own && !flat ? out.own->Ahead(*out.gpu, *out.blit, part, out.dense.get()) : std::nullopt;
         const bool queued = out.gpu->Run([&](ID3D12GraphicsCommandList* list) {
             auto& steps = render::OwnSteps();
-            steps.Begin(list);
+            steps.Begin(list, out.picture ? out.picture->head.draw_qpc : 0);
             const auto* between = ahead ? *ahead : out.own && !flat ? out.own->Record(list, *out.blit, part, out.dense.get()) : nullptr;
             auto* const image = out.dense ? out.dense->inner() : frame.image;
             made = between != nullptr;
@@ -680,7 +681,7 @@ bool VrSession::Frame(std::string& error) {
                 if (drew && detail) ++own_counts_.middles;
             }
             steps.Mark("finish");
-            steps.End();
+            steps.End(made);
         }, lost);
         drew &= queued; record_.Submitted(queued); out.photo.Submitted(queued, out.gpu->submitted());
         if (generation && drew && !flat) pair_path_.Released(out.picture->head.draw_id, out.picture->qpc, QpcTicks());
@@ -796,5 +797,4 @@ bool VrSession::Frame(std::string& error) {
 }
 
 #include "ds2/vr_close.inl"
-
 }  // namespace ds2

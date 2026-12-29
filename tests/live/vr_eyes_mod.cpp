@@ -27,6 +27,7 @@
 #include "core/live.h"
 #include "decima/input_devices.h"
 #include "ds2/gamepad.h"
+#include "ds2/hook_time.h"
 #include "ds2/pair_guides.h"
 #include "ds2/vr_control.h"
 #include "game.h"
@@ -553,6 +554,7 @@ std::string Heard() {
 }
 
 bool Command(const char* request, char* answer, std::size_t size) {
+    if (ds2::TimeCommand(request, answer, size)) return true;
     const std::string_view text(request);
     std::string reply;
     if (text == "vr" || text.starts_with("vr ")) {

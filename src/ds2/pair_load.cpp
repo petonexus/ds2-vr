@@ -123,7 +123,7 @@ PairLoad::Newest PairLoad::Last() const {
     return {count_, static_cast<double>(last_[(count_ - 1) % kPairs].drawn - last_[(count_ - 2) % kPairs].drawn) / static_cast<double>(QpcFrequency())};
 }
 
-std::string PairLoad::Json() const {
+std::string PairLoad::Json(bool clocks) const {
     std::string behind = "[";
     std::array<Pair, kPairs> last;
     std::uint64_t count = 0;
@@ -137,11 +137,12 @@ std::string PairLoad::Json() const {
     const auto since = [&](std::int64_t ticks, std::int64_t from) {
         return std::to_string(ticks ? static_cast<std::int64_t>(static_cast<double>(ticks - from) * us) : 0);
     };
-    std::string rows = "[";
+    std::string rows = "[", draws = "[";
     core::Json links;  // only exceptions: most pairs follow the preceding one
     std::int64_t before = 0;
     for (auto i = count - std::min<std::uint64_t>(count, kPairs); i < count; ++i) {
         const auto& pair = last[i % kPairs];
+        if (clocks) draws += (draws.size() > 1 ? "," : "") + std::to_string(pair.drawn);
         if (pair.seen && pair.previous != i) links.Add(std::to_string(i + 1), pair.previous);
         const auto seen = pair.seen ? pair.seen / 1000 - static_cast<std::int64_t>(static_cast<double>(pair.drawn) * us) : 0;
         rows += (rows.size() > 1 ? ",[" : "[") + (before ? since(pair.drawn, before) : "0") + "," + since(pair.present, pair.drawn) + "," +
@@ -149,7 +150,9 @@ std::string PairLoad::Json() const {
         before = pair.drawn;
     }
     for (const auto& deep : behind_) behind += (behind.size() > 1 ? "," : "") + std::to_string(deep.load());
-    return core::Json().Add("pairs", pairs_.load()).Add("camera_cpu_us", cpu_us_.load()).Add("camera_on_slow_core", slow_.load())
+    core::Json report;
+    if (clocks) report.Raw("draw_qpc", draws + "]");
+    return report.Add("pairs", pairs_.load()).Add("camera_cpu_us", cpu_us_.load()).Add("camera_on_slow_core", slow_.load())
         .Add("camera_thread_moved", moved_.load()).Add("present_to_camera_us", rest_us_.load())
         .Add("cameras_after_a_pair", asked_.load()).Add("card_busy_at_camera", busy_.load()).Raw("card_behind", behind + "]")
         .Add("last_pair", count).Raw("last_pairs", rows + "]").Raw("display_links", links.Text()).Text();

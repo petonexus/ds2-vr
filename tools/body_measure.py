@@ -182,6 +182,15 @@ class BoardRun:
         row.update(frame=view["frame"][0], time_ms=view["frame"][1], root=view["frame"][20:23],
                    eye=view["eye"], native=minus(view["frame"][2:5], view["frame"][20:23]))
 
+    def throttle(self, pressure):
+        """Keep diagnostics and captures outside the changes of speed."""
+        start = len(self.rows) - 1
+        self.stage.sim(f"trigger r {pressure}")
+        for _ in range(30):
+            self.stage.pause(.2)
+            self.sample(pressure)
+        self.section(start, pressure)
+
     def section(self, start, pressure):
         """Clock and position from the same observations that already guard the board camera."""
         path = self.rows[start:]
@@ -215,6 +224,22 @@ class BoardRun:
         finally:
             if pitch:
                 self.stage.head()
+
+    def card(self, capture):
+        first = self.sections[0]["first_row"]
+        gpu, why = capture.read(self.samples[first:])
+        why += pair_arrivals.portion(self.samples[first:])["interruptions"]
+        for window in gpu.values():
+            for row in window.get("slowest", []):
+                number = row["source_pair"]
+                matches = []
+                for section in self.sections:
+                    a = self.rows[section["first_row"]]["last_pair"]
+                    b = self.rows[section["last_row"]]["last_pair"]
+                    if number and a is not None and b is not None and a < number <= b:
+                        matches.append(section["pressure"])
+                row["pressure"] = matches[0] if len(matches) == 1 and not why else None
+        self.stage.note(board_gpu=dict(gpu=gpu, interruptions=why))
 
     def finish(self):
         first, last = self.rows[1], self.rows[-1]
