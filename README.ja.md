@@ -4,6 +4,8 @@
 
 **Alpha 2**　Steam 版『DEATH STRANDING 2: ON THE BEACH』用の無料の非公式 VR MOD です。一人称視点で歩き、両手で荷物を運び、モーションコントローラーで乗り物を運転できます。
 
+**[▶ YouTube で VR MOD のトレーラーを見る](https://youtu.be/k7Zs30qusLo)**
+
 **一人称視点の VR ならではの没入感を重視しています。** [バージョン 1.0 の目標](docs/ROADMAP.ja.md)は、左右の VR コントローラーだけで、ジェスチャーやボタン、スティックを使ってキャンペーンを最後まで快適に遊べるようにすることです。
 
 **ゲームパッド**向けの操作を追加するには、コミュニティの方による実装が必要です。実装に興味がある方は、[操作方法を提案](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md)し、[プルリクエストでコードをレビューに出してください](CONTRIBUTING.md#gamepad-support)。

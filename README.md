@@ -4,6 +4,8 @@
 
 **Alpha 2**　Free, unofficial VR mod for *Death Stranding 2: On the Beach* on Steam. Carry cargo with both hands, check your wrist display and drive in first person.
 
+**[▶ Watch the VR trailer on YouTube](https://youtu.be/k7Zs30qusLo)**
+
 **Our focus is immersive first-person VR.** Our [goal for 1.0](docs/ROADMAP.md) is for you to play the entire campaign comfortably with just two VR controllers, using gestures, buttons and thumbsticks.
 
 Dedicated **gamepad** support would need to come from the community. To contribute, [propose a control scheme](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) and [submit a pull request for review](CONTRIBUTING.md#gamepad-support).

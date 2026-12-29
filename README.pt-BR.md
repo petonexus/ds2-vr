@@ -4,6 +4,8 @@
 
 **Alpha 2**　Mod de VR gratuito e não oficial para *Death Stranding 2: On the Beach* no Steam. Carregue caixas com as duas mãos, consulte o pulso e dirija em primeira pessoa.
 
+**[▶ Assista ao trailer do mod em VR no YouTube](https://youtu.be/k7Zs30qusLo)**
+
 **Nosso foco é uma experiência imersiva em VR.** A [meta para a versão 1.0](docs/ROADMAP.pt-BR.md) é que você consiga terminar a campanha com conforto usando apenas os dois controles de VR, combinando gestos, botões e analógicos.
 
 O suporte dedicado a **gamepad** depende de uma contribuição da comunidade. Quem quiser implementá-lo pode [propor um esquema de controles](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) e [enviar um pull request para avaliação](CONTRIBUTING.md#gamepad-support).
