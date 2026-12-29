@@ -23,7 +23,7 @@ Keep saves, recordings, game files, extracted assets, decompiled code, crash dum
 
 ## Suggest a feature
 
-Use **Feature idea** to describe one moment that could be easier in VR. Include an interaction that should keep working and a way to check the improvement. Discuss large changes before implementing them. The project currently reviews optional features as changes to the source tree.
+Read the [roadmap](docs/ROADMAP.md) for current priorities. Ideas beyond it are welcome. Use [Feature idea](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) to describe one moment that could be easier in VR. Include an interaction that should keep working and a way to check the improvement. Discuss large changes before implementing them. The project currently reviews optional features as changes to the source tree.
 
 ## Make a change
 

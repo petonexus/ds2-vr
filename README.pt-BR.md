@@ -1,6 +1,8 @@
 # Death Stranding 2 VR
 
-[English](README.md) · [Versões do Player](https://github.com/petonexus/ds2-vr-releases/releases) · [Controles](docs/LIVE.md) · [Como contribuir](CONTRIBUTING.md)
+[English](README.md) · **Português do Brasil** · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
+[Roadmap](docs/ROADMAP.pt-BR.md) · [Versões do Player](https://github.com/petonexus/ds2-vr-releases/releases) · [Controles](docs/LIVE.md) · [Como contribuir](CONTRIBUTING.md)
 
 Mod gratuito e não oficial de realidade virtual para a edição de *Death Stranding 2: On the Beach* no Steam para Windows. Ande em primeira pessoa, pegue cargas, consulte o pulso e dirija com os controles de movimento.
 
@@ -43,6 +45,8 @@ No Player, abra **Como jogar** para pesquisar gestos em português. Veja também
 
 | Objetivo | Onde começar |
 | --- | --- |
+| Saber o que está previsto para a 1.0 | [Roadmap](docs/ROADMAP.pt-BR.md) com testes da campanha, desempenho e novos gestos |
+| Contar como foi o teste no visor, mesmo se tudo funcionou | [Relato de compatibilidade](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) |
 | Relatar uma falha ou sugerir uma melhoria | [Issues](https://github.com/petonexus/ds2-vr/issues) e [guia de contribuição](CONTRIBUTING.md) |
 | Entender os controles | [Tabela usada pelo painel VR](docs/LIVE.md) |
 | Testar sem jogo ou visor | [Seis testes independentes](README.md#build-and-test) sobre visão, mãos e movimento |

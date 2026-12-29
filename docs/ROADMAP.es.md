@@ -1,0 +1,61 @@
+# Death Stranding 2 VR · Rumbo a la versión 1.0
+
+[English](ROADMAP.md) · [Português do Brasil](ROADMAP.pt-BR.md) · **Español** · [简体中文](ROADMAP.zh-CN.md) · [日本語](ROADMAP.ja.md)
+
+← [Resumen del proyecto](../README.es.md)
+
+**El objetivo de la versión 1.0 es poder completar toda la campaña cómodamente en VR sin tener que recurrir a un mando convencional.** Los botones y las palancas de los mandos de VR forman parte de esa experiencia.
+
+Esta hoja de ruta puede cambiar. A medida que juego, recibo informes de quienes prueban el mod y reviso las contribuciones, puedo añadir funciones, revisar prioridades y cambiar el orden del trabajo. Las etapas reflejan el plan actual. Aún no hay fechas de lanzamiento fijas.
+
+## Ahora · Alfa
+
+Con una compilación anterior de R47 se jugó cerca de una hora con el visor. [Alpha 2](https://github.com/petonexus/ds2-vr/tree/60adcf0eef01740805c57ee5f128992ff4d24d04), en pruebas, incorpora un contador de FPS y opciones para mostrar la escena completa cuando se recorta el texto de las decisiones. Aún falta validar ambos cambios en el visor.
+
+| Prioridad | Próxima prueba | Cómo saber si funciona |
+| --- | --- | --- |
+| Leer las opciones y elegir una | Comprobar que la escena completa se muestre tanto de forma automática como al acercar la mano a la oreja. | El texto se lee con ambos ojos. Cada pulsación selecciona una sola opción y se recupera la vista anterior. No se selecciona nada con solo levantar la mano. |
+| Investigar las caídas de rendimiento cerca de grupos numerosos de enemigos voladores (BT en inglés) | Repetir el recorrido con la versión actual. Comparar el rendimiento antes, durante y después del encuentro y repetir la prueba sin el mod. | Conocemos la causa y podemos repetir el recorrido con el visor sin pausas prolongadas. |
+| Iniciar y terminar una sesión | Instalar el mod, cargar una partida, guardar, salir, reanudar la partida y quitar el mod. | El juego y la sesión de VR se cierran correctamente. Se puede retomar la partida con el mod o sin él. |
+
+### Qué sabemos de la caída de rendimiento
+
+En una prueba anterior con R34, el juego pasó de unos 30 a 8 pares de imágenes estereoscópicas reales por segundo durante casi dos minutos. Hubo pausas de hasta 170 ms. Se registró otra caída similar sin ningún grupo a la vista. La causa sigue sin conocerse. Compararemos el tiempo por fotograma y, en VR, contaremos por separado los pares originales, los fotogramas generados y los fotogramas enviados a OpenXR.
+
+## A continuación · Comodidad y continuidad
+
+- **Imagen y cámara.** Investigar por qué el agua se ve más oscura en un ojo, algunas luces siguen los movimientos de la cabeza y ciertos cambios de cámara desorientan. Comparar el mismo tramo en los dos modos de escena.
+- **Controles.** Pasar de una terminal al mapa, volver a la vista en primera persona, entrar y salir de vehículos y recuperar el control tras una pausa o al volver a cargar una partida. Anotar cualquier acción que requiera otro dispositivo.
+- **Compatibilidad.** Comparar el mismo recorrido con distintas GPU, visores y entornos de ejecución de OpenXR. Dar prioridad a la RTX 5070, las tarjetas con menos VRAM y las Radeon. Publicar las configuraciones probadas y los límites observados. Aún no se han determinado los requisitos mínimos.
+
+## En paralelo · Inmersión
+
+### Primero, dirigir la tabla inclinando el cuerpo
+
+Actualmente se dirige la tabla con la palanca izquierda. Ya se puede activar el turbo y saltar mediante gestos. La propuesta es que puedas inclinar el cuerpo hacia la izquierda o la derecha para controlar cuánto gira la tabla.
+
+1. Partir de una posición neutra y cómoda. Una ligera inclinación produce un giro suave. Al volver al centro, la tabla deja de girar.
+2. Permitir que mires a tu alrededor, te agaches para activar el turbo y saltes sin desviarte por accidente.
+3. Dar prioridad a la palanca para corregir el rumbo. Comparar tramos rectos, curvas amplias y curvas cerradas, tanto de pie como en posición sentada.
+
+### Después, ajustar los gestos más frecuentes
+
+| Gesto | Resultado deseado |
+| --- | --- |
+| Guardar carga | Saber cuándo se puede soltar una caja en la mochila sin estirar demasiado el brazo. Poder dejarla caer o lanzarla sin guardarla por error. |
+| Recoger y equipar objetos | Distinguir cuándo un objeto está al alcance de la mano y cuándo se puede equipar el que se sostiene. |
+| Escalar y combatir | Reducir el esfuerzo y las acciones involuntarias al repetir movimientos. Conservar los controles alternativos en los mandos de VR. |
+
+Si un gesto impide avanzar o hace incómoda una acción obligatoria, pasa a ser prioritario para la versión 1.0. Las demás mejoras de inmersión pueden continuar después del lanzamiento.
+
+## Beta · Desde la primera sesión hasta el final de la campaña
+
+Registrar los tramos probados con el visor sin revelar detalles de la historia. Volver a los puntos donde hubo que interrumpir la partida o pedir ayuda. Comprobar también que se pueda cargar una partida, volver a intentarlo tras un fallo y continuar en otra sesión.
+
+### Criterio para publicar la versión 1.0
+
+Completar la campaña principal con el visor y los mandos de VR en una configuración documentada. Confirmar que se puedan leer todas las opciones obligatorias y que ningún problema conocido de controles, imagen, rendimiento o comodidad impida terminar la campaña. Tras las correcciones, repetir los tramos afectados con la versión candidata.
+
+## Cómo colaborar
+
+Usa los modelos para compartir un [resultado de compatibilidad](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md), [informar de un error](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md) o [proponer una mejora](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md). También nos ayuda saber cuándo todo funciona. Escribe en inglés e indica la versión, el equipo, la acción y el resultado. Si algún gesto te cansó o necesitaste otro mando, cuéntanos qué intentabas hacer y cómo conseguiste continuar. Evita los spoilers y mantén en privado tus partidas guardadas, grabaciones y datos personales.

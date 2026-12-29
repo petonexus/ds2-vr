@@ -1,6 +1,8 @@
 # Death Stranding 2 VR
 
-[Português do Brasil](README.pt-BR.md) · [Player releases](https://github.com/petonexus/ds2-vr-releases/releases) · [Controls](docs/LIVE.md) · [Contributing](CONTRIBUTING.md)
+**English** · [Português do Brasil](README.pt-BR.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
+[Roadmap](docs/ROADMAP.md) · [Player releases](https://github.com/petonexus/ds2-vr-releases/releases) · [Controls](docs/LIVE.md) · [Contributing](CONTRIBUTING.md)
 
 A free, unofficial VR mod for the Steam edition of *Death Stranding 2: On the Beach* on Windows. Walk in first person, handle cargo with tracked controllers, use your wrist display and steer vehicles with your hands.
 
@@ -14,6 +16,8 @@ A free, unofficial VR mod for the Steam edition of *Death Stranding 2: On the Be
 | I want to… | Start here |
 | --- | --- |
 | Play in VR | Check [Player releases](https://github.com/petonexus/ds2-vr-releases/releases) for a packaged build. |
+| See what's planned for 1.0 | Read the [roadmap](docs/ROADMAP.md) for campaign testing, performance and new gestures. |
+| Share a headset test, even if it went well | [Report your setup and results](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md). |
 | Report a problem or propose a feature | [Search existing issues](https://github.com/petonexus/ds2-vr/issues) and read [how to report a problem](CONTRIBUTING.md#report-a-problem). |
 | Work on tracking or controls without a headset | Run the [six standalone suites](#build-and-test). |
 | Build the mod, Player or developer launcher | Follow the [Windows development guide](docs/BUILD.md). |
