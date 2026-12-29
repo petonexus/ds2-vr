@@ -84,8 +84,11 @@ PlayerRecord::PlayerRecord(Host& host) : host_(host), folder_(host.folder()), hi
 }
 
 void PlayerRecord::Display(const std::string& status) {
-    const auto state = core::JsonString(status, "state");
-    if (state == "eyes") {
+    if (folder_.empty()) return;
+    std::string error;
+    const auto root = core::ReadJson(status, error);
+    const auto* state = root ? root->Find("state") : nullptr;
+    if (state && state->text == "eyes") {
         std::string pair;
         if (host_.Ask("view pair", pair)) {
             const auto line = core::JsonString(MeasuredStatus(status, pair, false), "measure_eye_resolution");
@@ -95,13 +98,12 @@ void PlayerRecord::Display(const std::string& status) {
             }
         }
     }
-    std::string error;
-    const auto root = core::ReadJson(status, error);
     const auto* p = root ? root->Find("display_period_ns") : nullptr;
-    if (folder_.empty()) return;
     const auto hz = p && p->IsNumber() && p->number > 0 && p->number < 1e9
         ? core::HeadsetHz(static_cast<std::int64_t>(p->number)) : 0u;
-    if ((state != "eyes" && state != "screen") || !hz) {
+    // Older status samples supply only a period and controller count. A reported
+    // inactive state takes precedence over any period left over from the headset.
+    if ((state && state->text != "eyes" && state->text != "screen") || !hz) {
         // Clear the live reading once. Reconnecting at the same rate must emit a fresh sample.
         if (std::exchange(hz_, 0u)) host_.log().Line("display Hz 0");
         return;

@@ -342,6 +342,20 @@ void PlayerTrackingLog() {
                 "log the drop and recovery once each, without counting fractional or inactive samples");
     };
     check(ReadFile(path.wstring()));
+    // A waiting runtime may still expose its old period. Invalidate the reading
+    // once and report the same frequency again on a successful reconnection.
+    record.Display(R"({"state":"waiting","display_period_ns":11111111,"tracked_controllers":0})");
+    record.Display(R"({"state":"off","display_period_ns":11111111,"tracked_controllers":0})");
+    record.Display(R"({"state":"screen","display_period_ns":11111111,"tracked_controllers":2})");
+    record.Display(R"({"state":"screen","display_period_ns":12500000,"tracked_controllers":2})");
+    const auto log_text = ReadFile(path.wstring());
+    const auto before = log_text.find("display Hz 90", initial.size());
+    const auto blank = log_text.find("display Hz 0", before);
+    const auto again = log_text.find("display Hz 90", blank);
+    Require(before != log_text.npos && blank != log_text.npos && again != log_text.npos &&
+            log_text.find("display Hz 0", blank + 1) == log_text.npos &&
+            log_text.find("display Hz 80", again) != log_text.npos,
+            "clear a disconnected headset once, report reconnect and change to 80 Hz");
     const auto report = ReadFile(PlayerReport(home, home, {}).wstring());
     check(report);
     Require(!Has(report, "headset.jsonl"), "the tracking transition is visible with detailed recording off");
