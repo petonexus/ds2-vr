@@ -66,7 +66,7 @@ bool HitchLog::Read(const Slot& slot, Values& values) noexcept {
     return false;
 }
 
-void HitchLog::Pair(bool follows, std::int64_t shown, std::int64_t from, std::int64_t to) noexcept {
+void HitchLog::Pair(bool follows, std::int64_t shown, std::int64_t from, std::int64_t to, std::uint64_t number) noexcept {
     const auto now = Now(), before = std::exchange(before_, now);
     auto step = std::exchange(step_, {});
     const auto earlier = std::exchange(untold_, {});
@@ -82,7 +82,7 @@ void HitchLog::Pair(bool follows, std::int64_t shown, std::int64_t from, std::in
     }
     if (shown <= least->values[Shown].load(std::memory_order_relaxed)) return;
     Values values{shown, from, to, 0, 0, 0, now.reads - before.reads, now.bytes - before.bytes, now.cpu - before.cpu,
-                  static_cast<std::int64_t>(step.step), step.ticks};
+                  static_cast<std::int64_t>(step.step), step.ticks, static_cast<std::int64_t>(number)};
     for (const auto& refresh : g_refreshes) {
         const auto end = refresh.to.load(), start = refresh.from.load();
         if (!end || refresh.to.load() != end) continue;
@@ -113,7 +113,7 @@ std::string HitchLog::Report(std::uint64_t now_ms) const {
     for (const auto& v : all) {
         if (out.size() != 1) out += ", ";
         const auto ago = static_cast<std::int64_t>(static_cast<double>(now - v[To]) * ms);
-        out += core::Json().Add("tick_ms", static_cast<std::int64_t>(now_ms) - ago)
+        out += core::Json().Add("tick_ms", static_cast<std::int64_t>(now_ms) - ago).Add("pair_number", v[Number])
                    .Add("shown_gap_ms", static_cast<double>(v[Shown]) * 1e-6).Add("game_gap_ms", static_cast<double>(v[To] - v[From]) * ms)
                    .Add("refreshes", v[Refreshes]).Add("refresh_ms", static_cast<double>(v[RefreshTicks]) * ms)
                    .Add("longest_refresh_ms", static_cast<double>(v[LongestRefresh]) * ms)

@@ -81,6 +81,15 @@ void operator delete(void* at, std::size_t) noexcept { std::free(at); }
 int main() {
     ds2::ResetHookTimes();
     {
+        Drive drive(500);
+        for (int i = 1; i <= 3; ++i) {
+            const auto present = drive.At(100 * i);
+            ds2::GamePairLoad().Shown(0, nullptr, present - Ticks(20), present);
+            if (i != 2) drive.Show(i == 1 ? 100 : 200);
+        }
+        Check(All(drive.Report(), "pair_number") == std::vector<double>{3}, "a hitch refers to the physical pair in the load ring");
+    }
+    {
         Drive road(40000);
         const auto now = GetTickCount64();
         for (int i = 0; i < 300; ++i) road.Show(i % 40 == 7 ? kFour : kThree);

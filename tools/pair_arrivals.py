@@ -4,7 +4,9 @@
 
 `pair_load.last_pairs` in `vr status` holds the last pairs one by one, in microseconds: [from the camera before to its own, from its
 camera to the present, to the card being done with it, to the refresh that first showed it]. `last_pair` is the number of the last
-one, so statuses that are less than three seconds apart join without a gap. Only the mod's own frames measure the third.
+one. Only the mod's own frames measure the third. `display_links` says which displays skipped a pair or came after a break.
+A long interval counts even when it is rare. A hole in the record says nothing about its duration.
+The first display of a pair and the start of its camera use different clocks.
 """
 import argparse
 import collections
@@ -12,33 +14,57 @@ import json
 import sys
 from pathlib import Path
 
-Pair = collections.namedtuple("Pair", "number since present finished seen")
+Pair = collections.namedtuple("Pair", "number since present finished seen previous", defaults=[None])
+Interval = collections.namedtuple("Interval", "start end shown game")
 
 
 def join(statuses):
     """All pairs in their order, each once, as the last status that knew it has it. `since` is None after a gap in the record."""
-    known, first = {}, set()
+    known, first, highest = {}, set(), 0
     for status in statuses:
         load = status.get("pair_load") or {}
-        rows, last = load.get("last_pairs") or [], load.get("last_pair") or 0
-        if known and last < max(known):  # the mod began anew
+        rows, last = load.get("last_pairs") or [], load.get("last_pair")
+        if last is None:
+            continue
+        if last < highest:  # the mod began anew
             break
+        highest = last
+        links = load.get("display_links") or {}
         for at, row in enumerate(rows):
             number = last - len(rows) + 1 + at
             if at == 0 and number not in known:
                 first.add(number)  # its camera before is not in the record
             since = known[number].since if at == 0 and number in known else row[0]
-            known[number] = Pair(number, since, *row[1:])
+            known[number] = Pair(number, since, row[1], row[2], row[3] if len(row) > 3 else 0, links.get(str(number)))
     return [pair._replace(since=None) if number in first else pair for number, pair in sorted(known.items())]
+
+
+def intervals(pairs):
+    """Elapsed time on each clock between first displays. Only a recorded link can cross an unseen pair."""
+    last, since, previous = None, 0, 0
+    for pair in pairs:
+        if pair.since is None or pair.number != previous + 1 or pair.previous == 0:
+            last = None
+        previous = pair.number
+        since += pair.since or 0
+        if not pair.seen:
+            continue
+        start = pair.number - 1 if pair.previous is None else pair.previous
+        if last and last.number == start:
+            us = since + pair.seen - last.seen
+            if us > 0:
+                yield Interval(start, pair.number, us, since + pair.present - last.present)
+        last, since = pair, 0
+
+
+def shown_intervals(pairs):
+    """Time between first displays, in us. Both offsets are relative to their own cameras."""
+    return (gap.shown for gap in intervals(pairs))
 
 
 def refreshes(pairs, period_ms):
     """How many refreshes after the pair before each one was first shown, as a histogram."""
-    found = collections.Counter()
-    for a, b in zip(pairs, pairs[1:]):
-        if a.seen and b.seen and b.since is not None and b.number == a.number + 1:
-            found[round((b.since + b.seen - a.seen) / 1000 / period_ms)] += 1
-    return dict(sorted(found.items()))
+    return dict(sorted(collections.Counter(round(us / 1000 / period_ms) for us in shown_intervals(pairs)).items()))
 
 
 def lost(pairs):
@@ -67,13 +93,167 @@ def middle(values, part=.5):
     return round(values[min(len(values) - 1, int(len(values) * part))] / 1000, 1) if values else None
 
 
-def summary(statuses):
-    pairs = join(statuses)
-    period = next((s["display_period_ns"] / 1e6 for s in reversed(statuses) if s.get("display_period_ns")), 1000 / 90)
-    since = [p.since for p in pairs if p.since and p.since < 150_000]
-    told = lambda values: {"p5": middle(values, .05), "middle": middle(values), "p95": middle(values, .95)}
-    return dict(pairs=len(pairs), camera_to_camera_ms=told(since), camera_to_present_ms=told([p.present for p in pairs if p.present]),
-                camera_to_finished_ms=told([p.finished for p in pairs if p.finished]), refreshes=refreshes(pairs, period), lost=lost(pairs), threads=busiest(statuses)[:8])
+def stretches(statuses, after=0):
+    """Keep each ring entry once. A menu, new clock or restart breaks the link to the preceding camera."""
+    batch, clock, last = [], None, after or 0
+    for status in statuses:
+        number = (status.get("pair_load") or {}).get("last_pair")
+        playing = status.get("on", True) and status.get("state", "eyes") == "eyes"
+        current = (status.get("display_period_ns") or 0, status.get("pair_limit_hz") or 0) if playing else None
+        restart = number is not None and number < last
+        if restart or current != clock:
+            if batch:
+                yield clock, new_pairs(batch, after), batch
+            batch, clock, after = [], current, 0 if restart else last
+        if current:
+            batch.append(status)
+        if number is not None:
+            last = number
+    if batch:
+        yield clock, new_pairs(batch, after), batch
+
+
+def new_pairs(batch, after):
+    pairs = [p for p in join(batch) if p.number > after]
+    if pairs:
+        pairs[0] = pairs[0]._replace(since=None)
+    return pairs
+
+
+def milliseconds(values):
+    return dict(middle=middle(values), p5=middle(values, .05), p95=middle(values, .95),
+                p99=middle(values, .99) if len(values) >= 100 else None, max=middle(values, 1))
+
+
+def recoveries(gaps, period_ns, every):
+    """From the last good display through a late one to three consecutive displays back on pace. Never span a gap."""
+    previous, elapsed, timely, late, unfinished = 0, 0, 0, 0, 0
+    recovered = []
+    for gap in gaps:
+        if previous != gap.start and elapsed:
+            unfinished += 1
+            elapsed = 0
+        previous = gap.end
+        if round(gap.shown * 1000 / period_ns) > every:
+            late += 1
+            timely = 0
+            elapsed += gap.shown
+        elif elapsed:
+            timely += 1
+            elapsed += gap.shown
+            if timely == 3:
+                recovered.append(elapsed)
+                elapsed = 0
+    return late, recovered, unfinished + int(bool(elapsed))
+
+
+def matched_hitches(statuses, gaps):
+    """Each retained hitch once. Older runs lack numbers, so require an unambiguous match on both clocks."""
+    by_number, by_time = {}, collections.defaultdict(list)
+    for gap in gaps:
+        by_number[gap.end] = gap
+        by_time[gap.shown // 1000].append(gap)
+    used, seen = set(), set()
+    for status in statuses:
+        for event in status.get("hitches") or []:
+            number = event.get("pair_number")
+            key = number, event.get("shown_gap_ms"), event.get("game_gap_ms")
+            if key in seen or None in key[1:]:
+                continue
+            seen.add(key)
+            shown, game = key[1] * 1000, key[2] * 1000
+            if number is not None:
+                candidates = [by_number[number]] if number in by_number else []
+            else:
+                millisecond = int(shown // 1000)
+                candidates = [gap for ms in range(millisecond - 1, millisecond + 2) for gap in by_time.get(ms, ())]
+            # The two offsets and each intervening camera interval were rounded to microseconds.
+            hits = [g for g in candidates if abs(shown - g.shown) <= 12 and abs(game - g.game) <= 12]
+            if len(hits) == 1 and hits[0].end not in used:
+                used.add(hits[0].end)
+                yield dict(event, pair_number=hits[0].end, match="number" if number else "timing estimate")
+
+
+def summary(statuses, after=0):
+    all_pairs, shown, counts = [], [], collections.Counter()
+    clocks, hitches = collections.defaultdict(list), []
+    gaps = missing = 0
+    for (period_ns, rate), pairs, batch in stretches(statuses, after):
+        all_pairs.extend(pairs)
+        missing += lost(pairs)
+        gaps += sum(b.number != a.number + 1 for a, b in zip(pairs, pairs[1:]))
+        steps = list(intervals(pairs))
+        durations = [gap.shown for gap in steps]
+        hitches.extend(matched_hitches(batch, steps))
+        shown.extend(durations)
+        if durations and period_ns > 0:
+            counts.update(round(us * 1000 / period_ns) for us in durations)
+            if rate > 0:
+                clocks[period_ns, rate].append(steps)
+    pace = []
+    for (period_ns, rate), stretches_at_rate in clocks.items():
+        # Use the active pair limit even at 72 Hz, where either 2 or 3 refreshes are normal.
+        every = round(1e9 / period_ns / rate)
+        late = unfinished = 0
+        restored = []
+        for steps in stretches_at_rate:
+            missed, recovered, open_ends = recoveries(steps, period_ns, every)
+            late += missed
+            restored.extend(recovered)
+            unfinished += open_ends
+        seconds = sum(gap.shown for steps in stretches_at_rate for gap in steps) / 1e6
+        pace.append(dict(pairs_hz=rate, display_period_ns=period_ns, refreshes_per_pair=every,
+                         observed=sum(map(len, stretches_at_rate)), late=late, seconds=round(seconds, 3),
+                         late_per_minute=round(60 * late / seconds, 2), recovered=len(restored),
+                         unfinished=unfinished, recovery_ms=milliseconds(restored)))
+    return dict(pairs=len(all_pairs), gaps_in_record=gaps,
+                camera_to_camera_ms=milliseconds([p.since for p in all_pairs if p.since and p.since > 0 and p.previous != 0]),
+                camera_to_present_ms=milliseconds([p.present for p in all_pairs if p.present > 0]),
+                camera_to_finished_ms=milliseconds([p.finished for p in all_pairs if p.finished > 0]),
+                first_shown_ms=milliseconds(shown), refreshes=dict(sorted(counts.items())), pace=pace,
+                recorded_hitches=len(hitches), worst_hitches=sorted(hitches, key=lambda h: -h["shown_gap_ms"])[:16],
+                lost=missing, threads=busiest(statuses)[:8])
+
+
+SETTINGS = ("display_period_ns", "pair_limit_hz", "picture_form", "eye_percent", "eye_width", "eye_height",
+            "render_scale_percent", "sharpness_percent", "own_frames", "frame_generation")
+COUNTERS = ("pairs", "frames", "frames_repeated", "own_made", "own_plain", "own_guides_refused", "one_eye_single",
+            "one_eye_both", "one_eye_made", "one_eye_skipped", "two_view_pairs", "xr_failures")
+
+
+def delta(rows, key):
+    values = [row.get(key) for row in rows]
+    if None in values or any(new < old for old, new in zip(values, values[1:])):
+        return None
+    return values[-1] - values[0]
+
+
+def portion(samples):
+    """Only complete, uninterrupted gameplay windows can supply a comparison rate. Keep the raw clocks distinct."""
+    statuses = [vr for _, vr, _ in samples]
+    loads = [vr.get("pair_load") or {} for vr in statuses]
+    elapsed = samples[-1][0] - samples[0][0]
+    settings = {key: statuses[0].get(key) for key in SETTINGS}
+    counts = {key: delta(statuses, key) for key in COUNTERS}
+    why = [key for key in SETTINGS if any(vr.get(key) != settings[key] for vr in statuses)]
+    if any(not vr.get("on", True) or vr.get("state") != "eyes" for vr in statuses):
+        why.append("outside gameplay")
+    if not settings["display_period_ns"] or elapsed <= 0:
+        why.append("clock unavailable")
+    if counts["pairs"] is None or counts["frames"] is None or delta(loads, "last_pair") is None:
+        why.append("counter reset or absent")
+    camera_count = delta(loads, "pairs")
+
+    def per_camera(key):
+        us = delta(loads, key)
+        return round(us / camera_count / 1000, 2) if camera_count and us is not None and not why else None
+
+    game = delta([{"frames": frames} for _, _, frames in samples], "frames")
+    return dict(seconds=round(elapsed, 3), interruptions=why, settings=settings, counts=counts,
+                pairs_hz=round(counts["pairs"] / elapsed, 2) if not why else None,
+                game_hz=round(game / elapsed, 2) if game is not None and elapsed > 0 else None,
+                camera_cpu_ms=per_camera("camera_cpu_us"), present_to_camera_ms=per_camera("present_to_camera_us"),
+                arrivals=summary(statuses, after=loads[0].get("last_pair") or 0))
 
 
 def main(argv=None):
@@ -84,10 +264,12 @@ def main(argv=None):
     options = parser.parse_args(argv)
     path = options.run / "headset.jsonl" if options.run.is_dir() else options.run
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    rows = [row for row in rows if row.get("on") and options.start <= row["at"] - rows[0]["at"] <= options.to]
-    if not rows:
+    start = rows[0]["at"] if rows else 0
+    before = next((row for row in reversed(rows) if row["at"] - start < options.start), {})
+    rows = [row for row in rows if options.start <= row["at"] - start <= options.to]
+    if not any(row.get("on") for row in rows):
         sys.exit("no status of a session in that stretch")
-    for key, value in summary(rows).items():
+    for key, value in summary(rows, (before.get("pair_load") or {}).get("last_pair", 0)).items():
         print(f"{key}: {value}")
 
 

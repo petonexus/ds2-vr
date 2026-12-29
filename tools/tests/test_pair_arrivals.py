@@ -46,6 +46,103 @@ class PairArrivals(unittest.TestCase):
     def test_a_session_without_pairs_says_so_quietly(self):
         self.assertEqual(pair_arrivals.summary([status(0, [])])["pairs"], 0)
 
+    def test_the_economy_clock_counts_a_long_pause_once_and_never_bridges_a_hole(self):
+        def reading(last, *times):
+            return dict(status(last, [[us, 14000, 20000, 50000] for us in times]),
+                        display_period_ns=13888889, pair_limit_hz=24)
+
+        report = pair_arrivals.summary([reading(3, 0, 41667, 170000), reading(4, 0, 170000, 41667),
+                                        reading(9, 0, 41667)])
+        self.assertEqual(report["pairs"], 6)
+        self.assertEqual(report["gaps_in_record"], 1)
+        self.assertEqual(report["camera_to_camera_ms"]["max"], 170)
+        self.assertEqual(report["camera_to_camera_ms"]["middle"], 41.7)
+        self.assertEqual(report["refreshes"], {3: 3, 12: 1})
+        self.assertEqual(report["first_shown_ms"]["max"], 170)
+        pace, = report["pace"]
+        self.assertEqual((pace["pairs_hz"], pace["refreshes_per_pair"]), (24, 3))
+        self.assertEqual((pace["observed"], pace["late"]), (4, 1))
+        self.assertAlmostEqual(pace["late_per_minute"], 60 / .295001, places=1)
+
+    def test_the_display_can_pause_when_the_cameras_do_not(self):
+        rows = [[0, 14000, 20000, 50000], [33333, 14000, 20000, 116667]]
+        report = pair_arrivals.summary([dict(status(2, rows), pair_limit_hz=30)])
+        self.assertEqual(report["camera_to_camera_ms"]["max"], 33.3)
+        self.assertEqual(report["first_shown_ms"]["max"], 100)
+        self.assertEqual(report["pace"][0]["late"], 1)
+
+    def test_a_menu_a_clock_change_and_a_restart_cannot_turn_into_gameplay_hitches(self):
+        def reading(last, *times, state="eyes", hz=90, rate=30):
+            return dict(status(last, [[us, 14000, 20000, 50000] for us in times]),
+                        state=state, display_period_ns=round(1e9 / hz), pair_limit_hz=rate)
+
+        report = pair_arrivals.summary([reading(2, 0, 33333), reading(2, 0, 33333, state="screen"),
+                                        reading(4, 0, 33333, 9000000, 33333),
+                                        reading(6, 0, 9000000, 33333, 300000, 27778, hz=72, rate=36),
+                                        reading(2, 0, 33333)])
+        self.assertEqual(report["pairs"], 8)
+        self.assertEqual(report["refreshes"], {2: 1, 3: 3})
+        self.assertEqual(report["camera_to_camera_ms"]["max"], 33.3)
+        self.assertEqual(report["gaps_in_record"], 0)
+        self.assertEqual(sum(row["late"] for row in report["pace"]), 0)
+
+    def test_unknown_clock_and_unseen_pairs_do_not_make_up_a_cadence(self):
+        full = status(4, ROWS)
+        self.assertEqual(pair_arrivals.summary([full])["pace"], [])
+        no_clock = dict(full, display_period_ns=0, pair_limit_hz=30)
+        self.assertEqual(pair_arrivals.summary([no_clock])["refreshes"], {})
+        waiting = dict(status(2, [[0, 12000, 0, 0], [33000, 12000, 0, 0]]), pair_limit_hz=30)
+        self.assertIsNone(pair_arrivals.summary([waiting])["first_shown_ms"]["max"])
+        self.assertEqual(pair_arrivals.summary([waiting])["pace"], [])
+
+    def test_dropped_pairs_have_one_real_display_gap_but_a_brief_menu_breaks_the_link(self):
+        rows = [[0, 15000, 0, 66000], [33333, 15000, 0, 0], [33333, 15000, 0, 66000],
+                [850000, 15000, 0, 66000], [33333, 15000, 0, 66000]]
+        old = dict(status(5, rows), pair_limit_hz=30)
+        measured = dict(old, pair_load=old["pair_load"] | {"display_links": {"3": 1, "4": 0}})
+        report = pair_arrivals.summary([measured])
+        self.assertEqual(report["lost"], 1)
+        self.assertEqual(report["refreshes"], {3: 1, 6: 1})
+        self.assertEqual(report["camera_to_camera_ms"]["max"], 33.3)
+        self.assertEqual(report["first_shown_ms"]["max"], 66.7)
+        self.assertEqual(report["pace"][0]["unfinished"], 1)
+        self.assertNotIn(6, pair_arrivals.summary([old])["refreshes"])  # no proof of continuity in old runs
+        self.assertEqual(pair_arrivals.summary([measured], after=1)["refreshes"], {3: 1})
+
+    def test_recovery_means_three_timely_displays_and_an_incomplete_tail_stays_open(self):
+        times = [0, 100000, 33333, 66666, 33333, 33333, 33333, 100000, 33333]
+        report = pair_arrivals.summary([dict(status(len(times), [[us, 1, 2, 66000] for us in times]), pair_limit_hz=30)])
+        pace, = report["pace"]
+        self.assertEqual((pace["late"], pace["recovered"], pace["unfinished"]), (3, 1, 1))
+        self.assertEqual(pace["recovery_ms"]["max"], 300)
+
+    def test_hitches_match_only_their_own_measured_pair_once(self):
+        rows = [[0, 12000, 0, 50000], [170000, 15000, 0, 50000], [33333, 17000, 0, 50000]]
+        event = dict(tick_ms=1002, pair_number=2, shown_gap_ms=170, game_gap_ms=173, read_mb=12, cpu_ms=220)
+        other = dict(event, pair_number=1)
+        later = dict(event, tick_ms=1011)
+        report = pair_arrivals.summary([dict(status(2, rows[:2]), hitches=[event, other]),
+                                        dict(status(3, rows), hitches=[later, other])])
+        self.assertEqual(report["recorded_hitches"], 1)
+        hit, = report["worst_hitches"]
+        self.assertEqual((hit["pair_number"], hit["read_mb"], hit["match"]), (2, 12, "number"))
+        self.assertFalse(pair_arrivals.summary([dict(status(3, rows), hitches=[event])], after=1)["worst_hitches"])
+
+    def test_an_older_hitch_needs_both_clocks_and_a_unique_match(self):
+        rows = [[0, 12000, 0, 50000], [170000, 15000, 0, 50000], [170000, 15000, 0, 50000]]
+        event = dict(shown_gap_ms=170.001, game_gap_ms=173.002)
+        def matched(some, hitch):
+            return pair_arrivals.summary([dict(status(len(some), some), hitches=[hitch])])["worst_hitches"]
+        self.assertEqual(matched(rows, event)[0]["match"], "timing estimate")
+        self.assertFalse(matched(rows, dict(event, game_gap_ms=200)))
+        self.assertFalse(matched(rows + rows[1:], dict(event, game_gap_ms=170)))
+
+    def test_absent_ring_numbers_do_not_abort_the_rest_of_a_recording(self):
+        missing = {"pair_load": {"last_pair": None}, "display_period_ns": 11111111}
+        report = pair_arrivals.summary([status(2, ROWS[:2]), missing, status(4, ROWS)], after=None)
+        self.assertEqual(report["pairs"], 4)
+        self.assertEqual(report["refreshes"], {3: 2, 4: 1})
+
 
 if __name__ == "__main__":
     unittest.main()
