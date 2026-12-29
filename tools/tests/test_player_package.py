@@ -68,7 +68,7 @@ class PlayerPackage(unittest.TestCase):
         for guide in ("LEIA-ME.txt", "README.txt"):
             title, channel = files[guide].decode("utf-8-sig").splitlines()[:2]
             alpha = channel.split(" · ", 1)[0]
-            self.assertEqual(alpha, "Alpha 2.2")
+            self.assertEqual(alpha, "Alpha 2.3")
             self.assertIn(f"<strong>{package.RELEASE} · {alpha}</strong>", page)
             self.assertEqual([part.strip() for part in title.split("|")], ["DS2 VR", name.split("-")[2], "abc1234"])
 
@@ -88,7 +88,7 @@ class PlayerPackage(unittest.TestCase):
             ("LEIA-ME.txt", "COM O LAUNCHER", ("texto das escolhas", "orelha esquerda", "analógico esquerdo", "cópia", "inglês")),
         ):
             first = files[name].decode("utf-8-sig").split(start)[0]
-            for phrase in ("Alpha 2.2", "D-pad", "RTX 4080 SUPER", "Quest 3", "RTX 5070", "90 Hz", *hints):
+            for phrase in ("Alpha 2.3", "D-pad", "RTX 4080 SUPER", "Quest 3", "RTX 5070", "90 Hz", *hints):
                 self.assertIn(phrase, first)
 
     def test_terminal_map_and_heading_match_the_player_controls(self):

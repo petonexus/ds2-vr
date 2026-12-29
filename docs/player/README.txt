@@ -1,5 +1,5 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2.2 · Equipment wheel tutorial   |   A free, unofficial mod for Death Stranding 2 on Steam
+Alpha 2.3 · VR controller compatibility   |   A free, unofficial mod for Death Stranding 2 on Steam
 Instruções em português no arquivo LEIA-ME.txt
 
 VRAM IN ALPHA 2
@@ -29,6 +29,10 @@ Some scenes cut off choice text, even in Window mode. If only the D-pad appears,
 Avoid confirming a choice you cannot read.
 At the main menu, close the VR Guide with B if it is open. Keep your left hand down, move the left stick
 up or down and press A on the right controller to confirm.
+If the menu still won't respond, quit the game. In Player, open Home → Headset and controllers.
+Turn on VR Controller Compatibility (off by default), save your settings and restart the game.
+You can still use an Xbox controller. If another device stops responding, turn the option off,
+save and restart the game.
 If a menu needs the D-pad, let the left stick return to center. Hold your left hand beside your left ear
 and move the same stick as a D-pad. No Grip needed.
 The Player starts in Portuguese on Portuguese Windows systems and in English elsewhere.
@@ -261,7 +265,7 @@ To use the Dev launcher, close the game and click Remove in a Player that recogn
 To return to the Player, end the Dev session and wait for cleanup before installing. Keep your settings.
 
 UPDATING
-This Player recognizes the published Alpha 2 (dbcf53d) and Alpha 2.1 (cc4c1e4) DLLs.
+This Player recognizes the published Alpha 2 (dbcf53d), Alpha 2.1 (cc4c1e4) and Alpha 2.2 (28da782) DLLs.
 Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
 The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.

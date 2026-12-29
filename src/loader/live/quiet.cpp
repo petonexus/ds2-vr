@@ -13,8 +13,8 @@
 #include <atomic>
 #include <cstdint>
 #include <cwchar>
-#include <string_view>
 
+#include "loader/controller_compatibility.h"
 #include "loader/gate.h"
 #include "loader/live/pad.h"
 
@@ -59,17 +59,6 @@ void* ReleaseBufferOfTheEngine(std::string& why) {
     }
     // IUnknown has three methods, then GetBuffer, then ReleaseBuffer.
     return (*reinterpret_cast<void***>(render.Get()))[4];
-}
-
-using GetFactory = HRESULT(WINAPI*)(void* name, REFIID iid, void** factory);  // the name is an HSTRING
-using GetText = const wchar_t*(WINAPI*)(void* name, UINT32* length);
-std::atomic<void*> real_factory{};
-GetText text_of = nullptr;
-
-HRESULT WINAPI FactoryButForPads(void* name, REFIID iid, void** factory) {
-    const std::wstring_view wanted = text_of(name, nullptr);
-    if (wanted.starts_with(L"Windows.Gaming.Input.")) return REGDB_E_CLASSNOTREG;
-    return reinterpret_cast<GetFactory>(real_factory.load())(name, iid, factory);
 }
 
 // A game that is in the background draws on but stops reading its controller, until its window is told, as the system
@@ -190,15 +179,7 @@ bool Silence(std::string& why) {
 }
 
 bool OnlyVirtualPad(std::string& why) {
-    if (real_factory) return true;
-    const HMODULE runtime = LoadLibraryW(L"combase.dll");
-    text_of = runtime ? reinterpret_cast<GetText>(GetProcAddress(runtime, "WindowsGetStringRawBuffer")) : nullptr;
-    void* target = text_of ? reinterpret_cast<void*>(GetProcAddress(runtime, "RoGetActivationFactory")) : nullptr;
-    if (!target) {
-        why = "there is no Windows Runtime";
-        return false;
-    }
-    if (!Patch(target, reinterpret_cast<void*>(FactoryButForPads), real_factory, why)) return false;
+    if (!PreferXInput(why)) return false;
     IgnoreRealPads();
     return true;
 }

@@ -307,8 +307,21 @@ void Reading() {
 }
 
 void PlayerProfile() {
+    auto compatible = core::Fit::FromJson(R"({"vr_controller_compatibility":1})");
+    Check(compatible && compatible->Player().vr_controller_compatibility && core::Fit::FromJson(compatible->Json()) == compatible,
+          "controller compatibility survives a save without any other Player settings");
+    compatible->Player().vr_controller_compatibility = false;
+    Check(compatible->Json().find("vr_controller_compatibility") == std::string::npos &&
+              core::Fit::FromJson(compatible->Json()) == compatible,
+          "turning compatibility off restores the original profile format");
+    for (const auto value : {"0", "2", "0.5", "true", "\"1\"", "null"}) {
+        auto invalid = core::Fit::FromJson(std::string(R"({"player_frames":1,"vr_controller_compatibility":)") + value + "}");
+        Check(invalid && !invalid->Player().vr_controller_compatibility && invalid->Player().frames == 1,
+              "only an explicit 1 enables controller compatibility");
+    }
     auto partial = core::Fit::FromJson(R"({"player_picture":2,"own_render_scale_percent":55})");
-    Check(partial && partial->Player().picture == 2 && partial->Get(FitKey::OwnRenderScale) == 80,
+    Check(partial && !partial->Player().vr_controller_compatibility &&
+              partial->Player().picture == 2 && partial->Get(FitKey::OwnRenderScale) == 80,
           "a partial player profile remembers One eye and draws at least 80 percent");
     auto frames = core::Fit::FromJson(R"({"player_frames":1})");
     Check(frames && frames->Player().frames == 1 && frames->Get(FitKey::RenderScale) >= 80,
@@ -365,10 +378,13 @@ void PlayerProfile() {
         auto fit = core::Fit::FromJson(saved);
         Check(fit && fit->Player().guided && fit->WheelTutorial() == stage, "the wheel is tracked separately from first steps");
         fit->Player().quality = 3;
+        fit->Player().vr_controller_compatibility = true;
         const auto key = "\"wheel_tutorial\": " + std::to_string(stage);
-        Check(fit->Json().find(key) != std::string::npos, "a Player preference edit preserves the wheel lesson");
+        Check(fit->Json().find(key) != std::string::npos && core::Fit::FromJson(fit->Json()) == fit,
+              "enabling controller compatibility preserves the wheel lesson");
         Check(fit->Set(FitKey::TipsSeen, 0) && fit->Json().find("wheel_tutorial") == std::string::npos &&
-                  fit->Player().guided && fit->Player().quality == 3, "resetting tutorials also replays the wheel but keeps other choices");
+                  fit->Player().guided && fit->Player().quality == 3 && fit->Player().vr_controller_compatibility,
+              "resetting tutorials also replays the wheel but keeps other choices");
     }
     auto bad = core::Fit::FromJson(R"({"player_quality":99,"player_picture":-1,"player_frames":1.5,"triple_72":2})");
     Check(bad && bad->Player().quality == 2 && bad->Player().picture == 0 && bad->Player().frames == 0 && !bad->Player().triple72,

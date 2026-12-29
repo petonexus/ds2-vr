@@ -1,6 +1,7 @@
 // The players' own version.dll in the stand-in: nobody asks it for anything, and VR is on.
 //   player_vr_test <fake_game.exe beside the players' version.dll>
 #include "sim_lab.h"
+#include "core/fit.h"
 
 using namespace livetest;
 
@@ -72,6 +73,7 @@ int wmain(int argc, wchar_t** argv) {
         RunningGame game(argv[1], lab.run, {}, L"--hdr-fixture");
         Begin(game, lab.run, " is running");
         game.Until("VR to turn itself on", [&] { return Has(Log(lab), "VR is screen"); });
+        Check(Has(Log(lab), "VR controller compatibility: off"), "a clean Player starts with normal controller discovery");
         // The headset is worn, so the guide opens by itself, over the game's screen.
         game.Until("the guide", [&] { return Has(Log(lab), "VR: panel opened"); });
         Check(Quads(game, lab, "guide") == 2, "the guide stands before the game's screen");
@@ -85,10 +87,15 @@ int wmain(int argc, wchar_t** argv) {
         Check(game.Close() == 0, "the stand-in exits cleanly with VR on: " + Log(lab));
     }
     fs::remove(lab.run / "ds2vr" / "ds2vr.log");
+    auto profile = core::Fit::FromJson(sim::ReadShared(fit));
+    Check(profile && profile->Player().guided, "preserve the player's completed guide");
+    profile->Player().vr_controller_compatibility = true;
+    std::ofstream(fit, std::ios::binary) << profile->Json();
     {
         RunningGame game(argv[1], lab.run, {}, L"--hdr-fixture");
         Begin(game, lab.run, " is running");
         game.Until("VR in the next start", [&] { return Has(Log(lab), "VR is screen"); });
+        Check(Has(Log(lab), "VR controller compatibility: on"), "a restart applies the saved controller setting");
         Sleep(5000);
         Check(!Has(Log(lab), "VR: panel opened") && Quads(game, lab, "again") == 1, "the guide does not come back: " + Log(lab));
         // The clean start above created the file. While the real Player has it loaded, prove the panel can replace it.

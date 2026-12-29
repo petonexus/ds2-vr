@@ -2,7 +2,9 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · **Español** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Alpha 2.2**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
+**Alpha 2.3**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
+
+Si los mandos de RV vibran pero el menú sigue sin responder después de cerrar la guía con **B**, sal del juego. En el Player, ve a **Home → Headset and controllers**, activa **VR Controller Compatibility**, guarda los ajustes y vuelve a abrir el juego. La opción está desactivada de forma predeterminada.
 
 Mira tu muñeca izquierda para probar el tutorial de la rueda de equipo. Abre **Menu → Guide** para saltarlo o repetirlo.
 

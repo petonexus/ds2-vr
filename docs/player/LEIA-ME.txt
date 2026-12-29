@@ -1,5 +1,5 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2.2 · Tutorial da roda de equipamentos   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
+Alpha 2.3 · Compatibilidade dos controles VR   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
 English instructions in README.txt
 
 VRAM NA ALPHA 2
@@ -30,6 +30,10 @@ Em algumas cenas, o texto das escolhas pode ficar cortado até em Janela. Se só
 siga os passos abaixo. Evite confirmar uma opção sem conseguir ler.
 No menu principal, feche o Guia do VR com B se estiver aberto. Com a mão baixa, mova o analógico esquerdo
 para cima ou para baixo e aperte A no controle direito para confirmar.
+Se o menu continuar sem responder, saia do jogo. No Player, abra Início → Visor e controles.
+Ative Compatibilidade dos controles VR (desativada por padrão), salve os ajustes e reabra o jogo.
+Você ainda pode usar o controle de Xbox. Se outro dispositivo parar de responder, desative a opção,
+salve e reabra o jogo.
 Se um menu pedir o direcional, solte o analógico esquerdo. Mantenha a mão esquerda junto à orelha esquerda
 e mova o mesmo analógico para usar o direcional (D-pad). Não precisa apertar o Grip.
 O Player usa português no Windows em português e inglês nos demais casos. Troque no topo. A escolha fica salva.
@@ -262,7 +266,7 @@ Para usar a versão Dev, feche o jogo e clique em Remover em um Player que recon
 Para voltar ao Player, encerre a sessão Dev e aguarde a limpeza antes de instalar. Guarde seus ajustes.
 
 ATUALIZAÇÃO
-Este Player reconhece as DLLs publicadas da Alpha 2 (dbcf53d) e da Alpha 2.1 (cc4c1e4).
+Este Player reconhece as DLLs publicadas da Alpha 2 (dbcf53d), da Alpha 2.1 (cc4c1e4) e da Alpha 2.2 (28da782).
 Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
 Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.
 O novo Player confere o tamanho e o SHA-256 de novo antes de remover a DLL, mesmo em instalações manuais.

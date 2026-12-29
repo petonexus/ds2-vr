@@ -347,6 +347,7 @@ std::string App::State(std::optional<SaveData> copied, bool confirm_install) {
         .Add("frames", options.frames).Add("frame_conflict", FrameConflict(external, options.frames))
         .Add("frame_warning", FrameWarning(external, options.frames)).Add("triple", options.triple72)
         .Add("preferred_hz", options.preferred_hz).Add("quad80", options.quad80)
+        .Add("vr_controller_compatibility", options.vr_controller_compatibility)
         .Add("ultra", options.ultra).Raw("graphics", options.GraphicsJson())
         .Add("own_scale", fit.Get(Key::OwnRenderScale)).Add("other_scale", fit.Get(Key::RenderScale))
         .Raw("presets", core::Json().Raw("immersive", Preview(kImmersive)).Raw("comfort", Preview(kComfort)).Text())
@@ -558,12 +559,14 @@ std::string App::Action(std::string_view body, const Progress& progress) try {
         if (!card_.amd) options.picture = picture;
         options.frames = Number(*request, "frames", 1);
         options.triple72 = Yes(*request, "triple");
-        for (const auto key : {"quad80", "ultra"}) {
+        for (const auto key : {"quad80", "ultra", "vr_controller_compatibility"}) {
             const auto* value = request->Find(key);
             if (value && !value->IsBool()) throw Error("choice");
         }
         if (request->Find("quad80")) options.quad80 = Yes(*request, "quad80");
         if (request->Find("ultra")) options.ultra = Yes(*request, "ultra");
+        if (const auto* compatibility = request->Find("vr_controller_compatibility"))
+            options.vr_controller_compatibility = compatibility->yes;
         if (const auto* levels = request->Find("graphics"); levels && !options.ReadGraphics(*levels)) throw Error("choice");
         if (request->Find("preferred_hz")) {
             const int hz = Number(*request, "preferred_hz", 120);

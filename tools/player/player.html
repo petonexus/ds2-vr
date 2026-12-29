@@ -23,7 +23,7 @@
     <p id="mixed-profiles" class="warn" role="alert" hidden data-pt="Alguns perfis em Documentos não têm progresso reconhecido. Confira a conta e a nuvem do Steam antes de jogar.">Some profiles in Documents have no recognized progress. Check your account and Steam Cloud sync before playing.</p>
     <div id="home" class="columns view">
       <div class="alpha-note">
-        <strong>R47 · Alpha 2.2</strong>
+        <strong>R47 · Alpha 2.3</strong>
         <span data-pt="Faça uma cópia dos saves. Para ver o contador, use Imagem → Mostrar FPS em VR. Se o texto das escolhas sumir, espere até conseguir ler.">Back up your saves. For the counter, use Picture → Show FPS in VR. If choice text is missing, wait until you can read it.</span>
         <button type="button" id="menu-guide" aria-controls="guide"><svg class="glyph" aria-hidden="true"><use href="#i-guide"/></svg><span data-pt="Menus e escolhas">Menus and choices</span></button>
       </div>
@@ -74,6 +74,11 @@
           <div id="last"></div>
           <div id="home-rate" class="small"></div>
           <div class="small" id="controllers"></div>
+          <label class="line">
+            <span data-pt="Compatibilidade dos controles VR">VR Controller Compatibility</span>
+            <input id="vr-controller-compatibility" type="checkbox" aria-describedby="controller-help">
+          </label>
+          <div class="small" id="controller-help" data-pt="Os controles vibram, mas o menu não responde? Com o jogo fechado, ative esta opção, salve e reabra o jogo.">Controllers vibrate but the menu won't respond? Close the game, turn this on, save and restart the game.</div>
           <details id="headset-help">
             <summary data-pt="Configurar visor e comparar frequências">Set up headset and compare refresh rates</summary>
             <p data-pt="Abra o aplicativo do visor e escolha o OpenXR dele no Windows. Use controles Touch. Desative a geração de quadros do aplicativo de streaming.">Start the headset app and select its OpenXR runtime in Windows. Use Touch controllers. Switch off extra frames in your streaming app.</p>
@@ -324,6 +329,7 @@
         <div class="menu-tip" id="menu-tip" tabindex="-1" role="group" aria-labelledby="dpad-title choice-title">
           <h3 id="dpad-title" data-pt="Navegar pelos menus">Navigate menus</h3>
           <p data-pt="No menu principal, feche o Guia com B se estiver aberto. Com a mão baixa, use o analógico esquerdo e confirme com A no controle direito.">At the main menu, close the Guide with B if it is open. Keep your hand down, move the left stick and press A on the right controller to confirm.</p>
+          <p data-pt="Se os controles vibram, mas o menu continua sem responder, feche o jogo. Em Início → Visor e controles, ative Compatibilidade dos controles VR, salve e reabra o jogo.">If the controllers vibrate but the menu still won't respond, close the game. Under Home → Headset and controllers, turn on VR Controller Compatibility, save and restart the game.</p>
           <p data-pt="Precisa do direcional (D-pad)? Solte o analógico esquerdo. Mantenha a mão esquerda junto à orelha esquerda e mova o mesmo analógico. Também funciona do lado direito. Não precisa apertar o Grip.">Need the D-pad? Center the left stick. Hold your left hand beside your left ear and move that stick again. You can also use the right stick beside your right ear. No Grip needed.</p>
           <h3 id="choice-title" data-pt="Só o direcional aparece na cena?">Only the D-pad shows in a scene?</h3>
           <p data-pt="Olhe para a frente. Com o analógico centralizado, mantenha a mão junto à orelha do mesmo lado, sem apertar o Grip. Espere a imagem plana aparecer. Só mova o analógico se conseguir ler as opções. Solte-o antes de abaixar a mão.">Face forward. Keep the stick centered and hold your hand by the ear on the same side without Grip. Wait for the full, flat picture. Move the stick only if you can read the options. Let it center before lowering your hand.</p>

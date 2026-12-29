@@ -170,9 +170,10 @@ std::vector<core::ControlRow> GuideWords(core::UiLanguage language) {
     if (language == core::UiLanguage::Portuguese) return {
         {"Antes de começar", "", ""},
         {"Centralizar", "Na posição de jogo, olhe em frente. Use o gatilho direito em Ajustes e depois em Centralizar. Aguarde Centralizado e feche com B.", ""},
+        {"Menu principal", "Com a mão baixa, mova o analógico esquerdo para cima ou para baixo. Confirme com A no controle direito.", "Para o D-pad, solte o analógico e use junto à orelha, sem apertar o Grip."},
+        {"Sem resposta?", "Se o menu não responder após fechar o Guia, saia do jogo. Na aba Início do Player, ative Compatibilidade dos controles VR. Salve e reabra o jogo.", ""},
         {"Altura", "Para ajustar a vista a pé, abra Ajustes, Conforto e Altura da câmera.", ""},
         {"Este painel", "Ao andar, toque em Menu no controle esquerdo. Segure para abrir o menu do jogo. Nas cenas, o jogo recebe o botão.", "Segure Menu por 1 s para abrir o painel. Faça o mesmo ao interagir no quarto."},
-        {"Menus do jogo", "No menu principal, use o analógico esquerdo com a mão baixa e confirme com A.", "Para o D-pad, solte o analógico e use junto à orelha, sem apertar o Grip."},
         {"Itens e armas", "", ""},
         {"Abrir a roda", "A pé, solte os dois Grips e os gatilhos. Olhe para o pulso esquerdo como se fosse ver as horas.", ""},
         {"Roda de itens", "Do centro, mova o analógico direito para cima (Armas), para baixo (Ferramentas) ou à direita (Ações). Deixe o analógico voltar ao centro.", ""},
@@ -188,9 +189,10 @@ std::vector<core::ControlRow> GuideWords(core::UiLanguage language) {
     return {
         {"Before you start", "", ""},
         {"Recenter", "Sit or stand as you will play. Look ahead. Use the right trigger on Settings, then Recenter. Wait for Recentered and press B to close.", ""},
+        {"Main menu", "Keep your left hand down. Move the left stick up or down and press A on the right controller to confirm.", "For the D-pad, center the stick and use it by your ear without pressing Grip."},
+        {"No response?", "If the menu still ignores input after you close the Guide, quit the game. On the Player Home tab, turn on VR Controller Compatibility. Save and restart the game.", ""},
         {"Height", "To adjust your view on foot, open Settings, Comfort, then Camera height.", ""},
         {"This panel", "While walking, tap Menu on the left controller. Hold it for the game's menu. During cutscenes, the game handles Menu.", "Hold Menu for 1 s to open this panel. Do the same when interacting in your room."},
-        {"Game menus", "In the main menu, keep your hand down, use the left stick and press A to confirm.", "For the D-pad, center the stick and use it by your ear without pressing Grip."},
         {"Items and weapons", "", ""},
         {"Open the wheel", "On foot, release both Grips and triggers. Look at your left wrist as if checking a watch.", ""},
         {"Item wheel", "From center, tilt the right stick up for Weapons, down for Tools or right for Actions. Let the stick return to center.", ""},

@@ -31,7 +31,8 @@ def navigation_and_actions(page):
     home = page.split('id="home"', 1)[1].split('id="picture"', 1)[0]
     guide = page.split('id="guide"', 1)[1].split('id="issues"', 1)[0]
     for section, notes, visible in (
-        (home, ("120 Hz", "DLSS Swapper"), ("location", "saves-status", "path-recovery", "measure-progress")),
+        (home, ("120 Hz", "DLSS Swapper"), ("location", "saves-status", "path-recovery", "measure-progress",
+                                           "vr-controller-compatibility", "controller-help")),
         (guide, ("Final Preparations", "Delivery terminal"), ("search",)),
     ):
         compact = re.sub(r'<details\b(?![^>]*\bopen\b).*?</details>', '', section, flags=re.S)
@@ -159,10 +160,16 @@ def picture_and_controls(page):
         assert hint in page, hint
     assert "ready for installation" not in page and "pronto para a instalação" not in page
     home = page.split('id="home"', 1)[1].split('id="picture"', 1)[0]
-    for item in ("R47 · Alpha 2.2", "Back up your saves", "cópia dos saves", "choice text", "texto das escolhas",
+    for item in ("R47 · Alpha 2.3", "Back up your saves", "cópia dos saves", "choice text", "texto das escolhas",
                  "Picture → Show FPS in VR", "Imagem → Mostrar FPS em VR",
                  'id="menu-guide"', "launches the game in VR", "abre o jogo em VR"):
         assert item in home, item
+    controller_help = home.split('id="controllers"', 1)[1].split('id="headset-help"', 1)[0]
+    toggle = re.search(r'<input [^>]*id="vr-controller-compatibility"[^>]*>', controller_help)
+    assert toggle and 'type="checkbox"' in toggle[0] and "checked" not in toggle[0]
+    for hint in ('VR Controller Compatibility', 'Compatibilidade dos controles VR', 'vibrate', 'vibram',
+                 'restart the game', 'reabra o jogo'):
+        assert hint in controller_help, hint
     menu_help = page.split('id="menu-tip"', 1)[1].split("</div>", 1)[0]
     for hint in ("flat picture", "imagem plana", "stick centered", "analógico centralizado", "without Grip", "sem apertar o Grip"):
         assert hint in menu_help, hint
@@ -363,15 +370,22 @@ def exercise(server):
     counter = lambda snapshot: next(item for item in snapshot["fields"] if item["key"] == "fps_overlay")
     assert counter(before)["toggle"] and counter(before)["value"] == 0
     assert 'data-keys="fps_overlay"' in page.split('id="picture"', 1)[1].split('id="comfort"', 1)[0]
-    auto = action("save", frames=0, revision=before["revision"], fps_overlay=1, **fields)
+    assert before["vr_controller_compatibility"] is False
+    invalid = dict(action="save", revision=before["revision"], frames=0, vr_controller_compatibility="false", **fields)
+    assert json.loads(request(url.path + "action", invalid))["error"] == "choice"
+    auto = action("save", frames=0, revision=before["revision"], fps_overlay=1, vr_controller_compatibility=True, **fields)
+    assert auto["vr_controller_compatibility"] is True
     assert counter(auto)["label"] == "Mostrar FPS em VR" and counter(action("state"))["value"] == 1
     off = action("save", frames=1, revision=auto["revision"], **fields)
+    assert off["vr_controller_compatibility"] is True, "older clients may omit controller compatibility"
     assert counter(off)["value"] == 1, "switching generators keeps the in-game meter"
     assert (off["frames"], off["own_scale"], off["other_scale"]) == (1, 80, 100)
     fields.update(own_scale=50, other_scale=75)
-    small = action("save", frames=0, preferred_hz=72, revision=off["revision"], fps_overlay=0, **fields)
+    small = action("save", frames=0, preferred_hz=72, revision=off["revision"], fps_overlay=0,
+                   vr_controller_compatibility=False, **fields)
     assert counter(action("state"))["value"] == 0
     loaded = action("state")
+    assert loaded["vr_controller_compatibility"] is False
     assert (loaded["own_scale"], loaded["other_scale"], loaded["preferred_hz"]) == (50, 75, 72)
     assert loaded["hz"] == before["hz"] and loaded["revision"] == small["revision"]
     fields.update(own_scale=90, other_scale=85)

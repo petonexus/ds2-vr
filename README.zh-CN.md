@@ -2,7 +2,9 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · **简体中文** · [日本語](README.ja.md)
 
-**Alpha 2.2**　这是 Steam 版《死亡搁浅 2：冥滩之上》的免费非官方 VR 模组。你可以用第一人称视角行走，双手搬运货物，用体感控制器驾驶载具。
+**Alpha 2.3**　这是 Steam 版《死亡搁浅 2：冥滩之上》的免费非官方 VR 模组。你可以用第一人称视角行走，双手搬运货物，用体感控制器驾驶载具。
+
+如果 VR 手柄会振动，但按 **B** 关闭指南后主菜单仍无响应，请退出游戏。在 Player 的 **Home → Headset and controllers** 中开启 **VR Controller Compatibility**，保存设置后重新启动游戏。此选项默认关闭。
 
 看向左手腕即可体验装备轮盘教程。打开 **Menu → Guide** 即可跳过或重看教程。
 

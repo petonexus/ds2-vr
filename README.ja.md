@@ -2,7 +2,9 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**Alpha 2.2**　Steam 版『DEATH STRANDING 2: ON THE BEACH』用の無料の非公式 VR MOD です。一人称視点で歩き、両手で荷物を運び、モーションコントローラーで乗り物を運転できます。
+**Alpha 2.3**　Steam 版『DEATH STRANDING 2: ON THE BEACH』用の無料の非公式 VR MOD です。一人称視点で歩き、両手で荷物を運び、モーションコントローラーで乗り物を運転できます。
+
+VR コントローラーが振動しても、**B** でガイドを閉じたあとにメニューが反応しない場合は、ゲームを終了してください。Player の **Home → Headset and controllers** で **VR Controller Compatibility** をオンにし、設定を保存してゲームを再起動してください。初期設定はオフです。
 
 左手首を見ると装備ホイールのチュートリアルが始まります。**Menu → Guide** からスキップしたり、もう一度試したりできます。
 

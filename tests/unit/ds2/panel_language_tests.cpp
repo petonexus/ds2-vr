@@ -1,8 +1,25 @@
+#include "ds2/panel_copy.h"
 #include "panel_bench.h"
 
 namespace {
 using namespace panel_test;
 using core::FitKey;
+
+void MenuInstructions(core::UiLanguage language) {
+    const bool pt = language == core::UiLanguage::Portuguese;
+    std::string guide;
+    for (const auto& row : ds2::GuideWords(language)) {
+        guide.append(row.world).append(" ").append(row.menu).append("\n");
+    }
+    const auto has = [&](std::string_view text) { return guide.find(text) != std::string::npos; };
+    Check(has(pt ? "mão baixa" : "hand down") && has(pt ? "analógico esquerdo" : "left stick") &&
+              has(pt ? "A no controle direito" : "A on the right controller"),
+          "the first-run guide explains how to move and confirm in the main menu");
+    Check(has(pt ? "fechar o Guia" : "close the Guide") && has(pt ? "Início" : "Home") &&
+              has(pt ? "Compatibilidade dos controles VR" : "VR Controller Compatibility") &&
+              has(pt ? "reabra o jogo" : "restart the game"),
+          "the guide names the Player setting to try if the menu still ignores input");
+}
 
 void LanguageSetting() {
     Bench bench;
@@ -352,6 +369,8 @@ int main(int argc, char* argv[]) {
         panel.Command("panel set ui_language 0");
         Check(ds2::PlayerFit().language() == core::UiLanguage::English, "English can be selected again");
     }
+    MenuInstructions(core::UiLanguage::English);
+    MenuInstructions(core::UiLanguage::Portuguese);
     LanguageSetting();
     Notices();
     Scenes();

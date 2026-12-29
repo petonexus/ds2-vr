@@ -10,6 +10,7 @@
 #include "ds2/mod.h"
 #include "core/pair_pace.h"
 #include "ds2/picture_form.h"
+#include "loader/controller_compatibility.h"
 #include "loader/dll/player_options.h"
 #include "loader/faults.h"
 #include "loader/live/pad.h"
@@ -30,6 +31,7 @@ namespace {
 
 constexpr unsigned kBeatMs = 50, kAskEvery = 60;  // VR is asked for again every 3 s, until there is a headset
 constexpr unsigned kCountEvery = 10;  // of those: the made pictures are counted in the log every 30 s
+constexpr unsigned kInputEvery = 10'000 / kBeatMs;  // sample every 10 s for the first two minutes
 
 // The mod asks only for its runtime, first-person camera and XR controller. The player has no command server.
 Viewpoint* camera = nullptr;
@@ -79,12 +81,19 @@ void KeepVrOn(Host& host, PlayerRecord& record, std::string& said, bool own, uns
 
 void RunMod(Host& host) {
     std::string why;
+    const auto options = detail::ReadPlayerOptions(host.folder());
+    if (options.vr_controller_compatibility) {
+        std::string reason;
+        host.log().Line(PreferXInput(reason) ? "VR controller compatibility: on" :
+                        "VR controller compatibility: unavailable: " + reason);
+    } else {
+        host.log().Line("VR controller compatibility: off");
+    }
     if (!host.folder().empty()) SaveFaults(host.folder(), FaultMode::Control);
     PlayerRecord record(host);
     PlayerWalk walk(host.folder());
     PlayerMeasure measure(host.folder());
     if (!secondary_views_prepared) host.log().Line("the second eye could not be prepared: VR shows the game on a screen");
-    const auto options = detail::ReadPlayerOptions(host.folder());
     if (native_graphics_requested && !PrepareGraphics(why, options.ultra ? &options.graphics : nullptr))
         host.log().Line("the game's graphics options stay as they are: " + why);
     const bool own = options.frames == 0;
@@ -102,10 +111,17 @@ void RunMod(Host& host) {
     if (own) ds2::ChoosePictureForm(ds2::kPictureForms[options.picture]);
     std::string said;
     unsigned in_eyes = 0;
+    // Compare menu input on either setting without logging commands or individual button presses.
+    const auto start = GetTickCount64();
     for (unsigned beat = 1;; ++beat, Sleep(kBeatMs)) {
         host.Tend();
         presentation_probe::TendPresents();
         record.Tend();
+        if (beat <= 12 * kInputEvery && beat % kInputEvery == 0) {
+            host.log().Line("controller totals after " + std::to_string(GetTickCount64() - start) +
+                            " ms: XInput polls " + std::to_string(PadPolls()) +
+                            ", Windows.Gaming.Input requests blocked " + std::to_string(BlockedGamepadRequests()));
+        }
         if (beat % 2 == 0) walk.Observe(host, *camera);
         if (const auto now = GetTickCount64(); measure.Wants(now)) {
             std::string status, pair;

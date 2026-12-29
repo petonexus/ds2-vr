@@ -48,6 +48,7 @@ struct PlayerOptions {
     int preferred_hz = 0;  // Launcher guidance only. OpenXR supplies the actual refresh period.
     bool quad80 = false;
     bool ultra = false;
+    bool vr_controller_compatibility = false;
     // Texture, clouds, terrain, shadows, objects, reflections, occlusion, translucency.
     std::array<int, 8> graphics{};  // 0 low, 1 medium, 2 high. Kept when Ultra is off.
     std::string GraphicsJson() const;
