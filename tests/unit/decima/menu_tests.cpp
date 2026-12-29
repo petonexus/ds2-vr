@@ -116,6 +116,16 @@ int main() {
         check(!GameStates{scene.low, 1ull << (74 - 64)}.OnlyActs() && !GameStates{scene.low, 1ull << 13}.OnlyActs(), "nor with a terminal or the photo mode");
     }
     check(!GameStates{}.OnlyActs() && !GameStates{1ull << 19, 0}.OnlyActs() && !GameStates{1ull << 22, 0}.OnlyActs(), "nor a film alone, nor a state in which he goes on playing");
-    check(!decima::SceneClear(nullptr, nullptr), "and in another build nothing is known of it");
+    using decima::SceneFront;
+    const GameStates film{0x800C0, 2};
+    check(film.Front(true) == SceneFront::Film && GameStates{1ull << 19, 0}.Front(true) == SceneFront::Film,
+          "a film can stand alone or have a real-time scene underneath");
+    check(film.Front(false) == SceneFront::Covered && film.Front(std::nullopt) == SceneFront::Unknown,
+          "a film alone cannot identify the foreground while a menu is open or unknown");
+    for (int bit : {10, 12, 13, 14, 24, 30, 41})
+        check(GameStates{film.low | 1ull << bit, 2}.Front(true) == SceneFront::Covered, "no film assumption across loading or pause");
+    check(GameStates{0xC0, 2}.Front(true) == SceneFront::Live && GameStates{0xC8, 2}.Front(true) == SceneFront::Room,
+          "a real-time scene and a room still use their normal input rules");
+    check(decima::ReadSceneFront(nullptr, nullptr, film) == SceneFront::Unknown, "and in another build nothing is known of it");
     check(!decima::ExplorationMenuClear(nullptr, nullptr) && !decima::ChoosesTheWayBack(nullptr, nullptr), "another build is not known");
 }

@@ -64,8 +64,12 @@ class PlayerPackage(unittest.TestCase):
         files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
         name = package.archive_name("abc1234")
         self.assertRegex(name, r"^DS2-VR-R[0-9]+-abc1234\.zip$")
+        page = (ROOT / "tools/player/player.html").read_text(encoding="utf-8")
         for guide in ("LEIA-ME.txt", "README.txt"):
-            title = files[guide].decode("utf-8-sig").splitlines()[0]
+            title, channel = files[guide].decode("utf-8-sig").splitlines()[:2]
+            alpha = channel.split(" · ", 1)[0]
+            self.assertEqual(alpha, "Alpha 2")
+            self.assertIn(f"<strong>{package.RELEASE} · {alpha}</strong>", page)
             self.assertEqual([part.strip() for part in title.split("|")], ["DS2 VR", name.split("-")[2], "abc1234"])
 
     def test_return_from_the_external_layer_includes_saving_the_choice_before_restarting(self):
@@ -84,7 +88,7 @@ class PlayerPackage(unittest.TestCase):
             ("LEIA-ME.txt", "COM O LAUNCHER", ("texto das escolhas", "orelha esquerda", "analógico esquerdo", "cópia", "inglês")),
         ):
             first = files[name].decode("utf-8-sig").split(start)[0]
-            for phrase in ("Alpha 1", "D-pad", "RTX 4080 SUPER", "Quest 3", "RTX 5070", "90 Hz", *hints):
+            for phrase in ("Alpha 2", "D-pad", "RTX 4080 SUPER", "Quest 3", "RTX 5070", "90 Hz", *hints):
                 self.assertIn(phrase, first)
 
     def test_terminal_map_and_heading_match_the_player_controls(self):
@@ -97,14 +101,34 @@ class PlayerPackage(unittest.TestCase):
             for direction in directions:
                 self.assertIn(direction, guide)
 
+    def test_reading_a_choice_precedes_sending_a_direction_in_both_guides(self):
+        files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
+        for name, heading, steps, obsolete in (
+            ("README.txt", "READING A CHOICE", ("centered", "ear", "without Grip", "flat picture",
+                                                   "read the options", "move the stick", "lower your hand"), "cannot restore missing text"),
+            ("LEIA-ME.txt", "COMO LER UMA ESCOLHA", ("centralizado", "orelha", "sem apertar o Grip", "imagem plana",
+                                                      "ler as opções", "mova o analógico", "abaixe a mão"), "não recupera textos cortados"),
+        ):
+            text = files[name].decode("utf-8-sig").replace("\r\n", "\n")
+            self.assertNotIn(obsolete, text)
+            self.assertIn(heading, text)
+            section = " ".join(text.split(heading, 1)[1].split("\n\n", 1)[0].split())
+            for step in steps:
+                self.assertIn(step, section)
+                section = section.split(step, 1)[1]
+
     def test_player_guides_follow_the_headset_panel(self):
         files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
         for name, expected, stale in (
             ("LEIA-ME.txt", ("Ajustes → Centralizar", "Centralizado", "Conforto → Altura da câmera",
-                             "Ajustes → Relatório → Marcar problema agora", "Desempenho",
+                             "Ajustes → Relatório → Marcar problema agora", "Ajustes → Desempenho → Mostrar FPS em VR",
+                             "Imagem → Mostrar FPS em VR", "Não some Originais e Gerados", "Enviados", "Gerados mostra --",
+                             "Cordas e escadas com as mãos", "Duas mãos nas bordas",
                              "Próxima sessão vale uma vez", "sessão atual", "até 200 MB"), "abra Básico"),
             ("README.txt", ("Settings → Recenter", "Recentered", "Comfort → Camera height",
-                            "Settings → Report → Mark problem now", "Frame stats",
+                            "Settings → Report → Mark problem now", "Settings → Frame stats → Show FPS in VR",
+                            "Picture → Show FPS in VR", "Do not add Original and Generated", "Submitted", "Generated shows --",
+                            "Ropes and ladders by hand", "Two hands on ledges",
                             "Next session applies once", "current session", "up to 200 MB"), "open Basic"),
         ):
             guide = files[name].decode("utf-8-sig")
@@ -127,6 +151,17 @@ class PlayerPackage(unittest.TestCase):
             package.write(target, {"wrong": b"different"})
         self.assertEqual(target.read_bytes(), saved)
         self.assertFalse(list(self.root.glob("*.partial")))
+
+    def test_the_new_player_can_remove_a_verified_earlier_build(self):
+        files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
+        for name, section, terms in (
+            ("README.txt", "UPDATING", ("new Player", "Previous version", "Remove", "Install", "SHA-256", "Another DLL")),
+            ("LEIA-ME.txt", "ATUALIZAÇÃO", ("novo Player", "Versão anterior", "Remover", "Instalar", "SHA-256", "Outra DLL")),
+        ):
+            text = files[name].decode("utf-8-sig").replace("\r\n", "\n").split("\n" + section + "\n")[1].split("\n\n")[0]
+            for term in terms:
+                self.assertIn(term, text)
+                text = text.split(term, 1)[1]
 
     def test_switching_to_development_preserves_the_player_profile(self):
         files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
@@ -153,7 +188,7 @@ class PlayerPackage(unittest.TestCase):
 
     def test_stale_launcher_is_checked_independently_of_the_dll(self):
         made = self.launcher.stat().st_mtime
-        for name in ("player/files.cpp", "player/player.js", "player/player.html", "player/player.css", "player/icon.py",
+        for name in ("player/files.cpp", "player/previous_builds.h", "player/player.js", "player/player.html", "player/player.css", "player/icon.py",
                      "player/assets.rc.in", "player/names.h.in", "player/CMakeLists.txt", "launcher/page.html", "launcher/page.css"):
             with self.subTest(asset=name):
                 asset = self.root / "tools" / name

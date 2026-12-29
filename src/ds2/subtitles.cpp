@@ -78,14 +78,17 @@ void OfferInterface(const void* texture) {
     if (!g_interface) return;
     const auto frame = decima::RenderFrame(g_composite);
     const auto read = frame ? decima::ReadInterface(texture, frame) : std::nullopt;
-    if (!read) return;
+    if (read) OfferInterface(read->resource, static_cast<D3D12_RESOURCE_STATES>(read->home));
+}
+
+void OfferInterface(ID3D12Resource* picture, D3D12_RESOURCE_STATES state) {
+    if (!g_interface || !picture) return;
     const std::lock_guard lock(g_lock);
-    if (read->resource != g_interface->checked) {
-        if (!Fit(read->resource)) return;
-        g_interface->checked = read->resource;
+    if (picture != g_interface->checked) {
+        if (!Fit(picture)) return;
+        g_interface->checked = picture;
     }
-    g_interface->offered = g_interface->latest =
-        InterfaceShot{read->resource, static_cast<D3D12_RESOURCE_STATES>(read->home), ++g_interface->composite};
+    g_interface->offered = g_interface->latest = InterfaceShot{picture, state, ++g_interface->composite};
 }
 
 std::optional<InterfaceShot> TakeInterface(bool& fresh) {

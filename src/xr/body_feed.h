@@ -229,6 +229,8 @@ public:
     std::uint64_t water_cues() const { return water_cues_; }
     bool unstable() const { return unstable_ && !held_ && InWorld() && !arms_.id.empty(); }
     bool shows_interface() const { return focused_ && !held_ && InWorld() && ears_.marks(); }
+    // Observe the D-pad gesture without consuming the stick or generating a button.
+    bool at_menu_ear() const { return focused_ && !held_ && !InWorld() && (ears_.at_left_ear() || ears_.at_right_ear()); }
     // Whether the game takes the breath now, so a closed hand at the mouth may hold it.
     void SetBreathOpen(bool open) { breath_open_ = open; }
     // The wheel of items over the watch: the finger that points at it touches no watch. And how far the right hand is still closed on what

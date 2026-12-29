@@ -19,6 +19,7 @@
 #include <numbers>
 #include <utility>
 
+#include "core/fps_meter.h"
 #include "core/gesture_art.h"
 #include "core/preview_mark.h"
 #include "core/tips.h"
@@ -222,7 +223,7 @@ struct PanelUi::State {
     ImFont* light = nullptr;
     ImDrawData* draw_data = nullptr;
     core::UiLanguage language = core::UiLanguage::English;
-    enum class StaticView { None, Guide, Bar, Sight, Wheel, Reader, Ride, Goal, Zipline, Monitor, Orders, Project, Mark, Ammo, Edge, Scope, Lean, CargoLabel, CargoList, Prompts, Touch, Dark, Count, Tip, Like, Case, Compass };
+    enum class StaticView { None, Guide, Bar, Sight, Wheel, Reader, Ride, Goal, Zipline, Monitor, Orders, Project, Mark, Ammo, Edge, Scope, Lean, CargoLabel, CargoList, Prompts, Touch, Dark, Count, Tip, Like, Case, Compass, Fps };
     bool goal_fits = false, tip_fits = false;
     WristDetailCopy wrist_detail_copy{};
     const char* T(const char* en, const char* pt) const { return core::UiText(language, en, pt); }
@@ -248,6 +249,7 @@ struct PanelUi::State {
         core::PromptCard prompts{};
         core::GoalArrow way{};
         core::scope::Marks marked{};
+        core::FpsReading fps{};
         bool operator==(const Layout&) const = default;
     };
     Layout last{StaticView::None};
@@ -453,13 +455,13 @@ struct PanelUi::State {
     }
 
     template<class Paint>
-    void Passive(Paint paint, const Layout& layout) {
+    void Passive(Paint paint, const Layout& layout, ImVec2 canvas = {kWidth, kHeight}) {
         const Current current(context);
         ImGuiIO& io = ImGui::GetIO();
-        if (Matches(layout, io)) return;
+        if (Matches(layout, io) && draw_data->DisplaySize.x == canvas.x && draw_data->DisplaySize.y == canvas.y) return;
         last = layout;
         backend = io.BackendFlags;
-        io.DisplaySize = ImVec2(kWidth, kHeight);
+        io.DisplaySize = canvas;
         io.DeltaTime = 1.0f / 90;
         if (!(io.BackendFlags & ImGuiBackendFlags_RendererHasTextures) && !io.Fonts->TexIsBuilt)
             ImFontAtlasBuildMain(io.Fonts);

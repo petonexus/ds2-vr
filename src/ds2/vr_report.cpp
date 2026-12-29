@@ -29,6 +29,7 @@
 #include "ds2/player_fit.h"
 #include "ds2/qpc.h"
 #include "ds2/reflex_rest.h"
+#include "ds2/scene_show.h"
 #include "ds2/scope.h"
 #include "ds2/steering.h"
 #include "ds2/texture_room.h"
@@ -55,6 +56,10 @@
 namespace ds2 {
 
 namespace {
+const char* ReadingName(FullScene reason) {
+    return std::array{"none", "edge", "labels", "ear"}[static_cast<unsigned>(reason)];
+}
+
 std::string PulseReport(const DisplayPulses& p) {
     const auto histogram = [](const DisplayPulses::Histogram& bins) {
         std::string out = "[";
@@ -75,6 +80,15 @@ void VrSession::Say(State state, std::string why) {
     const std::lock_guard lock(report_);
     state_ = state;
     why_ = std::move(why);
+}
+
+// Only after a successful, fully lit submission. The request can precede it by the duration of a fade.
+void VrSession::NoteReadingFrame(FullScene reading) {
+    if (reading != FullScene::No) ++reading_frames_;
+    if (reading_shown_ == reading) return;
+    reading_shown_ = reading;
+    if (ports_.log) ports_.log(reading == FullScene::No ? "VR: left the reading screen" :
+                               std::string("VR: submitted the reading screen for ") + ReadingName(reading));
 }
 
 void VrSession::RecordGun(std::uint64_t tick, unsigned state, const xr::BodyFeed& body, bool flat, bool world) {
@@ -112,6 +126,7 @@ std::string VrSession::Report() const {
     core::Json whys;
     for (const auto& [what, pairs] : alone.whys) if (pairs) whys.Add(what, pairs);
     const std::lock_guard lock(report_);  // the headset's thread waits for it: nothing slow from here on
+    const auto fps = fps_rates_.load();
     static constexpr const char* kNames[]{"off", "waiting", "screen", "eyes", "stopping", "failed"};
     static constexpr const char* kHolds[]{"unknown", "nothing", "text"};
     static constexpr const char* kRide[]{"none", "unavailable", "disabled", "board", "truck", "motorcycle",
@@ -143,9 +158,14 @@ std::string VrSession::Report() const {
         .Raw("game_memory", memory_.Json(tick)).Raw("texture_store", TextureRoomJson())
         .Add("eye_percent", EyeScale() * 100).Raw("eye_share", shares_.Json())
         .Add("scene_failed", scene_failed_.load()).Add("scene_flat", scene_flat_.load())
+        .Add("scene_read", ReadingName(SceneReading())).Add("scene_read_shown", ReadingName(reading_shown_))
+        .Add("scene_read_frames", reading_frames_.load())
         .Add("xr_failures", xr_failures_.load()).Add("xr_empty", xr_empty_.load())
         .Add("pair_path_qpc_hz", QpcFrequency()).Raw("pair_path", pair_path_.Report())
         .Add("pairs", pairs_.load()).Add("pairs_per_second", rate_.load()).Add("frames", frames_.load())
+        .Add("fps_overlay_frames", fps_frames_.load()).Raw("fps_original", fps.ready ? std::to_string(fps.originals) : "null")
+        .Raw("fps_generated", fps.ready && !fps.external ? std::to_string(fps.generated) : "null")
+        .Raw("fps_submitted", fps.ready ? std::to_string(fps.submitted) : "null")
         .Add("frames_repeated", repeated_.load()).Add("frame_generation", frame_generation_.load())
         .Add("own_frames", own_frames_.load()).Add("own_frames_off", own_off_).Add("own_made", own_counts_.made.load()).Add("own_plain", own_counts_.plain.load())
         .Add("own_beyond", own_counts_.beyond.load()).Add("own_stood", own_counts_.stood.load()).Add("own_no_head", own_counts_.no_head.load()).Add("own_no_motion", own_counts_.no_motion.load())

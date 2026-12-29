@@ -16,6 +16,19 @@ class Rate(test_launcher.Served):
         super().setUp()
         self.enterContext(mock.patch.object(app, "external_ofxr", return_value=False))
 
+    def test_the_counter_is_one_live_sample_even_without_an_external_generation_count(self):
+        game = dict(ok=True, running=True)
+        sample = dict(fps_original=29, fps_generated=0, fps_submitted=87)
+        status = dict(ok=True, state="eyes", pairs_per_second=30, **sample)
+        for update, expected in [({}, sample), ({"fps_generated": None}, sample | {"fps_generated": None}),
+                                 ({"state": "screen"}, {}), ({"fps_submitted": None}, {}), ({"fps_original": -1}, {}),
+                                 ({"fps_generated": "N/A"}, {}), ({"fps_submitted": True}, {}), ({"fps_generated": 88}, {})]:
+            with self.subTest(update), mock.patch.object(self.launcher, "look", return_value=(game, status | update)):
+                eyes = self.state()["vr"]
+                self.assertEqual({k: v for k, v in eyes.items() if k.startswith("fps_")}, expected)
+                self.assertEqual(eyes["pairs_per_second"], 30)
+        self.nothing_ran()
+
     def test_rate_preferences_are_private_to_dev_and_survive_other_controls(self):
         profile = {"version": 4, "preferred_hz": 120, "triple_72": 1, "player_picture": 2}
         test_launcher.write(self.lab / "fit.json", profile)
@@ -88,6 +101,25 @@ class Child(test_launcher.Folder):
 @unittest.skipUnless(test_launcher_page.NODE, "the script of the page is run with node")
 class Page(unittest.TestCase):
     run_page = test_launcher_page.Script.run_page
+
+    def test_the_optional_counter_supplements_the_live_pair_rate_without_a_false_total(self):
+        samples = self.run_page("""
+          const rows = [];
+          for (const [language, generated] of [['en', 57], ['pt-BR', 0], ['en', null], ['pt-BR', undefined]]) {
+            state.language = language;
+            state.game = {running:true};
+            state.vr = {state:'eyes', pairs_per_second:31, pair_limit_hz:30};
+            if (generated !== undefined) Object.assign(state.vr, {fps_original:29, fps_generated:generated, fps_submitted:89});
+            await refresh();
+            rows.push([element('pairs').textContent, element('fps-extra').textContent, element('fps-extra').hidden]);
+          }
+          console.log(JSON.stringify(rows));""")
+        self.assertEqual(samples, [
+            ["29.0 (target 30)", "Generated 57 · Submitted 89 FPS", False],
+            ["29,0 (alvo 30)", "Gerados 0 · Enviados 89 FPS", False],
+            ["29.0 (target 30)", "Generated -- · Submitted 89 FPS", False],
+            ["31,0 (alvo 30)", "", True],
+        ])
 
     def test_only_compatible_factors_and_the_next_launch_target_are_shown(self):
         choices = self.run_page("""

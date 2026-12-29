@@ -44,18 +44,47 @@ public:
     // Once for each frame of the headset.
     bool Follow(bool prompt, std::uint64_t now) {
         if (prompt) {
-            if (!last_ || now - last_ > kGapMs) since_ = now;
+            if (!last_ || now - *last_ > kGapMs) since_ = now;
             last_ = now;
             if (now - since_ >= asks_) until_ = now + kStaysMs;
         }
         return now < until_;
     }
+    void Interrupt() { last_.reset(); }  // break an unfinished hold, preserve reading time after a completed one
 
 private:
-    std::uint64_t asks_, since_ = 0, last_ = 0, until_ = 0;
+    std::uint64_t asks_, since_ = 0, until_ = 0;
+    std::optional<std::uint64_t> last_;
 };
-void NoteSceneAsks(bool asks, bool wide) noexcept;  // from the headset's thread
-bool SceneIsClear() noexcept;                       // a scene plays with no menu over it, whose words are no question of the scene
+// The game can draw all the labels of a choice together only on its native screen. A stereo window still needs the HUD layers.
+enum class FullScene { No, Crop, Labels, Ear };
+
+class ScenePrompts {
+public:
+    struct Frame {
+        decima::SceneFront front = decima::SceneFront::Covered;
+        bool native = false;  // the native picture actually reached the headset, not a stereo window
+        bool offered = false;
+        bool cut = false;
+        bool ear = false;
+        std::uint64_t labels = 0;  // ID of the sample that saw words outside the strip, zero otherwise
+    };
+    struct Result {
+        bool asks;
+        FullScene full;
+        bool overlay;
+    };
+    Result Follow(const Frame& frame, std::uint64_t now);
+
+private:
+    static constexpr std::uint64_t kEarMs = 300, kLabelsMs = 200;
+    SceneAsk ask_, wide_{SceneAsk::kWideMs}, ear_{kEarMs}, labels_{kLabelsMs};
+    std::uint64_t last_labels_ = 0;
+};
+void NoteSceneAsks(bool asks, FullScene full) noexcept;  // from the headset's thread
+FullScene SceneReading() noexcept;                      // why the player needs the native picture, from any thread
+decima::SceneFront FrontOfScene() noexcept;
+inline bool SceneIsClear() noexcept { return FrontOfScene() == decima::SceneFront::Live; }
 // Whether the menu button is the scene's. However it is seen: an answer to choose that is shown flat is a scene all the same.
 // In his room too, whose scenes are always flat.
 bool SceneHasButton(bool exploring) noexcept;
@@ -70,8 +99,8 @@ void StartSceneShow(const live::Host& host);
 // On the game's thread, once per frame: reads what the game shows and says what WantedScene answers from then on.
 void SampleScene(const live::Host& host, bool wanted, const void* menu_ui, const void* menu_update);
 SceneWay WantedScene() noexcept;  // from any thread
-// What WantedScene, SceneIsClear and SceneHasButton answer from now on. `room`: a scene of his room plays, with no pause over it.
-void SettleScene(SceneWay way, bool clear, bool room = false) noexcept;
+// What WantedScene, FrontOfScene and SceneHasButton answer from now on.
+void SettleScene(SceneWay way, decima::SceneFront front) noexcept;
 float SceneFocus() noexcept;      // metres to what the shot is about, by its camera
 void ForgetScene() noexcept;
 

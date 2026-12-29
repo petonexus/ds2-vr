@@ -6,8 +6,10 @@
 #include <future>
 #include <thread>
 
+#include "core/prompt.h"
 #include "core/wrist.h"
 #include "region_bench.h"
+#include "../../scene_choice_image.h"
 
 using namespace bench;
 using render::Holds;
@@ -60,10 +62,63 @@ std::vector<Pixel> Cut(const std::vector<Pixel>& game, const core::PixelRect& bo
     return cut;
 }
 
+// The off-strip labels come from a wider readback, never a wider overlay texture.
+void Choice(Gpu& gpu) {
+    using namespace std::chrono_literals;
+    constexpr UINT width = 1283, height = 720;  // both copies need row padding
+    const auto strip = core::PromptRect(width, height);
+    fixture::SceneChoiceImage caption(width, height);
+    caption.Label(caption.x, caption.y, caption.kWhite);
+    const auto words = gpu.Picture(DXGI_FORMAT_R8G8B8A8_UNORM, width, caption.pixels, kShaderRead);
+    fixture::SceneChoiceImage image(width, height);
+    image.Pad();
+    const auto pad = gpu.Picture(DXGI_FORMAT_R8G8B8A8_UNORM, width, image.pixels, kShaderRead);
+    image.Four();
+    const auto answers = gpu.Picture(DXGI_FORMAT_R8G8B8A8_UNORM, width, image.pixels, kShaderRead);
+    std::string error;
+    auto ring = render::RegionRing::Create(gpu.device.Get(), gpu.queue.Get(), error, render::RegionUse::Prompt);
+    Must(!!ring, "a ring for scene choices");
+    const auto sample = [&](ID3D12Resource* source, bool scene) {
+        if (ring->reads()) std::this_thread::sleep_for(110ms);
+        const auto before = ring->reads();
+        Must(ring->Push(source, kShaderRead, strip, false, 0, {}, scene), "submit the prompt region");
+        gpu.Wait();
+        ring->Poll();
+        Check(ring->reads() == before + 1, "one read per sample, including the wider check");
+        return ring->Newest();
+    };
+    Check(!sample(answers.Get(), false).detached, "exploration never requests a scene change");
+    auto text = sample(words.Get(), true);
+    Check(text.box.width > text.box.height * 2 && !text.detached, "a central caption alone stays in the prompt strip");
+    text.picture.reset();
+    auto icon = sample(answers.Get(), true);
+    Check(icon.holds == Holds::Text && icon.box.width && icon.crop_content && !icon.detached,
+          "a word across the centre cannot cause a wider read on the following frame");
+    auto wide = sample(answers.Get(), true);
+    Check(wide.detached && wide.box == icon.box && wide.crop_content == icon.crop_content && wide.picture->id > icon.picture->id,
+          "the next sample identifies the two missing labels without moving the icon");
+    Check(wide.picture->width == strip.width && wide.picture->texture_width == strip.width &&
+              wide.picture->texture_height == strip.height, "the display copy keeps its size");
+    const auto displayed = gpu.Read(wide.picture->texture.Get(), D3D12_RESOURCE_STATE_COPY_DEST);
+    bool same = displayed.size() == strip.width * strip.height;
+    for (unsigned y = 0; same && y < strip.height; ++y)
+        for (unsigned x = 0; x < strip.width; ++x)
+            same &= displayed[y * strip.width + x] == image.pixels[(y + strip.top) * width + x + strip.left];
+    Check(same, "the wider readback does not shift the visible pixels");
+    icon.picture.reset();
+    auto alone = sample(pad.Get(), true);
+    Check(!alone.detached && alone.box == wide.box && alone.crop_content == wide.crop_content && wide.detached,
+          "external words can change while the visible box stays identical and an older snapshot is held");
+    wide.picture.reset();
+    Check(sample(answers.Get(), true).detached, "the answers can reappear");
+    Check(!sample(answers.Get(), false).detached, "leaving the scene forgets the external words");
+}
+
 }  // namespace
 
 int main() {
     Gpu gpu;
+    Choice(gpu);
     BarrierSpy spy(gpu);
     const auto text_first = Game(kFirst);
     const auto source = gpu.Picture(DXGI_FORMAT_R8G8B8A8_UNORM, kWidth, text_first, kShaderRead);

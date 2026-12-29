@@ -10,7 +10,7 @@ Esta hoja de ruta puede cambiar. A medida que juego, recibo informes de quienes 
 
 ## Ahora · Alfa
 
-Con una compilación anterior de R47 se jugó cerca de una hora con el visor. [Alpha 2](https://github.com/petonexus/ds2-vr/tree/60adcf0eef01740805c57ee5f128992ff4d24d04), en pruebas, incorpora un contador de FPS y opciones para mostrar la escena completa cuando se recorta el texto de las decisiones. Aún falta validar ambos cambios en el visor.
+Con una compilación anterior de R47 se jugó cerca de una hora con el visor. [Alpha 2](https://github.com/petonexus/ds2-vr/tree/c9efc5118cd32af2513774ae2776270e43d152a7), en pruebas, incorpora un contador de FPS y opciones para mostrar la escena completa cuando se recorta el texto de las decisiones. Aún falta validar ambos cambios en el visor.
 
 | Prioridad | Próxima prueba | Cómo saber si funciona |
 | --- | --- | --- |

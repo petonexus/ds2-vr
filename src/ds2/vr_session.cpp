@@ -17,6 +17,7 @@
 #include "core/prompt.h"
 #include "core/screen.h"
 #include "ds2/ammo_panel.h"
+#include "ds2/fps_overlay.h"
 #include "ds2/photo_card.h"
 #include "ds2/arm_pace.h"
 #include "ds2/board_turbo.h"
@@ -128,6 +129,9 @@ struct VrSession::Output {
     std::shared_ptr<const render::RingPicture> picture;
     const render::SbsSource* source = nullptr;
     xr::QuadPlane plane{{{0, 0, 0, 1}, {0, 0, -core::kScreenAway}}, 1, 1};
+    xr::QuadPlane quad = plane;  // what is actually submitted, including a temporary reading screen
+    core::StandingScreen read_screen;
+    FullScene reading = FullScene::No;
     core::Fade fade;
     core::Fade::Shown shown{true, 0, false};
     bool board_return_pending = false, may_enter = false, entry_pressed = false;
@@ -179,7 +183,7 @@ struct VrSession::Output {
     std::array<xr::Overlay, xr::MaximumOverlays> overlays{};  // the subtitles, the wrist's loupe or the notices in the corner, its monitor, the prompts, the rounds, the panel, the ray to the wheel, the last photo
     static constexpr std::size_t kPanelPlace = 5, kRayPlace = 6, kCardPlace = 7;
     core::SubtitlePlace subtitle_place;
-    core::PromptView prompt_place; SceneAsk scene_ask, scene_wide{SceneAsk::kWideMs};
+    core::PromptView prompt_place; ScenePrompts scene_prompts;
     core::WristScreen screen_place;
     core::Appear subtitles_appear;
     core::WristFacing wrist_facing, always_facing, touch_facing;
@@ -201,6 +205,7 @@ struct VrSession::Output {
     std::unique_ptr<render::PanelUi> monitor;
     std::unique_ptr<render::PanelPicture> monitor_picture;
     AmmoPanel ammo;
+    FpsOverlay fps;
     PhotoCard photo_card;
     bool PrepareWrist(bool world, bool tracked, const core::Pose& head, std::uint64_t now);
     void ClearWrist(std::uint64_t now, bool keep_monitor = false);
@@ -253,7 +258,7 @@ struct VrSession::Output {
         return head != sent.end() && head->tracked && head->epoch == source_epoch && next.head.Names(head->serial, head->lease);
     }
 
-    void PlaceScreen(const xr::StereoFrame& frame);
+    void PlaceScreen(const xr::StereoFrame& frame, const EyeLens& lens);
 
     // A picture that does not name its head (a game without the mod's renderer, or a head that was fading) gets the newest
     // head the game had taken 11 ms before it presented it: 9 to 13 ms, measured on the game's own camera.
@@ -337,10 +342,11 @@ void VrSession::Start(bool soon) {
     soon_ = soon;
     pairs_ = frames_ = rate_ = eyes_after_ = named_ = guessed_ = repeated_ = gpu_retries_ = 0;
     screens_reused_ = board_fast_returns_ = 0;
+    fps_rates_ = core::FpsReading{}, fps_frames_ = 0;
+    reading_shown_ = FullScene::No, reading_frames_ = 0;
     projections_.Reset(), late_ends_.Reset(), offers_.Reset();
     pair_path_.Reset(QpcTicks());
-    xr_failures_ = xr_empty_ = 0;
-    display_period_ns_ = 0;
+    xr_failures_ = xr_empty_ = 0, display_period_ns_ = 0;
     pairs_after_wait_ = measured_pairs_ = present_to_copy_us_ = 0;
     turn_image_.Reset(), shown_turn_.Reset();
     back_ = {}, interrupted_at_ = 0, away_ = {};
@@ -353,8 +359,7 @@ void VrSession::Start(bool soon) {
     wrist_goal_ = decima::GoalState::Off;
     ride_action_ = 0;
     ride_disabled_reason_.store(std::nullopt);
-    ride_frames_ = site_frames_ = 0;
-    vital_frames_ = 0;
+    ride_frames_ = site_frames_ = vital_frames_ = 0;
     last_vitals_ = core::Vitals{};
     subtitles_hold_ = prompt_hold_ = 0;
     subtitles_light_ = wrist_light_ = prompt_light_ = 0;
@@ -602,7 +607,7 @@ bool VrSession::Frame(std::string& error) {
         // EndFrame resets the cycle. Sample while this display interval is still valid.
         const XrDuration display_period = display_period_ns_ = out.session->display_period();
         GamePairClock().Pulse(display_period, (sent || scene) && !flat && xr::Tracked(frame, true), panel_open);
-        out.PlaceScreen(frame), one_eye::PairLasts(1e-9 * static_cast<double>(display_period) * core::RefreshesPerPair(display_period), shares_.busy());
+        out.PlaceScreen(frame, lens), one_eye::PairLasts(1e-9 * static_cast<double>(display_period) * core::RefreshesPerPair(display_period), shares_.busy());
         out.monitor->SetLanguage(fit.language());
         if (!panel_open) out.panel->ui().SetLanguage(fit.language());
         PlaceHud(frame, fit, menu || out.controllers.input.left.menu);
@@ -684,7 +689,7 @@ bool VrSession::Frame(std::string& error) {
     };
     auto* observed = flow ? &flow->runtime : nullptr;
     out.drawn.projection_turn.reset(), out.drawn.projection_place.reset();
-    const bool ended = flat ? out.session->RunQuadFrame(draw, out.plane, error, out.overlays, again, observed, out.picture && out.picture->halves)
+    const bool ended = flat ? out.session->RunQuadFrame(draw, out.quad, error, out.overlays, again, observed, out.picture && out.picture->halves)
                             : out.session->RunFrame(draw, error, &out.drawn, again, out.overlays, try_newer, observed);
     late_ends_.Saw(out.session->last_end(), display_period_ns_, card_behind, GetTickCount64());
     if (!lost.empty()) error = lost;
@@ -709,6 +714,8 @@ bool VrSession::Frame(std::string& error) {
     using Outcome = PairPath::Outcome;
     const auto outcome = !ended || !error.empty() ? Outcome::Failed : !drew ? Outcome::Empty :
                          flat || out.shown.light != 1 ? Outcome::FlatOrFading : Outcome::Stereo;
+    if (out.fps.active())
+        out.fps.Observe(wrist_at, pairs_.load(), outcome == Outcome::Stereo, !reused_image && made && out.own && !out.own->held_generation(), generation);
     if (wrist_observed && out.compass.heading()) {
         const bool driver = out.compass.Submitted(wrist_at, outcome == Outcome::Stereo);
         AskForMarks(wrist_at, driver ? CompassRequest::Driver : CompassRequest::Native);
@@ -771,6 +778,7 @@ bool VrSession::Frame(std::string& error) {
         if (replaced) ++pairs_after_wait_;
         else if (again) ++(flat ? screens_reused_ : repeated_);
         if (out.shown.light == 1) {  // a picture that comes or goes is neither
+            NoteReadingFrame(out.reading);
             if (flat && out.picture && out.picture->flat && !out.picture->halves && scene_.ShowedFlat(out.picture->id)) ++scene_flat_;
             if (!flat && !eyes_after_) eyes_after_ = std::max<std::uint64_t>(GetTickCount64() - started_, 1);
             const auto now = flat ? State::Screen : State::Eyes;

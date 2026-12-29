@@ -114,6 +114,7 @@ public:
     float lead() const { return static_cast<float>(lead_.seconds()); }
     // Three seconds of pairs without one made picture: the game need not keep the pace that leaves room for them.
     bool idle() const { return refused_ || unhelped_ > 90; }
+    bool held_generation() const { return kept_; }
 
 private:
     struct Pair {

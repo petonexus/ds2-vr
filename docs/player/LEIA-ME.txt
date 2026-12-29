@@ -1,17 +1,30 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 1   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
+Alpha 2 · FPS e escolhas em cena   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
 English instructions in README.txt
 
 O QUE ESPERAR
+Para ver o contador, ative Imagem → Mostrar FPS em VR e salve. Feche o painel e espere cerca de um segundo.
+Vire a cabeça e confira os dois olhos. Ao voltar de um menu, espere a nova leitura para comparar o mesmo trecho.
+
 Testamos uma versão anterior da R47 (aa9eb66) no visor por cerca de uma hora.
 A sessão incluiu uma entrega, combate, mapa e salvamento manual.
-Consulte as notas da versão para saber o que foi testado neste pacote. A campanha completa ainda não foi testada.
+Ainda falta testar a Alpha 2 no visor e jogar a campanha completa.
+Consulte as notas da versão para saber o que foi testado neste pacote.
 A referência da R47 foi uma RTX 4080 SUPER de 16 GB com Quest 3 a 90 Hz, Virtual Desktop OpenXR e controles Touch.
 Ainda não há uma placa mínima confirmada. A RTX 5070 e as Radeon precisam de testes. Intel ainda sem suporte.
-Em algumas cenas, o texto das escolhas pode ficar cortado até em Janela. Evite confirmar sem conseguir ler.
+Em algumas cenas, o texto das escolhas pode ficar cortado até em Janela. Se só aparecer o direcional,
+siga os passos abaixo. Evite confirmar uma opção sem conseguir ler.
 Se o menu não responder, solte o analógico esquerdo. Mantenha a mão esquerda junto à orelha esquerda
 e mova o mesmo analógico para usar o direcional (D-pad). Não precisa apertar o Grip.
 O Player usa português no Windows em português e inglês nos demais casos. Troque no topo. A escolha fica salva.
+
+COMO LER UMA ESCOLHA
+Em cenas em tempo real, esta versão de teste pode mostrar a imagem inteira ao detectar um corte nas opções.
+Se só aparecer o direcional, olhe para a frente e deixe o analógico centralizado. Mantenha uma das mãos
+junto à orelha do mesmo lado, sem apertar o Grip. Espere a imagem plana aparecer. Só levantar a mão
+não envia uma direção. Quando conseguir ler as opções, mova o analógico desse lado. Solte-o e abaixe a mão.
+O modo de cena deve voltar alguns segundos depois que as opções sumirem. Se o texto continuar oculto,
+informe o modo de cena, o olho afetado e se virar a cabeça ajudou. Evite spoilers.
 
 Confira o SHA-256 do ZIP nas notas da versão. Os arquivos não têm assinatura digital.
 Se o valor for diferente ou o Windows bloquear um arquivo, pare. Mantenha as proteções ativas.
@@ -34,7 +47,8 @@ COM O LAUNCHER
 1. Abra DS2 VR Player.exe. A página local abre em uma janela própria do Edge quando disponível.
    Se o Edge estiver ausente ou não iniciar, o launcher usa o navegador padrão. Você não precisa de Python.
    Se aparecer o aviso do OFXR antigo, clique em Confirmar mudança antes de trocar de idioma ou jogar.
-2. Confira a pasta do jogo. Se já aparecer Instalado, vá ao passo 3. Para trocar de versão, veja ATUALIZAÇÃO.
+2. Confira a pasta do jogo. Se já aparecer Instalado, vá ao passo 3.
+   Se aparecer Versão anterior, confira a versão, clique em Remover e confirme. Veja ATUALIZAÇÃO abaixo.
    Se outro mod já usa version.dll, pare. O Player preserva esse arquivo.
    Clique em Instalar. Pare se o backup falhar.
    Acompanhe o número de arquivos copiados e conferidos. Aguarde a mensagem Instalado e o botão Jogar agora.
@@ -83,6 +97,15 @@ No visor, em Ajustes → Desempenho, “Medição · 1 vista” indica a entrada
 Em uma Radeon, o FSR usa os dois olhos, escala fixa de 80% e até 1792 × 2016 por olho.
 Ainda falta testar em uma placa Radeon.
 
+FPS DURANTE O JOGO
+No Player, abra Imagem → Mostrar FPS em VR. No visor, use Ajustes → Desempenho → Mostrar FPS em VR.
+O contador começa desligado. Ao jogar em primeira pessoa, ele acompanha a cabeça no canto superior direito.
+Feche o painel e aguarde um segundo. O contador some nos menus e recomeça a medição quando você volta.
+Em Originais, veja os pares de imagens que vêm do jogo. Em Gerados, veja os novos quadros do Native Framegen.
+A coluna Enviados inclui os quadros estéreo enviados ao OpenXR, mesmo os repetidos. A frequência aparece em Hz.
+Não some Originais e Gerados. Um quadro gerado já pode usar o original mais recente.
+Com OFXR, a coluna Gerados mostra --. Pressione F6 para conferir a saída da camada externa.
+
 DLSS EM GEFORCE
 O Player mostra a versão instalada. O DLSS 310.9.16 com preset Default funcionou em testes anteriores.
 Versões mais novas podem ainda não ter sido testadas. Se a imagem estiver estável, mantenha sua versão.
@@ -117,10 +140,10 @@ Em Imagem, selecione Native Framegen, salve os ajustes e reabra o jogo.
 
 PERFIS OPCIONAIS
 Abra a aba Conforto e confira a prévia de Imersivo ou Conforto. Só aparecem diferenças dos seus ajustes salvos.
-Imersivo inclui cenas em volta, recarga manual com B para soltar o pente, arremesso de granadas por gesto
-e subida de cordas e escadas com as mãos.
+Imersivo mostra as cenas ao seu redor e ativa a recarga manual com B para soltar o carregador.
+Também permite arremessar granadas por gesto e subir cordas e escadas com as mãos.
 Conforto inclui cenas em janela, pulso visível, vibração do relógio e tutorial Até aprender.
-Também desativa a escalada imersiva para você subir cordas e escadas com o analógico.
+Também desativa Cordas e escadas com as mãos para você subir com o analógico.
 Desmarque o que quiser manter e escolha Salvar mudanças marcadas. Cancelar prévia conserva todos os ajustes.
 
 NO JOGO
@@ -134,7 +157,7 @@ Enquanto anda, toque em Menu no controle esquerdo para abrir o painel. Segure pa
 Nos menus do jogo ou ao interagir no quarto, segure Menu por um segundo para abrir o painel do mod.
 Durante uma cena ativa, o próprio jogo recebe o botão. Espere a cena terminar para abrir o painel.
 Nos menus, o analógico junto à orelha vira o direcional. Use a mão e o ouvido do mesmo lado.
-Solte o analógico antes de subir ou baixar a mão. Isso muda o comando, mas não recupera textos cortados.
+Solte o analógico antes de levantar ou abaixar a mão. Se faltar texto na cena, veja COMO LER UMA ESCOLHA acima.
 No terminal de entrega, use o analógico esquerdo com a mão baixa para navegar por listas e confirmações.
 Uma prévia do mapa ao lado dos pedidos fica parada. Em Preparações finais, vá ao topo e mova o analógico
 uma vez para cima para destacar Sair.
@@ -145,6 +168,8 @@ Com o spray equipado, o pulso esquerdo mostra o estado da embalagem. Compare a m
 Barra cheia indica embalagem intacta. O estado do conteúdo e a quantidade de spray restante são leituras distintas.
 Um traço indica falta de leitura da caixa. Guardar o spray oculta a barra.
 No Player, abra Conforto. Em Giro em passos ajuste o ângulo por toque. Em Giro contínuo ajuste a velocidade.
+Para subir em cordas verticais e escadas com o analógico, desative Cordas e escadas com as mãos em Conforto.
+No visor, use Ajustes → Conforto. A opção Duas mãos nas bordas só afeta a subida pela borda de um obstáculo.
 Algumas opções gráficas do jogo ficam limitadas durante o VR. O mod deixa o DLSS instalado como está.
 
 LIMITAÇÕES DA ALPHA
@@ -181,20 +206,25 @@ A pasta ds2vr pode conter saves e dados de falhas.
 O ZIP exclui imagens e saves. Posições das mãos e registradores da falha exigem autorização no launcher.
 
 REMOÇÃO
-Feche o jogo e clique em Remover no mesmo Player que instalou o mod.
+Saia pelo menu e espere o jogo e o VR fecharem. Se algum continuar aberto, anote quanto tempo esperou.
+Neste Player, confira a pasta do jogo e a versão instalada. Clique em Remover e confirme.
+O Player remove apenas a version.dll verificada. Isso também vale para versões reconhecidas, como a Alpha 1.
 Abra o jogo normal pelo Steam e confira seu progresso. Remover o mod não restaura saves antigos.
 Sem o launcher, confira o SHA-256 do version.dll com o guia da versão instalada. Se for diferente, pare.
 Se for igual, retire apenas esse version.dll da pasta do jogo.
 Guarde a pasta %LOCALAPPDATA%\ds2vr. Ela contém suas cópias de saves, seus ajustes e registros.
 
 ALTERNAR ENTRE VERSÕES
-Para usar a versão Dev, feche o jogo e clique em Remover no Player que instalou o mod.
+Para usar a versão Dev, feche o jogo e clique em Remover em um Player que reconheça a versão instalada.
 Para voltar ao Player, encerre a sessão Dev e aguarde a limpeza antes de instalar. Guarde seus ajustes.
 
 ATUALIZAÇÃO
-Guarde o pacote anterior. Remova a versão instalada com o launcher daquele pacote.
-Se fez a cópia manual, confira o SHA-256 do version.dll no guia anterior antes de retirá-lo.
-Se o arquivo for diferente, pare. Extraia o novo pacote em outra pasta e siga a instalação desde o início.
+Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
+Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.
+O novo Player confere o tamanho e o SHA-256 de novo antes de remover a DLL, mesmo em instalações manuais.
+Você pode parar após a remoção. Seus saves, backups e ajustes ficam preservados.
+Se aparecer Outra DLL, pare. Mantenha o arquivo na pasta e confira qual mod ou versão o instalou.
+Se a versão não estiver na lista, use o Player original. Nunca substitua uma DLL desconhecida.
 
 ARQUIVOS SEM ASSINATURA DIGITAL   |   SHA-256
 DS2 VR Player.exe

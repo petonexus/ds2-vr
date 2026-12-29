@@ -20,6 +20,8 @@ bool ForgetInterface();  // drop the held texture between sessions without chang
 
 // On the thread that lays the interface over the frame, while both eyes are drawn: the interface of this frame.
 void OfferInterface(const void* texture);
+// The resolved interface, with the state to restore after copying the HUD.
+void OfferInterface(ID3D12Resource* picture, D3D12_RESOURCE_STATES state);
 
 struct InterfaceShot {
     Microsoft::WRL::ComPtr<ID3D12Resource> picture;

@@ -1,0 +1,35 @@
+#pragma once
+
+#include "loader/identify.h"
+
+namespace player {
+
+// Only verified Manual/version.dll files from earlier Player packages. The label identifies the
+// confirmation, never the file. Two R45 packages shipped the same bytes.
+inline constexpr ds2vr::Build kPreviousPlayers[] = {
+    {"R43 (47ee603ed)", 11513856, "dd47e723c1b468aabae6a232e3f4882ccfbcc924be5ad7a3bd60c63ff62051bf"},
+    {"R44 (dcb376729)", 11520000, "26bc74476ebe7f1e2370555bf445faa030902968e5ef307628cd049fcd75bf7c"},
+    {"R45 (47ef2cf79 / c599d334e)", 11525120, "3450aee7525d89113927e937f29b22093bfffff66b6a946d60e126442dc05ad5"},
+    {"R45 (283e568d5)", 11549184, "acb41cf150fe961dad38ee97b9964be94fcce0e6f75b0aa8eebff844c2e2ec1a"},
+    {"R45 (bc8a91c78)", 11551232, "99589f41e92abbb8955cc2a7d494ab17c225bdbbd8f1fbcacb6b23cd034f20ad"},
+    {"R45 (6280264c0)", 11610112, "0fe2bf1594886b2683ff897dca2601490d15c2dbdd9fa99fba0de1e7be982ae4"},
+    {"R46 (e01f505fc)", 11726848, "925c837f1b0f749643c47e8a807373596e442fd457a108f97001dbb71792cede"},
+    {"R47 (aa9eb66)", 11733504, "48ab666ffdf0e6be41b8299aecd0dd8ae22ed916f3a794ac9ca76cadc3069fa3"},
+    {"R47 Alpha 1 (a3d1e38)", 11735552, "6fb8302a1dd63f5193eb3c29e7886e2da51a3262be2dc80d000ad9284c63fbdf"},
+    {"R47 (0a8155a)", 11763200, "b6222b2d0b2a5d2dabb84e80d23a3cdb827dcb9c86761e0f756b8fd4dafc32ff"},
+    {"R47 (28fa465)", 11763200, "6ad0080ba2dd8116cca1ce49a30da185e0c43da797b907dd09e916f13805007d"},
+};
+
+// A confirmation must name exactly one DLL, even when two builds are the same size.
+static_assert([] {
+    for (const auto& entry : kPreviousPlayers) {
+        if (entry.version.empty() || !entry.size || entry.sha256.size() != 64 ||
+            entry.sha256.find_first_not_of("0123456789abcdef") != std::string_view::npos) return false;
+        for (const auto& other : kPreviousPlayers) {
+            if (&entry != &other && (entry.version == other.version || entry.sha256 == other.sha256)) return false;
+        }
+    }
+    return true;
+}());
+
+}  // namespace player

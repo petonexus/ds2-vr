@@ -2,7 +2,9 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**R47 · Alpha**　Steam 版『DEATH STRANDING 2: ON THE BEACH』用の無料の非公式 VR MOD です。一人称視点で歩き、両手で荷物を運び、モーションコントローラーで乗り物を運転できます。
+**R47 · Alpha 2**　Steam 版『DEATH STRANDING 2: ON THE BEACH』用の無料の非公式 VR MOD です。一人称視点で歩き、両手で荷物を運び、モーションコントローラーで乗り物を運転できます。
+
+[VR での FPS 表示](https://github.com/petonexus/ds2-vr-releases/blob/main/README.ja.md#vr-での-fps-表示) · [選択肢を読む](https://github.com/petonexus/ds2-vr-releases/blob/main/README.ja.md#選択肢を読む) · [Player の更新](https://github.com/petonexus/ds2-vr-releases/blob/main/README.ja.md#削除と更新)
 
 ## 目的に合わせて選ぶ
 
@@ -28,7 +30,7 @@
 
 ## ビルドとテスト
 
-リポジトリのルートで CMake 3.20 以降と C++20 コンパイラを使って単体テストを実行できます。ゲーム、ヘッドセット、OpenXR は不要です。
+リポジトリのルートで CMake 3.20 以降と C++20 コンパイラを使って8 組の単体テストを実行できます。ゲーム、ヘッドセット、OpenXR は不要です。
 
 ```sh
 cmake -S cmake/core-only -B out/core -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON

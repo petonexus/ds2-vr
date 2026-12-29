@@ -10,7 +10,7 @@ Este plano pode mudar. Posso acrescentar recursos, rever prioridades e mudar a o
 
 ## Agora · Alpha
 
-Testamos uma versão anterior da R47 por cerca de uma hora no visor. A [versão de teste da Alpha 2](https://github.com/petonexus/ds2-vr/tree/60adcf0eef01740805c57ee5f128992ff4d24d04) traz um contador de FPS e uma forma de exibir a cena inteira para ler escolhas. Ainda precisamos testar essas mudanças no visor.
+Testamos uma versão anterior da R47 por cerca de uma hora no visor. A [versão de teste da Alpha 2](https://github.com/petonexus/ds2-vr/tree/c9efc5118cd32af2513774ae2776270e43d152a7) traz um contador de FPS e uma forma de exibir a cena inteira para ler escolhas. Ainda precisamos testar essas mudanças no visor.
 
 | Prioridade | Próximo teste | Como reconhecer uma melhoria |
 | --- | --- | --- |

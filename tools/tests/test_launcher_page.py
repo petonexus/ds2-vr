@@ -48,6 +48,15 @@ const sent = () => calls.filter(call => call.path === '/api/open').map(call => J
 
 
 class LocalChoices(unittest.TestCase):
+    def test_a_reload_can_cancel_the_previous_pages_status_poll(self):
+        for failure in (ConnectionAbortedError, BrokenPipeError, ConnectionResetError):
+            for step in (0, 1):
+                handler = mock.Mock(close_connection=False)
+                (handler.end_headers if step == 0 else handler.wfile.write).side_effect = failure
+                web.Handler.reply(handler, 200, {"ok": True})
+                self.assertTrue(handler.close_connection)
+                self.assertEqual(handler.wfile.write.call_count, step)
+
     def test_tests_window_adds_only_a_local_fragment_and_refuses_an_unknown_mode(self):
         server = SimpleNamespace(host="127.0.0.1:5555", serve_forever=mock.Mock(), server_close=mock.Mock())
         with mock.patch.object(machine, "local_settings", return_value={"lab_dir": "unused"}), \
@@ -466,7 +475,7 @@ class Script(unittest.TestCase):
           console.log(JSON.stringify([said, calls.filter(call => call.path === '/api/fit').map(call => JSON.parse(call.options.body))]));""",
                              setup=f"state.fit = {{locked: false, settings: {settings}}};")
         own = [["Render scale", "75 %"]]
-        self.assertEqual(said[0], [own, own, ["Subtitle distance", "Subtitle angle below eye level", "Notices in the corner", "Language"], ["Render scale", "100 %"], own[0]])
+        self.assertEqual(said[0], [own, own, ["Subtitle distance", "Subtitle angle below eye level", "Notices in the corner", "Show FPS in VR", "Language"], ["Render scale", "100 %"], own[0]])
         self.assertEqual(said[1], [{"key": "render_scale_percent", "value": 80}, {"key": "own_render_scale_percent", "value": 80}])
 
     def test_the_settings_of_the_vr_panel_are_shown_by_group_and_each_change_is_kept_in_order(self):
@@ -520,7 +529,7 @@ class Script(unittest.TestCase):
                                            ["Giro contínuo", "Giro em passos"], ["Banco do caminhão", "0 cm"], ["Altura na prancha", "0 cm"],
                                            ["Banco da moto", "-9 cm"], ["Quarto em primeira pessoa", "Ligado"], *([["Cenas", "1"]] if fit.SCENES_IN_DEPTH else []), ["Tutorial", "1"], ["Tamanho das dicas", "1"]])
         self.assertEqual((said["same"], said["dragged"], said["undisturbed"]), (True, "30°", "30"), "a status answer takes nothing out of his hand")
-        self.assertEqual(said["hands"], [["Vibração", "100 %"], ["Pulso sempre visível", "Ligado"], ["Só luvas", "Desligado"], ["Escalar com as duas mãos", "Desligado"], ["Escalada imersiva", "Ligado"], ["Mostrar o lado que puxa", "Desligado"],
+        self.assertEqual(said["hands"], [["Vibração", "100 %"], ["Pulso sempre visível", "Ligado"], ["Só luvas", "Desligado"], ["Duas mãos nas bordas", "Desligado"], ["Cordas e escadas com as mãos", "Ligado"], ["Mostrar o lado que puxa", "Desligado"],
                                          ["Mãos adiantadas", "Desligado"], ["Relógio vibra", "Ligado"], ["Soco no B também", "Desligado"], ["Ombros mais baixos", "0 cm"],
                                          ["Correr com os braços", "20 %"]])
         self.assertEqual(said["picture"][0], ["Distância das legendas", "1,75 m"])

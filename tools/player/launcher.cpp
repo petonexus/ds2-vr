@@ -27,7 +27,7 @@ constexpr Key kFields[] = {
     Key::SceneWay, Key::RoomEyes, Key::TipsWhen, Key::Tips, Key::CrouchDepth, Key::ShouldersLower, Key::Vibration, Key::WristAlways,
     Key::WatchBuzz, Key::PunchOnB, Key::GlovesOnly, Key::MagazineOnB, Key::AutoReload, Key::ImmersiveGrenades,
     Key::ThrowStrength, Key::ImmersiveClimbing, Key::ClimbWithBoth, Key::LeanLight, Key::SoonerHands, Key::GameNotices,
-    Key::SubtitleDistance, Key::SubtitleBelow, Key::RunPace
+    Key::SubtitleDistance, Key::SubtitleBelow, Key::RunPace, Key::FpsOverlay
 };
 
 std::string Fields(const core::Fit& fit) {
@@ -288,8 +288,8 @@ std::string App::State(std::optional<SaveData> copied, bool confirm_install) {
     const bool first = no_progress && registered && steam.fresh;
     const auto activity = CheckActivity();
     const bool local = registered || LocalGameFolder(files_.game);
-    const auto installed = local ? files_.State() : Installed::Missing;
-    if (confirm_install && installed != Installed::Ours) throw Error("verify-install");
+    const auto installed = local ? files_.State() : Installation{};
+    if (confirm_install && installed.kind != Installed::Ours) throw Error("verify-install");
     std::string version;
     try {
         if (local) version = files_.GameVersion();
@@ -304,7 +304,8 @@ std::string App::State(std::optional<SaveData> copied, bool confirm_install) {
     return core::Json().Add("ok", true).Add("language", core::LanguageCode(fit.language()))
         .Add("game", ds2vr::Utf8(files_.game.wstring())).Add("supported", files_.builds.front().version)
         .Add("game_revision", std::to_string(game_revision_))
-        .Add("version", version).Add("registered", registered).Add("installed", static_cast<int>(installed))
+        .Add("version", version).Add("registered", registered).Add("installed", static_cast<int>(installed.kind))
+        .Add("previous_build", installed.previous_build)
         .Add("path_recovered", path_recovered_ || (!local && !files_.game.empty()))
         .Add("running", activity.running).Add("game_detected", activity.detected)
         .Add("opening", activity.opening).Add("launch_unavailable", activity.unavailable)
@@ -513,7 +514,7 @@ std::string App::Action(std::string_view body, const Progress& progress) try {
         return State(saves, installing);
     } else if (action == "remove") {
         if (!Yes(*request, "confirm")) throw Error("choice");
-        files_.Remove();
+        files_.Remove(request->Find("previous_build") ? Text(*request, "previous_build") : "");
         launch_watch_ = LaunchWatch::Idle;
     } else if (action == "record") {
         const unsigned mode = !Yes(*request, "on") ? 0 : Yes(*request, "always") ? 2 : 1;

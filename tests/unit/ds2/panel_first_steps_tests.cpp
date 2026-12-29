@@ -524,6 +524,69 @@ void PerformancePage(core::UiLanguage language) {
     ds2::ChoosePictureForm(ds2::kFirstForm);
 }
 
+void ClimbingControls(core::UiLanguage language) {
+    Bench bench(false);
+    core::Fit fit;
+    fit.SetLanguage(language);
+    fit.Player().guided = true;
+    const auto file = bench.folder / "fit.json";
+    Write(file, fit.Json());
+    bench.Start();
+    bench.panel->Welcome(language);
+    bench.OpenIt();
+    bench.Click("group.1");  // Comfort
+    const auto visible = [&](const std::string& name) {
+        const auto where = bench.Ask("panel where " + name);
+        return where.Find("full") && where.Find("full")->yes;
+    };
+    for (int n = 0; n < 40 && !(visible("immersive_climbing.less") && visible("climb_with_both.more")); ++n) {
+        bench.hands.input.right.stick_y = -1;
+        bench.Frames(3);
+        bench.hands.input.right.stick_y = 0;
+        bench.Frames(3);
+    }
+    Check(visible("immersive_climbing.less") && visible("climb_with_both.more"), "Comfort offers the two climbing controls together");
+    const auto ropes = ds2::FitWords(core::FitKey::ImmersiveClimbing, language).label;
+    Check(ropes.find(language == core::UiLanguage::Portuguese ? "Cordas" : "Ropes") != std::string_view::npos,
+          "the player can find ropes by name");
+    Check(bench.Fit("immersive_climbing") == 1 && bench.Fit("climb_with_both") == 0, "hands on ropes by default, one hand on a ledge");
+    bench.Click("immersive_climbing.less");
+    Check(bench.Fit("immersive_climbing") == 0 && bench.Fit("climb_with_both") == 0, "rope movement is independent of ledge grip");
+    bench.Click("climb_with_both.more");
+    fit.Set(core::FitKey::ImmersiveClimbing, 0);
+    fit.Set(core::FitKey::ClimbWithBoth, 1);
+    bench.panel->Flush();
+    Check(bench.Kept(file) == fit.Json(), "the existing climbing preferences keep their keys");
+}
+
+void FrameCounterSwitch(core::UiLanguage language) {
+    Bench bench(false);
+    core::Fit fit;
+    fit.SetLanguage(language);
+    fit.Player().guided = true;
+    fit.Set(core::FitKey::CameraHeight, 12);
+    const auto file = bench.folder / "fit.json";
+    Write(file, fit.Json());
+    bench.Start();
+    bench.panel->Welcome(language);
+    bench.OpenIt();
+    bench.Click("group.4");
+    const auto where = bench.Ask("panel where fps_overlay.more");
+    Check(where.Find("ok")->yes && where.Find("full")->yes, "Frame stats has a visible switch for the in-game FPS counter");
+    Check(bench.Fit("fps_overlay") == 0, "the corner is free by default");
+    bench.Click("fps_overlay.more");
+    Check(bench.Fit("fps_overlay") == 1 && bench.Fit("camera_height_cm") == 12, "turn on the counter without changing the picture");
+    bench.panel->Flush();
+    bench.Start();
+    bench.panel->Welcome(language);
+    Check(bench.Fit("fps_overlay") == 1, "the requested counter survives reopening");
+    bench.OpenIt();
+    bench.Click("group.4");
+    bench.Click("fps_overlay.less");
+    bench.panel->Flush();
+    Check(bench.Fit("fps_overlay") == 0 && bench.Kept(file) == fit.Json(), "the counter can be turned off during play");
+}
+
 // The launcher may have saved a profile for a different card. Enter the process-wide FSR route only for this last test.
 void RadeonPages() {
     auto& selection = decima::fsr::selection;
@@ -647,6 +710,8 @@ int main() {
         RatePreference(language);
         ImageControls(language);
         PerformancePage(language);
+        FrameCounterSwitch(language);
+        ClimbingControls(language);
         for (const auto saved : {1, 2, 3}) LegacyFramesStayExternal(language, saved);
     }
     RadeonPages();

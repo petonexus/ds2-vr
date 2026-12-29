@@ -9,11 +9,17 @@
 #include <string_view>
 
 #include "loader/identify.h"
+#include "previous_builds.h"
 
 namespace player {
 namespace fs = std::filesystem;
 
-enum class Installed { Missing, Ours, Other };
+enum class Installed { Missing, Ours, Other, Previous };
+struct Installation {
+    Installed kind = Installed::Missing;
+    std::string_view previous_build{};
+};
+
 enum class SaveData { Unavailable, Unverified, Empty, Metadata, Present, Mixed };
 enum class LaunchPhase { Idle, Requested, Unavailable };
 
@@ -42,13 +48,14 @@ struct Files {
     std::string_view payload;
     std::span<const ds2vr::Build> builds;
     std::function<bool()> running;
+    std::span<const ds2vr::Build> previous = kPreviousPlayers;
 
     std::string GameVersion() const;
-    Installed State() const;
+    Installation State() const;
     SaveData Saves() const noexcept;
     void CheckReportFolder(const fs::path& destination) const;
     void Install(SaveData expected, const std::function<void()>& verify, const Progress& progress = {}) const;
-    void Remove() const;
+    void Remove(std::string_view previous_build = {}) const;
     void Play(SaveData expected, const std::function<void()>& verify, const std::function<void()>& launch,
               const Progress& progress = {}) const;
 

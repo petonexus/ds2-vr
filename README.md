@@ -2,7 +2,9 @@
 
 **English** · [Português](README.pt-BR.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**R47 · Alpha**　Free, unofficial VR mod for *Death Stranding 2: On the Beach* on Steam. Carry cargo with both hands, check your wrist display and drive in first person.
+**R47 · Alpha 2**　Free, unofficial VR mod for *Death Stranding 2: On the Beach* on Steam. Carry cargo with both hands, check your wrist display and drive in first person.
+
+[FPS in VR](https://github.com/petonexus/ds2-vr-releases#fps-in-vr) · [Reading scene choices](https://github.com/petonexus/ds2-vr-releases#reading-a-choice) · [Updating Player](https://github.com/petonexus/ds2-vr-releases#remove-or-update)
 
 ## Choose your starting point
 
@@ -28,7 +30,7 @@
 
 ## Build and test
 
-Run the standalone tests from the repository root with CMake 3.20+ and a C++20 compiler. No game, headset or OpenXR installation required.
+Run the eight standalone test suites from the repository root with CMake 3.20+ and a C++20 compiler. No game, headset or OpenXR installation required.
 
 ```sh
 cmake -S cmake/core-only -B out/core -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON

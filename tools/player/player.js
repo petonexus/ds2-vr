@@ -57,11 +57,14 @@ function explain(error) {
   const errors = {
     connection:t('Lost contact with the Player. Check again to see the current state. If needed, reopen DS2 VR Player.exe.',
       'Perda de contato com o Player. Confira de novo para ver o estado atual. Se necessário, reabra DS2 VR Player.exe.'),
-    occupied:t('A version.dll already exists. Use its original installer to remove it first.',
-      'Já existe um version.dll. Use o instalador de origem para removê-lo primeiro.'),
+    occupied:t('A version.dll is already present. Check again to identify it before installing.',
+      'Já existe uma version.dll. Confira de novo para identificá-la antes de instalar.'),
     'verify-install':t('Could not confirm the installed DLL. Check the game folder before retrying.',
       'Não foi possível confirmar a DLL instalada. Confira a pasta do jogo antes de tentar de novo.'),
-    foreign:t('This file is not the one in this package. Use the matching launcher.','Este arquivo difere do pacote. Use o launcher da versão instalada.'),
+    'verify-remove':t('Could not confirm removal. Wait a moment, then choose Check again.',
+      'Não foi possível confirmar a remoção. Aguarde um instante e clique em Conferir de novo.'),
+    foreign:t('The DLL could not be verified. Check again. The file was left in place.',
+      'Não foi possível confirmar a DLL. Confira de novo. O arquivo foi preservado.'),
     running:t('Could not confirm the game is closed. Check DS2.exe.','Não foi possível confirmar se o jogo fechou. Confira o DS2.exe.'),
     opening:t('A launch was already requested. Check Steam and wait.','Já há um pedido de abertura. Confira o Steam e aguarde.'),
     'launcher-busy':t('Another launcher window is finishing an action. Try again in a moment.','Outra janela do launcher está concluindo uma operação. Tente novamente em instantes.'),
@@ -408,7 +411,12 @@ function blocker(data) {
   const installed=data.installed===1;
   if (dirty) return installed ? t('Save settings before playing.','Salve os ajustes antes de jogar.') :
     t('Save settings before installing.','Salve os ajustes antes de instalar.');
-  if (data.installed===2) return explain(Error('occupied'));
+  if (data.installed===2) return t('Unrecognized version.dll. Check which mod installed it. Leave the file in place.',
+    'A version.dll não foi reconhecida. Confira qual mod a instalou. Mantenha o arquivo na pasta.');
+  if (data.installed===3) return data.registered && data.version ?
+    t('To update, choose Remove, then Install.','Para atualizar, clique em Remover e depois em Instalar.') :
+    t('You can remove this version. Check the Steam folder and game version before installing.',
+      'Você pode remover esta versão. Confira a pasta do Steam e a versão do jogo antes de instalar.');
   if (!data.registered) return explain(Error('steam-location'));
   if (!data.version) return explain(Error('version'));
   if (!data.saves) return saveIssue(data);
@@ -432,10 +440,12 @@ function actions(data) {
   $('save').disabled=wait || !data.revision;
   $('discard').hidden=!dirty;
   $('discard').disabled=busy;
-  $('remove').hidden=!installed || dirty;
+  const previous=data.installed===3;
+  $('remove').hidden=(!installed && !previous) || dirty;
+  $('remove').classList.toggle('previous',previous);
   $('remove').disabled=wait || dirty;
   $('migrate').disabled=wait || dirty || !data.revision;
-  $('install').hidden=installed || dirty;
+  $('install').hidden=installed || previous || dirty;
   $('install').disabled=wait || !!reason;
   $('play').hidden=!installed || dirty;
   $('play').disabled=$('prepare').disabled=!installed || wait || !!reason;
@@ -448,10 +458,12 @@ function activity(data) {
   $('vr').className='big '+(uncertain || data.launch_ended || data.launch_unavailable || other?'warn':installed && known && !data.opening?'on':'');
   $('vr').textContent=data.game_detected?t('Game detected','Jogo detectado'):uncertain?t('Game unconfirmed','Jogo não confirmado'):
     data.launch_ended?t('Game closed','Jogo fechado'):data.opening?t('Waiting for game','Aguardando o jogo'):
-    other?t('Another DLL','Outra DLL'):installed?t('Installed','Instalado'):t('Not installed','Não instalado');
+    data.installed===3?t('Previous version','Versão anterior'):other?t('Another DLL','Outra DLL'):
+    installed?t('Installed','Instalado'):t('Not installed','Não instalado');
   $('why').textContent=data.game_detected?t('Check VR in the headset.','Confira o VR no visor.'):
     uncertain?t('Check DS2.exe.','Confira o DS2.exe.'):data.launch_ended?t('Check Steam.','Confira o Steam.'):data.opening?
     t('Request sent to Windows.','Pedido enviado ao Windows.'):data.launch_unavailable?explain(Error('launch-state')):
+    data.installed===3?'DS2 VR '+data.previous_build:
     data.record_unavailable?explain(Error('changedrecord')):data.frame_conflict?t('Check OFXR under Picture.','Confira o OFXR em Imagem.'):t('Steam edition','Versão Steam');
   $('why').classList.toggle('warn',(data.frame_conflict || data.record_unavailable) && !wait);
   document.querySelectorAll('#picture input,#picture button,#picture select,#comfort input,#comfort button,#comfort select')
@@ -515,7 +527,7 @@ function previewPreset(button) {
 function settings(fields) {
   // Keep the disclosures in place across refreshes. Unlisted fields remain visible under Basic.
   const groups = new Map();
-  for (const group of document.querySelectorAll('#advanced [data-keys]')) {
+  for (const group of document.querySelectorAll('#comfort [data-keys],#picture [data-keys]')) {
     group.replaceChildren();
     for (const key of group.dataset.keys.split(' ')) groups.set(key,group);
   }
@@ -578,7 +590,8 @@ function render(data) {
   $('location').textContent=data.game || t('Choose the folder containing DS2.exe.','Escolha a pasta com DS2.exe.');
   $('path-recovery').hidden=!data.path_recovered;
   $('installation').className=other||!known||!data.registered?'warn':'';
-  $('installation').textContent=other?t('A different version.dll is present. It will be preserved.','Há outro version.dll. O arquivo será preservado.'):
+  $('installation').textContent=other?t('Unrecognized version.dll. File preserved.','A version.dll não foi reconhecida e será mantida.'):
+    data.installed===3?t('Installed mod · ','Mod instalado · ')+data.previous_build:
     !data.registered?explain(Error('steam-location')):!known?t('Supported version ','Versão compatível ')+data.supported:
     installed?t('The installed DLL matches this package.','A DLL instalada é idêntica à deste pacote.'):t('Version supported.','Versão compatível.');
   $('mixed-profiles').hidden=!data.mixed_profiles;
@@ -644,7 +657,9 @@ const operations = {
   install:()=>state.copied_metadata_only?t('Installed. Only metadata was found and backed up.','Instalado. Só havia metadados para copiar. Cópia conferida.'):
     state.backed_up?t('Installed. Local saves backed up and verified.','Instalado. Saves locais copiados e conferidos.'):
     t('Installed. There were no local saves to copy.','Instalado. Ainda não havia saves locais para copiar.'),
-  remove:()=>t('Removed. Your saves and settings were kept.','Removido. Seus saves e ajustes foram mantidos.'),
+  remove:params=>params.previous_build && !blocker(state) ?
+    t('Previous version removed. Choose Install to update.','Versão anterior removida. Clique em Instalar para atualizar.') :
+    t('Removed. Saves, backups and settings kept.','Removido. Saves, backups e ajustes foram mantidos.'),
   play:()=>state.copied_metadata_only?t('Metadata backed up. No saved progress found.','Metadados copiados. Sem progresso salvo.'):
     state.backed_up?t('Local backup verified.','Cópia local conferida.'):
     t('There were no local saves to copy.','Ainda não havia saves locais para copiar.'),
@@ -716,7 +731,7 @@ function run(action,params={}) {
         return say($('mixed-profiles').textContent,true);
       }
       if (!tracked) {
-        if (error.message==='game-changed' || ['measure-apply','measure-keep','preset'].includes(action)) needsCheck=true;
+        if (error.message==='game-changed' || ['remove','measure-apply','measure-keep','preset'].includes(action)) needsCheck=true;
         throw error;
       }
       // The action may have finished even if its final line never arrived. A recheck only reads state.
@@ -726,7 +741,7 @@ function run(action,params={}) {
     if (action==='install') tab('home');
     if (action==='record' && recording(state)!==(params.always?'2':params.on?'1':'0'))
       return say(explain(Error('changedrecord')),true);
-    say(rechecking?t('Check complete.','Conferência concluída.'):operations[action]?.()||'');
+    say(rechecking?t('Check complete.','Conferência concluída.'):operations[action]?.(params)||'');
   });
 }
 $('migrate').onclick=()=>run('migrate',{revision:state.revision});
@@ -782,9 +797,12 @@ setInterval(async()=>{
 },5000);
 $('prepare').onclick=()=>{if(confirm(t('Launch the game in VR through Steam to prepare shaders?','Abrir o jogo em VR pelo Steam para preparar os shaders?'))) run('prepare');};
 $('remove').onclick=()=>{
-  const message=t('Remove this package’s version.dll from the following folder?',
-    'Remover o version.dll deste pacote da pasta abaixo?');
-  if(confirm(message+'\n\n'+state.game)) run('remove',{confirm:true});
+  const previous_build=state.previous_build;
+  const message=previous_build ?
+    t('Remove version.dll from DS2 VR ','Remover a version.dll do DS2 VR ')+previous_build+'?' :
+    t('Remove this package’s version.dll?','Remover a version.dll deste pacote?');
+  const kept=t('Saves, backups and settings will be kept.','Seus saves, backups e ajustes serão mantidos.');
+  if(confirm(message+'\n\n'+state.game+'\n\n'+kept)) run('remove',{confirm:true,previous_build});
 };
 $('save').onclick=()=>{if(dirty) run('save',changes());};
 $('discard').onclick=()=>task(async()=>{

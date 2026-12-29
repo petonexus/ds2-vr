@@ -56,13 +56,19 @@ bool FileSize(const wchar_t* path, std::uint64_t& size, DWORD& error) {
 
 bool Sha256Hex(const wchar_t* path, std::string& hex, DWORD& error) {
     FileHandle file = OpenToRead(path, error);
-    if (!file) return false;
+    return file && Sha256HandleHex(file.get(), hex, error);
+}
 
+bool Sha256HandleHex(HANDLE file, std::string& hex, DWORD& error) {
+    if (!SetFilePointerEx(file, {}, nullptr, FILE_BEGIN)) {
+        error = GetLastError();
+        return false;
+    }
     BCRYPT_ALG_HANDLE algorithm = nullptr;
     if (Failed(BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0), error)) return false;
     BCRYPT_HASH_HANDLE hash = nullptr;
     bool ok = !Failed(BCryptCreateHash(algorithm, &hash, nullptr, 0, nullptr, 0, 0), error);
-    ok = ok && Feed(file.get(), hash, error);
+    ok = ok && Feed(file, hash, error);
     UCHAR digest[32] = {};
     if (ok) ok = !Failed(BCryptFinishHash(hash, digest, sizeof digest, 0), error);
     if (hash) BCryptDestroyHash(hash);

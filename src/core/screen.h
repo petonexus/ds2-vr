@@ -2,11 +2,14 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <optional>
 
 #include "core/eyes.h"
 #include "core/frame_heads.h"
+#include "core/panel_place.h"
+#include "core/projection.h"
 
 namespace core {
 
@@ -17,6 +20,9 @@ inline float ScreenWidth(float shape) { return std::min(kScreenWidth, kScreenHei
 
 // Upright, at the height of the eyes and facing them, this far along the heading of the head. It stays there afterwards.
 Pose ScreenBefore(const EyePair& eyes, float distance);
+
+// A temporary screen for all the labels of a choice. Place it once, in view of both eyes, leaving the scene's anchor alone.
+PanelPlane ChoiceScreen(const EyePair& eyes, const std::array<Frustum, 2>& fields, float aspect);
 
 // The head as it stands from the place where it was as the screen was put there: upright, with the screen straight ahead.
 Pose HeadBefore(const Pose& screen, float distance, const Pose& head);

@@ -110,6 +110,12 @@ public:
     // `idea.map.less` and `idea.map.more` are the Off and On of a new thing, in the last group, `group.5` or without pictures `group.4`.
     std::string Command(std::string_view request, ListRead read = {});
 
+    // A game period from an external layer can be much longer than a headset period.
+    static unsigned HeadsetHz(std::int64_t period) {
+        if (period < 6'600'000 || period > 14'300'000) return 0;
+        return static_cast<unsigned>((1'000'000'000 + period / 2) / period);
+    }
+
 private:
     void Open(const core::EyePair& eyes);
     void Stand(const core::EyePair& eyes);
@@ -117,11 +123,6 @@ private:
     void Choose(PictureForm form);
     void PlayerRows();
     void UpdatePlayerImage();
-    // A game period from an external layer can be much longer than a headset period.
-    static unsigned HeadsetHz(std::int64_t period) {
-        if (period < 6'600'000 || period > 14'300'000) return 0;
-        return static_cast<unsigned>((1'000'000'000 + period / 2) / period);
-    }
     void UpdatePlayerRate(unsigned hz);
     std::string PlayerImageTold() const;
     void PerformanceRows();

@@ -40,6 +40,7 @@ struct RegionNewest {
     Holds holds = Holds::Unknown;
     core::PixelRect box;  // the part of the picture that holds what is lit in it, for a ring that is asked for one; empty otherwise
     std::uint64_t crop_content = 0;  // the same ID only for byte-identical sampled pixels in the box
+    bool detached = false;  // scene labels beyond the strip, sampled at the same time as the icon
 };
 
 class RegionRing {
@@ -52,8 +53,9 @@ public:
 
     // On the thread that uses `source`, which is in `state` at that moment and is left in it. Never waits: false skips it.
     // What reads a picture must submit to the same queue, so the order of the lists keeps a copy from changing under a reader.
+    // For scene prompts, inspect_sides allows the next scheduled readback to include both ends of a row with a central icon.
     bool Push(ID3D12Resource* source, D3D12_RESOURCE_STATES state, const core::PixelRect& box, bool subtitle_hidden = false,
-              unsigned tag = 0, const core::PictureHead& head = {});
+              unsigned tag = 0, const core::PictureHead& head = {}, bool inspect_sides = false);
     // On the producing thread, collect a completed verdict between scheduled copies. Never submit or wait.
     void Poll();
     // The latest one, or this reader's previous snapshot while a copy is being prepared. Held pictures never change.
@@ -70,6 +72,7 @@ private:
     struct Shape {
         core::PixelRect box;
         DXGI_FORMAT format = DXGI_FORMAT_UNKNOWN;
+        UINT scene_width = 0;
         bool operator==(const Shape&) const = default;
     };
     struct Slot {
@@ -83,7 +86,7 @@ private:
         std::shared_ptr<const RegionPicture> picture;  // prompt and inspection pixels stay with their own crop
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         D3D12_PLACED_SUBRESOURCE_FOOTPRINT layout{};
-        UINT64 bytes = 0;
+        UINT64 bytes = 0, capacity = 0;
         Shape shape;
         UINT64 submitted = 0;  // 0 when nothing waits
     };
@@ -105,6 +108,7 @@ private:
     Shape shape_;
     Holds holds_ = Holds::Unknown;
     bool probe_only_ = false;  // the most recent subtitle sample has no matching display texture
+    bool inspect_sides_ = false, detached_ = false;
     core::PixelRect box_;
     std::shared_ptr<const RegionPicture> boxed_;
     core::PixelRect content_box_;

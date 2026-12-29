@@ -2,7 +2,9 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · **Español** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**R47 · Alpha**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
+**R47 · Alpha 2**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
+
+[FPS en el visor](https://github.com/petonexus/ds2-vr-releases/blob/main/README.es.md#fps-en-vr) · [Leer las opciones](https://github.com/petonexus/ds2-vr-releases/blob/main/README.es.md#leer-las-opciones) · [Actualizar Player](https://github.com/petonexus/ds2-vr-releases/blob/main/README.es.md#desinstalar-o-actualizar)
 
 ## Elige por dónde empezar
 
@@ -28,7 +30,7 @@
 
 ## Compilar y probar
 
-Ejecuta las pruebas independientes desde la raíz del repositorio con CMake 3.20 o posterior y un compilador C++20. No necesitas el juego, un visor ni OpenXR.
+Ejecuta los ocho grupos de pruebas independientes desde la raíz del repositorio con CMake 3.20 o posterior y un compilador C++20. No necesitas el juego, un visor ni OpenXR.
 
 ```sh
 cmake -S cmake/core-only -B out/core -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON

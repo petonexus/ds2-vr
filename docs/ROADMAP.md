@@ -10,7 +10,7 @@ This roadmap can change. I may add features, revisit priorities and reorder the 
 
 ## Now · Alpha
 
-An earlier R47 build was tested for about an hour in a headset. The [Alpha 2 test build](https://github.com/petonexus/ds2-vr/tree/60adcf0eef01740805c57ee5f128992ff4d24d04) adds an FPS counter and a way to see the full picture when choices are cropped. Both changes still need headset testing.
+An earlier R47 build was tested for about an hour in a headset. The [Alpha 2 test build](https://github.com/petonexus/ds2-vr/tree/c9efc5118cd32af2513774ae2776270e43d152a7) adds an FPS counter and a way to see the full picture when choices are cropped. Both changes still need headset testing.
 
 | Priority | Next check | What success looks like |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Controls
 
-[Documentation](README.md) · [Control table](#control-table) · [Editing the guide](#editing-the-guide)
+[Documentation](README.md) · [Scene choices](#reading-a-choice) · [FPS in VR](#fps-in-vr) · [Control table](#control-table) · [Editing the guide](#editing-the-guide)
 
 On foot, tap **Menu** on the left controller to open the VR panel. Hold it to open the game's menu.
 While in a game menu, hold **Menu** for about a second to open the VR panel.
@@ -18,11 +18,33 @@ If a menu calls for the D-pad, try this sequence.
 You can also use your right hand, right ear and right stick in menus.
 On foot, the left stick still moves you. Hold the left Grip by your left ear to show the compass.
 
-**If a scene shows only the D-pad icon, wait until you can read the choices before selecting one.**
-In R47 Alpha 1, the gesture changes the input, but the labels may remain outside the picture even in Window mode.
-Check the guide in your [Player package](https://github.com/petonexus/ds2-vr-releases/releases) for your build.
-In a [bug report](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md), include the build,
+## Reading a choice
+
+**If a real-time scene shows only the D-pad icon, wait until you can read the choices.**
+In Alpha 2, the mod can show a flat view of the whole scene when it detects cropped text.
+To request that view, face forward, center the stick and hold either hand beside the ear on that side without Grip.
+Once the text is visible, move that stick to select a direction. Center it again and lower your hand.
+The previous view should return a few seconds after the choices disappear. This still needs headset testing.
+
+Alpha 1 only changes the input. Check the guide in your [Player package](https://github.com/petonexus/ds2-vr-releases/releases).
+If text stays hidden, [report](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md) the build,
 scene mode, affected eye and whether facing forward helped. Leave out story details and screenshots.
+
+## FPS in VR
+
+Alpha 2 starts with the counter off. Enable **Picture → Show FPS in VR** in Player or
+**Settings → Frame stats → Show FPS in VR** in the headset. In the Dev panel, look under **Picture and text**.
+Close the panel and wait about a second. The counter appears at the top right during first-person play.
+It hides in menus and starts a fresh reading when you return.
+
+| Reading | Session field | What it counts per second |
+| --- | --- | --- |
+| Original | `fps_original` | Stereo pairs from the game |
+| Generated | `fps_generated` | New Native Framegen images submitted |
+| Submitted | `fps_submitted` | Successful stereo submissions to OpenXR, including repeats |
+
+These rates overlap. Use **Submitted** to check delivery to OpenXR. The runtime may display a different rate.
+An unavailable reading is `null` in status and `--` on screen. With OFXR, press F6 to check external frame generation.
 
 ## Control table
 
@@ -31,6 +53,9 @@ Rows marked **Situation** start a new group of controls.
 
 In the **Left ear** and **Left wrist** rows, the wheel opens on the interactive terminal map.
 The route map also lets you pan, but does not open that wheel.
+
+To climb with the stick, turn off **Ropes and ladders by hand** under **Settings → Comfort** in VR.
+**Two hands on ledges** applies to pulling yourself over an edge.
 
 The reload gesture applies to manual reloads. If the magazine behaves differently, open
 **Comfort → Advanced → Combat and reloading** in Player and check **Automatic reload** and **Eject only with B**.
@@ -95,9 +120,9 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | Coffin board | Crouch while accelerating to boost. To jump, bend your knees and rise with both arms, or click the right stick | Nothing |
 | Take a vehicle apart | Stand beside the vehicle, press both sticks and hold them down | Nothing |
 | Climbing | Situation | Nothing |
-| Edge of a rock or a wall | Grip the edge and pull it down. Weapons stow automatically. With Climb with both hands enabled, grip the edge with both hands | Nothing |
+| Edge of a rock or a wall | Grip the edge and pull it down. Weapons stow automatically. Enable Two hands on ledges to require both hands | Nothing |
 | Top of a ladder, rock ahead | Look at the rock, grab the top rung with both hands and pull down to jump onto it | Nothing |
-| Climbing rope | Grip higher and pull it down to climb. Grip lower and push up to descend. With Immersive climbing on, the left stick only moves you down the rope | Nothing |
+| Climbing rope | Grip higher and pull it down to climb. Grip lower and push up to descend. With Ropes and ladders by hand enabled, the left stick only moves you down the rope | Nothing |
 | Menus | Situation | Nothing |
 | Menu button, short press | Toggle this panel. At an interaction point in your private room, open the terminal. During cutscenes, open the game's menu | Close the game's menu (Start) |
 | Menu button, held about 1 s | Open the game's menu (Start). At an interaction point in your private room, open this panel | Open this panel |

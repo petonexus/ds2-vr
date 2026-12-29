@@ -38,10 +38,10 @@ SETTINGS = [dict(zip(("key", "group", "least", "most", "step", "standard", "deci
     ("motorcycle_seat_cm", COMFORT, -20, 20, 1, -9, 0, "cm", "Motorcycle seat", "Adjust your eye height on the motorcycle"),
     ("gloves_only", HANDS, 0, 1, 1, 0, 0, "", "Gloves only", "Hide your body on foot. Your hands stay visible."),
     ("magazine_on_b", GEAR, 0, 1, 1, 0, 0, "", "Eject only with B", "When off, an empty magazine drops automatically."),
-    ("climb_with_both", HANDS, 0, 1, 1, 0, 0, "", "Climb with both hands", "When off, grip a ledge with one hand and pull down."),
+    ("climb_with_both", HANDS, 0, 1, 1, 0, 0, "", "Two hands on ledges", "Grip a ledge with both hands and pull down. Turn off to use one hand."),
     ("throw_strength_percent", GEAR, 100, 300, 10, 210, 0, "%", "Throw strength", "At 100%, an immersive throw matches your hand speed."),
-    ("immersive_climbing", HANDS, 0, 1, 1, 1, 0, "", "Immersive climbing",
-     "Climb ladders and ropes by hand. The stick can still descend ropes and exit at the top of a ladder."),
+    ("immersive_climbing", HANDS, 0, 1, 1, 1, 0, "", "Ropes and ladders by hand",
+     "Turn off to climb with the stick. When on, the stick still lets you descend ropes and exit at the top of a ladder."),
     ("own_render_scale_percent", PICTURE, 50, 100, 5, 80, 0, "%", "Render scale", SCALE_HINT),
     ("lean_light", HANDS, 0, 1, 1, 0, 0, "", "Show the side that pulls", "A light shows which way the load pulls when you lose balance."),
     ("sooner_hands", HANDS, 0, 1, 1, 0, 0, "", "Sooner hands", "Experimental. Reduces free-hand lag but may make movement less smooth."),
@@ -57,6 +57,8 @@ SETTINGS = [dict(zip(("key", "group", "least", "most", "step", "standard", "deci
     ("shoulders_lower_cm", HANDS, 0, 8, 1, 0, 0, "cm", "Lower shoulders", "Lower the shoulders relative to your head."),
     ("breath_pace_percent", HANDS, 0, 60, 10, 30, 0, "%", "Crouch speed while holding breath", "Extra crouch speed while holding your breath"),
     ("run_pace_percent", HANDS, 0, 60, 10, 20, 0, "%", "Run with your arms", "Extra running speed while swinging your arms"),
+    ("fps_overlay", PICTURE, 0, 1, 1, 0, 0, "", "Show FPS in VR",
+     "Top right in VR. Original, generated and submitted frames per second. For OFXR output, press F6."),
 )]
 BY_KEY = {setting["key"]: setting for setting in SETTINGS}
 BY_KEY["game_notices"]["words"] = ["Off", "Important", "All"]  # of Fit::Value, as the next

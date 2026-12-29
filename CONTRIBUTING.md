@@ -39,7 +39,7 @@ If you edit interface text, check English and Brazilian Portuguese. Keep labels 
 
 ## Try a change without the game
 
-Try the [snap-turn exercise](docs/DEVELOPMENT.md#first-ten-minutes). It extends an existing test to cover holding the stick left as a menu closes. The guide gives sample inputs, expected results and commands to run the focused test and all six portable suites.
+Try the [snap-turn exercise](docs/DEVELOPMENT.md#first-ten-minutes). It extends an existing test to cover holding the stick left as a menu closes. The guide gives sample inputs, expected results and commands to run the focused test and all eight portable suites.
 
 Use meters for pose positions and milliseconds for grip events. Keep the standalone code independent of the game, operating system and headset runtime. For changes to rendering, the loader, launchers or game integration, see [Windows checks](docs/BUILD.md#choosing-a-check).
 

@@ -133,11 +133,10 @@ bool HoldsText(const std::uint8_t* pixels, std::uint32_t width, std::uint32_t he
     return false;
 }
 
-PixelRect PromptBox(const std::uint8_t* pixels, std::uint32_t width, std::uint32_t height, std::uint32_t row_pitch,
-                    bool* holds_text) {
+static PixelRect PromptBoxWithLimit(const std::uint8_t* pixels, std::uint32_t width, std::uint32_t height, std::uint32_t row_pitch,
+                                    std::uint32_t longest, bool* holds_text) {
     if (holds_text) *holds_text = false;
     if (!pixels || !width || width > row_pitch / 4) return {};
-    const std::uint32_t longest = height / 2;  // a longer stroke is the line through the prompt, not a letter
     std::uint32_t left = width, top = height, right = 0, bottom = 0;
     std::uint32_t seen = 0, kept_pixels = 0;
     for (std::uint32_t row = 0; row < height; ++row) {
@@ -191,6 +190,51 @@ PixelRect PromptBox(const std::uint8_t* pixels, std::uint32_t width, std::uint32
     const std::uint32_t first = left > margin ? left - margin : 0, last = std::min(width, right + margin);
     const std::uint32_t upper = top > margin ? top - margin : 0, lower = std::min(height, bottom + margin);
     return {first, upper, last - first, lower - upper};
+}
+
+PixelRect PromptBox(const std::uint8_t* pixels, std::uint32_t width, std::uint32_t height, std::uint32_t row_pitch,
+                    bool* holds_text) {
+    // A longer stroke is the line through the prompt, not a letter.
+    return PromptBoxWithLimit(pixels, width, height, row_pitch, height / 2, holds_text);
+}
+
+ChoiceMarks ScanChoice(const std::uint8_t* rows, std::uint32_t columns, std::uint32_t row_pitch,
+                       const PixelRect& strip, std::uint32_t width) {
+    const auto height = strip.height;
+    const bool full = columns == width;
+    if (!rows || (!full && columns != strip.width) || columns > row_pitch / 4 || height < 48 || height > width / 3 ||
+        !strip.width || strip.left > width || strip.width > width - strip.left) return {};
+    // Search one band-height around the screen centre. A regular prompt runs from its icon into a name.
+    // Here we need an isolated, roughly square button with space on both sides.
+    const auto first = (width - height) / 2, last = first + height;
+    if (first < strip.left || last > strip.left + strip.width) return {};
+    const auto scan = [&](std::uint32_t x, std::uint32_t n) { return PromptBox(rows + 4 * x, n, height, row_pitch); };
+    const auto column = full ? first : first - strip.left;
+    auto icon = scan(column, height);
+    if (icon.height > height * 3 / 4) {
+        // Top and bottom answers can also land in the band. Only accept a button separated from them by clear rows.
+        const auto skip = height / 4, middle = height - 2 * skip;
+        // Cropping out the other answers does not make the button smaller. Keep the original threshold for a horizontal rule.
+        icon = PromptBoxWithLimit(rows + std::size_t{skip} * row_pitch + 4 * column, height, middle, row_pitch, height / 2, nullptr);
+        if (!icon.top || icon.top + icon.height >= middle) return {};
+        icon.top += skip;
+    }
+    const auto centre = icon.left + icon.width / 2;
+    if (icon.height < height / 8 || icon.height > height * 3 / 4 ||
+        icon.width * 3 < 2 * icon.height || 2 * icon.width > 3 * icon.height ||
+        centre < height / 2 - height / 10 || centre > height / 2 + height / 10) return {};
+    if (!full) return {true};
+    // Both labels must span the button's row. Ignore credits, a single nearby action, unrelated notices and
+    // horizontal rules. One whole label must lie beyond the crop. A complete row is already legible in stereo.
+    const auto row = icon.top + icon.height / 2;
+    const auto aligned = [row, height](PixelRect words) {
+        return words.width >= height / 6 && words.height >= height / 18 && words.height <= height / 2 &&
+               words.top <= row + height / 24 && row <= words.top + words.height + height / 24;
+    };
+    const auto left = scan(0, first);
+    if (!aligned(left)) return {true};
+    const auto right = scan(last, width - last);
+    return {true, aligned(right) && (left.left + left.width <= strip.left || last + right.left >= strip.left + strip.width)};
 }
 
 PixelRect LowerPromptBox(const std::uint8_t* pixels, std::uint32_t width, std::uint32_t height, std::uint32_t row_pitch) {

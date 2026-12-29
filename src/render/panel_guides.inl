@@ -116,13 +116,38 @@ bool PanelUi::ProjectGuide(unsigned category, bool can_cycle) {
     return true;
 }
 
+void PanelUi::FrameCounter(const core::FpsReading& sample, unsigned hz, unsigned sheet_width, unsigned sheet_height) {
+    state_->Passive([&](ImDrawList* list) {
+        constexpr float step = kFpsWidth / 3.f;
+        list->AddRectFilled({0, 0}, {kFpsWidth, kFpsHeight}, kGlass, 10);
+        list->AddLine({16, 44}, {kFpsWidth - 16, 44}, kCyanLine, 2);
+        for (float x : {step, step * 2}) list->AddLine({x, 54}, {x, kFpsHeight - 16}, kCyanFaint, 2);
+        Put(list, state_->regular, kRegularSize, {16, 4}, kCyan, sample.external ? "FPS  /  OFXR" : "FPS  /  OpenXR");
+        const auto rate = (hz ? std::to_string(hz) : "--") + " Hz";
+        const float right = kFpsWidth - 16 - Measure(state_->regular, kRegularSize, rate).x;
+        Put(list, state_->regular, kRegularSize, {right, 4}, kText, rate);
+        const auto column = [&](float x, const char* label, unsigned count, bool available) {
+            const auto number = available && sample.ready ? std::to_string(count) : "--";
+            const auto w = Measure(state_->medium, kTitleSize, number).x;
+            Put(list, state_->medium, kTitleSize, {x - .5f * w, 50}, kText, number);
+            const auto length = Measure(state_->regular, kRegularSize, label).x;
+            Put(list, state_->regular, kRegularSize, {x - .5f * length, 110}, kCyan, label);
+        };
+        column(step * .5f, state_->T("Original", "Originais"), sample.originals, true);
+        column(step * 1.5f, state_->T("Generated", "Gerados"), sample.generated, !sample.external);
+        column(step * 2.5f, state_->T("Submitted", "Enviados"), sample.submitted, true);
+    }, {.view = State::StaticView::Fps, .number = hz, .fps = sample},
+       {static_cast<float>(sheet_width), static_cast<float>(sheet_height)});
+}
+
 void PanelUi::InteractionGuide(Interaction action) {
     using enum Interaction;
-    const bool refused = action == CargoDoesNotFit || action == VehicleLoaded || action == CanteenEmpty || action == SceneNoPause;
+    const bool no_pause = action == SceneNoPause || action == SceneRead;
+    const bool refused = action == CargoDoesNotFit || action == VehicleLoaded || action == CanteenEmpty || no_pause;
     const bool hold = action == Terminal || action == Construction;
     const auto target = action == VehicleLoaded ? state_->T("Take its cargo off first", "Tire a carga dele antes") :
                         action == CanteenEmpty ? state_->T("The canteen is empty", "O cantil está vazio") :
-                        action == SceneNoPause ? state_->T("No pause in this scene", "Esta cena não pausa") :
+                        no_pause ? state_->T("No pause in this scene", "Esta cena não pausa") :
                         refused ? state_->T("Load does not fit", "A carga não cabe") :
                         action == Truck ? state_->T("Enter truck", "Entrar no caminhão") :
                         action == Motorcycle ? state_->T("Ride motorcycle", "Subir na moto") :
@@ -135,8 +160,13 @@ void PanelUi::InteractionGuide(Interaction action) {
         if (refused) {
             const auto name = FitPlain(state_->medium, kMediumSize, target, kRideWidth - 24);
             const auto size = Measure(state_->medium, kMediumSize, name.c_str());
-            Put(list, state_->medium, kMediumSize, {(kRideWidth - size.x) * .5f, (kRideHeight - size.y) * .5f},
+            Put(list, state_->medium, kMediumSize, {(kRideWidth - size.x) * .5f, action == SceneRead ? 5.f : (kRideHeight - size.y) * .5f},
                 kText, name.c_str());
+            if (action == SceneRead) {
+                const auto hint = state_->T("Hand by ear for full view", "Mão na orelha para ver tudo");
+                const auto text = Measure(state_->light, kLightSize, hint);
+                Put(list, state_->light, kLightSize, {(kRideWidth - text.x) * .5f, 46}, kCyan, hint);
+            }
             return;
         }
         if (action == RingTerminal) {

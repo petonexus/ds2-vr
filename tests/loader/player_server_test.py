@@ -157,11 +157,16 @@ def picture_and_controls(page):
         assert hint in page, hint
     assert "ready for installation" not in page and "pronto para a instalação" not in page
     home = page.split('id="home"', 1)[1].split('id="picture"', 1)[0]
-    for item in ("R47 · Alpha 1", "Back up your saves", "cópia dos saves", "choice text", "texto das escolhas",
+    for item in ("R47 · Alpha 2", "Back up your saves", "cópia dos saves", "choice text", "texto das escolhas",
+                 "Picture → Show FPS in VR", "Imagem → Mostrar FPS em VR",
                  'id="menu-guide"', "launches the game in VR", "abre o jogo em VR"):
         assert item in home, item
+    menu_help = page.split('id="menu-tip"', 1)[1].split("</div>", 1)[0]
+    for hint in ("flat picture", "imagem plana", "stick centered", "analógico centralizado", "without Grip", "sem apertar o Grip"):
+        assert hint in menu_help, hint
+    assert "cannot restore the text" not in page and "não recupera o texto" not in page
     assert 'aria-describedby="message blocker"' in re.search(r'<button id="recheck"[^>]*>', footer)[0]
-    for hint in ("$('install').hidden=installed || dirty", "$('play').hidden=!installed || dirty",
+    for hint in ("$('install').hidden=installed || previous || dirty", "$('play').hidden=!installed || dirty",
                  "$('discard').hidden=!dirty", "Changes discarded", "Alterações descartadas"):
         assert hint in page, hint
     for hint in ('id="steam-timeout"', "launch_timeout", "within 2 minutes", "em 2 minutos"):
@@ -188,7 +193,7 @@ def picture_and_controls(page):
                           (pt, ("Solte o analógico", "orelha esquerda", "D-pad", "Não precisa apertar o Grip"))):
         assert all(phrase in text for phrase in phrases), text
     for phrase in ("RTX 4080 SUPER", "No minimum GPU", "GPU mínima", "RTX 5070", "Radeon", "Intel",
-                   "cannot restore the text", "não recupera o texto", "Review the ZIP", "Revise o ZIP"):
+                   "real-time scenes", "cenas em tempo real", "Review the ZIP", "Revise o ZIP"):
         assert phrase in page, phrase
     for text, hints in (
         (pt, ("Guia", "gatilho direito", "Ajustes → Centralizar", "Centralizado", "B",
@@ -227,9 +232,9 @@ def branding(page, icon):
         pixels = icon[offset+40:offset+40+4*size*size]
         assert 0 in pixels[3::4] and 255 in pixels[3::4]
         if size == 64:
-            # Original raincoat artwork in the shortcut, decoded to bottom-up BGRA.
-            assert hashlib.sha256(pixels).hexdigest() == "169ca1f66f0d8a9d824e005afe37039276e6da3b369fcc6e9b9b76c8444f4ad2"
-    assert hashlib.sha256(pixels).hexdigest() == "dc7a089133793528783e2cda6f74a5fc42786bee822fc96a598e1e5204e84eb7"
+            # Seated Capybud with four paws, decoded to bottom-up BGRA.
+            assert hashlib.sha256(pixels).hexdigest() == "03681095445526e15ad1071721de692a5ad4849b7d4ea47b1ca9d531a61cf5a0"
+    assert hashlib.sha256(pixels).hexdigest() == "aad79a713270ed62a2d5642d80f8b10af5023ee7fcd5200ca94464bddc59c1c1"
     for item in ('data-view="about"', 'id="about"', 'data-pt="Sobre o criador"', 'About the creator',
                  'src="visor.ico"', 'alt="Capybud"', 'href="visor.ico"', 'data-pt="Como contribuir"',
                  'How to contribute', 'GPL-3.0', 'YouTube', 'data-pt="Apoiar no Ko-fi"',
@@ -323,6 +328,11 @@ def exercise(server):
     assert f'<meta name="language" content="{before["language"]}">' in page
     assert "navigator.language" not in page, "browser locale must not override the Player profile"
     assert before["installed"] == 0 and before["saves"] and before["registered"]
+    assert before["previous_build"] == ""
+    for hint in ("previous_build", "Previous version", "Versão anterior", "choose Remove, then Install",
+                 "clique em Remover e depois em Instalar", "(!installed && !previous) || dirty",
+                 "Saves, backups and settings will be kept.", "Seus saves, backups e ajustes serão mantidos."):
+        assert hint in page, hint
     assert before.get("metadata_only") is False and before.get("frame_conflict") is False
     assert before.get("mixed_profiles") is True and "mixed_profiles" in page
     assert "12345678901234567" not in json.dumps(before) and "12345678901234568" not in json.dumps(before)
@@ -348,11 +358,17 @@ def exercise(server):
     assert "VR requires NVIDIA or AMD" in page and "O VR requer NVIDIA ou AMD" in page
     assert before.get("record_unavailable") is False and "record_unavailable" in page
     fields = dict(pt=True, picture=0, quality=2, triple=False, own_scale=80, other_scale=100)
-    auto = action("save", frames=0, revision=before["revision"], **fields)
+    counter = lambda snapshot: next(item for item in snapshot["fields"] if item["key"] == "fps_overlay")
+    assert counter(before)["toggle"] and counter(before)["value"] == 0
+    assert 'data-keys="fps_overlay"' in page.split('id="picture"', 1)[1].split('id="comfort"', 1)[0]
+    auto = action("save", frames=0, revision=before["revision"], fps_overlay=1, **fields)
+    assert counter(auto)["label"] == "Mostrar FPS em VR" and counter(action("state"))["value"] == 1
     off = action("save", frames=1, revision=auto["revision"], **fields)
+    assert counter(off)["value"] == 1, "switching generators keeps the in-game meter"
     assert (off["frames"], off["own_scale"], off["other_scale"]) == (1, 80, 100)
     fields.update(own_scale=50, other_scale=75)
-    small = action("save", frames=0, preferred_hz=72, revision=off["revision"], **fields)
+    small = action("save", frames=0, preferred_hz=72, revision=off["revision"], fps_overlay=0, **fields)
+    assert counter(action("state"))["value"] == 0
     loaded = action("state")
     assert (loaded["own_scale"], loaded["other_scale"], loaded["preferred_hz"]) == (50, 75, 72)
     assert loaded["hz"] == before["hz"] and loaded["revision"] == small["revision"]

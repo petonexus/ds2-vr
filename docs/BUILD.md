@@ -49,7 +49,7 @@ python tools/vrdev.py build
 
 | Command or path | What it covers |
 | --- | --- |
-| [Standalone suites](../README.md#build-and-test) | Six portable suites using synthetic inputs. No dependency fetch. |
+| [Standalone suites](../README.md#build-and-test) | Eight portable suites cover core behavior with synthetic inputs, including FPS and screen placement. No dependency fetch. |
 | `python tools/vrdev.py test --list` | Configures the full Windows build and lists available cases. |
 | `python tools/vrdev.py test '^snap_turn$' asan` | Runs [snap turning](../tests/unit/core/snap_turn_tests.cpp) with AddressSanitizer. Omit `asan` for `dev`. |
 | `python tools/vrdev.py test '^loader_player_server$'` | Tests the [Player interface and local server](../tests/loader/player_server_test.py) with a stand-in for Steam. |
@@ -104,6 +104,14 @@ Exit code `0` means the embedded assets passed this check. The [release checklis
 With `lab_dir` configured, run [`python tools/vrdev.py launcher --tests`](../tools/commands/launcher.py) to start a local server and open the Tests tab of the [developer launcher](../tools/launcher). Press Ctrl+C in the terminal to stop the server.
 
 Live game sessions in Dev are specific to the maintainer’s test setup. They depend on a permission record and an external display reservation. The [local command guard](../tools/guard.py) enforces that setup’s workspace and authorship rules. It is optional, and a checkout does not install it. Contributors should follow [the contribution guide](../CONTRIBUTING.md) and use their own Git identity. The Player and standalone tests work independently of those controls. See [game progress and test data](SAVES.md) before a trial.
+
+## Recognizing an earlier Player
+
+The new Player can remove a previous installation without the old launcher. It checks the installed `version.dll` against the embedded DLL first. For earlier versions it consults the [verified builds](../tools/player/previous_builds.h) compiled into the Player. The game build list in `game.toml` serves a separate purpose.
+
+Before packaging a successor, verify the earlier Player ZIP against its release checksum. Check that its `Manual/version.dll` matches both guides and the embedded DLL. Record its exact byte count, lowercase SHA-256 and a unique visible build label in the list. Reuse a single entry for identical DLLs. Never infer ownership from filenames, a local installation or a hash supplied by the browser.
+
+Run `python tools/vrdev.py test '^(loader_player_actions|loader_player_server)$'` and exercise **Remove** followed by **Install** on an isolated stand-in. Check cancellation, a changed file and an unknown DLL. Confirm the new Player cannot launch the old DLL or overwrite it. Keep binaries outside the checkout.
 
 ## Source map
 

@@ -20,6 +20,9 @@ private:
     std::uintptr_t byte_ = 0;
 };
 
+// What owns the foreground determines whether a native screen already includes the scene's lettering.
+enum class SceneFront { Unknown, Covered, Live, Film, Room };
+
 // The states of the game that take the picture away from the player: bits of the two words that the game's own scripts read.
 struct GameStates {
     std::uint64_t low = 0, high = 0;
@@ -45,6 +48,16 @@ struct GameStates {
     bool Paused() const { return low >> 30 & 1; }  // the game's pause, over a scene too (his session of 26 December 2026, three times)
     // And it alone takes the picture from the player: no film from a file (19), no loading, nor any other of those above.
     bool OnlyActs() const { return !Playing() && GameStates{low & ~kActs, high}.Playing(); }
+    bool Film() const { return low >> 19 & 1; }
+    SceneFront Front(std::optional<bool> idle) const {
+        if (InRoom() && Cutscene() && !Paused()) return SceneFront::Room;
+        if (!idle) return SceneFront::Unknown;
+        if (!*idle) return SceneFront::Covered;
+        if (OnlyActs()) return SceneFront::Live;
+        // A file can play alone or over the scene flags. Never infer a film just because a scene lost its stereo pair.
+        if (Film() && !Paused() && GameStates{low & ~(kActs | 1ull << 19), high}.Playing()) return SceneFront::Film;
+        return SceneFront::Covered;
+    }
     bool PhotoMode() const { return (high >> (77 - 64) & 1) != 0; }
     bool Down() const { return low & (1ull << 10 | 1ull << 15 | 1ull << 41 | 1ull << 42); }  // dead or fainted, until he stands again
     // From the end of the fade to the first light: a scene of the game that comes in between has the picture.
@@ -67,8 +80,8 @@ void LetRoom(bool through) noexcept;
 // unstable controller is unknown.
 std::optional<bool> ExplorationMenuClear(const void* ui_load, const void* controller_update);
 
-// True while the game acts a scene and no menu lies over it. Unknown as above.
-std::optional<bool> SceneClear(const void* ui_load, const void* controller_update);
+// Read the menu against the same game state already used for scene input.
+SceneFront ReadSceneFront(const void* ui_load, const void* controller_update, const GameStates& states);
 
 // The same for a player who is out of his body and chooses the way back: he looks around and moves by himself. True up to the
 // choice alone, since the stage behind it ends only once the notices have gone, which first person holds still.

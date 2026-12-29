@@ -2,7 +2,9 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · **简体中文** · [日本語](README.ja.md)
 
-**R47 · Alpha**　这是 Steam 版《死亡搁浅 2：冥滩之上》的免费非官方 VR 模组。你可以用第一人称视角行走，双手搬运货物，用体感控制器驾驶载具。
+**R47 · Alpha 2**　这是 Steam 版《死亡搁浅 2：冥滩之上》的免费非官方 VR 模组。你可以用第一人称视角行走，双手搬运货物，用体感控制器驾驶载具。
+
+[头显内的帧率显示](https://github.com/petonexus/ds2-vr-releases/blob/main/README.zh-CN.md#帧率显示) · [查看完整选项](https://github.com/petonexus/ds2-vr-releases/blob/main/README.zh-CN.md#查看选项) · [更新 Player](https://github.com/petonexus/ds2-vr-releases/blob/main/README.zh-CN.md#卸载或更新)
 
 ## 选择从哪里开始
 
@@ -28,7 +30,7 @@
 
 ## 构建与测试
 
-在仓库根目录使用 CMake 3.20 或更高版本和 C++20 编译器运行独立测试。无需安装游戏或 OpenXR，也无需连接头显。
+在仓库根目录使用 CMake 3.20 或更高版本和 C++20 编译器运行八组独立测试。无需安装游戏或 OpenXR，也无需连接头显。
 
 ```sh
 cmake -S cmake/core-only -B out/core -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON

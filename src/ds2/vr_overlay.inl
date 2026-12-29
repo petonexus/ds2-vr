@@ -1,8 +1,20 @@
 // Included after VrSession::Output. Keep the last layer for the highest-priority active use.
-void VrSession::Output::PlaceScreen(const xr::StereoFrame& frame) {
-    // As it opens, and not as it goes: a scene seen all around him has its front where the screen stood.
-    if (screen.Moves(shown.changed && shown.flat, xr::Tracked(frame, true), frame.ReferenceEpoch() + body->centred_off_world()))
+void VrSession::Output::PlaceScreen(const xr::StereoFrame& frame, const EyeLens& lens) {
+    const bool tracked = xr::Tracked(frame, true);
+    const auto space = frame.ReferenceEpoch() + body->centred_off_world();
+    const auto previous = reading;
+    if (!picture || !picture->flat || picture->halves || exploring || !SceneIsClear()) reading = FullScene::No;
+    else if (reading == FullScene::No) reading = SceneReading();
+    const bool read = reading != FullScene::No, opened = read && previous == FullScene::No;
+    // Keep the front of the surrounding scene and the old window. Both the stereo window and a choice use quads,
+    // so switching between them does not by itself move the screen to where the player can now read it.
+    if (screen.Moves(shown.changed && shown.flat && !read, tracked, space))
         plane.pose = ToXr(core::ScreenBefore(xr::ToEyes(frame.views), core::kScreenAway));
+    if (!read || opened) quad = plane;
+    if (read && read_screen.Moves(opened, tracked, space)) {
+        const auto at = core::ChoiceScreen(xr::ToEyes(frame.views), lens.fields, plane.width / plane.height);
+        quad = {ToXr(at.pose), at.width, at.height};
+    }
 }
 
 // For the mod's own frames: the head that a picture names, if it was tracked.
@@ -539,11 +551,13 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
     const bool upper = prompts.holds == render::Holds::Text && prompts.box.width;
     const bool lower = !upper && subtitles.holds == render::Holds::Text && subtitles.box.width;
     const bool offered = upper || lower;
-    const bool asked = offered && !out.exploring && SceneIsClear();
-    const bool wide = out.scene_wide.Follow(asked && upper && prompts.picture && CutOff(prompts.box, prompts.picture->width), now);
-    NoteSceneAsks(out.scene_ask.Follow(asked, now), wide);
-    // The game's own picture on the screen has the whole question, so the part of it that the strip holds must not stand before it too.
-    const bool on_screen = wide && out.picture && out.picture->flat && !out.picture->halves;
+    const auto scene = out.scene_prompts.Follow({.front = out.exploring ? decima::SceneFront::Covered : FrontOfScene(),
+                                                .native = out.picture && out.picture->flat && !out.picture->halves,
+                                                .offered = offered,
+                                                .cut = upper && prompts.picture && CutOff(prompts.box, prompts.picture->width),
+                                                .ear = out.body->at_menu_ear(),
+                                                .labels = upper && prompts.detached && prompts.picture ? prompts.picture->id : 0}, now);
+    NoteSceneAsks(scene.asks, scene.full);
     out.subtitle_place.Set(fit.Get(core::FitKey::SubtitleDistance), fit.Get(core::FitKey::SubtitleBelow));
     const auto below = out.subtitle_place.Follow(eyes, now);
     const float light = out.subtitles_appear.Follow(tracked && subtitles.holds == render::Holds::Text && !subtitles.box.width, now);
@@ -554,10 +568,10 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
     const float width = size.width * distance;
     prompt_box_ = offered ? source.box.width << 16 | source.box.height : 0;
     // A lower action uses its own sampled subtitle texture and slot. Keep the upper offer first and never draw it twice.
-    const auto hint = out.prompt_place.Follow(eyes, now, showing && offered && width > 0 && !on_screen, fit.Get(core::FitKey::SubtitleDistance),
+    const auto hint = out.prompt_place.Follow(eyes, now, showing && offered && width > 0 && scene.overlay, fit.Get(core::FitKey::SubtitleDistance),
                                              fit.Get(core::FitKey::SubtitleBelow), size.height, light > 0 && !subtitles.box.width);
     const float prompt_light = hint ? 1.0f : 0.0f;
-    const auto speech_light = subtitles.box.width || scoped ? 0.f : light;
+    const auto speech_light = subtitles.box.width || scoped || !scene.overlay ? 0.f : light;
     out.ShowPart(0, subtitles, lower ? prompt_light : speech_light, lower ? hint.value_or(below) : below,
                  lower ? width : core::SubtitlePlace::kWidth * distance, subtitles.box);
     out.ShowPart(3, prompts, upper ? prompt_light : 0.f, hint.value_or(core::Pose{}), width, prompts.box);
@@ -599,7 +613,25 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
     const auto counter = spray.held ? (arm ? std::optional(watch.pose) : std::nullopt) : (hand ? std::optional(armed.pose) : std::nullopt);
     out.ammo.Place(out.overlays[4], *out.gpu, counter, head, spray, now);
     PlaceDarkSign(out.overlays[4], *out.gpu, out.ammo, out.picture && out.picture->flat && xr::Tracked(frame, true), eyes, fit.language(), now);
-    out.photo_card.Place(out.overlays[out.kCardPlace], *out.gpu, arm ? std::optional(watch.pose) : std::nullopt, head, now);
+    auto& photo_slot = out.overlays[out.kCardPlace];
+    out.photo_card.Place(photo_slot, *out.gpu, arm ? std::optional(watch.pose) : std::nullopt, head, now);
+    const bool fps = fit.On(core::FitKey::FpsOverlay);
+    if (fps && !out.fps.tried()) {
+        std::string error;
+        auto* const queue = out.own ? out.own->queue() : queue_.Get();
+        if (!out.fps.Open(device_.Get(), queue, static_cast<DXGI_FORMAT>(out.session->plan().color_format), error) && ports_.log)
+            ports_.log("no FPS counter: " + error);
+    }
+    if (fps && hand_free && !scoped && lens_ && !out.photo.left(now) &&
+        out.fps.Place(photo_slot, *out.gpu, eyes, lens_->fields, fit.language(), Panel::HeadsetHz(display_period_ns_))) {
+        photo_slot.shown = [this, sample = out.fps.reading()] {
+            ++fps_frames_;
+            fps_rates_.store(sample, std::memory_order_relaxed);
+        };
+    } else if (out.fps.active()) {
+        out.fps.Hide();
+        fps_rates_ = core::FpsReading{};
+    }
     const bool seen = facing && (out.wrist_look || out.gear.open()) && out.panel_picture;
     if (seen && !out.wrist_screen) out.screen_place.Restart();
     out.wrist_screen = seen ? std::optional(out.screen_place.Follow(eyes, now)) : std::nullopt;
@@ -624,8 +656,11 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
     out.OfferApart(world, now);
     out.PlaceEntry(world && xr::Tracked(frame, true) && available, line_visible, draws_prompt, speech_light > 0, eyes, fit, now);
     if (room && out.panel_picture && out.room_ring.card()) out.entry = out.room_ring.card(), out.entry_kind = render::Interaction::RingTerminal;
-    if (const auto card = NoPauseCard(xr::Tracked(frame, true) && out.panel_picture && !panel_open_, ports_.exploring(), SceneRefusedPauseAt(), eyes, now))
-        out.entry = card, out.entry_kind = render::Interaction::SceneNoPause, out.entry_line.reset();
+    if (const auto card = NoPauseCard(xr::Tracked(frame, true) && out.panel_picture && !panel_open_, ports_.exploring(), SceneRefusedPauseAt(), eyes, now)) {
+        out.entry = card;
+        out.entry_kind = SceneIsClear() && offered && tracked ? render::Interaction::SceneRead : render::Interaction::SceneNoPause;
+        out.entry_line.reset();
+    }
     ride_action_ = static_cast<unsigned>(out.ride.source());
     ride_disabled_reason_ = out.ride.disabled_reason();
 

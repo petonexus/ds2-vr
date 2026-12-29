@@ -21,7 +21,8 @@ button.main:has(.glyph){min-width:164px;min-height:50px;font-size:22px}
 button:not(.main,.tile):disabled{color:var(--dim);opacity:.75}
 #play .glyph{fill:currentColor;stroke-width:1}
 #remove{border-color:transparent;color:var(--dim)}
-#remove:hover:enabled{border-color:var(--warn);color:var(--warn)}
+#remove.previous:enabled,#remove:hover:enabled{border-color:var(--warn);color:var(--warn)}
+#remove.previous:hover:enabled{background:#37271d}
 :focus-visible{outline:2px solid #fff2a7;outline-offset:2px}
 .panel .label{letter-spacing:.11em}
 .panel .label .glyph{color:var(--cyan)}
@@ -48,6 +49,7 @@ button:not(.main,.tile):disabled{color:var(--dim);opacity:.75}
 #menu-guide:has(.glyph){color:var(--cyan);font-size:17px;padding:6px 10px}
 .menu-tip{margin:0 0 14px;scroll-margin:16px}
 .menu-tip h3{font-size:19px;color:var(--cyan)}
+.menu-tip p+h3{margin-top:12px}
 .menu-tip p{margin:3px 0 0;font-size:18px}
 .panel-title{justify-content:space-between}
 .panel-title button:has(.glyph){font-size:17px;padding:7px 12px}
@@ -70,7 +72,10 @@ p:last-child{margin-bottom:0}
 .rates>div{display:grid;grid-template-columns:65px 94px 1fr;gap:6px;border-bottom:1px solid var(--hair);padding:9px 0}
 .rates>div.current{background:var(--deep);color:var(--cyan)}
 #rate-summary{font-size:21px;font-weight:500;margin-top:8px;font-variant-numeric:tabular-nums}
-#rate-advanced summary{padding:9px 0;color:var(--cyan)}
+#rate-advanced summary,#fps-guide summary{padding:9px 0;color:var(--cyan)}
+#picture:not(:has([data-field="fps_overlay"]:checked)) #fps-guide{display:none}
+#fps-guide ul{list-style:disc;padding-left:20px}
+#fps-guide li{margin:4px 0}
 .rate-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
 .rate-fields label{min-width:0;font-size:17px}
 .rate-fields select{margin-top:5px}
@@ -125,6 +130,7 @@ p:last-child{margin-bottom:0}
 #preset-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr));gap:8px 18px;margin:12px 0}
 #preset-list label{display:flex;align-items:center;gap:14px;background:var(--deep);padding:8px 12px;cursor:pointer}
 #preset-list .small{display:block}
+#climbing{border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:18px}
 #advanced{padding-bottom:0;margin-top:12px}
 #advanced details{border-top:1px solid var(--rule)}
 #advanced summary{color:var(--text);font-weight:500;padding:14px 0}

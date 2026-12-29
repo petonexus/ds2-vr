@@ -1,5 +1,7 @@
 #include "core/screen.h"
 
+#include "core/binocular_fit.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -13,6 +15,18 @@ Pose ScreenBefore(const EyePair& eyes, float distance) {
     const Vec3 forward = length > 0.0001f ? Vec3{level.x / length, 0, level.z / length} : Vec3{0, 0, -1};
     const float half = 0.5f * std::atan2(-forward.x, -forward.z);
     return {{0, std::sin(half), 0, std::cos(half)}, head.position + forward * distance};
+}
+
+PanelPlane ChoiceScreen(const EyePair& eyes, const std::array<Frustum, 2>& fields, float aspect) {
+    const auto gaze = Between(eyes.left.orientation, eyes.right.orientation, .5f);
+    const Vec3 back = Rotate(gaze, {0, 0, 1}), across = Cross({0, 1, 0}, back);
+    // Follow heading and pitch at opening, without setting the text at a slant if the player tilted their head.
+    const float level = Length(across);
+    const Vec3 right = level > .01f ? across * (1 / level) : Rotate(gaze, {1, 0, 0}), up = Cross(back, right);
+    const auto centre = HeadFromEyes(eyes).position - back * kScreenAway;
+    const float width = ScreenWidth(aspect), height = width / aspect;
+    const auto scale = BinocularFit(eyes, fields, centre, right * (.5f * width), up * (.5f * height));
+    return {{FromAxes(right, up, back), centre}, width * scale, height * scale};
 }
 
 Pose HeadBefore(const Pose& screen, float distance, const Pose& head) {

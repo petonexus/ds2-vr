@@ -67,6 +67,7 @@
     <div><div class="label">VRAM</div><div class="figure" id="memory">&ndash;</div><progress id="memorybar" max="1" value="0" aria-hidden="true"></progress></div>
     <div><div class="label" data-copy>Faults</div><div class="figure" id="faults">&ndash;</div></div>
     <div class="also">
+      <span id="fps-extra" hidden></span>
       <span><span class="label" data-copy>OBS via launcher</span><span id="recording">–</span></span>
       <span><span class="label" data-copy>OFXR (external)</span><span id="frames">&ndash;</span></span>
     </div>
@@ -913,7 +914,12 @@ function show(state, requestMs) {
   $('meters').hidden = !game;
   $('why').textContent = detail((vr && vr.why) || (game && game.why) || '');
   const target = vr && vr.pair_limit_hz > 0 ? ' (' + t('target') + ' ' + vr.pair_limit_hz + ')' : '';
-  $('pairs').textContent = vr && vr.pairs_per_second != null ? number(vr.pairs_per_second, 1) + target : '–';
+  const pairs = vr?.fps_original ?? vr?.pairs_per_second;
+  $('pairs').textContent = pairs != null ? number(pairs, 1) + target : '–';
+  const counter = $('fps-extra');
+  counter.hidden = vr?.fps_submitted == null;
+  counter.textContent = counter.hidden ? '' : t('Generated {generated} · Submitted {submitted} FPS',
+    {generated: vr.fps_generated ?? '--', submitted: vr.fps_submitted});
   $('resolution').textContent = vr && vr.eye_width && vr.eye_height ? vr.eye_width + ' × ' + vr.eye_height : '–';
   const gpu = state.card;
   $('board').textContent = gpu ? gpu.busy_percent + '%' + (gpu.watts ? ' · ' + Math.round(gpu.watts) + ' W' : '') : '–';

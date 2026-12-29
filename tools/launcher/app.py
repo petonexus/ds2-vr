@@ -238,6 +238,12 @@ class Launcher:
                                         "pair_limit_hz": vr.get("pair_limit_hz", 0), "why": vr.get("why", "")}
         if eyes and eyes["state"] == "eyes" and vr.get("eye_width") and vr.get("eye_height"):
             eyes.update(eye_width=vr["eye_width"], eye_height=vr["eye_height"])
+        if game and game["running"] and eyes and eyes["state"] == "eyes":
+            original, generated, submitted = (vr.get(name) for name in ("fps_original", "fps_generated", "fps_submitted"))
+            # One interval from the headset. Only the external generator's contribution can be unknown.
+            if (all(type(value) is int and 0 <= value <= 9999 for value in (original, submitted))
+                    and (generated is None or type(generated) is int and 0 <= generated <= submitted)):
+                eyes.update(fps_original=original, fps_generated=generated, fps_submitted=submitted)
         card = latest_card(self.lab, child.get("run"), time.time()) if game and game["running"] else None
         names = scenes.names(self.lab)
         defaults = {"scene": self.default_scene if self.default_scene in names else None, "half_rate": self.default_half_rate,

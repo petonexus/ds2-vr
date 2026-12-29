@@ -31,6 +31,11 @@ core::PixelRect LowerPromptBox(const std::uint8_t* pixels, std::uint32_t width, 
 core::PixelRect PromptBox(const std::uint8_t* pixels, std::uint32_t width, std::uint32_t height, std::uint32_t row_pitch,
                           bool* holds_text = nullptr);
 
+// A button in the narrow sample warrants a wider look. Only a full row can show the labels missing from the strip.
+struct ChoiceMarks { bool button = false, detached = false; };
+ChoiceMarks ScanChoice(const std::uint8_t* rows, std::uint32_t columns, std::uint32_t row_pitch,
+                       const core::PixelRect& strip, std::uint32_t scene_width);
+
 // A strong mark in the wide upper-left page distinguishes readable HUD from its coloured backdrop.
 bool WristObjectiveAreaVisible(const std::uint8_t* pixels, std::uint32_t width, std::uint32_t height, std::uint32_t row_pitch);
 
