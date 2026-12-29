@@ -2,7 +2,7 @@
 
 Use the [Player release page](https://github.com/petonexus/ds2-vr-releases/releases) linked by the project. Match your game build to the release notes and check any published file hash before installing.
 
-The Alpha 1 executable and DLL are unsigned. Compare the named Player ZIP with the complete SHA-256 in the release notes. If it differs, your system blocks it or a different `version.dll` is already in the game folder, stop. Keep your system protections enabled and leave unknown files untouched.
+The Alpha 2 executable and DLL are unsigned. Compare the named Player ZIP with the complete SHA-256 in the release notes. If it differs, your system blocks it or a different `version.dll` is already in the game folder, stop. Keep your system protections enabled and leave unknown files untouched.
 
 The mod uses [regular game saves](docs/SAVES.md). If progress is missing, close the game without starting a new save. Check your account, cloud sync and backups before trying again.
 

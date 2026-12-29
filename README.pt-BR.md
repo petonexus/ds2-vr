@@ -4,7 +4,7 @@
 
 Mod gratuito e não oficial de realidade virtual para a edição de *Death Stranding 2: On the Beach* no Steam para Windows. Ande em primeira pessoa, pegue cargas, consulte o pulso e dirija com os controles de movimento.
 
-A **R47 · Alpha 1** tem como foco testar a compatibilidade. Este repositório contém o mod para Windows, os dois launchers, testes e ferramentas de compilação. Os [pacotes do Player](https://github.com/petonexus/ds2-vr-releases/releases) ficam em outro repositório.
+A **R47 · Alpha 2** traz um contador opcional de FPS no visor e uma forma de ver a cena inteira quando o texto das escolhas fica cortado. Este repositório contém o mod para Windows, os dois launchers, testes e ferramentas de compilação. Os [pacotes do Player](https://github.com/petonexus/ds2-vr-releases/releases) ficam em outro repositório.
 
 > [!IMPORTANT]
 > O mod usa os saves normais do jogo. Guarde uma cópia antes de jogar. Algumas cenas cortam o texto das escolhas e mostram só o direcional, mesmo em Janela. Evite confirmar uma opção que você não consegue ler.
@@ -32,7 +32,7 @@ O teste em uma compilação anterior da R47 (`aa9eb66`) cobriu cerca de uma hora
 
 ### Controles e problemas conhecidos
 
-- **Para ver os FPS durante o jogo**, ative **Imagem → Mostrar FPS em VR** no Player ou **Ajustes → Desempenho → Mostrar FPS em VR** no visor. No canto superior direito, veja os pares originais, os quadros gerados pelo mod e os enviados ao OpenXR. O [guia do Player](docs/player/LEIA-ME.txt) explica como ler os números. A opção é desta versão de teste e ainda não existe no pacote original da Alpha 1.
+- **Para ver os FPS durante o jogo**, ative **Imagem → Mostrar FPS em VR** no Player ou **Ajustes → Desempenho → Mostrar FPS em VR** no visor. O contador começa desligado. Feche o painel e espere cerca de um segundo. No canto superior direito, veja os pares originais, os quadros gerados pelo mod e os enviados ao OpenXR. O [guia do Player](docs/player/LEIA-ME.txt) explica como ler os números. O recurso estreou na Alpha 2.
 - Para subir com o analógico, desative **Cordas e escadas com as mãos** em **Ajustes → Conforto** nesta versão. **Duas mãos nas bordas** só afeta a subida pela borda de um obstáculo.
 - A pé, toque em Menu no controle esquerdo para abrir o painel de VR. Segure para abrir o menu do jogo. Dentro de um menu, segure Menu por um segundo para abrir o painel de VR.
 - **O menu não responde ao analógico?** Deixe o analógico esquerdo voltar ao centro, mantenha a mão esquerda junto à orelha esquerda e mova o mesmo analógico. Ele vira o direcional (D-pad). Não precisa apertar o Grip. Nos menus, o mesmo vale para a mão e o analógico direitos.

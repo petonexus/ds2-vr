@@ -1,9 +1,13 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 1 · Teste de cenas   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
+Alpha 2 · FPS e escolhas em cena   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
 English instructions in README.txt
 
 O QUE ESPERAR
-A primeira hora na R47 incluiu uma entrega, combate, mapa e salvamento. A campanha completa ainda não foi testada.
+Para ver o contador, ative Imagem → Mostrar FPS em VR e salve. Feche o painel e espere cerca de um segundo.
+Vire a cabeça e confira os dois olhos. Ao voltar de um menu, espere a nova leitura para comparar o mesmo trecho.
+
+Uma hora em outra versão da R47 (aa9eb66) incluiu uma entrega, combate, mapa e salvamento manual.
+Ainda falta testar a Alpha 2 no visor e jogar a campanha completa.
 A referência da R47 foi uma RTX 4080 SUPER de 16 GB com Quest 3 a 90 Hz, Virtual Desktop OpenXR e controles Touch.
 Ainda não há uma placa mínima confirmada. A RTX 5070 e as Radeon precisam de testes. Intel ainda sem suporte.
 Em algumas cenas, o texto das escolhas pode ficar cortado até em Janela. Se só aparecer o direcional,
@@ -197,7 +201,8 @@ A pasta ds2vr pode conter saves e dados de falhas.
 O ZIP exclui imagens e saves. Posições das mãos e registradores da falha exigem autorização no launcher.
 
 REMOÇÃO
-Feche o jogo e clique em Remover no mesmo Player que instalou o mod.
+Saia pelo menu e espere o jogo e o VR fecharem. Se algum continuar aberto, anote quanto tempo esperou.
+Clique em Remover no mesmo Player que instalou o mod.
 Abra o jogo normal pelo Steam e confira seu progresso. Remover o mod não restaura saves antigos.
 Sem o launcher, confira o SHA-256 do version.dll com o guia da versão instalada. Se for diferente, pare.
 Se for igual, retire apenas esse version.dll da pasta do jogo.
