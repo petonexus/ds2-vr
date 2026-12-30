@@ -187,7 +187,7 @@ set_target_properties(frame_bridge_layer PROPERTIES OUTPUT_NAME XR_APILAYER_XRFr
 add_executable(vr_return_test vr_return_test.cpp)
 target_include_directories(vr_return_test PRIVATE ${PROJECT_SOURCE_DIR}/lab)
 target_link_libraries(vr_return_test PRIVATE render)
-foreach(case menus room stops layer own_scene choice_window choice_around credits fps_plain fps_native fps_external)
+foreach(case menus room diagnosis stops layer own_scene choice_window choice_around credits fps_plain fps_native fps_external)
     add_test(NAME live_vr_return_${case} COMMAND vr_return_test $<TARGET_FILE:fake_game> $<TARGET_FILE:vr_eyes_mod> ${case}
              $<TARGET_FILE:frame_bridge_layer>)
     test_build(live_vr_return_${case} sim vr_return_test fake_game fake_game_host vr_eyes_mod frame_bridge_layer)

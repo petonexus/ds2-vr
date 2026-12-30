@@ -77,19 +77,38 @@ void DualViewTrial::Observe(const std::optional<DualViewFrame>& frame) {
 
 std::string_view DualViewTrial::Start(const std::optional<DualViewFrame>& sample,
                                      const std::optional<decima::RenderSettings>& settings, bool unjittered, std::uint64_t now,
-                                     std::uint64_t duration_ms, std::uint32_t warm_frames, float wanted, bool headset) {
+                                     std::uint64_t duration_ms, std::uint32_t warm_frames, float wanted, bool headset, std::string_view* block) {
+    if (block) *block = {};
+    const auto refuse = [block](std::string_view code, std::string_view why) {
+        if (block) *block = code;
+        return why;
+    };
     if (!duration_ms || duration_ms > kMaximumMs) return "ask for 1 to 120000 milliseconds";
     if (requested() || releasing()) return "the previous pulse is still active or restoring";
-    if (!sample) return "run view pair sample to completion first";
+    if (!sample) return refuse("sample", "run view pair sample to completion first");
     if (!flat_ || warm_ < warm_frames) return "waiting for matching native single views";
     if (headset && flat_->head != ViewHead::Tracked) return "waiting for the camera to take a tracked head";
-    if (!SameRoute(*flat_, *sample) || sample->sequence > flat_->sequence) return "the sampled route changed";
-    const auto stereo = settings ? decima::StereoRenderSettings(*settings) : std::nullopt;
-    if (!stereo) return "no valid sample for the original renderer profile";
-    if (settings->scale == 1.0f && (!WholeScreen(sample->viewport) ||
-                                    (!unjittered && *settings != decima::kNativePico))) {
-        return "full-scale stereo needs the whole picture of the game";
+    if (!SameRoute(*flat_, *sample) || sample->sequence > flat_->sequence) return refuse("sample", "the sampled route changed");
+    constexpr std::string_view invalid = "no valid sample for the original renderer profile";
+    if (!settings) return refuse("sample", invalid);
+    const auto fits = [&](const decima::RenderSettings& profile) {
+        return profile.scale != 1.0f || (WholeScreen(sample->viewport) && (unjittered || profile == decima::kNativePico));
+    };
+    const auto stereo = decima::StereoRenderSettings(*settings);
+    if (!stereo) {
+        // Only name dynamic resolution if disabling it alone would pass both checks on this sample.
+        if (block && settings->dynamic_resolution) {
+            auto fixed = *settings;
+            fixed.dynamic_resolution = false;
+            if (decima::StereoRenderSettings(fixed) && fits(fixed)) return refuse("dynamic", invalid);
+        } else if (block && settings->scale > 0 && settings->scale != 1.0f) {
+            auto native = *settings;
+            native.scale = 1.0f;
+            if (native == decima::kNativePico && fits(native)) return refuse("pico_scale", invalid);
+        }
+        return refuse("profile", invalid);
     }
+    if (!fits(*settings)) return refuse("viewport", "full-scale stereo needs the whole picture of the game");
     original_ = *settings;
     headset_ = headset;
     stereo_ = *stereo;

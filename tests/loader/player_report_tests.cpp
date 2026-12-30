@@ -144,6 +144,9 @@ void Rotate(const fs::path& home) {
         log.Line("VR is eyes C:\\Users\\PrivateName\\game");
         log.Line("display Hz 90");
         log.Line("tracked controllers 2");
+        log.Line("stereo issue start dynamic 4050");
+        log.Line("stereo issue return profile 8150 PrivateName");
+        log.Line("stereo recovered");
         log.Line("generated frames: pairs 123, made 246, plain 1");
         log.Line("display Hz 90 account 8234567");
         log.Line("ready: private 76561198234567890");

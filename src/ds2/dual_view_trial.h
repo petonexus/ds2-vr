@@ -47,9 +47,10 @@ public:
     // is drawn at `wanted` of its size, as SnapEyeScale snaps it for the picture the pair is built from. Another `wanted` goes to
     // the host with the next Confirm, and the run goes on: the frame of that call still has the size before, the next one the new.
     void Observe(const std::optional<DualViewFrame>& frame);
+    // Optional Player diagnosis for this attempt alone. A warmup wait, a successful start or an unknown cause leaves it empty.
     std::string_view Start(const std::optional<DualViewFrame>& sample, const std::optional<decima::RenderSettings>& settings,
                            bool unjittered, std::uint64_t now, std::uint64_t duration_ms, std::uint32_t warm_frames = kWarmFrames,
-                           float wanted = decima::kStandardEyeScale, bool headset = false);
+                           float wanted = decima::kStandardEyeScale, bool headset = false, std::string_view* block = nullptr);
     bool Check(const std::optional<DualViewFrame>& frame, std::uint64_t now, float wanted = decima::kStandardEyeScale);
     bool Confirm(const DualViewFrame& frame, const std::optional<decima::RenderSettings>& profile, bool unjittered,
                  std::uint64_t now);

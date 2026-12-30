@@ -262,33 +262,6 @@ std::size_t Backups(const fs::path& home) {
     return count;
 }
 
-void History(player::App& app, const fs::path& home) {
-    constexpr std::string_view stamp = "[2026-12-27 00:02:03.004] ";
-    const auto log = [&](const char* file, std::initializer_list<std::string_view> lines) {
-        std::string text;
-        for (const auto line : lines) {
-            text += stamp;
-            text += line;
-            text += '\n';
-        }
-        Save(home / file, text);
-    };
-    log("ds2vr.1.log", {"display Hz 90", "tracked controllers 2", "eye resolution 1280 1440 1024 1152"});
-    log("ds2vr.log", {"VR is waiting"});
-    const auto latest = Ask(app, kState);
-    Require(Field(latest, "session_recorded").yes && Field(latest, "hz").number == 0 && Field(latest, "controllers").number == -1 &&
-            Field(latest, "eye_width").number == 0 && Field(latest, "drawn_height").number == 0,
-            "a newer session with no measured rate never inherits an older rate or controllers");
-    log("ds2vr.log", {"display Hz 80", "display Hz 90other", "tracked controllers 1", "tracked controllers 3",
-        "eye resolution 1280 1440 1024 1152", "eye resolution 1792 2016 1434 1613",
-        "eye resolution 1 2 3 4bad", "eye resolution 1 2 3", "eye resolution 1 -2 3 4", "eye resolution 1 2 3 0"});
-    const auto measured = Ask(app, kState);
-    Require(Field(measured, "hz").number == 80 && Field(measured, "controllers").number == 1, "latest recorded headset data");
-    Require(Field(measured, "eye_width").number == 1792 && Field(measured, "eye_height").number == 2016 &&
-            Field(measured, "drawn_width").number == 1434 && Field(measured, "drawn_height").number == 1613,
-            "the latest complete measurement keeps per-eye output and actual drawing size separate");
-}
-
 void PlayerWindow() {
     const std::wstring token(48, L'a');
     const auto url = L"http://127.0.0.1:51732/" + token + L"/";
@@ -442,6 +415,7 @@ bool StopRequested() {
 #include "player_backups.inl"
 #include "player_calibration.inl"
 #include "player_ultra.inl"
+#include "player_history.inl"
 
 void ExternalProfiles(player::Files files) {
     const auto before = launches;

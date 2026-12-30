@@ -2,6 +2,7 @@
 // Whatever came before, the session must end with both eyes up a short while after the game is playable and draws again.
 //   menus    a scene at startup, refused and interrupted cameras, a change of route, quick menus and overlapping loads
 //   room     a terminal closes, the head returns and the native screen keeps advancing without a stereo pair
+//   diagnosis   stereo cannot start on a moving screen, then a fresh sample can start it
 //   own_scene  the two failed cameras and the mod's own frames after each return
 //   choice_window, choice_around   reading a separated choice and asking for the full frame at either ear
 //   credits   a film contains its own text, a menu still needs the separate prompt
@@ -534,6 +535,27 @@ void StopOnTheWay(Player& player, unsigned ms) {
     player.Playing("pictures that stopped for " + std::to_string(ms) + " ms on the way back");
 }
 
+void Diagnosis(Player& player) {
+    const auto file = player.bench.lab().run / "ds2vr" / "ds2vr.log";
+    const std::string issue = "stereo issue start dynamic ";
+    player.bench.WaitScreen();
+    player.HeadOnTheScreen("first person while stereo is refused");
+    MorePictures(player);
+    player.game.Until("a diagnosis for the repeated refusals", [&] { return Has(sim::ReadShared(file), issue); }, 12 * kPatience);
+    const auto before = sim::ReadShared(file);
+    const auto at = before.find(issue);
+    Check(at != std::string::npos && std::stoull(before.substr(at + issue.size())) >= 4000,
+          "the warning waits for a sustained failure to start");
+    Check(Has(player.bench.Status(), "\"state\": \"screen\"") && !Has(before, "stereo recovered") && !Has(before, "VR: showing stereo"),
+          "a camera and fresh flat pictures are not stereo");
+    player.Do("diagnosis clear");
+    player.Playing("the renderer accepts a new stereo start");
+    player.game.Until("the recovery to reach the brief log", [&] { return Has(sim::ReadShared(file), "stereo recovered"); });
+    const auto after = sim::ReadShared(file);
+    Check(after.find("stereo issue ") == at && after.rfind("stereo issue ") == at &&
+          after.find("VR: showing stereo") < after.find("stereo recovered"), "one diagnosis followed by confirmed recovery");
+}
+
 void RoomReturn(Player& player) {
     for (const std::string route : {"room clear", "room projection", "room head"}) {
         player.Do("leave world");
@@ -624,11 +646,12 @@ int wmain(int argc, wchar_t** argv) {
     if (own || name == L"menus") player.Do("scene window refused");
     if (choices) player.Do(name == L"choice_window" ? "chart window" : "chart around");
     if (name == L"credits") player.Do("chart around");
+    if (name == L"diagnosis") player.Do("diagnosis dynamic");
     player.Do("vr on");
     if (choices) Choices(player, name == L"choice_window");
     else if (name == L"credits") Credits(player);
     else if (own || name == L"menus") SceneFailure(player, true, own);
-    else player.Playing("the start");
+    else if (name != L"diagnosis") player.Playing("the start");
     if (own) {
         SceneFailure(player, false, true);
     } else if (native || external || name == L"fps_plain") {
@@ -639,6 +662,8 @@ int wmain(int argc, wchar_t** argv) {
         Loads(player);
         Interruptions(player);
         Orders(player);
+    } else if (name == L"diagnosis") {
+        Diagnosis(player);
     } else if (room) {
         RoomReturn(player);
     } else if (name == L"stops") {

@@ -1,5 +1,6 @@
 // The way back from a flat screen when the game's pictures stop, and the reason the status gives for the screen.
 #include "ds2/return_watch.h"
+#include "ds2/stereo_watch.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -18,6 +19,62 @@ void Check(bool ok, const char* why) {
 using ds2::AwayWatch;
 using ds2::ReturnWatch;
 using ds2::ScreenReason;
+
+void StereoProblems() {
+    ds2::StereoWatch watch;
+    using View = ds2::StereoWatch::View;
+    using enum View;
+    const auto follow = [&](unsigned now, View view, std::string_view reason = {}, unsigned sample = 0, bool stalled = false) {
+        return watch.Follow(now, view, now / 20, reason, sample, stalled);
+    };
+    for (unsigned ms = 100; ms < 5000; ms += 50)
+        Check(follow(ms, Inactive, "dynamic", ms).empty(), "menus, panels, fades and loading never diagnose a refusal");
+    for (unsigned ms = 5000; ms < 8750; ms += 50)
+        Check(follow(ms, Flat, "dynamic", ms).empty(), "a brief wait does not flag stereo");
+    Check(follow(8750, Inactive).empty(), "a panel breaks the wait");
+    for (unsigned ms = 9000; ms < 13000; ms += 50)
+        Check(follow(ms, Flat, "dynamic", ms).empty(), "a fresh interval after the panel");
+    Check(follow(13000, Flat, "dynamic", 13000) == "stereo issue start dynamic 4000", "confirmed refusal at first start");
+    Check(follow(13050, Flat, "dynamic", 13050).empty() && follow(13100, Inactive).empty(), "one event per incident");
+    Check(follow(14500, Stereo) == "stereo recovered" && follow(14550, Stereo).empty(), "only an actual return counts");
+    for (unsigned ms = 15000; ms < 25000; ms += 50)
+        Check(follow(ms, Flat, "dynamic", 3).empty(), "one stale sample never proves dynamic resolution");
+    Check(follow(25000, Flat, "dynamic", 3) == "stereo issue return waiting 10000", "report an unknown return cause honestly");
+    Check(follow(25050, Flat, "profile", 4).empty() &&
+          follow(25100, Flat, "profile", 5) == "stereo issue return profile 10100", "better evidence replaces a generic wait");
+    Check(follow(25200, Stereo) == "stereo recovered", "later recovery reported");
+    Check(watch.Follow(25300, Flat, 10, {}, 0, false).empty() &&
+          watch.Follow(27300, Flat, 10, {}, 0, true) == "stereo issue return stalled 2000", "a confirmed picture stop");
+    watch = {};
+    Check(follow(28000, Stereo).empty(), "a different session never inherits an issue");
+    for (unsigned ms = 28100; ms <= 34200; ms += 50)
+        Check(follow(ms, Flat, ms % 100 ? "sample" : "profile", ms).empty(), "changing evidence never blames a setting");
+    Check(follow(34250, Flat, "untrusted", 1).empty(), "unknown text is not exported");
+    watch = {};
+    for (unsigned ms = 35000; ms < 39000; ms += 50) {
+        const bool pending = ms % 100 != 0;
+        Check(follow(ms, Flat, pending ? "" : "pico_scale", pending ? 0 : ms).empty(), "allow slow samples");
+    }
+    Check(follow(39000, Flat, "pico_scale", 39000) == "stereo issue start pico_scale 4000",
+          "an intermediate pending sample should not hide two independent refusals");
+    Check(follow(39100, Stereo) == "stereo recovered", "recovered after the scale changed");
+    Check(follow(39200, Flat, "sample", 41).empty() && follow(43200, Flat, "sample", 42).empty(),
+          "distant refusals do not identify a stable cause");
+    Check(follow(43250, Flat, "sample", 43) == "stereo issue return sample 4050", "new matching refusals can identify a cause");
+    Check(follow(43300, Flat, "dynamic", 44).empty() &&
+          follow(43350, Flat, "dynamic", 45) == "stereo issue return dynamic 4150",
+          "a later verified profile refusal supersedes an unstable sample");
+    Check(follow(43400, Flat, "sample", 46).empty() && follow(43450, Flat, "sample", 47).empty(),
+          "a weaker explanation cannot displace the verified cause");
+    watch = {};
+    for (unsigned ms = 45000; ms < 49000; ms += 50)
+        Check(follow(ms, Flat, "dynamic", 7).empty(), "no evidence from duplicate replies");
+    Check(follow(49000, Flat, "dynamic", 8).empty(), "re-reading an old sample must not refresh its age");
+    Check(follow(49050, Flat, "dynamic", 9) == "stereo issue start dynamic 4050", "two genuinely fresh samples");
+    watch.Pause();
+    Check(follow(80000, Flat, "dynamic", 10).empty() && follow(80050, Stereo) == "stereo recovered",
+          "reconnecting the headset clears the timer but keeps the pending recovery");
+}
 
 void MovingRoomScreen() {
     ds2::RoomReturn watch;
@@ -197,6 +254,7 @@ void SayOnceThatAPageStays() {
 }  // namespace
 
 int main() {
+    StereoProblems();
     MovingRoomScreen();
     SayOnceThatAPageStays();
     AskAgainWhenNoMenuComes();

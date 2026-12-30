@@ -129,6 +129,45 @@ void Abort() {
     }
 }
 
+void StartDiagnostics() {
+    DualViewTrial trial;
+    std::string_view block = "stale";
+    auto start = [&](DualViewFrame frame, std::optional<decima::RenderSettings> profile) {
+        return trial.Start(frame, profile, false, 200, 1500, DualViewTrial::kWarmFrames, decima::kStandardEyeScale, true, &block);
+    };
+    auto pico = decima::kNativePico;
+    pico.dynamic_resolution = true;
+    auto head = kFull;
+    head.head = ds2::ViewHead::Tracked;
+    Check(!start(head, pico).empty() && block.empty(), "waiting for warmup cannot diagnose a stale renderer profile");
+    head = Warm(trial, head);
+    auto moved = head;
+    ++moved.thread;
+    Check(start(moved, pico) == "the sampled route changed" && block == "sample", "a different route needs a new sample");
+    Check(start(head, pico) == "no valid sample for the original renderer profile" && block == "dynamic" && !trial.requested(),
+          "dynamic resolution alone blocks native PICO and preserves the resampling signal");
+    Check(!start(head, {}).empty() && block == "sample", "an unreadable profile does not inherit a previous diagnosis");
+    pico.modes[1] = 1;
+    Check(!start(head, pico).empty() && block == "profile", "dynamic resolution is not the only blocker with incompatible view modes");
+    pico.modes[1] = 3;
+    pico.scale = 0.75f;
+    Check(!start(head, pico).empty() && block == "profile", "turning off dynamic resolution would not fix a scaled PICO profile");
+    pico.dynamic_resolution = false;
+    Check(!start(head, pico).empty() && block == "pico_scale", "scaled PICO needs native scale if the rest of the profile fits");
+    pico.modes[1] = 1;
+    Check(!start(head, pico).empty() && block == "profile", "other incompatible view modes rule out an isolated scale diagnosis");
+    Check(!start(head, decima::RenderSettings{0, false, 1.0f, {0, 3}}).empty() && block == "viewport",
+          "the jitter check is separate from renderer profile validation");
+    Check(start(head, decima::kNativePico).empty() && block.empty() && trial.requested(),
+          "native PICO with dynamic resolution off starts stereo without a stale refusal");
+
+    DualViewTrial narrow;
+    Warm(narrow);
+    Check(narrow.Start(kFlat, decima::kNativePico, true, 200, 1500, DualViewTrial::kWarmFrames,
+                       decima::kStandardEyeScale, false, &block) == "full-scale stereo needs the whole picture of the game" &&
+          block == "viewport", "even native PICO needs a full-width viewport");
+}
+
 void NativePico() {
     const decima::RenderSettings original{5, false, 1.0f, {0, 3}};
     DualViewTrial trial;
@@ -440,6 +479,7 @@ int main() {
     ReturnToHeadset();
     Abort();
     NativeFullScale();
+    StartDiagnostics();
     NativePico();
     Smaller();
     ChosenScale();

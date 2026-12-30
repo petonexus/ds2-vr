@@ -285,6 +285,12 @@ For stutter or rain artifacts in Performance, switch back to Balanced.
 Stop if uncomfortable. Exit through the game menu and wait for the game to close.
 
 IF SOMETHING GOES WRONG
+If the picture stays flat on foot, close the menus and the VR panel. If comfortable, wait 15 seconds.
+On Home, choose View diagnosis when an alert appears. Problems shows the reason if known and one check.
+The Player distinguishes first startup from a later return and reports when stereo comes back.
+This works with detailed recording off. Review the text before using Copy diagnosis for AI.
+The button copies a short prompt to the clipboard. You decide whether to paste it into a chat.
+
 In the VR panel, choose Settings → Report → Mark problem now.
 The mod keeps short logs for the last five sessions. Detailed recording is off by default.
 In the VR panel, under Detailed recording, choose This session or Always.
@@ -326,6 +332,7 @@ To return to the Player, end the Dev session and wait for cleanup before install
 UPDATING
 This Player recognizes Alpha 2 (dbcf53d), 2.1 (cc4c1e4), 2.2 (28da782), 2.3 (ee74ae8),
 the Alpha 2 preview (35e6e73), the Alpha 2.4 candidate (e9c15dd) and Alpha 2.4 (4ba4ac5).
+It also recognizes the local Alpha 3 candidate (d513745).
 Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
 The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.
