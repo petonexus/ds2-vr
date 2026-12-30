@@ -6,11 +6,12 @@ Texture2D<float4> t2 : register(t2);  // n's picture
 Texture2D<float4> t3 : register(t3);  // n-1's
 // Which of the game's texels field texel t takes: the field may have fewer (FrameWarp::kMostField).
 int2 From(int2 t) { return int2(floor((t + 0.5) * drawn / ext)); }
-// Past what the pair has, a larger one may have left something in the same textures: that is nothing, as past their end (a Load gives 0).
+// Neighbours outside this eye must read as zero, even at the seam or in a larger reused texture.
+// Test the eye-local coordinates as unsigned so negative offsets are outside too.
 int3 Of(int2 t)
 {
     const int2 s = From(t), at = int2(s.x + eye * drawn.x, s.y);
-    return int3(any(at >= int2(2 * drawn.x, drawn.y)) ? -1 : at, 0);
+    return int3(any(uint2(s) >= uint2(drawn)) ? -1 : at, 0);
 }
 float Depth(int2 t) { return t1.Load(Of(t)).r; }
 float2 Vector(int2 t) { return t0.Load(Of(t)).xy * mvScale; }
