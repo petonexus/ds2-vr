@@ -36,10 +36,9 @@ Some scenes cut off choice text, even in Window mode. If only the D-pad appears,
 Avoid confirming a choice you cannot read.
 At the main menu, close the VR Guide with B if it is open. Keep your left hand down, move the left stick
 up or down and press A on the right controller to confirm.
-If the menu still won't respond, quit the game. In Player, open Home → Headset and controllers.
-Turn on VR Controller Compatibility (off by default), save your settings and restart the game.
-You can still use an Xbox controller. If another device stops responding, turn the option off,
-save and restart the game.
+VR Controller Compatibility is on by default. You can still use an Xbox controller.
+If the menu won't respond, check that the option is on in Player under Home → Headset and controllers.
+If another device stops responding, try disabling compatibility. Save and restart the game after any change.
 If a menu needs the D-pad, let the left stick return to center. Hold your left hand beside your left ear
 and move the same stick as a D-pad. No Grip needed.
 The Player starts in Portuguese on Portuguese Windows systems and in English elsewhere.

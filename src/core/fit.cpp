@@ -166,7 +166,7 @@ std::string Fit::Json() const {
         if (player_->triple72) out += ",\n  \"triple_72\": 1";
         if (player_->quad80) out += ",\n  \"quad_80\": 1";
         if (player_->ultra) out += ",\n  \"ultra\": 1";
-        if (player_->vr_controller_compatibility) out += ",\n  \"vr_controller_compatibility\": 1";
+        out += ",\n  \"vr_controller_compatibility\": " + std::to_string(player_->vr_controller_compatibility);
         if (player_->ultra || std::ranges::any_of(player_->graphics, [](int value) { return value != 0; }))
             out += ",\n  \"graphics\": " + player_->GraphicsJson();
         if (player_->preferred_hz) out += ",\n  \"preferred_hz\": " + std::to_string(player_->preferred_hz);
@@ -218,7 +218,7 @@ std::optional<Fit> Fit::FromJson(std::string_view json) {
         options.triple72 = index("triple_72", 1) != 0;
         options.quad80 = index("quad_80", 1) != 0;
         options.ultra = index("ultra", 1) != 0;
-        options.vr_controller_compatibility = index("vr_controller_compatibility", 1) != 0;
+        options.vr_controller_compatibility = index("vr_controller_compatibility", 1, options.vr_controller_compatibility) != 0;
         if (const auto* levels = root->Find("graphics"); levels && !options.ReadGraphics(*levels)) options.ultra = false;
         const auto hz = index("preferred_hz", 120);
         if (PlayerOptions::SupportsRateHint(hz)) options.preferred_hz = hz;

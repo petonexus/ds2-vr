@@ -8,7 +8,7 @@ No visor, abra **Ajustes → Experimental → Posicionar escada** para experimen
 
 O contador de FPS ficou menor e mais perto do centro. O mod reaproveita texturas e confere se há novas leituras de texto antes de reenquadrar as escolhas. As travadas perto dos enxames de EPs e nas estradas suspensas continuam em investigação.
 
-Se os controles VR vibrarem e o menu continuar sem responder depois de fechar o Guia com **B**, saia do jogo. No Player, acesse **Início → Visor e controles**, ative **Compatibilidade dos controles VR**, salve e reabra o jogo. A opção vem desligada.
+A **Compatibilidade dos controles VR** vem ativada por padrão nas versões posteriores à Alpha 2.4. Se os controles vibrarem e o menu não responder depois de fechar o Guia com **B**, confira se a opção está ativa no Player em **Início → Visor e controles**. Se mudar o ajuste, salve e reabra o jogo.
 
 Olhe para o pulso esquerdo para experimentar o tutorial da roda de equipamentos. Abra **Menu → Guia** para pular ou repetir.
 

@@ -409,7 +409,7 @@ void ImageControls(core::UiLanguage language) {
     fit.Player().ultra = true;
     fit.Player().graphics[0] = 1;
     fit.Player().quad80 = true;
-    fit.Player().vr_controller_compatibility = true;
+    fit.Player().vr_controller_compatibility = false;
     fit.Set(OwnRenderScale, 80);
     fit.Set(RenderScale, 85);
     fit.Set(SmoothTurn, 120);
@@ -493,7 +493,7 @@ void ImageControls(core::UiLanguage language) {
     bench.Click("turn_mode.more");
     Check(bench.Fit("smooth_turn_dps") == 120 && bench.Fit("turn_degrees") == 60, "return to continuous turning at the previous speed");
     kept = core::Fit::FromJson(bench.Kept(file));
-    Check(startup == fit.Player() && kept && kept->Player().vr_controller_compatibility &&
+    Check(startup == fit.Player() && kept && !kept->Player().vr_controller_compatibility &&
               kept->Get(SmoothTurn) == 120 && kept->Get(OwnRenderScale) == 95 &&
               kept->Get(RenderScale) == 90, "the loader keeps its options while the panel saves the new turn and both scales");
     ds2::UseOwnRenderScale(false);

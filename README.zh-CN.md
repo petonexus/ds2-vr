@@ -8,7 +8,7 @@
 
 帧率计数器变小了，位置也更靠近视野中心。模组会复用纹理，并在自动调整对话选项的画面前检查是否有新的文字采样。我们仍在排查靠近 BT 群和经过高架路段时出现的卡顿。
 
-如果 VR 手柄会振动，但按 **B** 关闭指南后主菜单仍无响应，请退出游戏。在 Player 的 **Home → Headset and controllers** 中开启 **VR Controller Compatibility**，保存设置后重新启动游戏。此选项默认关闭。
+在 Alpha 2.4 之后的版本中，**VR Controller Compatibility** 默认开启。如果手柄会振动，但按 **B** 关闭指南后主菜单仍无响应，请在 Player 的 **Home → Headset and controllers** 中确认此选项已开启。若有更改，请保存设置并重新启动游戏。
 
 看向左手腕即可体验装备轮盘教程。打开 **Menu → Guide** 即可跳过或重看教程。
 

@@ -8,7 +8,7 @@ En el visor, abre **Settings → Experimental → Ladder placement** para probar
 
 El contador de FPS es más pequeño y está más cerca del centro. El mod reutiliza texturas y comprueba si hay nuevas lecturas de texto antes de reencuadrar las opciones de diálogo. Seguimos investigando los tirones cerca de grupos de EV y en las carreteras elevadas.
 
-Si los mandos de RV vibran pero el menú sigue sin responder después de cerrar la guía con **B**, sal del juego. En el Player, ve a **Home → Headset and controllers**, activa **VR Controller Compatibility**, guarda los ajustes y vuelve a abrir el juego. La opción está desactivada de forma predeterminada.
+**VR Controller Compatibility** viene activada por defecto en las versiones posteriores a la Alpha 2.4. Si los mandos vibran pero el menú no responde después de cerrar la guía con **B**, comprueba que la opción esté activada en **Home → Headset and controllers** del Player. Si la cambias, guarda los ajustes y vuelve a abrir el juego.
 
 Mira tu muñeca izquierda para probar el tutorial de la rueda de equipo. Abre **Menu → Guide** para saltarlo o repetirlo.
 

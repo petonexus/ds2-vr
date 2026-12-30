@@ -65,18 +65,20 @@ class Picture(unittest.TestCase):
 
     def test_controller_compatibility_survives_picture_changes(self):
         self.page("""
-          const toggle=$('vr-controller-compatibility'), before=changes();
-          assert.equal(before.vr_controller_compatibility,false);
+          const toggle=$('vr-controller-compatibility');
           toggle.checked=true;
-          toggle.onchange();
-          assert.ok(dirty);
-          assert.deepEqual(changes(),{...before,vr_controller_compatibility:true});
-          ultra(true);
-          $('ultra-reset').onclick();
-          assert.equal(changes().vr_controller_compatibility,true);
+          const before=changes();
+          assert.equal(before.vr_controller_compatibility,true);
           toggle.checked=false;
           toggle.onchange();
+          assert.ok(dirty);
+          assert.deepEqual(changes(),{...before,vr_controller_compatibility:false});
+          ultra(true);
+          $('ultra-reset').onclick();
           assert.equal(changes().vr_controller_compatibility,false);
+          toggle.checked=true;
+          toggle.onchange();
+          assert.equal(changes().vr_controller_compatibility,true);
         """)
 
     def test_ultra_restores_only_on_request_and_graphics_do_not_reset_vr(self):

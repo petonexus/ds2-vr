@@ -8,7 +8,7 @@ Open **Settings → Experimental → Ladder placement** in VR to try **Stabilize
 
 The FPS counter is smaller and closer to the center. The mod reuses textures and checks for fresh text before it reframes dialogue choices. Stutters near BT swarms and on elevated roads are still under investigation.
 
-If the VR controllers vibrate but the main menu still ignores input after you close the Guide with **B**, quit the game. In the Player, go to **Home → Headset and controllers**, enable **VR Controller Compatibility**, save and restart the game. This option is off by default.
+**VR Controller Compatibility** is on by default in builds after Alpha 2.4. If the controllers vibrate but the menu ignores input after you close the Guide with **B**, check that the option is on in Player under **Home → Headset and controllers**. Save and restart the game if you change it.
 
 Look at your left wrist to try the equipment wheel tutorial. Open **Menu → Guide** to skip or replay it.
 

@@ -26,8 +26,9 @@ If the tutorial is off, choose **Until learned** under **Settings → Comfort �
 
 At the main menu, close the VR Guide with **B** if it is open. Keep your left hand down, move the left stick
 up or down to highlight an option and press **A** on the right controller to confirm.
-If the menu still won't respond, quit the game. In Player, open **Home → Headset and controllers**.
-Turn on **VR Controller Compatibility** (off by default), save your settings and restart the game.
+**VR Controller Compatibility** is on by default. If the menu still won't respond, check that it's on
+in Player under **Home → Headset and controllers**. If another device stops responding, try disabling compatibility.
+Save your settings and restart the game after changing this option.
 
 The left stick also moves through lists and pans the interactive map.
 If a menu calls for the D-pad, try this sequence.
