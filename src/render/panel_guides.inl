@@ -150,6 +150,17 @@ void PanelUi::FrameCounter(const core::FpsReading& sample, unsigned hz, unsigned
 
 void PanelUi::InteractionGuide(Interaction action) {
     using enum Interaction;
+    if (action == RoomSleep || action == RoomPack) {
+        const auto text = action == RoomSleep ? state_->T("Sleep", "Dormir") : state_->T("Customize backpack", "Personalizar a mochila");
+        state_->Passive([&](ImDrawList* list) {
+            Card(list, {kRideWidth, kRideHeight}, kCyan);
+            const float width = Measure(state_->medium, kMediumSize, text).x;
+            const float size = kMediumSize * std::min(1.f, (kRideWidth - 28.f) / width);
+            const auto span = Measure(state_->medium, size, text);
+            Put(list, state_->medium, size, {(kRideWidth - span.x) * .5f, (kRideHeight - span.y) * .5f}, kText, text);
+        }, {State::StaticView::Ride, static_cast<unsigned>(action)});
+        return;
+    }
     const bool no_pause = action == SceneNoPause || action == SceneRead;
     const bool refused = action == CargoDoesNotFit || action == VehicleLoaded || action == CanteenEmpty || no_pause;
     const bool hold = action == Terminal || action == Construction;

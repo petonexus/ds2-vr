@@ -8,10 +8,24 @@
 #include <optional>
 #include <string>
 
+#include "core/panel_place.h"
 #include "decima/menu.h"
 #include "decima/private_room.h"
+#include "decima/view_source.h"
 
 namespace ds2 {
+
+// Centre and width on the same plane as the room marks, in tangents of the game's view.
+struct RoomCaption {
+    decima::RoomWord word;
+    float x, y;
+    std::uint8_t place;
+    static constexpr float kWidth = .42f;
+    core::PanelPlane Plane(core::Pose centre, float away) const noexcept;
+};
+std::optional<RoomCaption> FindRoomCaption(const decima::RoomMarks& marks, const decima::ViewFrustum& lens) noexcept;
+std::optional<RoomCaption> ReadRoomCaption(const decima::ViewFrustum& lens) noexcept;
+void RoomCaptionShown(decima::RoomWord word) noexcept;
 
 struct RoomNow {
     std::optional<std::uint8_t> shown;

@@ -162,6 +162,15 @@ def aim(stage, room):
             for action, *place in room.get("marks_at") or []]
 
 
+def caption_evidence(room):
+    """Indices into this sample's marks_at. A shared button cannot tell which mark is in focus."""
+    if not room.get("shown") or not room.get("interface") or "focus_mask" not in room:
+        return {}
+    slots = range(len(room.get("marks_at") or []))
+    labels = {name: [i for i in slots if room.get(name + "_mask", 0) & (1 << i)] for name in ("focus", "sleep", "pack")}
+    return {**labels, **{key: room.get(key) for key in ("named_marks", "sleep_frames", "pack_frames")}}
+
+
 def sweep(stage, height):
     """What the game marks, and names, for each way that the head looks. A look without first person is a row of its own."""
     rows = []
@@ -172,6 +181,8 @@ def sweep(stage, height):
             room = shown(stage) or {}
             rows.append({"yaw": yaw, "pitch": pitch, "lost": not room, "marks": room.get("marks", 0),
                          "looked_at": room.get("looked_at", 0), "action": room.get("action", -1)})
+            if evidence := caption_evidence(room):
+                rows[-1]["captions"] = evidence
     stage.head(y=height)
     return rows
 

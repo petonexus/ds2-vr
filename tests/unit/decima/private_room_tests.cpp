@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <string_view>
 
 namespace {
 
@@ -110,6 +111,7 @@ void Marks() {
     game.Mark(31, 8, 156, 0x05);
     const auto seen = read();
     Check(seen && seen->shown == 3 && seen->looked_at == 2, "those that the game shows, and those that the player looks at");
+    Check(seen->focus == 6, "focus belongs to the compact list of visible marks");
     Check(seen->action == 308, "with the action of the first of them");
     Check(seen->at[1].action == 308 && seen->at[1].place == std::array{1.25, -2., 3.} && seen->at[2].place[0] == 31.25, "and each has its place in the world");
     game.Mark(1, 9, 308, 0x07);
@@ -150,6 +152,86 @@ void Held() {
     Check(!decima::ReadRoomHold(old).held(), "nor does what nobody knows the place of");
 }
 
+void RoomWords() {
+    using Word = decima::RoomWord;
+    Game game;
+    Object<0x38> name;
+    const Address type = 0x1000;
+    name.Put(0, type);
+    game.Mark(0, 0, 307, 0x01);
+    game.Mark(1, 1, 307, 0x05);  // the same button can refer to a different choice
+    game.Mark(2, 0, 308, 0x04);
+    game.marks.Put(0x28 + 8, name.at());
+    game.marks.Put(0x28 + 0x38 + 8, Address{0x10});
+    game.marks.Put(0x28 + 2 * 0x38 + 8, name.at());
+    const auto see = [&](std::string_view title) {
+        name.Put(0x20, title.data());
+        name.Put(0x28, static_cast<std::uint16_t>(title.size()));
+        const auto read = decima::ReadRoomMarks(game.tables, type);
+        Check(read && read->shown == 2 && read->focus == 2 && read->words[1] == Word::None && read->words[2] == Word::None,
+              "only a visible mark with its own verified name can provide a caption");
+        return read->words[0];
+    };
+    Check(see("Dormir") == Word::Sleep && see("SLEEP") == Word::Sleep, "bed in Portuguese and English");
+    Check(see(" <b>Dormir</b> ") == Word::Sleep, "layout is not part of a name");
+    Check(!decima::ReadRoomMarks(game.tables)->named, "the normal room follow does not sample text");
+    Check(see("Personalizar a mochila") == Word::Pack && see("Customize Backpack") == Word::Pack, "equipment wall in both languages");
+    Check(see("Personalizar Mochila") == Word::Pack, "the game's Portuguese backpack label omits the article");
+    Check(see("Personalizar Visual") == Word::None && see("Personalizar Mochila depois") == Word::None,
+          "neither the neighbouring outfit nor a longer label is the backpack");
+    Check(see("Dormir depois") == Word::None && see("Backpack") == Word::None, "partial names and shared buttons are insufficient");
+    for (const auto* title : {"", "Sleep mode", "Go to sleep", "Personalizar la mochila", "Schlafen", "眠る", "D\u043Ermir",
+                              "Customise backpack", "Personalizar a mochila de %s", "Dormir?"})
+        Check(see(title) == Word::None, "other spellings, scripts and longer actions stay native");
+    Check(see(std::string_view("Dormir\0x", 8)) == Word::None && see("Sleep\xff") == Word::None, "malformed text is not a match");
+    name.Put(0, type + 1);
+    Check(see("Dormir") == Word::None, "unverified resource stays native");
+    name.Put(0, type);
+    for (int i = 0; i < 32; ++i) game.Mark(i, 0, 307, i == 31 ? 5 : 1);
+    game.marks.Put(0x28 + 31 * 0x38 + 8, name.at());
+    const auto full = decima::ReadRoomMarks(game.tables, type);
+    Check(full && full->shown == 32 && full->focus == (1u << 31) && full->words.back() == Word::Sleep, "the last slot still fits");
+}
+
+void RoomOffers() {
+    Game game;
+    Object<0x38> name;
+    const Address type = 0x1000;
+    name.Put(0, type);
+    name.Put(0x20, static_cast<const char*>("Dormir"));
+    name.Put(0x28, std::uint16_t{6});
+    game.Mark(0, 0, 307, 1);
+    game.marks.Put(0x28 + 8, name.at());
+    const auto offered = [&] {
+        const auto marks = decima::ReadRoomOffers(game.tables, 0, type);
+        return marks && marks->words[0] == decima::RoomWord::Sleep;
+    };
+    Check(!offered(), "leftover marks outside the room are not offers");
+    game.Begin(0);
+    Check(offered(), "the bed at a waiting place");
+    game.speech.Put(0x50, std::uint32_t{1});
+    Check(!offered(), "no hint while somebody speaks");
+    game.speech.Put(0x50, std::uint32_t{0});
+    game.marks.Put(0x730, std::uint8_t{1});
+    Check(!offered(), "a moving mark must settle");
+    game.marks.Put(0x730, std::uint8_t{0});
+    game.marks.Put(0x732, std::uint8_t{1});
+    Check(!offered(), "no hint from kept marks");
+    game.marks.Put(0x732, std::uint8_t{0});
+    game.Mark(0, 0, 307, 4);
+    Check(!offered(), "even a focused mark disappears as soon as the offer is withdrawn");
+    game.Mark(0, 0, 307, 1);
+    game.Choose(name.at());
+    Check(!offered(), "a choice already made keeps no caption");
+    game.Begin(1);
+    Check(!offered(), "the same mark at another place is not this offer");
+    game.Begin(0, 0);
+    Check(!offered(), "the table offers nothing");
+    game.Begin(0);
+    game.parts_at = 0;
+    Check(!offered(), "the interface was lost");
+}
+
 void Prompts() {
     const std::array<int, 3> request{9, decima::kMenuAction, 218};
     Check(decima::PromptAction(request.data()) == decima::kMenuAction, "a request names its action");
@@ -161,6 +243,8 @@ void Prompts() {
 int main() {
     Places();
     Marks();
+    RoomWords();
+    RoomOffers();
     Held();
     Prompts();
     Check(!decima::ResolveRoomTables() && !decima::RoomPlace(), "another program has none of this");

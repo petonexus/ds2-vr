@@ -64,7 +64,8 @@ constexpr unsigned PromptsHeight(std::size_t rows) { return 12 + kPromptRow * st
 inline constexpr unsigned kCountSize = 160;
 inline constexpr unsigned kDarkWidth = 900, kDarkHeight = 360;
 
-enum class Interaction { Truck, Motorcycle, Terminal, TerminalTap, Construction, ConstructionTap, CargoDoesNotFit, LadderTap, RopeRelease, VehicleLoaded, CanteenEmpty, RingTerminal, SceneNoPause, SceneRead };
+enum class Interaction { Truck, Motorcycle, Terminal, TerminalTap, Construction, ConstructionTap, CargoDoesNotFit, LadderTap, RopeRelease,
+                         VehicleLoaded, CanteenEmpty, RingTerminal, SceneNoPause, SceneRead, RoomSleep, RoomPack };
 
 struct PanelInput {
     std::optional<std::array<float, 2>> pointer;  // pixels from the top left where the laser meets the panel

@@ -12,6 +12,7 @@
 
 #include "core/frame_heads.h"
 #include "decima/head_view.h"
+#include "ds2/room_view.h"
 #include "ds2/view_report.h"
 
 namespace ds2 {
@@ -19,6 +20,7 @@ namespace ds2 {
 struct MarksCamera {
     float across = 0;  // tangent of half of the width of its lens
     core::Quat turn;   // as seen from the head of that frame
+    std::optional<RoomCaption> caption{};
 };
 
 // The eyes get the head and the headset's lens in copies of their own. The camera that the markings are placed for keeps the
@@ -35,6 +37,9 @@ public:
     static constexpr std::uint64_t kFreshMs = 250;
     void Note(std::uint64_t head, std::uint64_t now, const MarksCamera& camera) {
         const std::lock_guard lock(lock_);
+        const auto& old = frames_[(next_ + frames_.size() - 1) % frames_.size()].camera.caption;
+        if (old && (!camera.caption || old->place != camera.caption->place || old->word != camera.caption->word))
+            for (auto& frame : frames_) frame.camera.caption.reset();  // never revive a withdrawn offer
         frames_[next_++ % frames_.size()] = {head, now, camera};
     }
     // Of the frame that was drawn from the head with this serial, or the newest one when that is not known.
@@ -44,9 +49,15 @@ public:
         for (std::size_t back = 1; back <= frames_.size(); ++back) {
             const auto& frame = frames_[(next_ + frames_.size() - back) % frames_.size()];
             if (!frame.at || (frame.at < now && now - frame.at > kFreshMs)) break;
-            if (head && frame.head == head) return frame.camera;
+            if (head && frame.head == head) {
+                auto match = frame.camera;
+                // Keep the native picture aligned a little longer than an action.
+                if (frame.at < now && now - frame.at > 100) match.caption.reset();
+                return match;
+            }
             if (!newest) newest = frame.camera;
         }
+        if (newest) newest->caption.reset();  // no matching head for this interface
         return newest;
     }
 

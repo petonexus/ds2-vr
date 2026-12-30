@@ -95,6 +95,24 @@ int main() {
     // The hand comes back to the ear in another place: heads from before say nothing.
     frames.Note(41, 5000, at(41));
     Check(frames.Of(40, 5000)->across == 41, "a camera from before the pause is gone");
+    auto room = at(42);
+    room.caption = ds2::RoomCaption{decima::RoomWord::Sleep, 0.f, -.22f, 0};
+    frames.Note(42, 5020, room);
+    Check(frames.Of(42, 5060)->caption.has_value(), "the room's mark has its own caption");
+    Check(!frames.Of(0, 5060)->caption && !frames.Of(99, 5060)->caption, "a fallback camera cannot supply a room action");
+    Check(!frames.Of(42, 5170)->caption, "an old caption expires even while the camera is usable");
+    frames.Note(43, 5180, room);
+    frames.Note(44, 5200, at(44));
+    Check(!frames.Of(44, 5200)->caption && !frames.Of(43, 5200)->caption, "a withdrawn offer vanishes from pending frames too");
+    frames.Note(45, 5220, room);
+    Check(!frames.Of(43, 5220)->caption, "returning from a menu does not revive a caption from before it");
+    room.caption->place = 1;
+    frames.Note(46, 5240, room);
+    Check(!frames.Of(45, 5240)->caption, "another place cancels the old action even if its words are the same");
+    room.caption->word = decima::RoomWord::Pack;
+    frames.Note(47, 5260, room);
+    Check(!frames.Of(46, 5260)->caption && frames.Of(47, 5260)->caption->word == decima::RoomWord::Pack,
+          "a different action at the same place replaces the old one");
 
     // The mod's own frames show a pair a tenth of a second after the interface of a newer one has come. The markings go by their own head.
     struct Sent {

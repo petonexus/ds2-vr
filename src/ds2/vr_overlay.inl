@@ -494,7 +494,9 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
         overlay.width = render::kRideWidth;
         overlay.height = render::kRideHeight;
         place = *entry;
-        if (!entry_line && entry_kind != render::Interaction::CargoDoesNotFit) overlay.shown = [&notices] { ++notices; };
+        if (!entry_line && entry_kind == render::Interaction::RoomSleep) overlay.shown = [] { RoomCaptionShown(decima::RoomWord::Sleep); };
+        else if (!entry_line && entry_kind == render::Interaction::RoomPack) overlay.shown = [] { RoomCaptionShown(decima::RoomWord::Pack); };
+        else if (!entry_line && entry_kind != render::Interaction::CargoDoesNotFit) overlay.shown = [&notices] { ++notices; };
     } else if (cargo_view.label()) {
         place = cargo_view.DrawLabel(panel->ui(), overlay.width, overlay.height);
         overlay.shown = [] { ++g_cargo_label_frames; };
@@ -764,6 +766,12 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
         const auto over = core::InterfaceOver(core::HeadFromEyes({xr::ToCore(poses[0]), xr::ToCore(poses[1])}),
                                               game ? std::optional(game->turn) : std::nullopt, half, 1, away);
         out.ShowPart(1, image, whole ? 1.f : 0.f, over.pose, over.width);
+        if (room && whole && own && own->tracked && game && game->caption && game->caption->place == RoomShown() && out.overlays[1].draw &&
+            available && out.panel_picture && !out.entry && !out.entry_line && !out.gear.open() && !scoped && !draws_prompt &&
+            !speech_light && !out.tip.shown && !out.tip.wheel.card() && !out.cargo_view.label() && !out.project_label && !out.edge_light) {
+            out.entry = game->caption->Plane(over.pose, away);
+            out.entry_kind = game->caption->word == decima::RoomWord::Sleep ? render::Interaction::RoomSleep : render::Interaction::RoomPack;
+        }
         if (out.overlays[1].draw) out.overlays[1].shown = [this, apart, places, listens] { ++(apart ? way_frames_ : places ? room_frames_ : listens ? ear_frames_ : word_frames_); };
         out.overlays[1].as_sent = true;  // drawn for this look only: on the way from the last one the markings would shake
         if (out.overlays[1].draw && frame_generation_)  // as big as both eyes together: OFXR must not hold memory to make it up
