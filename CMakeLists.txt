@@ -158,6 +158,9 @@ endforeach()
 # The two threads in turns must get CPU time before their deadline. Wall time in hook_time
 # includes preemption too. Keep both away from the software renderer and the other preset.
 set_tests_properties(turns hook_time PROPERTIES RUN_SERIAL TRUE)
+# Concurrent WARP jobs have lost the software device while reading back the rotating hand.
+# Run the same draws and comparisons alone in each preset.
+set_tests_properties(warp_hands PROPERTIES RUN_SERIAL TRUE)
 
 every_shader()
 target_include_directories(shader_reads_tests PRIVATE "${shader_dir}")  # it reads the compiled shaders
