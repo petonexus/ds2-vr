@@ -73,7 +73,7 @@ std::string Controls(const core::Fit& fit) {
         }
         if (list.size() > 1) list += ",";
         list += core::Json().Add("title", row.control).Add("text", row.world).Add("menu", row.menu)
-            .Add("wheel", row.wheel).Raw("art", art + "]").Text();
+            .Add("wheel", row.wheel).Add("pod", original.control == "Pod on the chest").Raw("art", art + "]").Text();
     }
     return core::Json().Add("ok", true).Raw("controls", list + "]").Text();
 }

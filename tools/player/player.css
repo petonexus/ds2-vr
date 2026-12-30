@@ -240,6 +240,30 @@ textarea{display:block;width:100%;resize:vertical;margin:10px 0}
 #gestures canvas{width:64px;height:64px;vertical-align:middle}
 #gestures strong{font-weight:500;font-size:21px;display:block}
 #gestures p{margin:2px 0}
+.pod-open{margin-top:7px;padding:6px 12px;font-size:18px;letter-spacing:.015em;text-transform:none;color:var(--cyan)}
+#pod-guide{padding:0;width:min(960px,94vw);max-height:92vh;color:var(--text);border:1px solid var(--rim);background:#0d1924;overscroll-behavior:contain}
+#pod-guide::backdrop{background:rgba(1,7,13,.82)}
+.pod-heading{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--rule);background:var(--deep);position:sticky;top:0}
+.pod-heading .label{color:var(--cyan)}
+#pod-close:has(.glyph){font-size:17px;padding:6px 10px}
+.pod-body{display:grid;grid-template-columns:1fr 1fr;align-items:center;background:linear-gradient(var(--hair) 1px,transparent 1px),linear-gradient(90deg,var(--hair) 1px,transparent 1px),var(--deep);background-size:32px 32px}
+.pod-position{display:block;width:100%}
+#pod-inputs{float:right;display:flex;margin:4px 0 4px 12px}
+#pod-inputs canvas{width:52px;height:52px}
+.pod-body>div{align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:24px 30px;background:#0d1924}
+#pod-title{font-size:clamp(28px,3vw,36px);line-height:1.1}
+.pod-body ol{list-style:decimal-leading-zero;padding-left:32px;margin:18px 0 0}
+.pod-body li{padding-left:6px}
+.pod-body li+li{margin-top:16px}
+.pod-body li::marker{color:var(--cyan);font-weight:500}
+.pod-body strong{font-size:21px;font-weight:500}
+.pod-body p{margin:3px 0 0;line-height:1.25;color:var(--plate)}
+@media(max-width:760px){
+  .pod-body{grid-template-columns:1fr}
+  .pod-position{width:min(100%,54vh);margin:auto}
+  #pod-inputs canvas{width:38px;height:38px}
+  .pod-body>div{padding:18px}
+}
 .creator-links .glyph{width:17px;height:17px}
 #about{padding:clamp(14px,3vh,48px) 0}
 .creator{display:grid;grid-template-columns:160px minmax(0,1fr) minmax(0,1.48fr);

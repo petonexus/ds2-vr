@@ -258,6 +258,12 @@ With the wheel closed, hold left Grip and tap Y to switch weapons. Tap Y alone t
 In the headset, open Guide → Wheel tutorial for Skip or Replay. If the tutorial is off, choose
 Until learned under Settings → Comfort → Tutorial.
 
+HOLDING THE POD
+In How to play, search for "pod" and select View hand position to see where to grab.
+Stand still with empty hands. Release both Grips and move your hands to belly button height,
+one on each side of the base. Pause there, then squeeze both Grips and hold still for about a second.
+Once the pod follows your hands, rock it gently. Release both Grips to put it back.
+
 ALPHA LIMITATIONS
 Some scenes cannot pause. You may see clipping as you turn, repeated credits or light moving with your head.
 If a leg looks misplaced, recenter and check Camera height. Start at 0 cm.

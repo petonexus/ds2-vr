@@ -259,6 +259,12 @@ Com a roda fechada, segure o Grip esquerdo e toque em Y para trocar de arma. Toq
 No visor, abra Guia → Tutorial da roda para Pular ou Repetir. Se o tutorial estiver desligado, escolha
 Até aprender em Ajustes → Conforto → Tutorial.
 
+COMO PEGAR A CÁPSULA
+Em Como jogar, busque "cápsula" e selecione Ver posição das mãos para ver onde segurar.
+Fique parado com as mãos livres. Solte os dois Grips e leve as mãos à altura do umbigo,
+uma de cada lado da base. Faça uma pausa, aperte os dois Grips e mantenha as mãos paradas por cerca de um segundo.
+Quando a cápsula acompanhar suas mãos, embale devagar. Solte os dois Grips para devolvê-la.
+
 LIMITAÇÕES DA ALPHA
 Algumas cenas não permitem pausa. Pode haver recortes ao virar a cabeça, créditos repetidos ou luz se movendo.
 Se uma perna parecer fora do lugar, centralize de novo e confira a altura da câmera. Comece em 0 cm.

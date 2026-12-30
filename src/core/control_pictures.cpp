@@ -30,7 +30,7 @@ constexpr Row kRows[] = {
     {"Ladder in both hands", {"LeftGrip", "RightGrip"}},
     {"Left hand on a ladder", {"LadderLeft"}},
     {"Backpack", {"Backpack"}},
-    {"Pod on the chest", {"Pod"}},
+    {"Pod on the chest", {"Pod", "LeftGrip", "RightGrip"}},
     {"Hold the breath", {"Breath"}},
     {"Look far", {"FarMark", "TwoPushes"}},
     {"Watch buzzes", {"Notice"}},
