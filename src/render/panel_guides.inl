@@ -121,15 +121,23 @@ void PanelUi::FrameCounter(const core::FpsReading& sample, unsigned hz, unsigned
         constexpr float step = kFpsWidth / 3.f;
         list->AddRectFilled({0, 0}, {kFpsWidth, kFpsHeight}, kGlass, 10);
         list->AddLine({16, 44}, {kFpsWidth - 16, 44}, kCyanLine, 2);
-        for (float x : {step, step * 2}) list->AddLine({x, 54}, {x, kFpsHeight - 16}, kCyanFaint, 2);
+        list->AddLine({step, 54}, {step, kFpsHeight - 16}, kCyanFaint, 2);
+        if (sample.ready && !sample.external) {
+            const auto of = state_->T("of", "de");
+            const float left = step * 2 - .5f * Measure(state_->regular, kRegularSize, of).x;
+            Put(list, state_->regular, kRegularSize, {left, 63}, kTextDim, of);
+        } else {
+            list->AddLine({step * 2, 54}, {step * 2, kFpsHeight - 16}, kCyanFaint, 2);
+        }
         Put(list, state_->regular, kRegularSize, {16, 4}, kCyan, sample.external ? "FPS  /  OFXR" : "FPS  /  OpenXR");
         const auto rate = (hz ? std::to_string(hz) : "--") + " Hz";
         const float right = kFpsWidth - 16 - Measure(state_->regular, kRegularSize, rate).x;
         Put(list, state_->regular, kRegularSize, {right, 4}, kText, rate);
         const auto column = [&](float x, const char* label, unsigned count, bool available) {
             const auto number = available && sample.ready ? std::to_string(count) : "--";
-            const auto w = Measure(state_->medium, kTitleSize, number).x;
-            Put(list, state_->medium, kTitleSize, {x - .5f * w, 50}, kText, number);
+            constexpr float digits = 60;
+            const auto w = Measure(state_->medium, digits, number).x;
+            Put(list, state_->medium, digits, {x - .5f * w, 48}, kText, number);
             const auto length = Measure(state_->regular, kRegularSize, label).x;
             Put(list, state_->regular, kRegularSize, {x - .5f * length, 110}, kCyan, label);
         };

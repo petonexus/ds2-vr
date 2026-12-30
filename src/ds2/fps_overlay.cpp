@@ -22,6 +22,7 @@ bool FpsOverlay::Open(ID3D12Device* device, ID3D12CommandQueue* queue, DXGI_FORM
     ui_->FrameCounter({90, 0, 90, true}, 456, kWidth, kHeight);
     ui_->FrameCounter({.external = true}, 78, kWidth, kHeight);
     ui_->SetLanguage(core::UiLanguage::Portuguese);
+    ui_->FrameCounter({30, 80, 90, true}, 90, kWidth, kHeight);
     ui_->FrameCounter({}, 90, kWidth, kHeight);
     if (picture_->Warm(ui_->draw_data(), error)) return true;
     picture_.reset();

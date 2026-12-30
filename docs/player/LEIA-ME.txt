@@ -160,6 +160,8 @@ O contador começa desligado. Ao jogar em primeira pessoa, ele acompanha a cabe�
 Feche o painel e aguarde um segundo. O contador some nos menus e recomeça a medição quando você volta.
 Em Originais, veja os pares de imagens que vêm do jogo. Em Gerados, veja os novos quadros do Native Framegen.
 A coluna Enviados inclui os quadros estéreo enviados ao OpenXR, mesmo os repetidos. A frequência aparece em Hz.
+Se aparecer 30 | 80 de 90, o jogo produziu 30 pares em um segundo.
+Dos 90 quadros enviados nesse segundo, 80 foram gerados.
 Não some Originais e Gerados. Um quadro gerado já pode usar o original mais recente.
 Com OFXR, a coluna Gerados mostra --. Pressione F6 para conferir a saída da camada externa.
 

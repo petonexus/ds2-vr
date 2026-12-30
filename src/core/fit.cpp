@@ -45,7 +45,7 @@ constexpr std::array<FitRange, static_cast<std::size_t>(FitKey::Count)> kRanges{
     {"shoulders_lower_cm", "Lower shoulders", "cm", "Lower the shoulders relative to your head.", 0, 8, 1, 0, 0},
     {"breath_pace_percent", "Crouch speed while holding breath", "%", "Extra crouch speed while holding your breath", 0, 60, 10, 30, 0},
     {"run_pace_percent", "Run with your arms", "%", "Extra running speed while swinging your arms", 0, 60, 10, 20, 0},
-    {"fps_overlay", "Show FPS in VR", "", "Top right in VR. Original, generated and submitted frames per second. For OFXR output, press F6.", 0, 1, 1, 0, 0},
+    {"fps_overlay", "Show FPS in VR", "", "Top right in VR. Submitted includes generated frames and repeats. For OFXR output, press F6.", 0, 1, 1, 0, 0},
     {"ladder_placement", "Ladder placement", "mode", "Aim with your hands, a level right controller or the center of your view.", 0, 2, 1, 0, 0},
 }};
 

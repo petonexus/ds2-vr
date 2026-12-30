@@ -914,12 +914,14 @@ function show(state, requestMs) {
   $('meters').hidden = !game;
   $('why').textContent = detail((vr && vr.why) || (game && game.why) || '');
   const target = vr && vr.pair_limit_hz > 0 ? ' (' + t('target') + ' ' + vr.pair_limit_hz + ')' : '';
-  const pairs = vr?.fps_original ?? vr?.pairs_per_second;
+  const sampled = vr?.fps_original != null && vr.fps_submitted != null;
+  const pairs = sampled ? vr.fps_original : vr?.pairs_per_second;
   $('pairs').textContent = pairs != null ? number(pairs, 1) + target : '–';
   const counter = $('fps-extra');
-  counter.hidden = vr?.fps_submitted == null;
-  counter.textContent = counter.hidden ? '' : t('Generated {generated} · Submitted {submitted} FPS',
-    {generated: vr.fps_generated ?? '--', submitted: vr.fps_submitted});
+  counter.hidden = !sampled;
+  counter.textContent = !sampled ? '' : vr.fps_generated == null
+    ? t('Generated -- · Submitted {submitted} FPS', {submitted: vr.fps_submitted})
+    : t('{generated} generated out of {submitted} FPS submitted', {generated: vr.fps_generated, submitted: vr.fps_submitted});
   $('resolution').textContent = vr && vr.eye_width && vr.eye_height ? vr.eye_width + ' × ' + vr.eye_height : '–';
   const gpu = state.card;
   $('board').textContent = gpu ? gpu.busy_percent + '%' + (gpu.watts ? ' · ' + Math.round(gpu.watts) + ' W' : '') : '–';
