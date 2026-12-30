@@ -80,7 +80,9 @@ To climb with the stick, turn off **Ropes and ladders by hand** under **Settings
 **Two hands on ledges** applies to pulling yourself over an edge.
 
 **Settings → Experimental → Ladder placement** starts in **Immersive**. The gestures in the table apply to that mode.
-**Stabilized** keeps the right controller's direction and removes wrist roll. **Head aiming** follows the dot at the center of your view.
+**Stabilized** keeps the right controller's direction and removes wrist roll.
+With **Head aiming**, look at the base before pulling the left trigger. The dot keeps that elevation,
+at most level, while you look up or turn sideways. Release and pull again to choose a new angle.
 In either alternative, hold the left trigger for a preview, tap X to switch lengths when available, then pull the right trigger to place or release the left to cancel.
 
 The reload gesture applies to manual reloads. If the magazine behaves differently, open

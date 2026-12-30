@@ -232,7 +232,9 @@ LADDER PLACEMENT
 In VR, open Settings → Experimental → Ladder placement. You can change modes during play.
 Immersive (default) keeps the usual hand gestures and trigger controls.
 Stabilized uses your right controller and ignores sideways wrist roll.
-Head aiming follows the dot at the center of your view as you turn your head.
+Head aiming lets you look up without pulling the base toward you. Look at the base before pressing
+the left trigger. The dot keeps that angle, up to the horizon. Turn your head to aim sideways.
+Release and pull again to change the angle.
 In the last two modes, hold the left trigger to preview and pull the right trigger to place.
 Release the left trigger to cancel. Press X during the preview to switch lengths when available.
 Your choice is saved independently of climbing and anchor placement.

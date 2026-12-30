@@ -437,7 +437,7 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
     } else if (ladder_dot) {
         panel->ui().LadderAimDot();
         overlay.width = overlay.height = render::kAimDotSize;
-        place = core::LadderAimDot(core::HeadFromEyes(xr::ToEyes(frame.views)));
+        place = core::LadderAimDot({*ladder_dot, core::HeadFromEyes(xr::ToEyes(frame.views)).position});
     } else if (cargo_view.list_shown()) {
         place = cargo_view.DrawList(panel->ui(), overlay.width, overlay.height);
         overlay.shown = [] { ++g_cargo_list_frames; };
@@ -670,7 +670,7 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
     ride_disabled_reason_ = out.ride.disabled_reason();
 
     out.project_label.reset();
-    out.ladder_dot = hand_free && available && !out.entry && out.body->HeadLadderPreview();
+    out.ladder_dot = hand_free && available && !out.entry ? out.body->HeadLadderPreview() : std::nullopt;
     const auto& aim = out.controllers.pose.right.aim;
     // The game's prompts now stand in first person too, lower in the view. They do not take this away from its place.
     if (world && out.shown.light == 1 && available && !out.entry && aim.valid && aim.tracked &&
