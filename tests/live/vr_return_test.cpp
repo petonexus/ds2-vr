@@ -560,7 +560,8 @@ void Diagnosis(Player& player) {
 }
 
 void RoomReturn(Player& player) {
-    for (const std::string route : {"room clear", "room projection", "room head", "room delayed"}) {
+    for (const std::string route : {"room clear", "room projection", "room head", "room delayed",
+                                    "room missing", "room stale", "room expired", "room incompatible", "room builder"}) {
         player.Do("leave world");
         player.bench.WaitScreen();
         player.HeadLost("the terminal took first person");
@@ -581,17 +582,36 @@ void RoomReturn(Player& player) {
             MorePictures(player);
             Check(Has(player.bench.Status(), "\"state\": \"screen\""), "moving native screen before recovery");
         }
+        if (route == "room missing" || route == "room stale" || route == "room expired" || route == "room incompatible") {
+            player.game.Until("several sample requests during " + route, [&] {
+                return Number(player.bench.Heard(), "trial_requests") > Number(before, "trial_requests") + 3;
+            });
+            Sleep(2700);  // longer than the two waits before a camera release
+            MorePictures(player);
+            const auto after = player.bench.Heard();
+            const bool renewed = route == "room expired" || route == "room incompatible";
+            const auto samples = Number(after, "room_samples") - Number(before, "room_samples");
+            Check(renewed ? samples > 3 : samples == 0, "only accepted requests renew the trial during " + route);
+            Check(Number(after, "room_releases") == Number(before, "room_releases") && Has(player.bench.Status(), "\"state\": \"screen\""),
+                  "no release without new eligible builder refusals during " + route);
+            continue;
+        }
+        if (route == "room builder") {
+            player.game.Until("the builder to refuse distinct fresh samples", [&] {
+                return Number(player.bench.Heard(), "builder_refusals") > Number(before, "builder_refusals") + 2;
+            });
+        }
         const auto stereo = Number(player.bench.Status(), "stereo_unique");
         player.Playing(route);
         player.Steady(300, route);
         Check(Number(player.bench.Status(), "stereo_unique") > stereo, "fresh stereo submissions reach the headset");
         const auto after = player.bench.Heard();
-        const bool stuck = route == "room head" || route == "room delayed";
+        const bool stuck = route == "room head" || route == "room delayed" || route == "room builder";
         Check(Number(after, "room_releases") - Number(before, "room_releases") == (stuck ? 1u : 0u),
               "only a persistent refusal needs a new camera: " + after);
         const auto samples = Number(after, "room_samples") - Number(before, "room_samples");
-        Check(route == "room delayed" ? samples > 1 : samples == (route == "room clear" ? 0u : 1u),
-              "the delayed path spans multiple samples, the other paths need at most one: " + after);
+        Check(route == "room delayed" || route == "room builder" ? samples > 1 : samples == (route == "room clear" ? 0u : 1u),
+              "only delayed or refused builds need multiple samples: " + after);
     }
     player.Do("leave world");
     player.bench.WaitScreen();

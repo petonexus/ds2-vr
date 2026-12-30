@@ -278,6 +278,8 @@ std::pair<std::uint64_t, std::string_view> SerialOf(std::string_view sample) {
 std::string Ok() { return core::Json().Add("ok", true).Text(); }
 std::string Refuse(const char* why) { return core::Json().Add("ok", false).Add("why", why).Text(); }
 
+enum class RoomTrial { Off, Missing, Stale, Expired, Incompatible, Builder };
+
 // What the game keeps of its camera and its renderer, as it answers the session. It gives no head before its camera is
 // observed. When first person comes on it moves its camera for a quarter of a second, and drops a head it was given
 // meanwhile, after which the session thinks a menu is open and waits two seconds. It draws no pair before it was sampled
@@ -293,6 +295,9 @@ struct Camera {
     std::atomic<bool> stale_projection = false, untracked = false;
     std::atomic<bool> delayed_sample = false, pending = false, building = false;
     std::atomic<unsigned> room_samples = 0, room_releases = 0;
+    std::atomic<RoomTrial> trial = RoomTrial::Off;
+    std::atomic<std::int64_t> trial_tick = 0;
+    std::atomic<unsigned> trial_requests = 0, last_refused = 0, builder_refusals = 0;
     std::atomic<unsigned> renewals = 0, reports = 0;
     std::atomic<bool> scene = false, rejected = false;  // a scene can draw a pair without a first-person head
     std::atomic<unsigned> scene_runs = 0, scene_stops = 0;
@@ -358,6 +363,8 @@ std::optional<std::string> Game(const std::string& request) {
             ++g_camera.room_releases;
             g_camera.untracked = false;
             g_camera.delayed_sample = false;
+            if (g_camera.trial.exchange(RoomTrial::Off) != RoomTrial::Off)
+                g_camera.pending = g_camera.building = g_camera.sampled = false;
         }
         g_camera.first_person = 0;
         g_camera.running = false;  // ends the first-person pair
@@ -370,6 +377,12 @@ std::optional<std::string> Game(const std::string& request) {
     if (request == "viewpoint status") return core::Json().Add("ok", true).Add("owned", g_camera.first_person != 0).Add("lost", g_camera.lost.load()).Text();
     if (request == "view pair sample") {
         if (g_camera.observed != 3) return Refuse("no matching single-view route");
+        const auto trial = g_camera.trial.load();
+        if (trial != RoomTrial::Off) {
+            ++g_camera.trial_requests;
+            if (trial == RoomTrial::Missing || trial == RoomTrial::Stale) return Refuse("no matching single-view route");
+            if (g_camera.pending || g_camera.building) return Refuse("pair already requested");
+        }
         if (g_camera.building.exchange(false)) return Refuse("pair already requested");
         if (g_camera.delayed_sample) g_camera.pending = true;
         if (ds2::RoomShown()) {
@@ -382,6 +395,10 @@ std::optional<std::string> Game(const std::string& request) {
         }
         ++g_camera.sample_id;
         g_camera.sampled = true;
+        if (trial != RoomTrial::Off) {
+            g_camera.pending = true;
+            return core::Json().Add("ok", true).Add("state", "pending").Add("sample", g_camera.sample_id.load()).Text();
+        }
         return Ok();
     }
     if (request == "view pair keep") {
@@ -422,6 +439,21 @@ std::optional<std::string> Game(const std::string& request) {
         return Ok();
     }
     if (request == "view pair") {
+        if (const auto trial = g_camera.trial.load(); trial != RoomTrial::Off) {
+            const auto sample = g_camera.sampled ? g_camera.sample_id.load() : 0u;
+            std::string_view state = "builder refused";
+            if (!sample) state = trial == RoomTrial::Missing ? "builder refused" : "idle";
+            else if (g_camera.pending.exchange(false)) g_camera.building = true, state = "pending";
+            else if (trial == RoomTrial::Expired) g_camera.building = false, state = "expired";
+            else if (g_camera.building.exchange(false)) g_camera.trial_tick = Qpc(), state = "building";
+            else if (trial == RoomTrial::Builder && g_camera.last_refused.exchange(sample) != sample) ++g_camera.builder_refusals;
+            core::Json report;
+            if (trial == RoomTrial::Builder && state == "builder refused") report.Add("retry_builder", true);
+            return report.Add("ok", true).Add("state", state).Add("sample", sample).Add("qpc_ticks", g_camera.trial_tick.load())
+                .Raw("renderer", core::Json().Add("aa", 0).Add("dynamic", trial == RoomTrial::Incompatible)
+                     .Add("scale", 1).Raw("modes", "[0, 3]").Text())
+                .Add("requested", false).Add("restoring", false).Text();
+        }
         if (g_camera.pending.exchange(false)) {
             g_camera.building = true;
             return core::Json().Add("ok", true).Add("state", "pending").Text();
@@ -571,6 +603,7 @@ std::string Heard() {
         .Add("scene_refusals", g_camera.scene_refusals.load()).Add("route_refusals", g_camera.route_refusals.load())
         .Add("route_resamples", g_camera.route_resamples.load())
         .Add("room_samples", g_camera.room_samples.load()).Add("room_releases", g_camera.room_releases.load())
+        .Add("trial_requests", g_camera.trial_requests.load()).Add("builder_refusals", g_camera.builder_refusals.load())
         .Add("shown_head", g_heard.shown_head).Add("show_us", g_show_us.load());
     if (const auto drawn = g_heard.rotations.find(g_heard.shown_head); drawn != g_heard.rotations.end()) out.Add("shown_rotation", drawn->second);
     if (g_heard.lens) {
@@ -643,8 +676,19 @@ bool Command(const char* request, char* answer, std::size_t size) {
         reply = Ok();
     } else if (text == "leave world") {
         g_in_menu = true;
+        g_camera.trial = RoomTrial::Off;
         ds2::PublishRoom({});
         g_showing = ds2::Drawn::Flat;
+        reply = Ok();
+    } else if (text == "room missing" || text == "room stale" || text == "room expired" || text == "room incompatible" || text == "room builder") {
+        g_camera.trial_tick = text == "room stale" ? Qpc() : 0;
+        g_camera.sampled = text == "room stale";
+        g_camera.pending = g_camera.building = false;
+        g_camera.trial = text == "room missing" ? RoomTrial::Missing : text == "room stale" ? RoomTrial::Stale :
+                         text == "room expired" ? RoomTrial::Expired : text == "room incompatible" ? RoomTrial::Incompatible : RoomTrial::Builder;
+        ds2::PublishRoom(0);
+        g_showing = ds2::Drawn::Pair;
+        g_in_menu = false;
         reply = Ok();
     } else if (text == "room projection" || text == "room head" || text == "room delayed" || text == "room clear") {
         g_camera.stale_projection = text == "room projection";

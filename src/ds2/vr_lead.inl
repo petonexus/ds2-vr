@@ -38,7 +38,7 @@ void VrSession::Lead(std::uint64_t now) {
     }
     // A renewed, running pair needs no camera report. A refusal or interruption still takes the full recovery path.
     auto kept = exploring || !scene_.FellBack() ? ports_.ask("view pair keep") : std::string();
-    bool resample = false;
+    bool resample = false, sampled = false;
     auto attempt = RoomReturn::Attempt::Idle;
     std::string block;
     if (exploring && out.body->head_taken()) {
@@ -59,7 +59,17 @@ void VrSession::Lead(std::uint64_t now) {
             } else {
                 if (Has(pair, "\"state\": \"builder refused\"") || Has(pair, "\"state\": \"route lost\"") ||
                     Has(pair, "\"state\": \"expired\"")) block = "sample";
-                ports_.ask("view pair sample");
+                const auto next = ports_.ask("view pair sample");
+                // A repeated reply or a failed request for a replacement is not another failed build.
+                if (Has(pair, "\"state\": \"builder refused\"") && Has(pair, "\"retry_builder\": true")) {
+                    const auto id = StereoWatch::Sample(pair);
+                    if (id > out.last_builder_refusal && Has(next, "\"ok\": true") && Has(next, "\"state\": \"pending\"") &&
+                        StereoWatch::Sample(next) > id) {
+                        out.last_builder_refusal = id;
+                        attempt = RoomReturn::Attempt::Refused;
+                        sampled = true;
+                    }
+                }
             }
         }
     }
@@ -67,7 +77,7 @@ void VrSession::Lead(std::uint64_t now) {
     const bool room_screen = world && out.shown.flat && eyes_after_ && RoomShown();
     if (panel_open_ || !out.controllers.focused || out.shown.light != 1) attempt = RoomReturn::Attempt::Idle;
     const auto step = out.room_return.Follow(room_screen, attempt, room_screen ? Pictures() : 0, pairs_, now);
-    if ((resample && step != RoomReturn::Step::Release) || step == RoomReturn::Step::Sample) ports_.ask("view pair sample");
+    if ((resample && step != RoomReturn::Step::Release) || (step == RoomReturn::Step::Sample && !sampled)) ports_.ask("view pair sample");
     if (step != RoomReturn::Step::Wait) {
         const bool sample = step == RoomReturn::Step::Sample;
         if (ports_.log) ports_.log(std::string("VR: room stereo refused, ") + (sample ? "resampling: " : "releasing camera: ") +

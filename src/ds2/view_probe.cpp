@@ -580,6 +580,9 @@ std::string PairCommand(const live::Host& host, std::string_view request) {
     reply.Add("ok", why.empty()).Add("why", why);
     if (keep) return reply.Add("requested", dual.requested()).Text();
     if (run) reply.Add("stereo_block", block);
+    // A camera retry can only help a fresh sample taken on a supported, fixed renderer profile.
+    if (trial.state == "builder refused" && trial.tick > 0 && trial.route && GetTickCount64() < trial.deadline &&
+        trial.settings && decima::StereoRenderSettings(*trial.settings)) reply.Add("retry_builder", true);
     const auto ended = DescribeEnd(head_ended, dual.ended(), lens_gap);
     const auto pulse_status = core::Json().Add("state", dual.state()).Add("requested", dual.requested()).Raw("output", DescribeOutput(output))
         .Add("warm", dual.warm()).Add("full_scale_frames", dual.settled()).Add("submitted_pairs", dual.submitted()).Add("dlss", dual.dlss()).Add("scale", dual.eye_scale()).Add("rescaled", dual.rescaled())

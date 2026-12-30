@@ -169,6 +169,7 @@ struct VrSession::Output {
     std::uint64_t permit_at = 0, lead_at = 0, count_at = 0, counted = 0;
     bool observing = false, exploring = false, exiting = false;
     RoomReturn room_return;
+    std::uint64_t last_builder_refusal = 0;
     std::string pages;  // the open pages of the game's menu
     std::future<void> release;  // of the game's camera, which waits for a frame of the game's: never in the way of the headset's
 
