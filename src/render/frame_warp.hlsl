@@ -173,7 +173,7 @@ groupshared float4 gS[64];             // the group's texels: motion, 1/distance
 groupshared uint gLead[64];            // which texel's result it takes
 groupshared uint gSlot[64];            // the search of a root (else kRoots)
 groupshared uint gRoot[kRoots];
-groupshared uint gRoots;
+groupshared uint gRoots, gStarts[2];
 groupshared float4 gP[kRoots * 8];     // the searches' sums, per direction
 groupshared float4 gQ[kRoots * 8];
 groupshared float2 gE[kRoots * 8];
@@ -189,7 +189,7 @@ bool Goes(float4 a, float4 r, int away = 0)
 void Lead(uint i)
 {
     uint lead = i;
-    if (i == 0) gRoots = 0;
+    if (i < 2) gStarts[i] = 0;
     gSlot[i] = kRoots;
     GroupMemoryBarrierWithGroupSync();
     [branch] if (gS[i].w != 0) {
@@ -199,13 +199,17 @@ void Lead(uint i)
             if (j >= i) break;
             if (gS[j].w != 0 && Goes(gS[i], gS[j])) { lead = j; break; }
         }
-        if (lead == i) {
-            uint slot;
-            InterlockedAdd(gRoots, 1, slot);
-            if (slot < kRoots) gRoot[slot] = i, gSlot[i] = slot;
-        }
+        if (lead == i) InterlockedOr(gStarts[i >> 5], 1u << (i & 31));
     }
     gLead[i] = lead;
+    GroupMemoryBarrierWithGroupSync();
+    // If there are more than kRoots surfaces, the first ones in raster order win. Taking the first
+    // threads to arrive instead gave a different flow (and sometimes a different picture) on identical input.
+    if (i == 0) gRoots = countbits(gStarts[0]) + countbits(gStarts[1]);
+    if (lead == i && gS[i].w != 0) {
+        const uint slot = (i < 32 ? 0 : countbits(gStarts[0])) + countbits(gStarts[i >> 5] & ((1u << (i & 31)) - 1));
+        if (slot < kRoots) gRoot[slot] = i, gSlot[i] = slot;
+    }
     GroupMemoryBarrierWithGroupSync();
 }
 // Whose search texel i takes the result of (kRoots: none)
@@ -306,27 +310,6 @@ void imark(uint3 id : SV_DispatchThreadID)
             const int2 t = b + int2(x, y);
             if (all(t >= 0) && all(t < n) && FitsI(s - t)) InterlockedMax(markRW[t], PackM(near, s - t));
         }
-}
-
-// n-1's texel c (its motion and 1/distance: r) and, from n's texel that landed there (its mark m), how its motion
-// changes from the frame before to n (d.xy) and how it goes (d.zw: Way). False: n does not show it.
-bool Change(int2 c, uint m, float4 r, out float4 d)
-{
-    float zn = r.z;
-    FromPrev(c, zn);
-    const int2 to = c + OffI(m);
-    const float4 a = Cur(to);
-    const float2 vn = a.xy;
-    d = float4(vn - r.xy, Way(turnRW[to] & 0xffff));
-    const bool match = AlikeM(m, Near(zn), vn);
-    // imark reaches up to four texels. Where motion allows a change of depth too, the sleeve can mark the strap
-    // beside it and carry a strip of it along. The closest texel of the mark still shows the sleeve.
-    [branch] if (match && a.z > zn * (1 + kAlike)) {
-        const int2 at = int2(round(ToPrev(to, a.z) - vn));
-        const float z = PrevZ(to, a.z);
-        if (any(at != c) && abs(PrevRaw(at).z - z) < 0.5 * abs(r.z - z)) return false;
-    }
-    return match || (kRide != 0 && AlikeM(m, Near(After(zn)), vn));
 }
 
 // n-1's texels go on to n: they cover what n does not show, or shows smaller.

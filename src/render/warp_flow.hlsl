@@ -1,6 +1,27 @@
 // How n-1's texels go on to n (iflow), once for a pair. From FS25VR too, whose licence is at the end of frame_warp.hlsl.
 #include "frame_warp.hlsl"
 
+// n-1's texel c (its motion and 1/distance: r) and, from n's texel that landed there (its mark m), how its motion
+// changes from the frame before to n (d.xy) and how it goes (d.zw: Way). False: n does not show it.
+bool Change(int2 c, uint m, float4 r, out float4 d)
+{
+    float zn = r.z;
+    FromPrev(c, zn);
+    const int2 to = c + OffI(m);
+    const float4 a = Cur(to);
+    const float2 vn = a.xy;
+    d = float4(vn - r.xy, Way(turnRW[to] & 0xffff));
+    const bool match = AlikeM(m, Near(zn), vn);
+    // imark reaches up to four texels. Where motion allows a change of depth too, the sleeve can mark the strap
+    // beside it and carry a strip of it along. The closest texel of the mark still shows the sleeve.
+    [branch] if (match && a.z > zn * (1 + kAlike)) {
+        const int2 at = int2(round(ToPrev(to, a.z) - vn));
+        const float z = PrevZ(to, a.z);
+        if (any(at != c) && abs(PrevRaw(at).z - z) < 0.5 * abs(r.z - z)) return false;
+    }
+    return match || (kRide != 0 && AlikeM(m, Near(After(zn)), vn));
+}
+
 static const int kFlowStep[9] = {1,3,5,8,13,22,38,66,114};  // (as far as a fast hand's motion, for what left the picture)
 
 // n-1's texel s that would land (v: its motion on to n) beside its surface in n has turned out of sight there: how much further
