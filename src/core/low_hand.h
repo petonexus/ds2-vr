@@ -5,6 +5,7 @@
 #pragma once
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -46,12 +47,17 @@ public:
             const auto& hand = hands[side];
             const bool open = hand.grip && hand.free && hand.curl.grip <= kOpenHand && hand.curl.index <= kOpenFinger;
             const auto at = open ? PlaceOf(*head, *axes, hand.grip->position, side) : FromEyes{};
-            const bool low = open && at.out >= kOut && at.up <= kUp;
-            bool reached = false;
-            if (!walks && offered && open) reached = reaches_[side].Follow(now, at, hand.grip->position, axes->right * (side ? 1.f : -1.f));
-            else reaches_[side] = {};
-            if (low && (walks || reached)) {
-                if (!stay || stay->walking != walks) stay = Stay{now, now, walks};
+            bool ready = walks && open && at.out >= kOut && at.up <= kUp;
+            auto& reach = reaches_[side];
+            if (!walks && offered && open) {
+                const auto& other = hands[1 - side].grip;
+                const bool tucked = other && std::abs(PlaceOf(*head, *axes, other->position, 1 - side).out) < .30f;
+                ready = reach.Follow(now, at, hand.grip->position, axes->right * (side ? 1.f : -1.f), tucked);
+            } else reach = {};
+            if (ready) {
+                const bool close = at.out < kOut;
+                if (!stay || stay->walking != walks || stay->close != close || (close && Length(hand.grip->position - stay->from) > .03f))
+                    stay = Stay{now, now, walks, close, hand.grip->position};
                 stay->last = now;
             } else if (stay && (!walks || now - stay->last > kMissMs)) stay.reset();
             const bool held = stay && stay->last == now && now - stay->since >= kHoldMs;
@@ -67,23 +73,37 @@ public:
     std::optional<std::size_t> took() const { return took_; }
 
 private:
-    // At rest require a sample on the way across the 10 cm band. A static pose or a tracking jump is not a reach.
-    struct Reach {
+    // At rest require a sample on the way across the band. A static pose or a tracking jump is not a reach.
+    struct Stroke {
         std::optional<std::uint64_t> start;
         Vec3 from{};
         bool crossed = false;
 
-        bool Follow(std::uint64_t now, FromEyes at, Vec3 hand, Vec3 outward) {
+        bool Follow(std::uint64_t now, FromEyes at, Vec3 hand, Vec3 outward, float inner, float outer) {
             if (!(at.ahead >= -.10f)) *this = {};
-            else if (at.out <= kOut - .10f || at.up >= kUp + .10f) *this = {now, hand, false};
-            else if (at.out < kOut || at.up > kUp) crossed = true;
+            else if (at.out <= inner || at.up >= kUp + .10f) *this = {now, hand, false};
+            else if (at.out < outer || at.up > kUp) crossed = true;
             // The hand itself must travel. A lean or turn moves the target around a resting controller.
-            return start && crossed && now - *start <= 1000 && (Dot(hand - from, outward) >= .08f || from.y - hand.y >= .08f);
+            return start && crossed && at.out >= outer && at.up <= kUp && now - *start <= 1000 &&
+                   (Dot(hand - from, outward) >= .08f || from.y - hand.y >= .08f);
+        }
+    };
+    struct Reach {
+        Stroke wide, close;
+
+        bool Follow(std::uint64_t now, FromEyes at, Vec3 hand, Vec3 outward, bool tucked) {
+            const bool extended = wide.Follow(now, at, hand, outward, kOut - .10f, kOut);
+            // In the missed pickup the hand reached 32 cm. Allow a shorter stroke only in front,
+            // with the other hand in and a steady finish. Keep the wider stroke independent.
+            if (!tucked || at.out >= kOut || !(at.ahead >= 0)) close = {};
+            else if (close.Follow(now, at, hand, outward, .23f, .31f) && at.ahead >= .05f) return true;
+            return extended;
         }
     };
     struct Stay {
         std::uint64_t since, last;
-        bool walking;
+        bool walking, close;
+        Vec3 from;
     };
     std::array<Reach, 2> reaches_{};
     std::array<std::optional<Stay>, 2> stays_{};

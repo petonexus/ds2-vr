@@ -143,6 +143,66 @@ void FromRest() {
     }
 }
 
+void ShortReach() {
+    for (const unsigned ms : {7u, 11u, 22u, 33u}) for (std::size_t side = 0; side < 2; ++side) {
+        const auto move = [&](Walker& p, float ahead, bool both = false) {
+            for (int i = 0; i <= 10; ++i) {
+                const float out = .22f + .01f * static_cast<float>(i);
+                p.Put(side, out, -.62f, ahead);
+                if (both) p.Put(1 - side, out, -.62f, ahead);
+                p.For(ms);
+            }
+        };
+        Walker p(ms);
+        p.walks = false;
+        move(p, .10f);
+        p.For(200);
+        Check(!p.presses, "a short reach still needs a pause");
+        p.For(1500);
+        Check(p.presses == 1 && p.ticks[side] == 1, "a deliberate reach to 32 cm at rest collects once");
+        move(p, .10f);
+        p.For(500);
+        Check(p.presses == 2, "return and reach again");
+
+        Walker q(ms);
+        move(q, .10f);
+        q.For(800);
+        Check(!q.presses, "the walking gesture still needs the wider margin");
+        q.walks = false;
+        q.For(800);
+        Check(!q.presses, "stopping with a hand parked does not collect");
+        move(q, -.06f);
+        q.For(800);
+        Check(!q.presses, "a short reach behind the hip does not collect");
+        move(q, .10f, true);
+        q.For(800);
+        Check(!q.presses, "spreading both hands a short way collects nothing");
+
+        Walker jump(ms);
+        jump.walks = false;
+        jump.For(100);
+        jump.Put(side, .32f, -.62f, .10f);
+        jump.For(600);
+        Check(!jump.presses, "a jump to the nearer pose is not a reach");
+
+        Walker passing(ms);
+        passing.walks = false;
+        move(passing, .10f);
+        for (unsigned t = 0; t < 700; t += ms) {
+            passing.Put(side, .32f, -.62f, .10f + .0003f * static_cast<float>(t));
+            passing.For(ms);
+        }
+        Check(!passing.presses, "a hand sweeping steadily forward never paused for a crystal");
+
+        Walker hip(ms);
+        hip.walks = false;
+        move(hip, -.06f);
+        hip.head.position.z += .12f;
+        hip.For(500);
+        Check(!hip.presses, "leaning back cannot turn a stroke behind the hip into a pickup");
+    }
+}
+
 void OfferEnds() {
     for (const bool walks : {true, false}) {
         Walker p(10);
@@ -217,6 +277,7 @@ int main() {
     Collects();
     OnlyThere();
     FromRest();
+    ShortReach();
     OfferEnds();
     Balance();
     Swings();
