@@ -176,6 +176,9 @@ void RoomWords() {
     Check(see(" <b>Dormir</b> ") == Word::Sleep, "layout is not part of a name");
     Check(!decima::ReadRoomMarks(game.tables)->named, "the normal room follow does not sample text");
     Check(see("Personalizar a mochila") == Word::Pack && see("Customize Backpack") == Word::Pack, "equipment wall in both languages");
+    Check(see("Personalizar Mochila") == Word::Pack, "the game's Portuguese backpack label omits the article");
+    Check(see("Personalizar Visual") == Word::None && see("Personalizar Mochila depois") == Word::None,
+          "neither the neighbouring outfit nor a longer label is the backpack");
     Check(see("Dormir depois") == Word::None && see("Backpack") == Word::None, "partial names and shared buttons are insufficient");
     for (const auto* title : {"", "Sleep mode", "Go to sleep", "Personalizar la mochila", "Schlafen", "眠る", "D\u043Ermir",
                               "Customise backpack", "Personalizar a mochila de %s", "Dormir?"})

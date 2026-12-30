@@ -52,7 +52,7 @@ RoomWord MarkWord(Address candidate, Address table, std::uint8_t& named) noexcep
     for (auto& c : text) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + ('a' - 'A'));
     const std::string_view title(text.data());
     if (title == "sleep" || title == "dormir") return RoomWord::Sleep;
-    if (title == "customize backpack" || title == "personalizar a mochila") return RoomWord::Pack;
+    if (title == "customize backpack" || title == "personalizar mochila" || title == "personalizar a mochila") return RoomWord::Pack;
     return RoomWord::None;
 }
 
