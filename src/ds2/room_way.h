@@ -39,6 +39,7 @@ public:
         bool covered = false;  // and without the room's interface
         std::optional<std::uint8_t> marks;  // how many the game shows there, empty when that cannot be read
         bool held = false;     // somebody speaks there, or waits to
+        bool acting = false;   // a choice is playing out at this same place
         std::uint64_t now = 0;
     };
 
@@ -50,6 +51,12 @@ public:
         place_ = frame.place;
         if (without_ || !frame.place) return !without_;
         if (!frame.free) return false;
+        // The animation owns the hands. It can keep an open place, never open one or count its
+        // missing prompts as a fault. Check the native marks again as soon as control returns.
+        if (frame.acting) {
+            since_.reset(), gone_.reset();
+            return open_ && frame.shown;
+        }
         const auto bit = 1u << (*frame.place & 31);
         if (frame.marks && *frame.marks) marked_ |= bit;
         const bool marked = frame.marks && marked_ & bit, none = marked && !*frame.marks;

@@ -48,7 +48,7 @@ void Ranges() {
         {FitKey::WristAlways, "wrist_always", "Wrist always shown", "", "When off, look at your wrist to see the display.", 0, 1, 1, 1, 0},
         {FitKey::MotorcycleSeat, "motorcycle_seat_cm", "Motorcycle seat", "cm", "Adjust your eye height on the motorcycle",
          -20, 20, 1, -9, 0},
-        {FitKey::GlovesOnly, "gloves_only", "Gloves only", "", "Hide your body on foot. Your hands stay visible.", 0, 1, 1, 0, 0},
+        {FitKey::GlovesOnly, "gloves_only", "Gloves only", "", "Hide your body on foot and on the board. Your hands stay visible.", 0, 1, 1, 0, 0},
         {FitKey::MagazineOnB, "magazine_on_b", "Eject only with B", "", "When off, an empty magazine drops automatically.", 0, 1, 1, 0, 0},
         {FitKey::ClimbWithBoth, "climb_with_both", "Two hands on ledges", "", "Grip a ledge with both hands and pull down. Turn off to use one hand.", 0, 1, 1, 0, 0},
         {FitKey::ThrowStrength, "throw_strength_percent", "Throw strength", "%", "At 100%, an immersive throw matches your hand speed.",
@@ -74,6 +74,7 @@ void Ranges() {
         {FitKey::AimWeight, "aim_weight", "Light aim damping", "", "Smooth small movements while aiming long guns. Large turns stay direct.", 0, 1, 1, 0, 0},
         {FitKey::BoardLean, "board_lean", "Lean to steer the board", "", "Lean your head and torso together to turn. The left stick takes priority.", 0, 1, 1, 0, 0},
         {FitKey::VehicleVisor, "vehicle_visor", "Full vehicle visor", "", "Hold left Grip by your left ear for the compass and distances. Turn off for a compact view.", 0, 1, 1, 1, 0},
+        {FitKey::PhysicalReload, "physical_reload", "Physical magazine insertion", "", "For manual reloads, push the magazine straight up until it clicks, then release. Turn off for assisted insertion.", 0, 1, 1, 0, 0},
     };
     Check(std::size(rows) == kCount, "a row for each key");
     const core::Fit standard;

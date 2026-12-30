@@ -33,7 +33,7 @@ public:
     // A fore-end stroke needs still feet, but a magazine lift can continue when the player moves.
     bool Press(std::uint64_t located_ms, std::uint16_t weapon, const Pose& eyes, const GripSample& hands, bool grip_active,
                bool long_gun = false, bool supporting = false, bool allow_rack = true, bool aimed = true, bool offered = true,
-               bool drum = false);
+               bool drum = false, bool physical = false);
     // Suppress an accidental trigger squeeze after ejection, on the return stroke and during the reload pulse.
     bool GuardTrigger(std::uint64_t located_ms) const {
         return located_ms < until_ || pending_ || pause_ || (carry_ && (props_.drop || (carry_->rack && carry_->rack->back)));

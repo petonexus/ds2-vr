@@ -85,6 +85,7 @@ void VrSession::Run() {
 // The session ends as the runtime wants it, unless the runtime takes too long. Nothing goes before the GPU is done.
 void VrSession::Close() {
     AimRideMark(false, 0);
+    AimCompassMark(false, 0);
     NoteRestHead(nullptr, 0);
     GamePairClock().Stop();
     CancelCardSample();

@@ -123,6 +123,7 @@ void BodyFeed::AimRight(const std::string& arms, const HandInput& right, bool tr
         hand_emptied_.reset();
         grenade_ = grenade;
         grenade_grip_.Apply(arms, right, follows, immersive_grenades_, pad);
+        if (grenade_grip_.TakePinClick()) walking_ticks_[0] = core::StrongerTick(walking_ticks_[0], {.5f, 28});
         return;
     }
     if (grenade_ && !firearm && !core::UnreadyFirearm(arms) && core::Armed(arms) != false && core::InVehicle(arms) != true) {
@@ -311,6 +312,7 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
         s.grips.curls[0].grip = 0;
     }
     ReadRideMark(s);
+    if (compass_.holds) s.pad.keys.right_trigger = 0;
     GrabMap(s);
     s.physical = s.grips.grips;
     s.points = s.grips.aim_right;
@@ -380,7 +382,8 @@ void BodyFeed::Plan(Step& s) {
     s.cab_controls = s.cab_hand && s.same_tracking && s.eyes_before_turn.position;
     s.bar_hands = InWorld() && motorcycle_ && wheel_confirmed_ && vehicle_ == true && !held_ && !s.centred && !s.leaving && focused_ && !pad_.id.empty();
     s.bar_controls = s.bar_hands && s.same_tracking && s.eyes_before_turn.position;
-    s.defer = s.ride_mark || (cab && (s.thumb.squeeze > .20f || lever_.Holding())) || choice || on_ladder_ || on_rope_ || ladder_top_.Going(s.located) ||
+    s.defer = compass_.offer || compass_.holds || s.ride_mark || (cab && (s.thumb.squeeze > .20f || lever_.Holding())) ||
+              choice || on_ladder_ || on_rope_ || ladder_top_.Going(s.located) ||
               s.strap_in_use || s.guarding || s.moves || s.punch || fist_strike_.Waiting(s.located) || s.cargo_attack || s.reload || s.recall ||
               s.triggers || s.changed_stick || s.raw_vehicle_stick || motorcycle_ || board_ || armed_ || gun_.id || placement_.owns_triggers() || held_ || draw || (head_taken() && s.check_pedals);
 }
@@ -414,11 +417,23 @@ void BodyFeed::SendArms(Step& s) {
         AimWithBoth(s, own);
         KeepPlantAim(s);
     }
-    if (immersive_grenades_ && grenade_)
+    if (immersive_grenades_ && grenade_) {
+        const auto& left = s.controllers.input.left;
+        const bool was_pulling = grenade_grip_.HoldsPin();
+        std::optional<core::GrenadePin::Hand> pull;
+        if (s.physical[0] && s.same_tracking && !s.grips.paused && !wheel_open_ && !left.menu && left.active &&
+            !left.squeeze_inactive && !s.strap_in_use && !ears_.has_squeeze() && hand_uses_[0] != core::HandUse::Cargo &&
+            !near_cargo_[0] && !cargo_prompt_[0]) pull = core::GrenadePin::Hand{s.physical[0]->position, left.squeeze};
         s.grips.swings[1] = grenade_grip_.Track(s.now, s.located, s.physical[1], s.eyes_before_turn,
             InWorld() && !s.centred && !held_ && !(s.grips.paused & 2u) && focused_ && s.thumb.active && !EdgeTakesOver() &&
             !s.thumb.squeeze_inactive && !s.thumb.trigger_inactive && s.thumb.lost_pressure <= .4f,
-            s.same_right && !s.other_buttons && s.before == stance_.degrees(), EdgeOrAim() ? 0 : s.thumb.squeeze);
+            s.same_right && !s.other_buttons && s.before == stance_.degrees(), EdgeOrAim() ? 0 : s.thumb.squeeze, pull);
+        if (was_pulling || grenade_grip_.HoldsPin()) {
+            s.pad.keys.buttons &= static_cast<std::uint16_t>(~core::kPadLeftShoulder);
+            s.grips.curls[0].grip = 0;
+            s.grips.swings[0].reset();
+        }
+    }
     auto drawn = s.grips;
     LeadHands(s, drawn);
     drawn.magazine = armed_ && !drum_ && reload_.Carrying(s.located) && !reload_.Seated(s.located);
@@ -503,6 +518,7 @@ void BodyFeed::Press(Step& s) {
     PressMoves(s);
     RequestReload(s);
     HoldCharge(s, right);
+    PressCompassMark(s);
     MarkGestures(s.punch, s.recall, s.cargo_attack, s.cargo_requested, s.reload, s.reload_requested, core::BareHands(s.arms) || (s.punch && fist_strike_.InRow(s.located)));
     if (s.defer) SendPad(s);
 }
@@ -577,6 +593,7 @@ void BodyFeed::End() {
     menu_ = core::MenuStick::Analog;
     vehicle_.reset();
     visor_press_ = {};
+    compass_ = {};
     visor_armed_ = visor_holds_x_ = ride_camera_ = carrier_ = can_mark_ = false;
     vehicle_at_ = 0;
     wheel_confirmed_ = false;
@@ -600,6 +617,7 @@ void BodyFeed::End() {
     throttle_ = {};
     truck_ = motorcycle_ = board_ = false;
     board_jump_ = {}; board_boost_ = {}; turbo_word_.reset();
+    board_reach_ = {}; board_piece_.reset();
     board_lean_ = {};
     ears_ = {}; chord_ = {}; map_hands_ = {};
     moves_ = {}; deeds_ = {}; b_at_.reset(); carried_ = {}; SetUseOffer(core::UseOffer::None); collects_ = ride_piece_ = false; prompts_.reset();

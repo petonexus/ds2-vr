@@ -12,6 +12,11 @@ from launcher import rehearsals
 
 
 REQUIRED = {
+    "alpha4-immersion": (
+        "assisted-baseline physical-enable reload-angle reload-short reload-click rifle-158 reload-restore "
+        "run-balance gloves-only board-pickup compass-mark room-action room-return",
+        set(),
+    ),
     "alpha-interactions": (
         "list-exit map-release case-cue case-return cargo-list-exit room-time ladder-head ladder-confirm "
         "board-start board-lean board-stick board-boost zipline",

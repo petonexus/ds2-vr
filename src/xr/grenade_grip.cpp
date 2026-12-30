@@ -24,6 +24,11 @@ constexpr std::uint64_t kBraceMs = 300;
 
 void GrenadeGrip::Apply(std::string_view arms, const HandInput& right, bool ready, bool immersive, core::PadSample& pad) {
     const auto says = [&](std::string_view what) { return arms.find(what) != arms.npos; };
+    const bool needs_pin = immersive && says("\"grenade_pin\": true");
+    if (!throw_ && needs_pin != needs_pin_) {
+        ForgetHand();  // a switch or a different item cannot inherit a stroke
+        needs_pin_ = needs_pin;
+    }
     auto& keys = pad.keys;
     if (!trigger_open_ && ready && keys.right_trigger <= kReleased) trigger_open_ = true;
     if (!trigger_open_) keys.right_trigger = 0;
@@ -105,7 +110,8 @@ void GrenadeGrip::Unseen(std::uint64_t now, const core::HeadSample& eyes, float 
 }
 
 std::optional<core::Swing> GrenadeGrip::Track(std::uint64_t now, std::uint64_t located, const std::optional<core::Pose>& hand,
-                                              const core::HeadSample& eyes, bool ready, bool steady, float grip) {
+                                              const core::HeadSample& eyes, bool ready, bool steady, float grip,
+                                              const std::optional<core::GrenadePin::Hand>& left) {
     const auto& head = eyes.position;
     const bool paused = !hand && Waits(now);
     if (!ready || !(hand || paused) || !(grip >= 0 && grip <= 1)) {
@@ -114,6 +120,11 @@ std::optional<core::Swing> GrenadeGrip::Track(std::uint64_t now, std::uint64_t l
     }
     // The motion starts over on a new grip. A throw already asked for still owns its velocity until the game reads it.
     if (release_ && !(throw_ ? release_->Pending(now) : release_->Fresh(now))) release_.reset();
+    const bool preparing = needs_pin_ && !throw_ && !release_;
+    if (preparing && (!steady || !hand || !left || !(left->grip >= 0 && left->grip <= 1))) {
+        ForgetHand();  // an unseen opening never counts as a throw with the optional pin
+        return {};
+    }
     if (paused) {
         Unseen(now, eyes, grip);
         return release_;
@@ -126,6 +137,16 @@ std::optional<core::Swing> GrenadeGrip::Track(std::uint64_t now, std::uint64_t l
     if (!open_) return {};
     const bool was_held = held_;
     held_ = grip > (held_ ? kOpen : kClosed);
+    if (preparing) {
+        if (held_ && pin_.Follow(located, hand->position, *left)) pin_click_ = true;
+        const bool allowed = pin_.pulled();
+        if (!held_) pin_ = {};  // letting go slowly cancels too, so the next grenade needs its own pull
+        if (!allowed) {
+            motion_ = {};  // no speed from reaching for the pin may enter the throw
+            last_.reset();
+            return {};
+        }
+    }
     if (!steady) motion_ = {};
     if (steady && held_) last_ = Held{motion_, {now, located}, *hand, head};
     else last_.reset();
@@ -137,6 +158,8 @@ std::optional<core::Swing> GrenadeGrip::Track(std::uint64_t now, std::uint64_t l
 }
 
 void GrenadeGrip::ForgetHand() {
+    pin_ = {};
+    pin_click_ = false;
     motion_ = {};
     sample_.reset();
     last_.reset();

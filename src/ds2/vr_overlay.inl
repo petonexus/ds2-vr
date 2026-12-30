@@ -382,7 +382,9 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
     overlay.keep = open && panel->CanKeep();  // never carry over another page or a different use of this slot
     overlay.draw = overlays[kRayPlace].draw = nullptr;
     const auto count = scope.shown() || gear.open() ? 0 : photo.left(now);
-    if ((!open && !scope.shown() && !wrist_screen && !sight && !compass.heading() && !entry && !project_label && !ladder_dot && !edge_light && !lean_light.side() && !cargo_view.list_shown() && !cargo_view.label() && !prompts.shown() && !count && !like_sign.plane && !tip.shown && !tip.wheel.card()) || !panel_picture) return;
+    const bool idle = !open && !scope.shown() && !wrist_screen && !sight && !compass.heading() && !entry && !project_label && !ladder_dot && !edge_light && !lean_light.side() && !cargo_view.list_shown() && !cargo_view.label() && !prompts.shown() && !count && !like_sign.plane && !tip.shown && !tip.wheel.card();
+    const auto observer = Observer(core::HeadFromEyes(xr::ToEyes(frame.views)), idle && panel_picture && xr::Tracked(frame, true), now);
+    if ((idle && !observer) || !panel_picture) return;
     auto place = panel->plane();
     overlay.image_width = overlay.width = render::kPanelWidth;
     overlay.image_height = overlay.height = render::kPanelHeight;
@@ -495,6 +497,10 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
         overlay.height = render::kTipHeight;
         place = tip.plane;
         overlay.shown = [this, &notices, now] { ++notices; tip.wheel.Drew(now); };
+    } else if (observer) {
+        panel->ui().Observer(*observer);
+        overlay.width = overlay.height = render::kCountSize;
+        place = core::CountBelow(core::HeadFromEyes(xr::ToEyes(frame.views)));
     } else if (!project_label) {
         overlay.width = panel->ui().EdgeLight(edge_light->left, edge_light->right, edge_light->apart / core::kEdgeLightWidth);
         overlay.height = render::kEdgeHeight;
@@ -740,6 +746,9 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
     out.compass.Point(compact ? RideHeading(head, *out.body, now) : std::nullopt);
     const bool whole = out.reader.Whole(ear || places, image.picture ? image.picture->id : 0, image.picture ? image.picture->tag : 0);
     AimRideMark(visor == xr::RideVisor::Full && whole && LastForcedView(now).marks, now);
+    AimCompassMark(ear && !places && available && whole && LastForcedView(now).marks && out.body->shows_interface() &&
+                   visor == xr::RideVisor::Hidden && !out.scope.shown() && !out.body->sight() && !out.cargo_view.list_shown() &&
+                   !out.photo.left(now) && out.body->hand_free(0) && out.body->hand_free(1), now);
     if (ear || places) {
         if (!places && !out.compass.heading()) AskForMarks(now, listens ? CompassRequest::Native : CompassRequest::Keep);
         out.overlays[0].draw = out.overlays[3].draw = nullptr;  // both are in the whole picture already, and so are the notices

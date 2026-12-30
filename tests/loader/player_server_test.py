@@ -468,7 +468,7 @@ def exercise(server):
     turns = {row["key"]: row["value"] for row in action("state")["fields"]}
     assert (turns["smooth_turn_dps"], turns["turn_degrees"]) == (0, 30)
     assert again["presets"] == {
-        "immersive": dict(scene_way=2, auto_reload=0, magazine_on_b=1, immersive_grenades=1, immersive_climbing=1),
+        "immersive": dict(scene_way=2, auto_reload=0, magazine_on_b=1, physical_reload=1, immersive_grenades=1, immersive_climbing=1),
         "comfort": dict(scene_way=1, wrist_always=1, watch_buzz=1, tips_when=1, immersive_climbing=0),
     }
     changed = action("preset", revision=again["revision"], preset="immersive", keys=["scene_way", "magazine_on_b"])

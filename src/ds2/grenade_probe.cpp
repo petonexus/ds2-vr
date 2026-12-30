@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "core/grenade_state.h"
+#include "core/menu_switch.h"
 #include "decima/grenade_spawn.h"
 #include "decima/placement_aim.h"
 #include "ds2/boomerang.h"
@@ -22,6 +23,7 @@ namespace ds2 {
 namespace {
 
 bool g_hooked = false;
+core::MenuSwitch g_pin{false};
 std::atomic<bool> g_ready = false, g_throw_ready = false, g_fire_ready = false;
 std::atomic<bool> g_preview_ready = false, g_limits_ready = false, g_mark_ready = false;
 std::optional<decima::GunTables> g_tables;
@@ -254,6 +256,7 @@ std::string Triple(const auto& value) {
 
 void StartGrenadeProbe(const live::Host& host) {
     if (g_hooked) return;
+    g_pin = host.value ? host.value("grenade.pin", 0) : nullptr;
     g_hooked = true;
     g_tables = decima::ResolveGunTables();
     auto* target = Find(host, decima::kGrenadeCreate);
@@ -276,6 +279,7 @@ void StartGrenadeProbe(const live::Host& host) {
 }
 
 void StopGrenadeProbe() {
+    g_pin = nullptr;
     g_ready = g_throw_ready = g_fire_ready = false;
     g_preview_ready = g_limits_ready = g_mark_ready = false;
     StopLaunchPreview();
@@ -314,7 +318,9 @@ void FollowGrenade(core::Json& reply, std::uintptr_t player, const decima::Gun& 
     }
     reply.Add("grenade", gun.id).Add("grenade_swing", swinging).Add("grenade_aimed", gun.state == 4)
         .Add("grenade_throwing", core::GrenadeThrowing(gun.state));
-    if (decima::GripOf(gun) == decima::WeaponGrip::Boomerang) SayBoomerang(reply, now, true);
+    const auto kind = decima::GripOf(gun);
+    if (kind == decima::WeaponGrip::Boomerang) SayBoomerang(reply, now, true);
+    else if (kind == decima::WeaponGrip::Grenade && g_pin.On() && Immersive()) reply.Add("grenade_pin", true);
     const std::lock_guard lock(g_mutex);
     CurrentPlayer(reinterpret_cast<const void*>(player));
     g_trace.See(now, gun.state);

@@ -74,4 +74,14 @@ int main() {
             Check(v.pos.x > 0 && v.pos.x < render::kAimDotSize && v.pos.y > 0 && v.pos.y < render::kAimDotSize, "dot fits its own texture");
     ui.LadderAimDot();
     Check(dot == ui.picture(), "the dot follows the head without repainting");
+    for (unsigned direction = 0; direction < 24; ++direction) {
+        ui.Observer(direction);
+        const auto sign = ui.picture();
+        Check(ui.draw_data()->TotalVtxCount > 0 && sign != dot, "the observer is a separate visible sign");
+        for (const auto* list : ui.draw_data()->CmdLists)
+            for (const auto& v : list->VtxBuffer)
+                Check(v.pos.x > 0 && v.pos.x < render::kCountSize && v.pos.y > 0 && v.pos.y < render::kCountSize, "no cropped sector");
+        ui.Observer(direction);
+        Check(sign == ui.picture(), "same bearing reuses the picture");
+    }
 }

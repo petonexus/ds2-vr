@@ -70,6 +70,7 @@ bool ReloadMotion::Wait(std::uint64_t now, const GripSample& hands, bool grip_ac
         tick_ = {};
         props_.ready = false;
         props_.contact.reset();
+        props_.approach.reset();
         props_.last.reset();
     }
     aimed_since_.reset();
@@ -83,7 +84,7 @@ bool ReloadMotion::Outlasts(std::uint64_t now, bool busy) {
 }
 
 bool ReloadMotion::Press(std::uint64_t now, std::uint16_t weapon, const Pose& eyes, const GripSample& hands, bool grip_active,
-                         bool long_gun, bool supporting, bool allow_rack, bool aimed, bool offered, bool drum) {
+                         bool long_gun, bool supporting, bool allow_rack, bool aimed, bool offered, bool drum, bool physical) {
     const auto cancel = [&](const char* why = nullptr) {
         if (why && (carry_ || pending_)) refusal_ = why;
         carry_.reset();
@@ -256,11 +257,16 @@ bool ReloadMotion::Press(std::uint64_t now, std::uint16_t weapon, const Pose& ey
         const auto slot = well + below * std::clamp(Dot(hand - well, below), 0.f, kStandsOut);
         const bool ready = elapsed >= 120 && travel >= .15f &&
             (Length(hand - slot) <= kNearWell || (gap.y >= .09f && gap.y <= .24f && std::hypot(gap.x, gap.z) <= .15f));
-        if (ready && !props_.ready) tick_ = {.52f, 35};
+        const bool firm = physical && !drum;
+        if (ready && !props_.ready && !firm) tick_ = {.52f, 35};
         props_.ready = ready;
-        if (!drum && left.grip > kOpened) {
+        if (!drum && (firm || left.grip > kOpened)) {
+            if (!before || now - *before > kGapMs) {
+                props_.approach.reset();
+                if (firm) props_.contact.reset();
+            }
             const bool touched = props_.contact.has_value(), flush = touched && props_.contact->flush;
-            props_.Guide(long_gun, *hands.grips[0], fist);
+            props_.Guide(long_gun, *hands.grips[0], fist, firm);
             if (props_.contact && props_.contact->flush && !flush) tick_ = StrongerTick(tick_, {.60f, 28});
             else if (props_.contact && !touched) tick_ = StrongerTick(tick_, {.28f, 20});
         }
@@ -269,8 +275,10 @@ bool ReloadMotion::Press(std::uint64_t now, std::uint16_t weapon, const Pose& ey
         constexpr float kAtDrum = .18f;
         const bool arrived = drum && ready && Length(hand - slot) <= kAtDrum;
         if (left.grip > .35f && !arrived) return false;
-        // Fingers open while the hand is already leaving.
-        if (!c.ready || now - c.ready > 250) return cancel("released_away_from_gun");
+        // The opening itself can finish a push. In physical mode no old proximity or partial contact can load.
+        if (firm) {
+            if (!props_.contact || !props_.contact->flush) return cancel("magazine_not_seated");
+        } else if (!c.ready || now - c.ready > 250) return cancel("released_away_from_gun");
         props_.seat = now;
         props_.ready = false;
         carry_.reset();

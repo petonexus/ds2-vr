@@ -37,14 +37,15 @@ struct Lift {
     core::Vec3 hip{-.24f, -.68f, -.10f};
     core::Vec3 Well() const { return right.position + (rifle ? core::Vec3{0, -.084f, -.102f} : core::Vec3{0, -.062f, 0}); }
     core::Vec3 Palm() const { return rifle ? core::Vec3{.026f, .038f, -.008f} : core::Vec3{.013f, .056f, -.008f}; }
+    bool physical = false;
     bool Send(core::Vec3 at, float grip, core::Quat twist = {}) {
         hands.grips[0] = core::Pose{core::Multiply(twist, right.orientation), at};
         hands.grips[1] = right;
         hands.curls[0].grip = grip;
         hands.time += 20;
-        return reload.Press(hands.time, 12, {}, hands, true, rifle);
+        return reload.Press(hands.time, 12, {}, hands, true, rifle, false, true, true, true, false, physical);
     }
-    explicit Lift(bool long_gun) : rifle(long_gun) {
+    explicit Lift(bool long_gun, bool firm = false) : rifle(long_gun), physical(firm) {
         Send(hip, 0);
         Send(hip, 1);
         const auto end = Well() - Palm() + core::Vec3{0, -.12f, 0};
@@ -121,6 +122,21 @@ void NativeSeat() {
     Check(core::Length(stale.position - closed.position) == 0, "a tracking gap cannot retain a fitted palm");
     auto halfway = closed;
     halfway.position.y -= core::MagazineMotion::Depth(true) * .5f;
+    // A stable grip partway into the rifle can give the mount before the player opens at the click.
+    core::MagazineFit early;
+    auto sample = seen;
+    for (unsigned t = 1000; t <= 1140; t += 20) {
+        sample.tick = t;
+        sample.spare = core::Placed(room, core::Placed(halfway, in_hand));
+        auto hand = halfway;
+        early.Draw(t, sample, room, right, hand, true);
+        Check(core::Length(hand.position - halfway.position) <= .5f * core::Length(fitted.position - end.position) + .0001f,
+              "an early fit may not draw a half-inserted spare past half the correction");
+    }
+    auto click = closed;
+    early.Draw(1160, sample, room, right, click, true);
+    Check(core::Length(core::Placed(room, core::Placed(click, in_hand)).position - mounted.position) < .0001f,
+          "after a measured approach, the first sample at the stop reaches the real mount");
     const auto part = core::Length(draw(1250, halfway).position - halfway.position);
     Check(std::abs(part - .5f * core::Length(fitted.position - end.position)) < .0001f,
           "the glove gives back the fit as the hand pulls down the guide");
@@ -157,6 +173,15 @@ void TwistAtTheStop(bool rifle) {
         Check(!p.Send(crossed, 1, twist) && p.reload.motion().contact && !p.reload.motion().contact->flush,
               "the retention allowance cannot keep a twisted spare flush");
         Check(p.Send(crossed, 0, twist) && p.reload.Seated(p.hands.time), "the usual release assist is still available");
+        for (int i = 1; i <= 4; ++i) {
+            p.Send(p.hip, 0);
+            const auto shown = p.reload.Show(*p.hands.grips[0], p.right);
+            Check(shown.fresh.has_value(), "the turning spare remains visible during the release");
+            const auto offset = shown.fresh->position - p.Well();
+            const bool straight = std::abs(shown.fresh->orientation.w) > .99999f;
+            Check(straight || offset.y <= -core::MagazineMotion::Depth(rifle), "untwist below the opening before sliding in");
+            if (i == 4) Check(straight && core::Length(offset) < .002f, "assisted insertion finishes on time");
+        }
 
         // Turning both controllers together leaves the same fit, regardless of the world heading.
         const core::Pose turn{twist, {}};
@@ -166,6 +191,40 @@ void TwistAtTheStop(bool rifle) {
         motion.ready = true;
         motion.Guide(rifle, hand, gun);
         Check(motion.contact && motion.contact->flush, "a common rotation preserves alignment");
+    }
+}
+
+void FastInsertion(bool rifle) {
+    for (const float side : {0.f, .060f}) {
+        Lift p(rifle);
+        p.Hold({side, -.105f, 0});
+        p.hands.time += 30;
+        const auto at = p.Hold({side, .030f, 0});
+        const auto& contact = p.reload.motion().contact;
+        Check(contact && p.reload.TakeTick().Any(), "a fast lift cannot skip the opening between samples");
+        if (!side) Check(contact->flush && core::Length(at) < .001f, "an aligned push stops flush");
+        else Check(!contact->flush && at.y <= -core::MagazineMotion::Depth(rifle), "a fast offset push stays below the gun");
+        p.Hold({side, .032f, 0});
+        Check(!p.reload.TakeTick().Any(), "a sustained fast push does not repeat the contact pulse");
+        p.Hold({side, -.105f, 0});
+        Check(!p.reload.motion().contact, "the spare can still be withdrawn");
+    }
+    // The gun can move across the spare in the same interval. Test the actual crossing, not only the endpoint.
+    Lift beside(rifle);
+    beside.Hold({.13f, -.105f, 0});
+    beside.hands.time += 30;
+    Check(beside.Hold({.02f, .030f, 0}).y > .025f && !beside.reload.motion().contact,
+          "passing beside the opening from outside cannot pull the palm onto the gun");
+    for (const bool lost : {false, true}) {
+        Lift stale(rifle);
+        stale.Hold({0, -.105f, 0});
+        if (lost) {
+            stale.hands.grips[0].reset();
+            stale.hands.time += 20;
+            Check(stale.reload.Wait(stale.hands.time, stale.hands, true), "the closed grip survives a brief loss");
+        } else stale.hands.time += 70;
+        Check(stale.Hold({0, .030f, 0}).y > .025f && !stale.reload.motion().contact,
+              "no crossing inferred through missing tracking or a long frame");
     }
 }
 
@@ -201,6 +260,60 @@ void ReleaseBesideTheSlot(bool rifle) {
     }
 }
 
+void PhysicalRelease(bool rifle) {
+    const float depth = core::MagazineMotion::Depth(rifle);
+    for (const auto offset : {core::Vec3{.060f, -.025f, 0}, core::Vec3{0, -.025f, 0}, core::Vec3{.110f, -.060f, 0}}) {
+        Lift p(rifle, true);
+        p.Hold(offset);
+        Check(!p.Send(p.hands.grips[0]->position, 0) && !p.reload.motion().seat && !p.reload.Carrying(p.hands.time),
+              "in physical mode an offset or partly inserted spare does not load on opening");
+    }
+    Lift twist(rifle, true);
+    const core::Quat reversed{0, 1, 0, 0};
+    const auto wrong = twist.Well() - core::Rotate(reversed, twist.Palm());
+    twist.Send(wrong, 1, reversed);
+    Check(!twist.Send(wrong, 0, reversed) && !twist.reload.motion().seat, "no assisted turn in physical mode");
+
+    Lift tilted(rifle, true);
+    const core::Quat pitched{.19f, 0, 0, .9817841f};
+    const auto beside = tilted.Well() + core::Vec3{.060f, -.045f, 0} - core::Rotate(pitched, tilted.Palm());
+    tilted.Send(beside, 1, pitched);
+    const auto blocked = tilted.reload.Show(*tilted.hands.grips[0], tilted.right).fresh;
+    const auto corner = core::Rotate(pitched, {0, depth, rifle ? -.036f : -.021f});
+    Check(blocked && blocked->position.y + corner.y <= tilted.Well().y, "tilting cannot push a corner through the rim");
+
+    Lift stale(rifle, true);
+    stale.Hold({0, -.04f, 0});
+    stale.Hold({0, 0, 0});
+    stale.hands.time += 90;
+    Check(!stale.Send(stale.hands.grips[0]->position, 0), "a stale stop cannot load after a tracking gap");
+
+    Lift immediate(rifle, true);
+    immediate.Hold({0, -depth / 2, 0});
+    immediate.reload.TakeTick();
+    const auto end = immediate.Well() - immediate.Palm();
+    Check(immediate.Send(end, 0) && immediate.reload.Seated(immediate.hands.time) && immediate.reload.TakeTick().amplitude >= .60f,
+          "the last push and the release can be in the very same sample");
+    const auto first = immediate.reload.motion().seat;
+    immediate.right.position.x += .06f;
+    immediate.Send(immediate.hip, 0);
+    const auto shown = immediate.reload.Show(*immediate.hands.grips[0], immediate.right);
+    Check(shown.fresh && core::Length(shown.fresh->position - immediate.Well()) < .001f &&
+          immediate.reload.motion().seat == first && !immediate.reload.TakeTick().Any(), "one click and retention on the moving gun");
+
+    Lift back(rifle, true);
+    back.Hold({0, -depth / 2, 0});
+    back.Hold({0, 0, 0});
+    back.Hold({0, -.11f, 0});
+    Check(!back.Send(back.hands.grips[0]->position, 0), "pulling back invalidates the previous stop immediately");
+
+    Lift missed(rifle, true);
+    missed.Hold({.110f, -.110f, 0});
+    missed.hands.time += 40;
+    missed.Hold({0, .010f, 0});
+    Check(!missed.Send(missed.hands.grips[0]->position, 0), "a sideways shortcut past the rim cannot earn a seat");
+}
+
 void Glove(bool rifle) {
     Lift p(rifle);
     const auto stop = p.Hold({.06f, -.025f, 0});
@@ -229,9 +342,11 @@ void Glove(bool rifle) {
 int main() {
     for (const bool rifle : {false, true}) {
         Contact(rifle);
+        FastInsertion(rifle);
         TwistAtTheStop(rifle);
         LostContact(rifle);
         ReleaseBesideTheSlot(rifle);
+        PhysicalRelease(rifle);
         Glove(rifle);
     }
     NativeSeat();

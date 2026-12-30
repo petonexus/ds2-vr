@@ -18,7 +18,7 @@ namespace core {
 enum class Idea : std::size_t {
     Map, Ladder, Collect, Label, List, Guard, Goal, Touch, Beside, Mark, Boomerang,
     Raised, Side, Slap, FarHands, MapBoth, CargoWords, BodyStays, Sign, VehicleFire, Items, BoardJump, Spray, ThumbUp, LikeSign,
-    CaseWrist, WalkOneEye,
+    CaseWrist, WalkOneEye, GoalPulse,
     Count
 };
 
@@ -58,6 +58,7 @@ inline constexpr std::array<IdeaRow, static_cast<std::size_t>(Idea::Count)> kIde
     {"idea.likesign", 1},        // a small thumb rises from the hand whose like the game took: never seen
     {"idea.casewrist", 1},       // the most worn case above the left watch while the spray is in the right hand
     {"own.arms", kArmsStart, kRow, 2},  // a walk with the arms in view keeps one eye (ds2/one_eye.h). Never 1 from here: a punch is not clean with one eye (SEEN, S020)
+    {"idea.goal_pulse", 0},      // a quiet tap as the extended left controller points at the current mission goal
 }};
 
 class Ideas {

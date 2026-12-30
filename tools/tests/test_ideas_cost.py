@@ -22,7 +22,8 @@ class IdeasCost(unittest.TestCase):
 
     def test_it_reads_every_idea_from_the_table_of_the_mod(self):
         ideas = ideas_cost.rows_of_ideas()
-        self.assertEqual(len(ideas), 26)
+        self.assertEqual(len(ideas), 27)
+        self.assertEqual(ideas["idea.goal_pulse"], "0")
         self.assertLessEqual({"idea.map", "idea.boomerang"}, set(ideas))
 
     def test_ideas_that_cost_nothing_pass_and_start_again_as_their_rows_say(self):

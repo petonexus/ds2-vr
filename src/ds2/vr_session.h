@@ -89,6 +89,7 @@ struct VrPorts {
 
 class VrSession {
 public:
+    static inline const std::atomic<double>* spotter_test = nullptr;
     explicit VrSession(VrPorts ports);
     ~VrSession();  // waits for the GPU and for its thread
     VrSession(const VrSession&) = delete;

@@ -13,6 +13,8 @@ void VrSession::Output::MapControls(const VrPorts& ports) {
 
 void VrSession::Output::Idle(bool may, const core::Pose& head, const xr::StereoFrame& frame, const VrPorts& ports) {
     const auto now = GetTickCount64();
+    const auto marker = CompassFeedback(now);
+    if (may) idle_ticks[1] = core::StrongerTick(idle_ticks[1], marker);
     const bool was = scope.looks_far();
     const bool free = may && body->hand_free(0) && body->hand_free(1) && core::Ideas::On(core::Idea::FarHands);
     const bool pushed = scope.HearPushes(free && xr::Tracked(frame, true), head, controllers, now);
@@ -32,6 +34,44 @@ void VrSession::Output::Idle(bool may, const core::Pose& head, const xr::StereoF
         photo_card.Show(std::move(thumb));
         idle_ticks[0] = core::Tick{.4f, 25};  // the hand where it shows
     }
+}
+
+std::optional<unsigned> VrSession::Output::Observer(const core::Pose& head, bool world, std::uint64_t now) {
+    const auto* bearing = VrSession::spotter_test;
+    if (!bearing || !spotter.Sample(now, bearing->load(std::memory_order_relaxed),
+            world && body && body->world_buttons() && body->head_taken() && controllers.focused)) return {};
+    const auto view = RideHeading(head, *body, now);
+    return view ? spotter.Direction(view->heading) : std::nullopt;
+}
+
+core::Tick VrSession::Output::PointAtGoal(bool allowed, const core::Pose& head, std::uint64_t now) {
+    const auto& aim = controllers.pose.left.aim;
+    const auto& hand = controllers.input.left;
+    const auto offset = aim.pose.position - head.position;
+    const bool pointing_now = allowed && core::Ideas::On(core::Idea::GoalPulse) && controllers.focused &&
+        hand.active && !hand.squeeze_inactive && !hand.trigger_inactive && hand.lost_pressure <= .4f &&
+        hand.squeeze >= 0 && hand.squeeze < .20f && hand.trigger >= 0 && hand.trigger < .20f &&
+        aim.valid && aim.tracked && std::hypot(offset.x, offset.z) >= .40f && body->hand_free(0) &&
+        !body->unstable() && !body->arms_open() && !body->magazines().pickup && !body->shows_interface() &&
+        !RideCamera() && !CurrentBoardVisit();
+    const auto* player = pointing_now ? RestPlayer(now) : nullptr;
+    if (player != pointing_player || !player || now < pointing_read) {
+        pointing_player = player;
+        pointing = {};
+        direction_tick = {};
+        pointing_read = 0;
+    }
+    if (!player) return {};
+    if (!pointing_read || now - pointing_read >= 250) {
+        static const auto tables = decima::ResolveMissionOrderTables();
+        pointing_read = now;
+        pointing.mission = 0;
+        if (tables) {
+            const auto orders = decima::ReadMissionOrders(*tables, nullptr, &pointing.mission);
+            if (orders.empty() || !orders.front().current || RestPlayer(now) != player) pointing.mission = 0;
+        }
+    }
+    return direction_tick.Point(now, pointing.mission, pointing.Point(aim.pose, head, *body, now));
 }
 
 // For each hand the one that goes first.
@@ -63,6 +103,10 @@ void VrSession::Output::DoWheel(const VrPorts& ports) {
 
 void VrSession::Output::PrepareRide(bool eligible, bool full) {
     may_enter = eligible;
+    body->SetBoardPiece(eligible && controllers.focused && !scope.shown() ? BoardPieceNow() : std::nullopt);
+    const bool walking = eligible && !scope.shown() && !gear.open() && !cargo_view.list_shown() &&
+                         body->shows_interface() && !body->sight() && CompassMarkOpen(GetTickCount64());
+    body->SetCompassMark(walking ? &TapCompassMark : nullptr);
     body->SetRideVisor(full, RideCamera() || CurrentBoardVisit(),
                        full && may_enter && body->shows_interface() && !scope.shown() && RideMarkReady(GetTickCount64()));
     const auto& left = controllers.input.left;

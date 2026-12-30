@@ -247,6 +247,8 @@ Aponte com a mão direita e use o gatilho direito para escolher Ajustes → Cent
 Aguarde Centralizado e feche com B. Se mudar de posição ou se a centralização falhar, mantenha os dois
 controles à vista do visor, reabra o painel e tente de novo.
 Para ajustar a altura a pé, abra Ajustes → Conforto → Altura da câmera.
+Segure o Grip esquerdo perto da orelha esquerda. A pé e com as mãos vazias, olhe para um ponto e
+aperte o gatilho direito para marcá-lo. Uma vibração confirma o marcador. Duas indicam que ele não foi confirmado.
 Enquanto anda, toque no botão Menu escolhido para abrir o painel. Segure para abrir o menu do jogo.
 Nos menus do jogo ou ao interagir no quarto, segure Menu por um segundo para abrir o painel do mod.
 Durante uma cena ativa, o próprio jogo recebe o botão. Espere a cena terminar para abrir o painel.
@@ -309,6 +311,8 @@ por um instante, sentado ou em pé. Incline o tronco e a cabeça juntos para o l
 Volte ao centro para seguir em linha reta. O analógico esquerdo tem prioridade.
 Depois de usá-lo, centralize o corpo e o analógico antes de se inclinar outra vez.
 Se você se sentar ou levantar no trajeto, pare e use Ajustes → Centralizar na nova posição.
+Na prancha, pare ou diminua a velocidade perto de uma caixa. Quando a opção aparecer, abaixe a mão
+aberta para o lado que vibrar e aperte Grip. Você também pode usar A.
 
 MIRA COM ARMAS LONGAS
 No visor, abra Ajustes → Experimental → Inércia leve na mira. A opção vem desligada.
@@ -320,6 +324,10 @@ Com a recarga manual ativa, aperte B para ejetar um carregador removível antes 
 Segure o Grip esquerdo no quadril e leve o novo carregador por baixo da arma. Se a ponta parar na borda,
 abaixe um pouco e alinhe a peça. Se afastar a peça com o Grip apertado, ela continua na mão.
 Solte o Grip junto ao encaixe. No fuzil, puxe o ferrolho. Na pistola, basta encaixar o carregador.
+
+Em Combate e recarga, desative Recarga automática e selecione Inserção física do carregador.
+Levante o carregador por baixo e empurre-o em linha reta para dentro da arma até sentir o encaixe.
+Depois, abra a mão. Se ele prender na borda, abaixe-o e tente novamente. Em um fuzil, puxe o ferrolho.
 
 QUARTO PRIVADO
 Confira Ajustes → Conforto → Quarto em primeira pessoa no visor. Com a opção desligada, o quarto fica

@@ -9,6 +9,7 @@
 #include <optional>
 
 #include "core/stance.h"
+#include "decima/hand_state.h"
 #include "ds2/arm_sample_trial.h"
 #include "ds2/level_frame.h"
 
@@ -304,6 +305,35 @@ void HisShouldersGoLowerOnTheBoardToo() {
     Check(std::abs(today.shoulders.z - lower.shoulders.z - .06f) < .01f && std::abs(today.hips.z - lower.hips.z - .06f) < .01f, "the whole trunk goes down by what he asks for");
 }
 
+void PickupGivesBackTheFingers() {
+    auto pose = Rider(0);
+    pose.map = {123, 16, {1, 2, 3, 6, 7, 8}};
+    for (const std::size_t shoulder : {0u, 3u}) {
+        pose.joints[shoulder + 1].model = pose.joints[shoulder].model - Vec3{0, 0, .28f};
+        pose.joints[shoulder + 2].model = pose.joints[shoulder + 1].model + Vec3{0, .24f, 0};
+    }
+    ds2::ArmSampleTrial trial;
+    Check(trial.Begin(1000, 5, 5000), "start a pose lease on the board");
+    ds2::ArmPacket input{};
+    input.id = trial.id();
+    input.tick = 1000;
+    input.head = kRest;
+    input.grips = {core::Pose{{}, {-.28f, -.5f, -.20f}}, core::Pose{{}, {.28f, -.5f, -.20f}}};
+    decima::HandState rider{};
+    rider.action = 14;
+    for (const auto carrying : {true, false}) {
+        rider.cargo[0] = carrying;
+        for (int i = 0; i < 50; ++i) {
+            input.tick += 10;
+            Check(trial.Submit(input, input.tick) == ds2::ArmPacketReply::Accepted, "accept tracked hands");
+            Check(trial.Observe(pose, kEyes, decima::HoldingHands(rider, true), input.tick, {}, ds2::ArmView::Board), "solve both arms");
+        }
+        const auto moves = ds2::MovesOf(*trial.report().current, true, false);
+        Check(moves.arms[0] && moves.arms[1] && moves.arms[1]->own > .99f, "the free hand keeps its tracked fingers");
+        Check(carrying ? moves.arms[0]->own < .01f : moves.arms[0]->own > .99f, "after stowing, the grasp yields to the actual grip");
+    }
+}
+
 void WithoutLegsNothing() {
     ds2::BoardCalm calm;
     auto native = Rider(0);
@@ -321,5 +351,6 @@ int main() {
     ADeepBendDoesNotLetHimGo();
     ABoardThatLeansDoesNotLeanTheTrunkInTheView();
     HisShouldersGoLowerOnTheBoardToo();
+    PickupGivesBackTheFingers();
     WithoutLegsNothing();
 }

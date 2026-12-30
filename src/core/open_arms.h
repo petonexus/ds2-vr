@@ -38,6 +38,11 @@ public:
         if (!allowed || now < last_) *this = {};
         last_ = now;
         if (!allowed) return false;
+        // The first usable pose after a gap must earn a new hold before it gets the bent-elbow margin.
+        if (since_ && now - seen_ > kLostMs) {
+            since_.reset();
+            holding_ = false;
+        }
         if (falls) fell_ = now;
         const bool warned = fell_ && now - *fell_ <= kSteadyMs;
         if (!holding_ && !moving && !warned) {
@@ -51,7 +56,7 @@ public:
                 began_at_ = up;
             }
             seen_ = now;
-        } else if (!holding_ || Seen(hands) || now - seen_ > kLostMs) {
+        } else if (!holding_ || Seen(hands)) {
             since_.reset();
         }
         return holding_ = since_ && now - *since_ >= kSettleMs;

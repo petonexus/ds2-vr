@@ -1,5 +1,7 @@
 // Which way the arrow on the watch points, and how the distance is written (#139).
 #include "core/goal_arrow.h"
+#include "core/goal_pulse.h"
+#include "core/spotter.h"
 
 #include <cmath>
 #include <cstdio>
@@ -34,6 +36,26 @@ bool Near(float a, float b) { return std::abs(std::remainder(a - b, 360.f)) < .0
 }  // namespace
 
 int main() {
+    core::Spotter seen;
+    Check(!seen.Sample(0, -1, true) && !seen.Sample(1, 360, true), "no direction without a real bearing");
+    Check(seen.Sample(10, 90, true) && seen.Direction(0) == 6u && seen.Direction(90) == 0u &&
+          seen.Direction(180) == 18u && seen.Direction(270) == 12u, "east stays east through head turns");
+    Check(!seen.Sample(1410, 90, true) && !seen.Sample(1420, 90, true), "no stale replay");
+    Check(seen.Sample(1430, 359, true) && seen.Direction(1) == 0u, "north wraps");
+    Check(!seen.Sample(1440, 359, false) && !seen.Sample(1450, 359, true), "a menu cancels the cue");
+    Check(seen.Sample(1460, 45, true) && !seen.Sample(1000, 45, true), "discard a reversed clock");
+    core::GoalPulse pulse;
+    const auto pointingAt = [](int step) { return core::GoalArrow{true, false, step, 100}; };
+    Check(!pulse.Point(10, 42, pointingAt(6)).Any() && !pulse.Point(20, 42, pointingAt(71)).Any(), "ignore a brief crossing");
+    const auto tap = pulse.Point(90, 42, pointingAt(0));
+    Check(tap.Any() && core::StrongerTick(tap, {.2f, 25}).amplitude == .2f, "one low-priority tick across north");
+    Check(!pulse.Point(150, 42, pointingAt(3)).Any() && !pulse.Point(220, 42, pointingAt(0)).Any() &&
+          !pulse.Point(300, 42, pointingAt(0)).Any(), "no repeat on a steady hand or edge jitter");
+    Check(!pulse.Point(310, 42, pointingAt(4)).Any() && !pulse.Point(330, 42, pointingAt(2)).Any() &&
+          pulse.Point(400, 42, pointingAt(1)).Any(), "leaving and coming back earns a new tick");
+    Check(!pulse.Point(420, 42, {true, true}).Any() && !pulse.Point(520, 0, pointingAt(0)).Any(), "no bearing at the goal or without an order");
+    Check(!pulse.Point(530, 42, pointingAt(0)).Any() && !pulse.Point(600, 43, pointingAt(0)).Any() &&
+          !pulse.Point(850, 43, pointingAt(0)).Any() && !pulse.Point(20, 43, pointingAt(0)).Any(), "new goal, missing samples and clock reset");
     // The room: +X right, -Z ahead.
     for (const float below : {0.f, 32.f, 70.f}) {
         const auto ahead = Screen(0, below);

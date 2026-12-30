@@ -229,7 +229,7 @@ struct PanelUi::State {
     using Slot = core::ControlSlot;
     const char* Cap(Slot key) const { return core::ControlLabel(controls, key, language, true); }
     const char* Name(Slot key) const { return core::ControlLabel(controls, key, language); }
-    enum class StaticView { None, Guide, Bar, Sight, Wheel, Reader, Ride, Goal, Zipline, Monitor, Orders, Project, Mark, Ammo, Edge, Scope, Lean, CargoLabel, CargoList, Prompts, Touch, Dark, Count, Tip, Like, Case, Compass, Fps, LadderDot };
+    enum class StaticView { None, Guide, Bar, Sight, Wheel, Reader, Ride, Goal, Zipline, Monitor, Orders, Project, Mark, Ammo, Edge, Scope, Lean, CargoLabel, CargoList, Prompts, Touch, Dark, Count, Tip, Like, Case, Compass, Fps, LadderDot, Observer };
     bool goal_fits = false, tip_fits = false;
     WristDetailCopy wrist_detail_copy{};
     const char* T(const char* en, const char* pt) const { return core::UiText(language, en, pt); }

@@ -40,6 +40,7 @@
 #include "core/punch_motion.h"
 #include "core/put_away.h"
 #include "core/reload_motion.h"
+#include "core/ride_piece.h"
 #include "core/run_carry.h"
 #include "core/run_press.h"
 #include "core/screen_touch.h"
@@ -196,6 +197,8 @@ public:
     }
     // Preserve this edge even if a panel opens and closes without a fresh arm sample.
     void PauseCargo() {
+        board_reach_ = {};
+        board_piece_.reset();
         if (!arms_.id.empty()) for (auto& hand : pressures_) hand.interrupted = true;
     }
     void OnMenu(core::MenuStick menu) {
@@ -243,13 +246,21 @@ public:
     }
     core::LeverState truck_lever() const { return lever_.state(); }
     core::BarState handlebar() const { return bars_.state(); }
-    void SetManualReload(bool on) { manual_reload_ = on; }
+    void SetManualReload(bool on, bool physical = false) {
+        manual_reload_ = on;
+        physical_reload_ = on && physical;
+    }
     // The side that the load pulls him to, while nothing else has the hands.
     core::LeanPull lean(std::uint64_t now) const { return held_ || !InWorld() || arms_.id.empty() || !lean_.Fresh(now) ? core::LeanPull{} : lean_; }
     bool arms_open() const { return moves_.open_arms.holding(); }
     std::uint64_t water_cues() const { return water_cues_; }
     bool unstable() const { return unstable_ && !held_ && InWorld() && !arms_.id.empty(); }
     bool shows_interface() const { return focused_ && !held_ && InWorld() && ears_.marks(); }
+    // Enabled while the walking compass is on screen. Recheck the native offer on every sample of the tap.
+    void SetCompassMark(bool (*offer)(bool first)) {
+        compass_.offer = offer;
+        if (!offer) compass_.armed = false, compass_.press = {};  // keep an owned trigger until it opens
+    }
     // A camera can outlast a delayed arms reply. A generic riding action needs no known model for either display.
     void SetRideVisor(bool full, bool camera, bool can_mark) {
         full_visor_ = full;
@@ -301,6 +312,7 @@ public:
     const core::PromptPick& prompt_pick() const { return moves_.pick; }
     void SetCollects(bool offered) { collects_ = offered; }  // a press of Y would collect now, and could do nothing else
     void SetRidePiece(bool beside) { ride_piece_ = beside; }  // a case beside the board or the motorcycle that A would take
+    void SetBoardPiece(std::optional<core::BoardPiece> piece) { board_piece_ = piece; }
     bool TakeMenuTouch() { return std::exchange(menu_touched_, false); }  // a finger on the watch asked for the game's menu
     // What the game says of taking the vehicle beside him apart, and how much of the hold it has counted.
     void SetTakeApart(core::HoldOffer offer, std::optional<float> share) { apart_ = offer, apart_share_ = share; }
@@ -371,6 +383,7 @@ private:
     void RideZipline(Step& s);
     void ReadRide(Step& s);
     void ReadRideMark(Step& s);
+    void PressCompassMark(Step& s);
     void NoteDeeds(const Step& s);
     void Did(core::Taken what, std::string_view tip) { deeds_.did |= core::LessonBit(what, tip); }
     void Climb(Step& s);
@@ -505,6 +518,11 @@ private:
     bool full_visor_ = true, ride_camera_ = false, carrier_ = false, can_mark_ = false;
     bool visor_armed_ = false, visor_holds_x_ = false;
     core::ActionHold visor_press_;
+    struct {
+        bool (*offer)(bool first) = nullptr;
+        core::ActionHold press;
+        bool armed = false, holds = false;
+    } compass_;
     std::uint64_t vehicle_at_ = 0;  // a missing report never renews the ride
     bool wheel_confirmed_ = false;
     std::array<bool, 2> vehicle_pedal_blocked_{};
@@ -577,7 +595,7 @@ private:
     bool taking_ = false;                   // the hand has asked for the fresh one and has not given it up
     std::uint64_t own_asked_ = 0, own_seated_ = 0;
     const char* reload_refusal_ = "none";
-    bool manual_reload_ = false, ejecting_ = false, left_closed_ = false;
+    bool manual_reload_ = false, physical_reload_ = false, ejecting_ = false, left_closed_ = false;
     bool hand_fed_ = false;  // the gun in the hand takes its magazine from the hip, by the game's last word on it
     bool drum_ = false;      // it is a revolver, with nothing for a hand to show
     bool long_fed_ = true;   // and it is a long one: a pistol's is drawn smaller
@@ -611,6 +629,8 @@ private:
     core::RunPress run_press_;
     core::ArmJump arm_jump_;
     core::BoardJump board_jump_;
+    core::BoardReach board_reach_;
+    std::optional<core::BoardPiece> board_piece_;
     core::BoardBoost board_boost_;
     BoardLean board_lean_;
     bool lean_enabled_ = false;

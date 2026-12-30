@@ -92,6 +92,8 @@ std::optional<SelectedInput> ReadInput(std::uintptr_t player, std::uintptr_t pad
 std::optional<MechanicsOffers> ReadMechanicsOffers(std::uintptr_t player, const RideTables& tables) noexcept;
 // Whether a short press of Y would collect something now, on foot, and could do nothing else.
 bool OnlyCollects(const MechanicsOffers& offers) noexcept;
+// The current short Y belongs only to this piece beside a rider.
+bool OnlyRidePickup(const MechanicsOffers& offers, const RidePickup& piece) noexcept;
 
 // Whether the controller's current page has this button, and, with a page, whether a record was published under it.
 bool ButtonListed(std::uintptr_t controller, unsigned function, std::optional<unsigned> published_page = {}) noexcept;

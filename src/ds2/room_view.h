@@ -1,6 +1,5 @@
-// When the player's room in the ship is seen through the player's eyes: at each of its places, while the game waits there for a
-// choice. From the moment that something is chosen the body gets up and walks by itself, which the flat screen shows, until it has
-// been at the next place for a moment. A setting of the player's asks for it, and the mod has a way back by itself (ds2/room_way.h).
+// The player's eyes at interaction points and during stationary actions in the room. Walking to
+// another place, menus and scenes still belong to the game's screen (ds2/room_way.h).
 #pragma once
 
 #include <array>
@@ -40,6 +39,7 @@ void RoomCaptionShown(render::Interaction guide) noexcept;
 struct RoomNow {
     std::optional<std::uint8_t> shown;
     bool waits = false;  // at a place that is not to be shown yet
+    bool acting = false;
 };
 
 class RoomStay {
@@ -68,9 +68,10 @@ std::string TakeRoomLoss();
 RoomNow SampleRoom(bool drawing, bool clear, std::uint64_t now) noexcept;
 // What RoomShown says from now on. It stays through a frame that takes long, as nothing in the room changes in it, so whoever stops
 // sampling takes it back. End the exploration before a place, or a thread that asks for both finds the open world in between.
-void PublishRoom(std::optional<std::uint8_t> shown) noexcept;
+void PublishRoom(std::optional<std::uint8_t> shown, bool acting = false) noexcept;
 // The place that is shown now, or nothing. From any thread.
 std::optional<std::uint8_t> RoomShown() noexcept;
+bool RoomActing() noexcept;  // the eyes stay at the place, but the animation owns the hands
 // How high the shoulder joints of the body are there as the game poses it, in metres over its root. It is forgotten with the place.
 void NoteRoomShoulders(float height) noexcept;
 std::optional<float> RoomShoulders() noexcept;

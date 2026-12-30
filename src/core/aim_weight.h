@@ -15,7 +15,7 @@ class AimWeight {
 public:
     void Reset() { last_.reset(); }
 
-    Quat Follow(Quat aim, std::uint64_t now, bool supported, std::optional<std::uint64_t> input = {}) {
+    Quat Follow(Quat aim, std::uint64_t now, bool supported, std::optional<std::uint64_t> input = {}, float strength = 1) {
         const float norm = aim.x * aim.x + aim.y * aim.y + aim.z * aim.z + aim.w * aim.w;
         if (!(std::abs(norm - 1) < .003f)) {
             Reset();
@@ -39,11 +39,14 @@ public:
             const float direct = std::min(.75f, .060f * ms) * half_degree;
             const float soft = std::min(.22f * half_degree, .45f * direct);
             if (sine < direct) {
+                const auto raw = aim;
                 constexpr float kTimeMs = 27.f;
                 // Fade the remaining angle from the soft limit to zero. Fading only the fraction
                 // of an ever larger turn can make the next frame overshoot the cutoff, then repeat.
                 const float weight = sine <= soft ? 1.f : (soft / sine) * ((direct - sine) / (direct - soft));
                 aim = Between(aim, pointed_, weight * std::exp(-ms / kTimeMs));
+                // Apply the shoulder blend to the final pose, independently of the small-turn response.
+                if (strength < 1) aim = Between(raw, aim, std::max(0.f, strength));
             }
         }
         last_ = now;

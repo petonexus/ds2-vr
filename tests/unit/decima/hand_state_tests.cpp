@@ -185,6 +185,14 @@ int main() {
     clear(98);
     Put(f.controller, 0x7548, std::int32_t{14});
     Check(holding() == std::array{true, true}, "a vehicle takes both hands");
+    auto rider = *f.Read();
+    Check(HoldingHands(rider, true) == std::array{false, false}, "the board gives empty fingers back to the tracked grips");
+    rider.cargo[0] = true;
+    Check(HoldingHands(rider, true) == std::array{true, false}, "only the hand with cargo keeps its grasp");
+    rider.cargo[0] = false;
+    Check(HoldingHands(rider, true) == std::array{false, false}, "no animated grasp remains after stowing a piece");
+    rider.action = 35;
+    Check(HoldingHands(rider, true) == std::array{true, true}, "even a lingering board report cannot take over a scene");
     Check(!OnZipline(*f.Read()), "the vehicle and zipline actions are distinct");
     Put(f.controller, 0x7548, std::int32_t{15});
     Check(OnZipline(*f.Read()) && holding() == std::array{true, true}, "the native zipline action reserves both hands");

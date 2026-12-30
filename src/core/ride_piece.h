@@ -41,4 +41,49 @@ private:
     std::optional<std::uint64_t> told_;
 };
 
+// A fresh, exclusive pickup offer for a board rider. The longer-lived vibration hint cannot authorize a press.
+struct BoardPiece {
+    std::uint64_t visit;
+    std::uint32_t ticket;
+    Vec3 at;
+    std::size_t side;
+};
+
+class BoardReach {
+public:
+    // The offered hand, relative to the eyes in tracking space. A closed hand passing a case never grabs it.
+    bool Follow(std::uint64_t now, const BoardPiece& piece, Vec3 hand, float grip) {
+        constexpr std::uint64_t kGapMs = 100, kPickupMs = 120;
+        const float out = piece.side ? hand.x : -hand.x;
+        if (!piece.visit || !piece.ticket || piece.side > 1 || !std::isfinite(Length(piece.at)) ||
+            !(grip >= 0 && grip <= 1 && out >= .20f && hand.y <= -.40f && hand.z <= .16f && Length(hand) <= 1.25f)) {
+            *this = {};
+            return false;
+        }
+        if (now < last_ || now - last_ > kGapMs || piece.visit != target_.visit || piece.ticket != target_.ticket ||
+            piece.side != target_.side || Length(piece.at - target_.at) > RidePiece::kSame) {
+            *this = {};
+            target_ = piece;
+        }
+        last_ = now;
+        if (pressed_ && now - *pressed_ < kPickupMs) return true;
+        if (pressed_) {  // publish a neutral sample before another squeeze can begin
+            pressed_.reset();
+            open_ = grip <= .35f;
+            return false;
+        }
+        if (grip <= .35f) open_ = true;
+        if (!open_ || grip < .65f) return false;
+        open_ = false;
+        pressed_ = now;
+        return true;
+    }
+
+private:
+    BoardPiece target_{};
+    std::optional<std::uint64_t> pressed_;
+    std::uint64_t last_ = 0;
+    bool open_ = false;
+};
+
 }  // namespace core

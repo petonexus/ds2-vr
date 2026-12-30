@@ -82,8 +82,19 @@ void Places() {
     Check(fields && fields->state == 0 && fields->waiting == 1 && fields->offers == 5 && fields->first && fields->chosen,
           "the report says why a place does not count");
     Check(!decima::ReadRoomPlace(game.tables), "something was chosen and the body gets up");
+    Check(fields->Place(std::uint8_t{0}) == 0 && !fields->Place(std::uint8_t{1}) && !fields->Place(),
+          "only a stationary action approved at this exact place may keep its camera");
+    Check(!decima::ReadRoomOffers(game.tables, 0, 1), "an action never carries choices forward");
     game.place.Put(0xB1, std::uint8_t{0});  // as 0x2042200 ends a place whose choice goes on
     Check(!decima::ReadRoomPlace(game.tables), "and it walks");
+    Check(!decima::ReadRoomFields(game.tables)->Place(std::uint8_t{0}), "an action cannot keep an ended place alive");
+    for (const auto state : {10, 12, 16, 255}) {
+        game.Begin(static_cast<std::uint8_t>(state));
+        game.Choose(0x2000);
+        Check(!decima::ReadRoomFields(game.tables)->Place(static_cast<std::uint8_t>(state)), "no override for a scene or unknown place");
+    }
+    game.Begin(0);
+    game.place.Put(0xB1, std::uint8_t{0});
     game.Choose(0);
     Check(!decima::ReadRoomPlace(game.tables), "an ended place waits for nothing");
     game.Begin(9);

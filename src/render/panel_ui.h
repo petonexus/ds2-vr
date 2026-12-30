@@ -212,6 +212,7 @@ public:
     bool ProjectGuide(unsigned category, bool can_cycle = true);
     void PlaceMark(bool refused);  // kMarkWidth by kMarkHeight: where the held tool would build
     void LadderAimDot();
+    void Observer(unsigned sector);  // Dev: amber eye and bearing, in a kCountSize square
     // A soft line for each hand, up to 1. One alone fills kEdgeWidth by kEdgeHeight; `apart` counts in kEdgeWidth from the left one to
     // the right one, and the picture is that much wider. Returns its width.
     unsigned EdgeLight(float left, float right = 0, float apart = 0);

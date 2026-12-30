@@ -353,17 +353,27 @@ std::optional<MechanicsOffers> ReadMechanicsOffers(Address player, const RideTab
     return result;
 }
 
-bool OnlyCollects(const MechanicsOffers& offers) noexcept {
-    constexpr unsigned kCollect = 179, kY = 115;
-    if (offers.action != 1 || !offers.whole) return false;
-    bool collects = false;
+static const SelectedInput* ShortY(const MechanicsOffers& offers) noexcept {
+    constexpr unsigned kY = 115;
+    if (!offers.whole) return nullptr;
+    const SelectedInput* selected = nullptr;
     for (std::size_t i = 0; i < kInputFunctions.size(); ++i) {
         const auto& offer = offers.selected[i];
         if (!offer || kInputFunctions[i].button != kY) continue;
-        if (offer->function != kCollect || offer->hold || offer->disabled) return false;
-        collects = true;
+        if (selected || offer->hold || offer->disabled) return nullptr;
+        selected = &*offer;
     }
-    return collects;
+    return selected;
+}
+
+bool OnlyCollects(const MechanicsOffers& offers) noexcept {
+    const auto* input = ShortY(offers);
+    return offers.action == 1 && input && input->function == 179;
+}
+
+bool OnlyRidePickup(const MechanicsOffers& offers, const RidePickup& piece) noexcept {
+    const auto* input = ShortY(offers);
+    return offers.action == 14 && input && input->function == 247 && !piece.refused && piece.ticket && input->ticket == piece.ticket;
 }
 
 }  // namespace decima

@@ -12,6 +12,7 @@
 #include "ds2/beside_head.h"
 #include "ds2/level_frame.h"
 #include "ds2/player_fit.h"
+#include "ds2/virtual_stock.h"
 
 namespace ds2 {
 namespace {
@@ -555,9 +556,9 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
     const bool left_busy = holding[0];
     if (left_busy && !cord) BlockSupport("left hand occupied");
     const bool rifle = weapon.entity && weapon.grip == decima::WeaponGrip::LongGun && reaching[1];
-    const bool weight = rifle && weapon.aimed && on_foot && head_ && grips_[0] && !paused_ && !held && !left_busy &&
-                        !magazine_ && !bolt_ && !bolt_from_ && !on_bolt_ && fit.On(core::FitKey::AimWeight);
-    if (!weight) aim_weight_.Reset();
+    const bool steady = rifle && weapon.aimed && on_foot && head_ && grips_[0] && !paused_ && !held && !left_busy &&
+                        !magazine_ && !bolt_ && !bolt_from_ && !on_bolt_;
+    if (!steady) aim_weight_.Reset();
     if (rifle) {
         // Keep smoothing a voluntary opening. An occupied or untracked hand relinquishes aim immediately.
         if (left_busy || paused_ || !grips_[0]) aim_offset_ = {};
@@ -590,7 +591,17 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
         auto& right = *reaching[1];
         right.orientation = core::Multiply(aim_offset_, right.orientation);
         // Both the IK and the muzzle reference use this pose. Gestures continue to use grips_.
-        if (weight) right.orientation = aim_weight_.Follow(right.orientation, now, wants_support_, *tick_);
+        if (steady) {
+            // Use one angular filter for the saved preference and the Dev trial. The stock
+            // changes only its strength, never the target direction or either hand's position.
+            float weight = fit.On(core::FitKey::AimWeight) ? 1.f : 0.f;
+            if (weight == 0 && virtual_stock.On() && support_ && wants_support_ && torso && !weapon.grenade_launcher && !weapon.heavy) {
+                const auto shoulder = core::Apply(torso->shoulders, pose.joints[3].model);
+                weight = StockContact(weapon.id, right, anchor.FromEyes(shoulder));
+            }
+            if (weight > 0) right.orientation = aim_weight_.Follow(right.orientation, now, wants_support_, *tick_, weight);
+            else aim_weight_.Reset();
+        }
         const auto box = head_ ? decima::ShoulderBox(weapon.id) : std::nullopt;
         aside_ = aside_ + ((box ? BesideHead(*box, right, *head_) : core::Vec3{}) - aside_) * core::Eased(0.f, 1.f, elapsed, kTakeMs);
         right.position = right.position + aside_;
@@ -640,7 +651,7 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
     } else if (magazine_ && magazine) {
         const core::Pose room{core::FromAxes(anchor.right, anchor.up, anchor.back), anchor.eyes};
         // The guide followed the right controller before the rifle moved aside to clear the head.
-        magazine_fit_.Draw(now, *magazine, room, *drawn[1], *reaching[0]);
+        magazine_fit_.Draw(now, *magazine, room, *drawn[1], *reaching[0], fit.On(core::FitKey::PhysicalReload));
     } else if (!magazine_ && !gripped_) {
         magazine_fit_.Open(now, *drawn[1], *reaching[0]);
     } else magazine_fit_ = {};

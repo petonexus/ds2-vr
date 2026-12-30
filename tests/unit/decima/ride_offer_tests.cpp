@@ -428,9 +428,27 @@ void PickupOnARide() {
     Riding f;
     const auto piece = f.Read();
     Check(piece && piece->ticket == 9 && !piece->refused && piece->at.x == 120.5f && piece->at.y == -40.25f && piece->at.z == 7, "the piece and its place");
+    const auto offers = f.Offers();
+    Check(offers && decima::OnlyRidePickup(*offers, *piece), "the board's own pickup is the only short Y");
+    auto changed = *offers;
+    changed.action = 1;
+    Check(!decima::OnlyRidePickup(changed, *piece), "no old offer after dismounting");
+    changed = *offers;
+    changed.whole = false;
+    Check(!decima::OnlyRidePickup(changed, *piece), "a torn selection cannot start a pickup");
+    auto other_piece = *piece;
+    ++other_piece.ticket;
+    Check(!decima::OnlyRidePickup(*offers, other_piece), "the same button now offers a different piece");
+    for (const unsigned other : {178u, 179u, 180u, 181u, 331u, 192u}) {
+        Riding either;
+        either.Publish(other, 10);
+        const auto together = either.Offers();
+        Check(together && decima::OnlyRidePickup(*together, *piece) == (other == 192), "other uses of Y take precedence, X does not");
+    }
     Put(f.pad, Inputs::Offer(247) + 0x16, std::uint8_t{1});
     f.Choose(247);
     Check(f.Read() && f.Read()->refused, "one that nothing has room for is refused");
+    Check(!decima::OnlyRidePickup(*offers, *f.Read()), "a crossed-out piece cannot be grabbed");
     for (int bad = 0; bad < 7; ++bad) {
         Riding other;
         switch (bad) {

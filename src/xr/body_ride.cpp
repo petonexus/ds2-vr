@@ -1,10 +1,51 @@
-// The truck, the motorcycle and the board: whose sticks, pedals and lever these are.
+// The compass on foot and on a ride, and the sticks, pedals and lever of each vehicle.
+#include <utility>
+
 #include "core/body_request.h"
 #include "core/far_mark.h"
 #include "core/ideas.h"
 #include "xr/body_step.h"
 
 namespace xr {
+
+// The walking compass is a second way to mark, independent of the wheel's Look far action. Wait for this
+// sample's hand report, so drawing an item on the same frame still gets the trigger. Never borrow a pedal.
+void BodyFeed::PressCompassMark(Step& s) {
+    auto& mark = compass_;
+    if (!mark.offer && !mark.holds) return;
+    const auto& right = s.thumb;
+    // Menus may supply a synthetic zero. Only a real release returns a taken trigger to the next action.
+    const bool tracked = InWorld() && !held_ && !wheel_open_ && !s.controllers.input.left.menu && s.pedal_tracked[1] &&
+                         !(s.grips.paused & 2) && right.trigger >= 0 && right.trigger <= 1;
+    const bool released = tracked && right.trigger <= .08f;
+    const bool ready = mark.offer && shows_interface() && ride_visor() == RideVisor::Hidden && !carrier_ &&
+        tracked && s.pedal_tracked[0] && !s.grips.paused && !s.centred && s.same_tracking &&
+        !s.pad.keys.buttons && !s.other_buttons && s.physical_keys.left_trigger <= 20 &&
+        !right.squeeze_inactive && right.squeeze <= .2f && !sight_ && !placement_.owns_triggers() && !s.guarding &&
+        !s.strap_in_use && !s.moves && !s.reload && !s.punch && !s.cargo_attack;
+    // A second XR sample in this game tick carries no new hand report. Keep the existing tap or opening, but
+    // leave the decision to the next accepted sample. A menu, lost hand or competing control still cancels it.
+    if (ready && s.duplicate) {
+        if (mark.armed || mark.holds) s.pad.keys.right_trigger = 0;
+        return;
+    }
+    if (released) mark.holds = false;
+    const bool available = ready && core::BareHands(s.arms) &&
+        !core::Clung(s.arms) && !core::Hurt(s.arms) && core::CargoOffered(s.arms) == std::array{false, false};
+    if (!available) mark.armed = false, mark.press = {};
+    // Own even the initial travel, before it could take a strap. A refused pull cannot retry itself.
+    if (mark.armed && !released) mark.holds = true;
+    const bool first = mark.armed && right.trigger >= .55f;
+    if (first) {
+        mark.armed = false;
+        if (mark.offer(true)) mark.press.Begin(core::FarMark::kPress);
+    }
+    const auto tap = mark.press.Buttons(s.located);
+    if (released) mark.armed = available && !tap;
+    if (mark.holds) s.pad.keys.right_trigger = 0;
+    if (tap && !first && !mark.offer(false)) mark.press = {};
+    else s.pad.keys.buttons |= tap;
+}
 
 // X normally dismounts. Take it before the steering controls see an exit, including a hold that outlives the visor.
 // Require a fresh press while the native marker is available. A refused press must never turn into a later action.
@@ -84,6 +125,18 @@ void BodyFeed::JumpBoard(Step& s) {
     if (board_boost_.Follow(s.located, eyes ? std::optional(eyes->y) : std::nullopt, s.pad.keys.right_trigger > 30,
                             (s.physical_keys.buttons & core::kPadLeftStick) != 0, turbo_word_, rides, his))
         s.pad.keys.buttons |= core::kPadLeftStick, Did(core::Taken::Board, "Turbo");
+    // The game can reject a second arms sample at the same tick. It neither starts nor cancels a tracked squeeze.
+    const auto piece = std::exchange(board_piece_, std::nullopt);
+    const bool current = s.reported_vehicle == true && s.weapon == false;
+    if (rides && his && (current || s.duplicate) && s.same_tracking && eyes && piece && piece->side < 2 &&
+        !s.other_buttons && !s.pad.keys.buttons && !wheel_open_ && !shows_interface() && !pad_.id.empty() &&
+        !s.controllers.input.left.menu && !s.grips.paused && core::Ideas::On(core::Idea::Beside)) {
+        const auto side = piece->side;
+        const auto& hand = side ? s.controllers.input.right : s.controllers.input.left;
+        if (!hands[side] || !hand.active || hand.squeeze_inactive) board_reach_ = {};
+        else if (!s.duplicate && board_reach_.Follow(s.located, *piece, *hands[side] - *eyes, hand.squeeze))
+            s.pad.keys.buttons |= core::kPadY;
+    } else board_reach_ = {};
     if (!lean_enabled_) return;
     const auto& rotation = s.eyes_before_turn.rotation;
     if (s.reported_vehicle && !board_) board_lean_ = {};

@@ -23,7 +23,7 @@ constexpr ControlTranslation kPortuguese[] = {
     {"Left X", {"X da esquerda", "Converse, interaja, suba em um veículo ou descanse. Siga o aviso na tela para tocar ou segurar.", "X"}},
     {"Door, vehicle or terminal", {"Porta, veículo ou terminal", "Quando aparecer o X, estenda uma mão e feche devagar. Mantenha a outra aberta.", "Nenhuma ação."}},
     {"Like a structure or cargo", {"Curtir estrutura ou carga", "Perto de uma construção ou carga de outro jogador, segure o Grip, tire o polegar dos botões e faça um joinha. Um ícone confirma a curtida.", "Nenhuma ação."}},
-    {"Left ear", {"Orelha esquerda", "Leve a mão esquerda à orelha e segure o Grip para ver a bússola e as marcações. Solte ou abaixe a mão para ocultá-las. Você ainda pode andar.", "O analógico vira o D-pad. No mapa, mova para a esquerda para abrir a roda."}},
+    {"Left ear", {"Orelha esquerda", "Erga a mão esquerda e segure Grip para ver a bússola. Com as mãos vazias, marque com o gatilho direito. Ande com o analógico esquerdo.", "O analógico vira o D-pad. No mapa, mova para a esquerda para abrir a roda."}},
     {"Right ear", {"Orelha direita", "Leve a mão direita à orelha para escanear o terreno. Mantenha a mão ali para usar o analógico como direcional. O esquerdo ainda controla a caminhada.", "O analógico direito vira o D-pad. Não precisa apertar o Grip."}},
     {"Left wrist", {"Pulso esquerdo", "Solte os dois Grips e os gatilhos. Olhe o pulso esquerdo. Do centro, mova o analógico direito para cima (Armas), para baixo (Ferramentas) ou à direita (Ações).", "No mapa, olhe o pulso e mova o analógico esquerdo à esquerda para a roda."}},
     {"Wheel of items", {"Roda de itens", "Solte o analógico direito. Aponte com a mão direita ou mova o analógico. Confirme com Grip direito ou Y. A muda de aba. X vira a página ou pega a ferramenta na caixa.", "Nenhuma ação."}},
@@ -99,10 +99,11 @@ FitCopy FitWords(core::FitKey key, core::UiLanguage language) {
         case TruckSeat: return {"Banco do caminhão", "Altura dos olhos no caminhão"};
         case MotorcycleSeat: return {"Banco da moto", "Altura dos olhos na moto"};
         case AutoReload: return {"Recarga automática", "Na recarga manual, pegue o carregador no quadril e encaixe. No fuzil, puxe o ferrolho."};
+        case PhysicalReload: return {"Inserção física do carregador", "Para recarregar manualmente, empurre o carregador para cima, em linha reta, até encaixar. Depois, solte-o. Desative esta opção para usar a inserção assistida."};
         case ImmersiveGrenades: return {"Granadas imersivas", "Grip mira e gatilho lança. Ative para soltar o Grip durante o arremesso."};
         case ThrowStrength: return {"Força do arremesso", "Em 100%, a granada sai na velocidade da mão no modo imersivo."};
         case WristAlways: return {"Pulso sempre visível", "Desative para ver o painel do pulso só quando olhar para ele."};
-        case GlovesOnly: return {"Só luvas", "A pé, o corpo fica oculto e as mãos continuam visíveis."};
+        case GlovesOnly: return {"Só luvas", "A pé e na prancha, o corpo fica oculto e as mãos continuam visíveis."};
         case PunchOnB: return {"Soco no B também", "Desative para dar socos só com o movimento das mãos."};
         case MagazineOnB: return {"Ejetar só com B", "Desative para soltar o carregador vazio automaticamente."};
         case ClimbWithBoth: return {"Duas mãos nas bordas", "Segure a borda com as duas mãos e puxe para baixo. Desative para usar só uma."};
@@ -361,8 +362,8 @@ void CustomCopy(ControlEntry& row, std::string_view key, const Captions& c) {
         row.world = pt ? "Use " + c(Interact) + " ou estenda uma mão e feche devagar. Mantenha a outra aberta." :
                          "Use " + c(Interact) + " or reach out and slowly close one hand. Keep the other hand open.";
     } else if (key == "Left ear") {
-        row.world = pt ? "Leve a mão esquerda à orelha e segure " + c(GripLeft) + " para ver a bússola. Solte ou abaixe a mão para ocultar." :
-                         "Raise your left hand to your ear and hold " + c(GripLeft) + " for the compass. Release or lower your hand to hide it.";
+        row.world = pt ? "Segure " + c(GripLeft) + " junto à orelha esquerda para ver a bússola. Com as mãos vazias, marque com " + c(Fire) + "." :
+                         "Hold " + c(GripLeft) + " at your left ear for the compass. With empty hands, mark with " + c(Fire) + ".";
         row.menu = pt ? "Use " + c(Move) + " como direcional. No mapa, mova para a esquerda para abrir a roda." :
                         "Use " + c(Move) + " as the D-pad. On the map, push left to open the wheel.";
     } else if (key == "Right ear") {

@@ -1,5 +1,65 @@
 // Opening and checking the headset session. Included after its private Output is defined.
 
+void VrSession::Start(bool soon) {
+    if (on_ && !done_) return;
+    stop_ = true;
+    if (thread_.joinable()) thread_.join();
+    Close();
+    if (!ReleasePictures()) {
+        on_ = false;
+        Say(State::Failed, "the previous picture is still in use");
+        return;
+    }
+    stop_ = done_ = false;
+    soon_ = soon;
+    pairs_ = frames_ = rate_ = eyes_after_ = named_ = guessed_ = repeated_ = gpu_retries_ = 0;
+    screens_reused_ = board_fast_returns_ = 0;
+    fps_rates_ = core::FpsReading{}, fps_frames_ = 0;
+    reading_shown_ = FullScene::No, reading_frames_ = 0;
+    projections_.Reset(), late_ends_.Reset(), offers_.Reset();
+    pair_path_.Reset(QpcTicks());
+    xr_failures_ = xr_empty_ = 0, display_period_ns_ = 0;
+    pairs_after_wait_ = measured_pairs_ = present_to_copy_us_ = 0;
+    turn_image_.Reset(), shown_turn_.Reset();
+    back_ = {}, interrupted_at_ = 0, away_ = {};
+    ofxr_clock_ = frame_generation_ = false;
+    own_frames_ = OwnFrames::Asked(), own_trial_ = {};
+    ofxr_waits_ = ofxr_pair_wakes_ = ofxr_head_checks_ = ofxr_heads_ = 0;
+    for (auto& miss : misses_) miss = 0;
+    subtitle_frames_ = wrist_frames_ = prompt_frames_ = ear_frames_ = room_frames_ = way_frames_ = notice_frames_ = word_frames_ = wrist_upper_frames_ = wrist_goal_frames_ = 0;
+    wrist_trace_.Reset();
+    wrist_goal_ = decima::GoalState::Off;
+    ride_action_ = 0;
+    ride_disabled_reason_.store(std::nullopt);
+    ride_frames_ = site_frames_ = vital_frames_ = 0;
+    last_vitals_ = core::Vitals{};
+    subtitles_hold_ = prompt_hold_ = 0;
+    subtitles_light_ = wrist_light_ = prompt_light_ = 0;
+    spray_ = core::SprayState{};
+    wrist_seen_ = false;
+    wrist_request_ = 0;
+    frame_generation_known_ = false;
+    started_ = GetTickCount64();
+    {
+        const std::lock_guard lock(report_);
+        gun_controls_ = {};
+        board_presentation_ = {};
+        own_off_.clear();
+        screen_.clear();
+    }
+    on_ = true;
+    Say(State::Waiting);
+    thread_ = std::jthread([this] {
+        // After a fault only the destructor may touch what this thread left behind.
+        if (!ports_.guard([](void* self) { static_cast<VrSession*>(self)->Run(); }, this)) {
+            GiveBackRenderSize();  // the game goes back to the desktop's size even after a fault, and to its own Reflex
+            ports_.guard([](void*) { GiveBackReflex(); }, nullptr);
+            Say(State::Failed, "the session faulted");
+        }
+        done_ = true;
+    });
+}
+
 bool VrSession::Permitted(std::uint64_t now, std::string& error) {
     auto& out = *output_;
     if (now < out.permit_at) return true;

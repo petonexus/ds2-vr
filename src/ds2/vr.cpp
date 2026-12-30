@@ -42,6 +42,7 @@
 #include "ds2/subtitles.h"
 #include "ds2/turn_margin.h"
 #include "ds2/view_probe.h"
+#include "ds2/virtual_stock.h"
 #include "ds2/vr_backdrop.h"
 #include "ds2/weapon_guard.h"
 #include "render/middle_ways.h"
@@ -130,7 +131,9 @@ void StartVr(const live::Host& host, ModCommand command) {
     g_menu_ui = host.place("DSUISplashScreenMenuFunction title UI load");
     g_menu_update = host.place("DSUIRootMenuController update");
     g_separation = host.value("eyes.separation", 1);
+    virtual_stock = host.value("aim.stock", 0);
     VrBackdrop::test = host.value("backdrop.test", 0);
+    VrSession::spotter_test = host.value("spotter.bearing", -1);
     render::SbsBlit::border = host.value("own.border", 1);
     g_dark_sign = host.value("dark.sign", 1);
     g_gives_up_notices = host.value("notices.give_up", 1);
@@ -233,7 +236,7 @@ void SampleVrContext() {
                room.waits ? "the player's room changes places" : AnotherCamera() ? "the game owns the camera" : "";
     const bool own = menu_clear && !room.waits && !AnotherCamera(), exploring = own || outside;
     if (!exploring) g_exploring = false;
-    PublishRoom(room.shown);
+    PublishRoom(room.shown, room.acting);
     g_exploring = exploring;
     RestMirrors(running, exploring, room.shown.has_value(), PairHolds());
     KeepPeopleInSight(own && running);

@@ -247,6 +247,8 @@ Point with your right hand and use the right trigger to choose Settings → Rece
 Wait for Recentered, then press B to close. If you change position or recentering fails, keep both controllers
 in view of the headset and reopen the panel to try again.
 To adjust your height on foot, open Settings → Comfort → Camera height.
+Hold left Grip by your left ear. On foot with empty hands, look at a spot and pull the right trigger
+to mark it. One pulse confirms a new marker. Two mean no marker was confirmed.
 While walking, tap your chosen Menu button for the VR panel. Hold it for the game's menu.
 In the game's menus or while interacting in your room, hold Menu for a second to open the VR panel.
 During an active cutscene, the game handles Menu. Wait until the cutscene ends to open the panel.
@@ -306,6 +308,8 @@ in VR. It starts off. Sit or stand comfortably and face forward for a moment as 
 Lean your head and torso together for a gentle turn. Return to center to go straight.
 The left stick takes priority. Center both the stick and your body before leaning again.
 If you sit down or stand up mid-ride, stop and choose Settings → Recenter in the new position.
+On the board, stop or slow down near a case. When the game offers it, lower your open hand to the
+side that vibrates and squeeze Grip. You can still use A.
 
 AIMING LONG GUNS
 In VR, open Settings → Experimental → Light aim damping. It starts off.
@@ -317,6 +321,10 @@ With manual reload on, press B to eject a detachable magazine early. Hold left G
 bring the fresh magazine up under the gun. If the tip catches on the rim, lower it a little and line it up
 again. Drawing the magazine back with Grip held keeps it in your hand. Release Grip at the opening.
 On the rifle, pull the bolt. The pistol is ready as soon as the magazine is seated.
+
+Under Combat and reloading, turn off Automatic reload and select Physical magazine insertion.
+Lift the magazine from below, push it straight into the gun until you feel the click, then open
+your hand. If it catches on the rim, lower it and try again. Pull the bolt on a rifle.
 
 PRIVATE ROOM
 In VR, check Settings → Comfort → First person in the room. With this off, the room stays flat.
