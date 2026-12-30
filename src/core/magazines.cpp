@@ -47,10 +47,11 @@ void MagazineMotion::Guide(bool long_gun, const Pose& left, const Pose& right) {
     const float depth = long_gun ? .086f : .061f;
     const float radial = std::hypot(delta.x, delta.z);
     if (!(radial <= .085f && delta.y >= -depth - .010f) || (!touching && delta.y > .025f)) return;
-    const float upright = Rotate(turn, {0, 1, 0}).y;
-    const float align = std::clamp((.055f - radial) / .030f, 0.f, 1.f) * std::clamp((upright - .4f) / .4f, 0.f, 1.f);
+    // Cosine of the full relative rotation. A twist can leave the top pointing up while the feed faces backwards.
+    const float facing = 2.f * turn.w * turn.w - 1.f;
+    const float align = std::clamp((.055f - radial) / .030f, 0.f, 1.f) * std::clamp((facing - .4f) / .4f, 0.f, 1.f);
     // Take up a little slack at full travel. Pulling clear with the hand still closed always gives the spare back.
-    if ((align == 1 && delta.y >= 0) || (flush && radial <= .040f && delta.y >= -.018f && upright > .65f)) {
+    if ((align == 1 && delta.y >= 0) || (flush && radial <= .040f && delta.y >= -.018f && facing > .65f)) {
         contact = Contact{Pose{}, true};
         return;
     }

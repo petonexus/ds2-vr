@@ -36,8 +36,8 @@ struct Lift {
     core::Vec3 hip{-.24f, -.68f, -.10f};
     core::Vec3 Well() const { return right.position + (rifle ? core::Vec3{0, -.084f, -.102f} : core::Vec3{0, -.062f, 0}); }
     core::Vec3 Palm() const { return rifle ? core::Vec3{.026f, .038f, -.008f} : core::Vec3{.013f, .056f, -.008f}; }
-    bool Send(core::Vec3 at, float grip) {
-        hands.grips[0] = core::Pose{right.orientation, at};
+    bool Send(core::Vec3 at, float grip, core::Quat twist = {}) {
+        hands.grips[0] = core::Pose{core::Multiply(twist, right.orientation), at};
         hands.grips[1] = right;
         hands.curls[0].grip = grip;
         hands.time += 20;
@@ -75,6 +75,34 @@ void Contact(bool rifle) {
     p.right.position.x += .05f;
     const auto shown = p.reload.Show({{}, p.hip}, p.right);
     Check(shown.fresh && core::Length(shown.fresh->position - p.Well()) < .001f, "the seated spare follows the gun, not the returning hand");
+}
+
+void TwistAtTheStop(bool rifle) {
+    for (const auto twist : {core::Quat{0, .70710678f, 0, .70710678f}, core::Quat{0, 1, 0, 0}}) {
+        Lift p(rifle);
+        // Keep the spare centred. Only its orientation changes, by a quarter or half turn around the insertion axis.
+        const auto centre = p.Well() + core::Vec3{0, .002f, 0};
+        const auto crossed = centre - core::Rotate(twist, p.Palm());
+        Check(!p.Send(crossed, 1, twist), "a twisted spare held at the well does not load");
+        const auto blocked = p.reload.Show(*p.hands.grips[0], p.right);
+        const auto touch = p.reload.TakeTick();
+        Check(blocked.fresh && blocked.fresh->position.y < p.Well().y - .06f && touch.Any() && touch.amplitude < .60f,
+              "a sideways or reversed spare stops below the opening with contact feedback only");
+        Check(core::Length(p.Hold({0, .002f, 0})) < .001f && p.reload.TakeTick().amplitude >= .60f,
+              "straightening the spare earns the seating click");
+        Check(!p.Send(crossed, 1, twist) && p.reload.motion().contact && !p.reload.motion().contact->flush,
+              "the retention allowance cannot keep a twisted spare flush");
+        Check(p.Send(crossed, 0, twist) && p.reload.Seated(p.hands.time), "the usual release assist is still available");
+
+        // Turning both controllers together leaves the same fit, regardless of the world heading.
+        const core::Pose turn{twist, {}};
+        const auto gun = core::Placed(turn, p.right);
+        const auto hand = core::Placed(turn, {p.right.orientation, centre - p.Palm()});
+        core::MagazineMotion motion;
+        motion.ready = true;
+        motion.Guide(rifle, hand, gun);
+        Check(motion.contact && motion.contact->flush, "a common rotation preserves alignment");
+    }
 }
 
 void LostContact(bool rifle) {
@@ -137,6 +165,7 @@ void Glove(bool rifle) {
 int main() {
     for (const bool rifle : {false, true}) {
         Contact(rifle);
+        TwistAtTheStop(rifle);
         LostContact(rifle);
         ReleaseBesideTheSlot(rifle);
         Glove(rifle);
