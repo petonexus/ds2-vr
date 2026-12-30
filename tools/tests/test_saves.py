@@ -321,6 +321,13 @@ class Saves(unittest.TestCase):
                 self.assertEqual((code, out, snapshot(self.source)), (1, "", changed))
                 self.assertIn("--to-game", err)
         self.assertEqual(self.cli("restore", name, str(self.dir / "elsewhere"), "--to-game")[0], 1)  # the flag is for the game only
+        for target in (self.source.parent, self.source / "slot one", self.source / "missing"):
+            with self.subTest(wrong_root=target):
+                # Reject the plan itself. A parent could contain unrelated documents, and a profile
+                # below the save root would receive a second copy of every profile.
+                code, out, err = self.cli("restore", name, str(target), "--to-game", "--dry-run")
+                self.assertEqual((code, out, snapshot(self.source)), (1, "", changed))
+                self.assertIn("--to-game", err)
         code, out, _ = self.cli("restore", name, str(self.source), "--to-game", "--dry-run")
         self.assertEqual((code, snapshot(self.source)), (0, changed))
         self.assertIn("1 replace", out)
