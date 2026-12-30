@@ -31,6 +31,7 @@ struct DualViewFrame {
     std::uint64_t sequence;
     std::array<std::int32_t, 4> viewport;
     ViewHead head = ViewHead::None;
+    std::array<std::int32_t, 2> pico_output{};  // verified full output of a scaled PICO sample only
 };
 
 enum class LensCheck { Lost, Pending, Ready };
@@ -80,6 +81,7 @@ public:
     const CancelNote& ended() const { return ended_; }  // the last end, whatever the state has moved on to
 
 private:
+    float EyeScaleFor(float wanted) const;
     bool Accept(const std::optional<decima::RenderSettings>& profile, bool first);
     void Rescale(float scale, std::uint64_t now);
     // The size of a pair, or while the renderer still has to take another one, the size before.

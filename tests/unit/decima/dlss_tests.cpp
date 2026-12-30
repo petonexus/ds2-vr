@@ -359,6 +359,25 @@ void OptionsComeBack() {
     Put(game, 0xA1BB630, card.data());
     card[0x0A] = std::byte{1};
     Check(!Asked(game), "nobody asks for DLSS with the player's own options");
+    const auto other = app;
+    Check(!CanReplacePico(game) && !SwapOptions(game, kDlss, kPico) && app == other,
+          "the game changed the method before the PICO handoff");
+    Put(app.data(), 0x808 + 0xC4, 1);
+    Check(!CanReplacePico(game), "an unknown PICO preset has no tested buffer size");
+    Put(app.data(), 0x808 + 0xC8, 3);
+    Put(app.data(), 0x808 + 0x50, 60);
+    Check(!CanReplacePico(game), "the game is set to use dynamic resolution");
+    Put(app.data(), 0x808 + 0x50, 0);
+    const auto pico = app;
+    Check(CanReplacePico(game) && !CanReplacePico(nullptr), "the game confirms PICO and a DLSS card");
+    auto eyes = SwapOptions(game, kDlss, kPico);
+    Check(eyes && Asked(game) && RestoreOptions(game, eyes) && app == pico, "the eyes return the exact PICO options");
+    card[0x0A] = std::byte{};
+    Check(!CanReplacePico(game), "PICO needs per-eye DLSS to take over");
+    card[0x0A] = std::byte{1};
+    Put(app.data(), 0x808 + 0x100, 1);
+    Check(!CanReplacePico(game), "decline a handoff while the game generates its own frames");
+    Put(app.data(), 0x808 + 0x100, 0);
     SwapOptions(game, kDlss);
     Check(Asked(game), "a mod that can use DLSS asks through them");
     card[0x0A] = std::byte{};

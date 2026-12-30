@@ -1,5 +1,6 @@
 #include "ds2/dual_view_trial.h"
 
+#include <algorithm>
 #include <charconv>
 #include <limits>
 #include <tuple>
@@ -94,7 +95,17 @@ std::string_view DualViewTrial::Start(const std::optional<DualViewFrame>& sample
     const auto fits = [&](const decima::RenderSettings& profile) {
         return profile.scale != 1.0f || (WholeScreen(sample->viewport) && (unjittered || profile == decima::kNativePico));
     };
-    const auto stereo = decima::StereoRenderSettings(*settings);
+    const bool pico = decima::ScaledPico(*settings);
+    if (pico) {
+        // The size of the original view has already been rounded to blocks of eight.
+        // It cannot be inverted to recover the size at which the game will show the pair.
+        const auto [width, height] = sample->pico_output;
+        if (!headset || width > 16384 || height > 16384 || !WholeScreen({0, 0, width, height}) ||
+            sample->viewport[2] != decima::DrawnLength(width, settings->scale) ||
+            sample->viewport[3] != decima::DrawnLength(height, settings->scale))
+            return refuse("pico_scale", invalid);
+    }
+    const auto stereo = decima::StereoRenderSettings(*settings, pico, decima::kStandardEyeScale);
     if (!stereo) {
         // Only name dynamic resolution if disabling it alone would pass both checks on this sample.
         if (block && settings->dynamic_resolution) {
@@ -116,12 +127,19 @@ std::string_view DualViewTrial::Start(const std::optional<DualViewFrame>& sample
     stereo_ = *stereo;
     base_ = *flat_;
     pair_ = base_;
-    if (!native_scale()) {
+    if (pico) {
+        pair_.viewport[2] = sample->pico_output[0];
+        pair_.viewport[3] = sample->pico_output[1];
+    } else if (!native_scale()) {
         pair_.viewport[2] *= 2;
         pair_.viewport[3] *= 2;
     }
     picture_ = {pair_.viewport[2], pair_.viewport[3]};
-    scale_ = decima::SnapEyeScale(wanted, picture_[0], picture_[1]);
+    scale_ = EyeScaleFor(wanted);
+    if (pico) {
+        stereo_.scale = scale_;
+        for (const std::size_t side : {2, 3}) pair_.viewport[side] = decima::DrawnLength(picture_[side - 2], scale_);
+    }
     deadline_ = now + duration_ms;
     transition_ = 0;
     last_ = base_.sequence;
@@ -134,6 +152,12 @@ std::string_view DualViewTrial::Start(const std::optional<DualViewFrame>& sample
     return {};
 }
 
+float DualViewTrial::EyeScaleFor(float wanted) const {
+    // PICO's input textures are smaller than the swapchain. A bigger pair corrupts both eyes.
+    if (decima::ScaledPico(original_)) wanted = (std::min)(wanted, decima::kStandardEyeScale);
+    return decima::SnapEyeScale(wanted, picture_[0], picture_[1]);
+}
+
 bool DualViewTrial::Check(const std::optional<DualViewFrame>& frame, std::uint64_t now, float wanted) {
     if (!Ready(now)) return false;
     if (frame && SameRoute(*frame, base_) && frame->sequence == last_ && !release_) return false;
@@ -144,7 +168,7 @@ bool DualViewTrial::Check(const std::optional<DualViewFrame>& frame, std::uint64
     } else if (frame->viewport == pair_.viewport) {
         resize_until_ = 0;
         // One size after the other, and none before the pair has its first.
-        const float scale = decima::SnapEyeScale(wanted, picture_[0], picture_[1]);
+        const float scale = EyeScaleFor(wanted);
         if (dlss() && settled_ >= kSettled && scale != scale_) Rescale(scale, now);
     } else if (resize_until_ && now >= resize_until_) {
         Cancel("the viewport did not follow the eye scale");

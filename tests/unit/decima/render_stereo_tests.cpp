@@ -79,7 +79,7 @@ void Lifecycle() {
 void NativeProfile() {
     Fixture pico;
     pico.first.Put(0x90, std::int32_t{5});
-    Check(!pico.Frame(true), "PICO is only supported at the observed native scale");
+    Check(!pico.Frame(true), "scaled PICO without the per-eye upscaler stays untouched");
     pico.Frame(false);
     pico.first.Put(0x5D4, 1.0f);
     const auto before = pico.first.renderer;
@@ -105,6 +105,22 @@ void NativeProfile() {
 void SmallerWithDlss() {
     Fixture f;
     Fixture::asked = true;
+    {
+        Fixture pico;
+        pico.first.Put(0x90, std::int32_t{5});
+        pico.first.Put(0x5D4, 0.666852653f);
+        const auto before = pico.first.renderer;
+        const auto modes = pico.first.modes;
+        Check(!pico.Frame(true, 80, 11, .8f) && pico.first.renderer == before,
+              "the requested 80 percent would overrun the game's PICO Quality buffers");
+        pico.Frame(false, 90);
+        Check(pico.Frame(true) && pico.Read() == kWithDlss, "PICO Quality hands the pair to the per-eye upscaler");
+        Check(pico.Frame(true, 105, 11, .8f) && pico.Read() == kWithDlss, "a later resize cannot overrun PICO either");
+        Check(!pico.Frame(false, 110) && pico.first.renderer == before && pico.first.modes == modes &&
+              pico.probe.Restoration() == RenderLeaseState::Restored, "restore the exact PICO scale and mode on leaving stereo");
+        pico.first.renderer[0x9C8] = std::byte{1};
+        Check(!pico.Frame(true, 120), "dynamic resolution remains ineligible even with the per-eye upscaler");
+    }
     const auto original = f.first.renderer;
     Check(f.Frame(true) && f.Read() == kWithDlss, "a pair for DLSS is drawn smaller");
     Fixture::asked = false;

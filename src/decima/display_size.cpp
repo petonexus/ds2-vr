@@ -102,6 +102,11 @@ bool ApplyPending(const void* app) noexcept {
     return app && ReadBytes(static_cast<const char*>(app) + kPendingChangeAt, &flag, sizeof flag) && flag != 0;
 }
 
+bool ApplyIdle(const void* app) noexcept {
+    std::uint8_t flag = 1;
+    return app && ReadBytes(static_cast<const char*>(app) + kPendingChangeAt, &flag, sizeof flag) && flag == 0;
+}
+
 std::optional<Sizes> ReadSizes(const void* swapchain) noexcept {
     std::int32_t game[2], native[2];
     const auto* bytes = static_cast<const char*>(swapchain);

@@ -93,7 +93,8 @@ float SnapEyeScale(float wanted, std::int32_t width, std::int32_t height) noexce
 std::optional<RenderSettings> StereoRenderSettings(const RenderSettings& baseline, bool dlss, float scale) noexcept {
     if (baseline.dynamic_resolution || baseline.modes != std::array<std::uint8_t, 2>{0, 3}) return {};
     const bool plain = baseline.scale == 1.0f && (baseline.antialiasing == 0 || baseline.antialiasing == 1);
-    if (!plain && baseline != kNativePico && !(baseline.antialiasing == 8 && baseline.scale == 0.5f)) return {};
+    if (!plain && baseline != kNativePico && !(baseline.antialiasing == 8 && baseline.scale == 0.5f) &&
+        !(dlss && ScaledPico(baseline) && scale <= kStandardEyeScale)) return {};
     if (dlss) return scale >= 0.5f && scale <= 1.0f ? std::optional(RenderSettings{8, false, scale, {0, 1}}) : std::nullopt;
     return RenderSettings{plain ? baseline.antialiasing : 0, false, 1.0f, {0, 1}};
 }

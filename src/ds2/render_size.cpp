@@ -90,6 +90,17 @@ bool AskRenderSize(core::PictureSize size) {
     return false;
 }
 
+std::array<std::int32_t, 2> ConfirmedRenderSize() {
+    const auto asked = g_asked.load();
+    const auto* chain = Held(g_swapchain);
+    const auto* app = Held(g_app);
+    if (!g_hooked || !decima::PlausibleSize(asked) || !decima::ApplyIdle(app)) return {};
+    const auto sizes = decima::ReadSizes(chain);
+    if (!sizes || sizes->game != asked || sizes->swapchain != asked || chain != Held(g_swapchain) ||
+        asked != g_asked.load() || app != Held(g_app) || !decima::ApplyIdle(app)) return {};
+    return {asked.width, asked.height};
+}
+
 void GiveBackRenderSize(bool exiting) {
     if (!g_lent.exchange(false)) return;
     g_asked = decima::Size{};

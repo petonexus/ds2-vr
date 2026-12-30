@@ -291,6 +291,16 @@ The Player distinguishes first startup from a later return and reports when ster
 This works with detailed recording off. Review the text before using Copy diagnosis for AI.
 The button copies a short prompt to the clipboard. You decide whether to paste it into a chat.
 
+If PICO Quality stays active, the mod checks the display size and whether DLSS is available.
+With dynamic resolution and the game's frame generation off, it can draw both eyes at up to 60%
+and use DLSS for each eye. This temporary limit keeps the picture within the space PICO reserved.
+The mod restores PICO when it releases stereo. Your saved VR scale stays the same.
+If the Player reports a PICO issue, try Native AA (100%) in the game without the mod, then restart in VR.
+Leave the VR render scale in the Player unchanged.
+
+If the Player asks you to check each eye, DLSS had to process both eyes together at least once.
+Stop playing if the image is distorted or cut off. The log alone cannot confirm a visible defect.
+
 In the VR panel, choose Settings → Report → Mark problem now.
 The mod keeps short logs for the last five sessions. Detailed recording is off by default.
 In the VR panel, under Detailed recording, choose This session or Always.
@@ -332,7 +342,7 @@ To return to the Player, end the Dev session and wait for cleanup before install
 UPDATING
 This Player recognizes Alpha 2 (dbcf53d), 2.1 (cc4c1e4), 2.2 (28da782), 2.3 (ee74ae8),
 the Alpha 2 preview (35e6e73), the Alpha 2.4 candidate (e9c15dd) and Alpha 2.4 (4ba4ac5).
-It also recognizes the local Alpha 3 candidate (d513745) and stereo test (4d1b8f7).
+It also recognizes the local Alpha 3 candidate (d513745), stereo test (4d1b8f7) and PICO diagnosis (67583c4).
 Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
 The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.

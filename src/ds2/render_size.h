@@ -3,6 +3,7 @@
 // anew, as it does when the player changes the resolution in a menu, and draws it at that size whatever the desktop.
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <string_view>
 
@@ -22,6 +23,8 @@ unsigned SessionBlocks(bool generation);
 // Asks the game to draw its picture at this size (the sizes of core::PictureForEyes) and waits until the game has applied it.
 // False when it cannot be asked: the game keeps the size it has. Asking the size already asked is done at once.
 bool AskRenderSize(core::PictureSize size);
+// Full dimensions only while the game and both swapchain buffers agree with the VR request.
+std::array<std::int32_t, 2> ConfirmedRenderSize();
 // The desktop's size again. Does not wait.
 void GiveBackRenderSize(bool exiting = false);
 

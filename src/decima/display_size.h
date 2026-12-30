@@ -83,5 +83,7 @@ std::optional<Sizes> ReadSizes(const void* swapchain) noexcept;
 bool AskForApply(void* app) noexcept;
 // Whether the byte is still set, which is while the game has not done it yet.
 bool ApplyPending(const void* app) noexcept;
+// True only when the flag is readable and clear.
+bool ApplyIdle(const void* app) noexcept;
 
 }  // namespace decima

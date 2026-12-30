@@ -970,16 +970,23 @@ function stereoDiagnosis(data) {
   $('stereo-test').textContent=issue.recovered?'':result.test;
 }
 function stereoSummary({phase,reason,ms,recovered},{game_detected,hz}) {
-  if (!['start','return'].includes(phase) || !Number.isInteger(ms) || ms<0 || ms>86400000 ||
-      typeof recovered!=='boolean' || typeof reason!=='string' ||
-      (ms===0 && !(reason==='second_eye' && phase==='start'))) return;
+  const imageIssue=reason==='shared_dlss';
+  if (imageIssue) {
+    if (phase!=='image' || ms!==0 || recovered!==false) return;
+  } else if (!['start','return'].includes(phase) || !Number.isInteger(ms) || ms<0 || ms>86400000 ||
+             typeof recovered!=='boolean' || typeof reason!=='string' ||
+             (ms===0 && !(reason==='second_eye' && phase==='start'))) return;
   const help={
+    shared_dlss:[t('DLSS processed both eyes together at least once. The log cannot tell whether this affected the picture.',
+                   'O DLSS processou os dois olhos juntos pelo menos uma vez. O registro não mostra se isso afetou a imagem.'),
+      t('Stand still and look through one eye at a time. Check whether the scene looks distorted or cut off.',
+        'Fique parado e olhe com um olho de cada vez. Veja se a cena parece distorcida ou cortada.')],
     dynamic:[t('Dynamic resolution blocked stereo when the mod checked the game.',
                'A resolução dinâmica bloqueou o estéreo quando o mod verificou o jogo.'),
       t('Turn off Dynamic Resolution Scaling in the regular game without the mod, then try VR again.',
         'Desative a resolução dinâmica no jogo sem o mod e teste o VR de novo.')],
-    pico_scale:[t('PICO was running at a non-native resolution. Stereo requires 100% game resolution with PICO.',
-                  'O jogo usou PICO fora da resolução nativa. Para iniciar o estéreo com PICO, o jogo precisa renderizar a 100%.'),
+    pico_scale:[t('PICO was running at a non-native resolution. The mod could not safely switch to stereo.',
+                  'O jogo usou PICO fora da resolução nativa. O mod não conseguiu fazer a troca para estéreo com segurança.'),
       t('Try Native AA (100%) without the mod, then restart in VR. Leave the VR render scale in the Player unchanged.',
         'Teste o antisserrilhamento nativo (100%) sem o mod e depois reabra em VR. Mantenha a escala de VR do Player como está.')],
     profile:[t('The game used graphics settings that stereo could not accept.',
@@ -1010,7 +1017,7 @@ function stereoSummary({phase,reason,ms,recovered},{game_detected,hz}) {
   if (!Object.hasOwn(help,reason)) return;
   const [detail,test]=help[reason];
   const session=game_detected?t('Current session','Sessão atual'):t('Last session','Última sessão');
-  const event=phase==='start'?
+  const event=imageIssue?t('Check the image in each eye.','Confira a imagem de cada olho.'):phase==='start'?
     (recovered?t('Stereo started after a delay.','O estéreo iniciou com atraso.'):
                t('Stereo did not start when expected.','O estéreo não iniciou quando esperado.')):
     (recovered?t('Stereo returned after a delay.','O estéreo voltou com atraso.'):
@@ -1018,13 +1025,15 @@ function stereoSummary({phase,reason,ms,recovered},{game_detected,hz}) {
   const recovery=recovered?t('recovery confirmed','recuperação confirmada'):t('recovery unconfirmed','recuperação sem confirmação');
   const summary=session+' · '+event;
   const rate=Number.isInteger(hz) && hz>0 && hz<=250?t(' · Last OpenXR reading ',' · Última leitura OpenXR ')+hz+' Hz':'';
-  const time=ms?t(' · Detected after ',' · Detecção após ')+ms+' ms':t(' · At startup',' · Na abertura');
+  const time=imageIssue?'':ms?t(' · Detected after ',' · Detecção após ')+ms+' ms':t(' · At startup',' · Na abertura');
   const code=phase+'/'+reason+time+rate+' · '+recovery;
   const prompt=t('Explain this DS2 VR diagnosis using only the evidence below. Separate facts from guesses.',
                  'Explique este diagnóstico do DS2 VR usando só as evidências abaixo. Separe fatos de hipóteses.');
   const action=recovered?t('The picture recovered. Avoid unnecessary changes.','A imagem se recuperou. Evite mudanças desnecessárias.'):
-    t('Suggest just one test and what to look for.','Sugira um único teste e diga o que observar.');
-  const text=[prompt+' '+action,summary,code,detail].join('\n');
+    t('Explain what to look for in the suggested test.','Explique o que observar no teste sugerido.');
+  const lines=[prompt+' '+action,summary,code,detail];
+  if (!recovered) lines.push(t('Suggested test · ','Teste sugerido · ')+test);
+  const text=lines.join('\n');
   return {summary,code,reason:detail,test,text};
 }
 let stereoText='';

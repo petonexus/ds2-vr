@@ -285,10 +285,10 @@ bool ReplaceOptions(const void* game, std::byte* app, Options from, Options to) 
 }
 }  // namespace
 
-std::optional<OptionChange> SwapOptions(const void* game, Options next) noexcept {
+std::optional<OptionChange> SwapOptions(const void* game, Options next, std::optional<Options> expected) noexcept {
     std::byte* app = nullptr;
     const auto before = ReadOptions(game, app);
-    if (!before || !ReplaceOptions(game, app, *before, next)) return {};
+    if (!before || (expected && before != expected) || !ReplaceOptions(game, app, *before, next)) return {};
     return OptionChange{game, app, *before, next};
 }
 
@@ -347,6 +347,17 @@ bool FsrOnly(const void* game) noexcept {
     return fsr::NativeTrial() && ReadOptions(game, app) == fsr::kFsr && Read(app, 0x70, enabled) && !enabled &&
            Read(app, 0x1038, streamline) && !streamline && Read(game, kUpscaler, upscaler) &&
            Read(upscaler, 0xA8, direct) && !direct && fsr::Available(upscaler);
+}
+
+bool CanReplacePico(const void* game) noexcept {
+    std::byte* app = nullptr;
+    const void* upscaler = nullptr;
+    std::uint8_t has = 0;
+    std::uint32_t frame_generation = 1, dynamic = 1, quality = 0;
+    return ReadOptions(game, app) == kPico && Read(app, 0x808 + 0x100, frame_generation) && !frame_generation &&
+           Read(app, 0x808 + 0x50, dynamic) && !dynamic && Read(app, 0x808 + 0xC8, quality) && quality == 3 &&
+           Read(game, kUpscaler, upscaler) &&
+           Read(upscaler, kHasDlss, has) && has == 1;
 }
 
 bool Asked(const void* game) noexcept {

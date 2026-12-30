@@ -62,4 +62,22 @@ struct StereoIssue {
     }
 };
 
+// The renderer reports this fallback once. A new pair can clear a delay, but
+// it says nothing about whether each eye got its own DLSS evaluation.
+struct StereoSession {
+    static constexpr std::string_view kSharedDlss = "both eyes share one DLSS: the game's picture has no room for an eye";
+    StereoIssue pair;
+    bool shared_dlss = false;
+
+    void Read(std::string_view line) {
+        if (line == kSharedDlss) shared_dlss = true;
+        else pair.Read(line);
+    }
+
+    std::string Json() const {
+        if (!shared_dlss || (!pair.reason.empty() && !pair.recovered)) return pair.Json();
+        return core::Json().Add("phase", "image").Add("reason", "shared_dlss").Add("ms", 0).Add("recovered", false).Text();
+    }
+};
+
 }  // namespace core

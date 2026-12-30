@@ -709,6 +709,18 @@ void ForgetEyeDlss() {
     g_tried = g_hooked = g_told = false;
 }
 
+bool CanReplacePico() {
+    return g_hooked && !g_native_fsr && decima::dlss::CanReplacePico(GetModuleHandleW(nullptr));
+}
+
+bool ReplacePico() {
+    if (g_before || !CanReplacePico()) return false;
+    const auto game = GetModuleHandleW(nullptr);
+    g_before = SwapOptions(game, kDlss, kPico);
+    if (g_before) LimitForPico(true);
+    return g_before && Asked(game);
+}
+
 void AskForDlss() {
     if (!g_hooked || g_before) return;
     const auto game = GetModuleHandleW(nullptr);
@@ -732,6 +744,7 @@ void AskForDlss() {
 }
 
 void RestEyeDlss() {
+    if (g_before && g_before->before == kPico) LimitForPico(false);
     one_eye::Rest();
     if (g_native_fsr) fsr::Rest(*g_host, true);
     if (g_before && !RestoreOptions(GetModuleHandleW(nullptr), g_before)) {

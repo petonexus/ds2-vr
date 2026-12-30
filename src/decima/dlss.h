@@ -131,17 +131,20 @@ struct Options {
     bool operator==(const Options&) const = default;
 };
 inline constexpr Options kDlss{4, 0};  // the game's DLAA, which is DLSS at whatever size the renderer draws
+inline constexpr Options kPico{3, 1};
 struct OptionChange {
     const void* game;
     std::byte* app;
     Options before, active;
 };
 // Even an unchanged profile may be used for a pair. It requires no write on entry or exit.
-std::optional<OptionChange> SwapOptions(const void* game, Options next) noexcept;
+std::optional<OptionChange> SwapOptions(const void* game, Options next, std::optional<Options> expected = {}) noexcept;
 // Consume this change on the same callback. Never apply it to later settings or another app.
 bool RestoreOptions(const void* game, std::optional<OptionChange>& change) noexcept;
 // Whether they ask for kDlss on a card that has it. This is how a mod asks the host for a pair that is drawn smaller: one that
 // cannot send the eyes through DLSS never does, and gets its pair at full size.
 bool Asked(const void* game) noexcept;
+// The app still has PICO as its upscaler and can switch to DLSS for the eyes.
+bool CanReplacePico(const void* game) noexcept;
 
 }  // namespace decima::dlss

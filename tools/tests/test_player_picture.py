@@ -239,6 +239,33 @@ class Picture(unittest.TestCase):
           assert.equal($('stereo-result').textContent,'');
           await $('stereo-copy').onclick();
           assert.match(copied,/recuperação confirmada/);
+          assert.doesNotMatch(copied,/Teste sugerido|Desative/);
+        """)
+
+    def test_shared_dlss_warns_about_the_image_without_claiming_stereo_failed(self):
+        self.page(r"""
+          const issue={phase:'image',reason:'shared_dlss',ms:0,recovered:false,raw:'PRIVATE'};
+          stereoDiagnosis({game_detected:true,hz:72,stereo_issue:issue});
+          assert.match($('stereo-summary').textContent,/Current session.*image/i);
+          assert.match($('stereo-test').textContent,/one eye/i);
+          await $('stereo-copy').onclick();
+          assert.match(copied,/image\/shared_dlss.*72 Hz/);
+          assert.match(copied,/both eyes/i);
+          assert.ok(copied.includes('Suggested test · '+$('stereo-test').textContent));
+          assert.doesNotMatch(copied,/PRIVATE|PICO|corrupt|did not start|startup|0 ms|second_eye/i);
+          pt=true;
+          stereoDiagnosis({stereo_issue:issue});
+          assert.match($('stereo-summary').textContent,/Última sessão.*imagem/i);
+          assert.match($('stereo-test').textContent,/um olho/i);
+          await $('stereo-copy').onclick();
+          assert.match(copied,/DLSS.*dois olhos/);
+          assert.ok(copied.includes('Teste sugerido · '+$('stereo-test').textContent));
+          assert.doesNotMatch(copied,/PRIVATE|PICO|corromp|não iniciou|abertura|segundo olho/i);
+          for (const bad of [{phase:'start'},{phase:'return',ms:4000},{reason:'waiting'},{ms:4000},{recovered:true}]) {
+            stereoDiagnosis({stereo_issue:{...issue,...bad}});
+            assert.ok($('stereo-home').hidden && $('stereo-details').hidden);
+            assert.equal($('stereo-text').value,'');
+          }
         """)
 
     def test_stereo_last_session_reasons_manual_copy_and_poll_reset(self):
@@ -261,6 +288,8 @@ class Picture(unittest.TestCase):
           assert.doesNotMatch($('stereo-text').value,/Hz|0 ms/);
           stereoDiagnosis({stereo_issue:{...issue,reason:'pico_scale'}});
           assert.match($('stereo-text').value,/PICO/);
+          assert.match($('stereo-reason').textContent,/troca.*estéreo/i);
+          assert.doesNotMatch($('stereo-reason').textContent,/precisa.*100%/i);
           assert.match($('stereo-text').value,/100%/);
           assert.match($('stereo-test').textContent,/Player/);
           assert.match($('stereo-test').textContent,/100%/);

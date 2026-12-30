@@ -267,6 +267,10 @@ std::string Events(const fs::path& path, SessionEvidence* session) {
         }
         if (session && line.starts_with("problem recording ")) session->mark.part = PartReceipt(line, session->mark);
         if (events.size() > 1'000'000) return;
+        if (line == core::StereoSession::kSharedDlss) {
+            events += std::string(stamp) + "image issue shared_dlss\r\n";
+            return;
+        }
         if (line == core::StereoIssue::kRecovered || line.starts_with("stereo issue ")) {
             if (line == core::StereoIssue::kRecovered) events += std::string(stamp) + std::string(line) + "\r\n";
             else if (const auto issue = core::StereoIssue::Parse(line); !issue.reason.empty())

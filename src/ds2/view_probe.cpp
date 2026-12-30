@@ -29,6 +29,7 @@
 #include "ds2/pair_path.h"
 #include "ds2/profile_watch.h"
 #include "ds2/qpc.h"
+#include "ds2/render_size.h"
 #include "ds2/scene_eyes.h"
 #include "ds2/scene_lens.h"
 #include "ds2/scene_self.h"
@@ -195,6 +196,8 @@ void SamplePair(const void* renderer, const void* source, std::uint64_t sequence
         head = g_route->frustum;
     }
     trial.settings = decima::ObserveRenderSettings(renderer);
+    if (trial.settings && decima::ScaledPico(*trial.settings))
+        trial.route->frame.pico_output = ConfirmedRenderSize();
     trial.state = "builder refused";
     if (const auto pair = MakeEyes(source, head, trial.builders, trial.route->frame.viewport)) {
         trial.flags = pair->flags;
@@ -219,8 +222,7 @@ std::optional<decima::EyeRecords> PreparePair(void* renderer, const void* source
         } else if (RunKnown()) {
             if (!g_dual.leased()) {
                 g_last_profile = decima::ObserveRenderSettings(renderer);
-                if (g_last_profile != g_dual.original_profile()) g_dual.Cancel("the original renderer profile changed");
-                else AskForDlss();
+                BeginProfile();
             }
             bool ready = false;
             if (g_dual.Ready(GetTickCount64())) {
@@ -553,7 +555,7 @@ std::string PairCommand(const live::Host& host, std::string_view request) {
             else if (shot && shot->kept && WantedScene() == SceneWay::Flat) why = kSceneOver;
             else {
                 const bool soon = request == "view pair run soon" || (shot && shot->kept && g_dual.submitted());
-                why = g_dual.Start(g_pair.route->frame, g_pair.settings, g_pair.route->unjittered && g_route->unjittered, now,
+                why = g_dual.Start(StartFrame(), g_pair.settings, g_pair.route->unjittered && g_route->unjittered, now,
                                    wanted->duration_ms, soon ? DualViewTrial::kResumeFrames : DualViewTrial::kWarmFrames, EyeScale(), run, run ? &block : nullptr);
                 if (!block.empty() && now - g_pair.route->seen_ms > HeadPulse::kFreshnessMs) block = "sample";
                 if (why.empty()) {

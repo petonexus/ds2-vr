@@ -141,6 +141,7 @@ RenderLeaseState RenderSettingsLease::Tick(std::uint64_t now, bool exploration) 
 RenderLeaseState RenderSettingsLease::Rescale(float scale) {
     const std::lock_guard lock(mutex_);
     if (state_ != RenderLeaseState::Active || !UsesDlss(stereo_) || scale == stereo_.scale || !(scale >= 0.5f && scale <= 1.0f)) return state_;
+    if (ScaledPico(baseline_) && scale > kStandardEyeScale) return state_;
     auto next = stereo_;
     next.scale = scale;
     const auto exchange = access_.exchange(access_.context, {target_, stereo_}, RenderSetting::Scale, next);
