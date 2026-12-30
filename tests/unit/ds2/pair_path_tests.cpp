@@ -1,4 +1,5 @@
 #include "ds2/pair_path.h"
+#include "ds2/dlss_frames.h"
 #include "ds2/qpc.h"
 
 #include <cstdio>
@@ -55,11 +56,16 @@ void EffectiveResolution() {
 }
 
 void LastMeasuredInputs() {
-    for (const bool single : {false, true}) {
+    enum Case { Both, MissingRight, Refused };
+    for (const auto mode : {Both, MissingRight, Refused}) {
+        const bool refused = mode == Refused;
         const auto at = ds2::QpcTicks() - 100;
         const auto draw = NewNativeDraw(at);
-        ds2::RecordNativeEvaluation({draw, at + 1, at + 2, single ? 0 : at + 3, at + 4, NativeLink::TwoEyes,
-                                     1432, 1424, 1616, 1792, 1792, 2016});
+        ds2::NativeEvaluation evaluation{draw, at + 1, at + 2, mode == MissingRight ? 0 : at + 3, at + 4};
+        evaluation.link = ds2::MeasureDlssPair(evaluation, {0, 0, {1432, 1616}, {1792, 2016}},
+                                                {1432, 1792, {1424, 1616}, {1792, 2016}}, refused);
+        if (refused && (evaluation.link != NativeLink::NoInput || evaluation.input_left || evaluation.input_right)) std::exit(1);
+        ds2::RecordNativeEvaluation(evaluation);
         PairPath path;
         path.Reset(at);
         auto picture = Picture(draw.id);
@@ -70,8 +76,10 @@ void LastMeasuredInputs() {
         Require(path.Report(), R"("measured_input": null)");
         PairPath::Projection current{10, 4, 0, 1100, at + 7, true, false};
         path.Finish(PairPath::Outcome::Stereo, current);
-        if (single) {
+        if (mode != Both) {
             Require(path.Report(), R"("measured_input": null)");
+            Require(path.Report(), R"("fresh_with_two_eye_calls": 0)");
+            if (path.InputForPanel().present) std::exit(1);
             continue;
         }
         Require(path.Report(), R"("left": 1432)");

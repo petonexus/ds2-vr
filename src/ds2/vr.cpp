@@ -202,7 +202,9 @@ void SampleVrContext() {
     const bool running = on && g_vr->session().running();
     WantGamepad(running);
     SampleScene(*g_host, running, g_menu_ui, g_menu_update);
-    if (const auto line = TakeProfileChange(); !line.empty()) g_host->log(line.c_str());
+    const auto changes = TakeViewChanges();
+    if (!changes.profile.empty()) g_host->log(changes.profile.c_str());
+    if (changes.refused) g_host->log(changes.refused->Describe().c_str());
     if (!on) {
         KeepBodyInSight(false);
         RestMirrors(false, false, false, PairHolds());

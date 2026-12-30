@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 
+#include "core/fsr_stop.h"
 #include "core/json.h"
 
 namespace core {
@@ -62,19 +63,23 @@ struct StereoIssue {
     }
 };
 
-// The renderer reports this fallback once. A new pair can clear a delay, but
-// it says nothing about whether each eye got its own DLSS evaluation.
 struct StereoSession {
+    // A new pair cannot tell whether each eye got its own DLSS evaluation.
     static constexpr std::string_view kSharedDlss = "both eyes share one DLSS: the game's picture has no room for an eye";
     StereoIssue pair;
     bool shared_dlss = false;
+    std::string_view fsr_stop;
 
     void Read(std::string_view line) {
+        if (!fsr_stop.empty()) return;
+        fsr_stop = FsrStop::Parse(line);
         if (line == kSharedDlss) shared_dlss = true;
         else pair.Read(line);
     }
 
     std::string Json() const {
+        if (!fsr_stop.empty())
+            return core::Json().Add("phase", "fsr").Add("reason", fsr_stop).Add("ms", 0).Add("recovered", false).Text();
         if (!shared_dlss || (!pair.reason.empty() && !pair.recovered)) return pair.Json();
         return core::Json().Add("phase", "image").Add("reason", "shared_dlss").Add("ms", 0).Add("recovered", false).Text();
     }

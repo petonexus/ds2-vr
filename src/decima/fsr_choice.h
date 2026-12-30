@@ -5,6 +5,8 @@
 #include <atomic>
 #include <cstdint>
 
+#include "core/fsr_stop.h"
+
 namespace decima::fsr {
 
 enum class Route { Development, Player, Radeon };
@@ -37,22 +39,29 @@ public:
     }
 
     bool Begin(const Support& support) noexcept {
+        accepted_ = false;
         if (Failure()) return false;
         if (!support.adapter || !support.hardware) return Refuse("VR stopped. Could not verify the game's graphics card.");
         if (adapter_ && adapter_ != support.adapter) return Refuse("VR stopped. The game's graphics card changed.");
+        const bool different = support.headset && support.headset != support.adapter;
         if (support.vendor == 0x10DE && route_ == Route::Player) {
+            // The XR runtime can come back on the correct adapter. Keep the
+            // presenting card's identity, but disallow changes until then.
+            if (different) return false;
             adapter_ = support.adapter;
+            accepted_ = true;
             return true;
         }
         if (support.vendor != 0x1002) return Refuse("VR stopped. This graphics card is unsupported.");
-        if (support.headset && support.headset != support.adapter)
-            return Refuse("VR stopped. The headset and game are on different graphics cards.");
-        if (!protected_) return Refuse("VR stopped. Desktop graphics settings could not be protected.");
-        if (!support.game || !support.functions) return Refuse("VR stopped. The game's AMD FSR upscaler is unavailable.");
-        if (!support.marker) return Refuse("VR stopped. The card cannot confirm completion of AMD FSR work.");
-        if (!support.room) return Refuse("VR stopped. There is too little available video memory for both FSR eyes.");
+        if (different)
+            return Refuse(core::FsrStop::kAdapter);
+        if (!protected_) return Refuse(core::FsrStop::kProtect);
+        if (!support.game || !support.functions) return Refuse(core::FsrStop::kUnavailable);
+        if (!support.marker) return Refuse(core::FsrStop::kCompletion);
+        if (!support.room) return Refuse(core::FsrStop::kMemory);
         adapter_ = support.adapter;  // Present needs the verified adapter as soon as it sees the Radeon route
         route_ = Route::Radeon;
+        accepted_ = true;
         return true;
     }
 
@@ -65,7 +74,7 @@ public:
         if (route_ != Route::Radeon) return true;
         if (Failure()) return false;
         if (!draw || complete_[draw % complete_.size()] != draw) {
-            if (++missing_ >= 60) Refuse("VR stopped. AMD FSR did not deliver matching stereo pairs.");
+            if (++missing_ >= 60) Refuse(core::FsrStop::kUnmatched);
             return false;
         }
         missing_ = 0;
@@ -73,7 +82,8 @@ public:
     }
 
     Route route() const noexcept { return route_; }
-    bool ProtectedPlayer() const noexcept { return adapter_ && protected_ && route_ != Route::Development && !Failure(); }
+    bool ProtectedPlayer() const noexcept { return accepted_ && protected_ && !Failure(); }
+    bool MayBorrowGraphics() const noexcept { return route_ == Route::Development || ProtectedPlayer(); }
     bool Matches(std::uint64_t adapter) const noexcept { return route_ == Route::Radeon && adapter_ == adapter && !Failure(); }
     bool CheckPresent(std::uint64_t adapter) noexcept {
         if (route_ != Route::Radeon) return true;
@@ -87,6 +97,7 @@ private:
     std::atomic<unsigned> missing_ = 0;
     std::atomic<Route> route_ = Route::Development;
     std::atomic<bool> protected_ = false;
+    std::atomic<bool> accepted_ = false;
     std::atomic<std::uint64_t> adapter_ = 0;
     std::atomic<const char*> failure_ = nullptr;
 };

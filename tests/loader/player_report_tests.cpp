@@ -149,6 +149,12 @@ void Rotate(const fs::path& home) {
         log.Line("stereo recovered");
         log.Line("both eyes share one DLSS: the game's picture has no room for an eye");
         log.Line("both eyes share one DLSS: the game's picture has no room for an eye PrivateName");
+        log.Line("fsr stopped restore PrivateName");
+        log.Line("fsr stopped unknown");
+        log.Line("FSR refused: memory or context settings");
+        log.Line("VR is failed: VR stopped. Missing AMD FSR images. PrivateName");
+        log.Line("fsr stopped memory");
+        log.Line("stereo recovered");
         log.Line("generated frames: pairs 123, made 246, plain 1");
         log.Line("display Hz 90 account 8234567");
         log.Line("ready: private 76561198234567890");

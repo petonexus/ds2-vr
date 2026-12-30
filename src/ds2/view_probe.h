@@ -10,6 +10,7 @@
 #include "core/live.h"
 #include "decima/camera_look.h"
 #include "decima/view_source.h"
+#include "ds2/main_view_watch.h"
 #include "ds2/scene_lens.h"
 #include "ds2/view_report.h"
 
@@ -64,8 +65,12 @@ struct SceneRun {
     SceneFrames frames{};
 };
 std::optional<SceneRun> LastSceneRun();
-// A line for the log when the game changed the renderer's settings under a pair since the last call. Empty otherwise.
-std::string TakeProfileChange();
+// Drain both observations under the same lock. Only the poll turns the camera sample into a log line.
+struct ViewChanges {
+    std::string profile;
+    std::optional<MainViewSample> refused;
+};
+ViewChanges TakeViewChanges();
 // A pair is asked for, or the renderer's settings are still on their way back after one. From any thread.
 bool PairHolds() noexcept;
 // Where the host can draw two views, gives the renderer back to the game's own if the version before died with them on.

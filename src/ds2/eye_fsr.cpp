@@ -8,6 +8,7 @@
 #include <bit>
 #include <string>
 
+#include "core/fsr_stop.h"
 #include "decima/fsr_api.h"
 #include "decima/render_settings.h"
 #include "ds2/eyes.h"
@@ -120,7 +121,7 @@ struct Session {
         failed = true;
         pair.Forget();
         host.log(("FSR refused: " + why).c_str());
-        RefusePlayer("VR stopped. AMD FSR could not complete both eyes. Check ds2vr.log for the reason.");
+        RefusePlayer(core::FsrStop::kIncomplete);
         return false;
     }
 
@@ -240,7 +241,7 @@ void Retire(const live::Host& host, bool stopping) {
                   " MiB after=" + std::to_string(sample ? sample->used : 0)).c_str());
     } else {
         // Leave unconfirmed handles alive until process exit. Reuse could race outstanding commands.
-        RefusePlayer("VR stopped. AMD FSR context teardown was not confirmed.");
+        RefusePlayer(core::FsrStop::kTeardown);
         host.log("FSR refused: context teardown unconfirmed");
     }
     state.completion.Clear();
@@ -268,7 +269,7 @@ bool Try(const live::Host& host, const void* upscaler, const decima::dlss::Argum
     if (!trace.draw.id || sample.id != trace.draw.id) {
         // A simulator can request the trial between the constants and evaluation. Begin at the next complete pair.
         if (!session && auditing) return false;
-        RefusePlayer("VR stopped. AMD FSR did not receive the camera for this pair.");
+        RefusePlayer(core::FsrStop::kCamera);
         return session ? session->Refuse(host, "missing camera for this draw") : false;
     }
     sample.id = 0;

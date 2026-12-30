@@ -970,13 +970,47 @@ function stereoDiagnosis(data) {
   $('stereo-test').textContent=issue.recovered?'':result.test;
 }
 function stereoSummary({phase,reason,ms,recovered},{game_detected,hz}) {
-  const imageIssue=reason==='shared_dlss';
-  if (imageIssue) {
-    if (phase!=='image' || ms!==0 || recovered!==false) return;
+  if (typeof reason!=='string') return;
+  const imageIssue=reason==='shared_dlss', fsr=phase==='fsr';
+  if (imageIssue || fsr) {
+    if ((imageIssue && phase!=='image') || ms!==0 || recovered!==false) return;
   } else if (!['start','return'].includes(phase) || !Number.isInteger(ms) || ms<0 || ms>86400000 ||
-             typeof recovered!=='boolean' || typeof reason!=='string' ||
-             (ms===0 && !(reason==='second_eye' && phase==='start'))) return;
-  const help={
+             typeof recovered!=='boolean' || (ms===0 && !(reason==='second_eye' && phase==='start'))) return;
+  const secondEye=[t('The mod could not prepare the second eye.',
+                     'O mod não conseguiu preparar a imagem do segundo olho.'),
+    t('Check the game version on Home against the version supported by this Player.',
+      'Confira em Início se a versão do jogo é compatível com este Player.')];
+  const help=fsr?{
+    second_eye:secondEye,
+    adapter:[t('The headset and game used different graphics cards.',
+               'O visor e o jogo usaram placas de vídeo diferentes.'),
+      t('Check that OpenXR and the game use the same graphics card.',
+        'Confira se o OpenXR e o jogo usam a mesma placa de vídeo.')],
+    protect:[t('The mod could not protect the original graphics settings.',
+               'O mod não conseguiu proteger os ajustes gráficos originais.'),
+      t('Start the game without the mod on your monitor and let it create the graphics profile.',
+        'Abra o jogo sem o mod no monitor e deixe o jogo criar o perfil gráfico.')],
+    setup:[t('The mod could not prepare AMD FSR for VR.',
+             'O mod não conseguiu preparar o AMD FSR para VR.'),
+      t('Check the game version on Home against the version supported by this Player.',
+        'Confira em Início se a versão do jogo é compatível com este Player.')],
+    memory:[t('The mod could not confirm enough free video memory for both eyes.',
+              'O mod não conseguiu confirmar se havia memória de vídeo livre para os dois olhos.'),
+      t('Close other apps that use video memory before restarting the game.',
+        'Feche outros aplicativos que usam memória de vídeo antes de reabrir o jogo.')],
+    pairs:[t('The mod could not confirm matching images for both eyes.',
+             'O mod não conseguiu confirmar um par de imagens para os dois olhos.'),
+      t('Restart the game and check whether VR stops at the same point.',
+        'Reabra o jogo e veja se o VR para no mesmo ponto.')],
+    restore:[t('The mod could not confirm that it restored the original graphics settings.',
+               'O mod não conseguiu confirmar a restauração dos ajustes gráficos originais.'),
+      t('Check your graphics settings in the game without the mod before trying VR again.',
+        'Confira os ajustes gráficos no jogo sem o mod antes de testar o VR de novo.')],
+    teardown:[t('The mod could not confirm that AMD FSR shut down.',
+                'O mod não conseguiu confirmar o encerramento do AMD FSR.'),
+      t('Wait for the game to close completely before restarting from the Player.',
+        'Aguarde o jogo fechar por completo antes de reabrir pelo Player.')]
+  }:{
     shared_dlss:[t('DLSS processed both eyes together at least once. The log cannot tell whether this affected the picture.',
                    'O DLSS processou os dois olhos juntos pelo menos uma vez. O registro não mostra se isso afetou a imagem.'),
       t('Stand still and look through one eye at a time. Check whether the scene looks distorted or cut off.',
@@ -1009,23 +1043,22 @@ function stereoSummary({phase,reason,ms,recovered},{game_detected,hz}) {
                'O mod aguardava um par de imagens completo. A causa ainda é desconhecida.'),
       t('Wait 15 seconds on foot with the menus closed and check whether depth appears.',
         'A pé, espere 15 segundos com os menus fechados e veja se a imagem ganha profundidade.')],
-    second_eye:[t('The mod could not prepare the second eye.',
-                  'O mod não conseguiu preparar a imagem do segundo olho.'),
-      t('Check the game version on Home against the version supported by this Player.',
-        'Confira em Início se a versão do jogo é compatível com este Player.')]
+    second_eye:secondEye
   };
   if (!Object.hasOwn(help,reason)) return;
   const [detail,test]=help[reason];
   const session=game_detected?t('Current session','Sessão atual'):t('Last session','Última sessão');
-  const event=imageIssue?t('Check the image in each eye.','Confira a imagem de cada olho.'):phase==='start'?
+  const event=fsr?t('VR stopped (AMD FSR).','O VR parou (AMD FSR).'):
+    imageIssue?t('Check the image in each eye.','Confira a imagem de cada olho.'):phase==='start'?
     (recovered?t('Stereo started after a delay.','O estéreo iniciou com atraso.'):
                t('Stereo did not start when expected.','O estéreo não iniciou quando esperado.')):
     (recovered?t('Stereo returned after a delay.','O estéreo voltou com atraso.'):
                t('Stereo did not return when expected.','O estéreo não voltou quando esperado.'));
-  const recovery=recovered?t('recovery confirmed','recuperação confirmada'):t('recovery unconfirmed','recuperação sem confirmação');
+  const recovery=fsr?t('game restart required','é preciso reabrir o jogo'):
+    recovered?t('recovery confirmed','recuperação confirmada'):t('recovery unconfirmed','recuperação sem confirmação');
   const summary=session+' · '+event;
   const rate=Number.isInteger(hz) && hz>0 && hz<=250?t(' · Last OpenXR reading ',' · Última leitura OpenXR ')+hz+' Hz':'';
-  const time=imageIssue?'':ms?t(' · Detected after ',' · Detecção após ')+ms+' ms':t(' · At startup',' · Na abertura');
+  const time=imageIssue || fsr?'':ms?t(' · Detected after ',' · Detecção após ')+ms+' ms':t(' · At startup',' · Na abertura');
   const code=phase+'/'+reason+time+rate+' · '+recovery;
   const prompt=t('Explain this DS2 VR diagnosis using only the evidence below. Separate facts from guesses.',
                  'Explique este diagnóstico do DS2 VR usando só as evidências abaixo. Separe fatos de hipóteses.');

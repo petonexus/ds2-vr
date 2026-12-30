@@ -38,8 +38,8 @@ decima::fsr::Support CardOf(ID3D12Device* device) noexcept {
 
 decima::fsr::Support Inspect(ID3D12Device* device, LUID headset) {
     auto support = CardOf(device);
-    if (support.vendor != 0x1002 || !support.hardware) return support;
     support.headset = std::bit_cast<std::uint64_t>(headset);
+    if (support.vendor != 0x1002 || !support.hardware) return support;
     support.game = decima::dlss::RadeonReady(GetModuleHandleW(nullptr));
     const auto api = decima::fsr::LoadedApi();
     support.functions = api.create && api.destroy && api.submit;
@@ -54,7 +54,8 @@ void PlayerGraphicsReady(bool protected_settings) noexcept { selection.PlayerGra
 
 bool BeginPlayer(ID3D12Device* device, LUID headset, std::string& error) {
     if (PlayerFailure() || !selection.Begin(Inspect(device, headset))) {
-        error = PlayerFailure();
+        const auto* failure = PlayerFailure();
+        error = failure ? failure : "the headset is connected to another graphics card";
         return false;
     }
     if (Player()) {

@@ -67,9 +67,9 @@ BuildReport g_build_report;
 
 HeadPulse g_head;
 SceneSites g_scene_sites{};
-std::optional<Route> g_route;
+std::optional<Route> g_route, g_head_route;
 std::string_view g_route_issue = "no renderer observation";
-std::optional<Route> g_head_route;
+MainViewWatch g_main_view;
 std::string g_lens_gap;  // what the lens check saw when it last gave the lease up, for the end that carries this number
 std::uint64_t g_lens_gap_for = 0;
 std::uint32_t g_wide_kept = 0;  // lenses of the first person held through a zoom of more than a tenth, and the last one's ratio
@@ -346,11 +346,10 @@ std::optional<HeadInput> PrepareHead(const void* source, std::optional<decima::V
         const std::lock_guard lock(g_lock);
         const auto now = GetTickCount64();
         if (!g_head.Ready(now)) return {};
-        if (!native || !g_route || !g_head_route || now - g_route->seen_ms > HeadPulse::kFreshnessMs ||
-            g_producer.sample.producer_index != 0 || GetCurrentThreadId() != g_head_route->frame.thread) {
-            g_head.Cancel("the main perspective view is unavailable");
-            return {};
-        }
+        if (!g_main_view.Accept({native.has_value(), g_route ? std::optional{now - g_route->seen_ms} : std::nullopt,
+                                 g_head_route ? std::optional{GetCurrentThreadId() == g_head_route->frame.thread} : std::nullopt,
+                                 g_producer.sample.producer_index, g_dual.requested() ? std::optional{g_dual.submitted()} : std::nullopt}))
+            return g_head.Cancel("the main perspective view is unavailable"), std::nullopt;
         const auto first = g_head_route->frustum;
         const float ratio = g_scope_gate.Lens(native->right / first.right, now);
         if (!KeepLens(*native, first, use)) {
@@ -683,9 +682,9 @@ std::optional<SceneRun> LastSceneRun() {
 
 bool PairHolds() noexcept { return g_dual_activity; }
 
-std::string TakeProfileChange() {
+ViewChanges TakeViewChanges() {
     const std::lock_guard lock(g_lock);
-    return g_profile_watch.Take();
+    return {g_profile_watch.Take(), g_main_view.Take()};
 }
 
 void SampleHeadContext() {
@@ -792,6 +791,7 @@ void StopViewProbe() {
     g_route.reset();
     g_route_issue = "no renderer observation";
     g_head_route.reset();
+    g_main_view = {};
     g_head_board = 0;
     g_applied = g_verified = g_last_verified = 0;
 }

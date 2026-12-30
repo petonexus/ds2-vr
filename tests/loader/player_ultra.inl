@@ -51,6 +51,10 @@ void Ultra(player::Files files) {
     Require(Field(Field(Ask(app, busy), "stereo_issue"), "reason").text == "viewport", "poll stereo without a page reload");
     Save(log, Read(log) + "[2026-12-29 10:01:31.000] stereo recovered\n");
     Require(Field(Field(Ask(app, busy), "stereo_issue"), "recovered").yes, "update a live recovery");
+    Save(log, Read(log) + "[2026-12-29 10:01:32.000] fsr stopped protect\n[2026-12-29 10:01:33.000] stereo recovered\n");
+    const auto refusal = Field(Ask(app, busy), "stereo_issue");
+    Require(Field(refusal, "reason").text == "protect" && !Field(refusal, "recovered").yes,
+            "poll keeps a permanent FSR stop even after a late recovery");
     Save(log, Read(log) + "[2026-12-29 10:02:00.000] display Hz 90\n");
     Require(Field(Ask(app, busy), "hz").number == 90, "refresh rate changes without a process change");
     Save(log, Read(log) + "[2026-12-29 10:03:00.000] display Hz 0\n");

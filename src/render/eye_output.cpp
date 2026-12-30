@@ -31,7 +31,7 @@ ID3D12Resource* Own(ID3D12Resource* whole, const EyePlace& place, bool output, s
     if (desc.Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D || desc.SampleDesc.Count != 1 || !place.width || !place.height ||
         place.left >= desc.Width || place.width > desc.Width - place.left || place.height > desc.Height ||
         (output && !(desc.Flags & D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS))) {
-        why = "the game's picture has no room for an eye";
+        why = kNoEyeRoom;
         return nullptr;
     }
     ComPtr<IUnknown> kept;

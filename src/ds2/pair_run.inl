@@ -164,7 +164,7 @@ void ResumeRun(std::uint64_t now) {
         return;
     }
     if (PairSampleReady() && CameraContextClear(g_dual_sites) &&
-        g_dual.Start(g_pair.route->frame, g_pair.settings, g_pair.route->unjittered && g_route->unjittered, now,
+        g_dual.Start(StartFrame(), g_pair.settings, g_pair.route->unjittered && g_route->unjittered, now,
                      g_run_until - now, DualViewTrial::kResumeFrames, EyeScale(), g_dual.headset()).empty()) BeginRun();
 }
 

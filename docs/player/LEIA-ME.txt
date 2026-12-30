@@ -323,6 +323,8 @@ Na Radeon, se o PICO Quality continuar ativo com a resolução dinâmica e a ger
 desligadas, o Player tenta desativar a ampliação do PICO ao aplicar a resolução de VR. Nesse caso,
 o mod só ativa o FSR experimental a 80% após confirmar que o jogo renderiza em resolução nativa.
 Se o jogo mantiver a resolução reduzida, a imagem fica plana. O limite de 60% só vale na GeForce.
+Se aparecer “O VR parou (AMD FSR)” em Início, o VR não volta nessa sessão. Feche o jogo por completo
+e siga o teste em Problemas antes de tentar de novo. Uma pausa breve por si só não gera esse aviso.
 
 Se o Player pedir para conferir cada olho, o DLSS precisou processar os dois olhos juntos pelo menos uma vez.
 Pare de jogar se a imagem estiver distorcida ou cortada. O registro sozinho não confirma um defeito visível.

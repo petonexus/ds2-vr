@@ -112,6 +112,7 @@ void RunMod(Host& host) {
     if (own) ds2::ChoosePictureForm(ds2::kPictureForms[options.picture]);
     std::string said;
     unsigned in_eyes = 0;
+    core::FsrStop fsr_stop;
     // Compare menu input on either setting without logging commands or individual button presses.
     const auto start = GetTickCount64();
     for (unsigned beat = 1;; ++beat, Sleep(kBeatMs)) {
@@ -133,6 +134,9 @@ void RunMod(Host& host) {
                             GetModuleHandleW(L"xrsim.dll") || GetEnvironmentVariableW(L"XRSIM_DIR", nullptr, 0));
         }
         if (beat % kAskEvery == 0 && presentation_probe::g_handed > 0) KeepVrOn(host, record, said, own, in_eyes);
+        // Catch refusals from this opening attempt as well as those between status polls.
+        const auto event = fsr_stop.Once(ds2::fsr::PlayerFailure(), secondary_views_prepared);
+        if (!event.empty()) host.log().Line(event);
     }
 }
 

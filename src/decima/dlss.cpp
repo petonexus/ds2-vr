@@ -290,7 +290,11 @@ bool ReplaceOptions(const void* game, std::byte* app, Options from, Options to) 
 std::optional<OptionChange> SwapOptions(const void* game, Options next, std::optional<Options> expected) noexcept {
     std::byte* app = nullptr;
     const auto before = ReadOptions(game, app);
-    if (!before || (expected && before != expected) || !ReplaceOptions(game, app, *before, next)) return {};
+    if (!before || (expected && before != expected)) return {};
+    // The fallback changes the live options, independently of the queued resize.
+    // Never block returning an earlier loan if the guard went away meanwhile.
+    if (*before != next && !fsr::selection.MayBorrowGraphics()) return {};
+    if (!ReplaceOptions(game, app, *before, next)) return {};
     return OptionChange{game, app, *before, next};
 }
 
@@ -341,7 +345,7 @@ bool RadeonReady(const void* game) noexcept {
 bool FsrOnly(const void* game) noexcept {
     std::byte* app = nullptr;
     if (fsr::selection.route() == fsr::Route::Radeon)
-        return !fsr::selection.Failure() && ReadOptions(game, app) == fsr::kFsr && RadeonReady(game);
+        return fsr::selection.ProtectedPlayer() && ReadOptions(game, app) == fsr::kFsr && RadeonReady(game);
     const void* upscaler = nullptr;
     const void *streamline = nullptr, *direct = nullptr;
     // With Streamline off the game probes NGX separately. Capability at +0xA is independent of a live feature at +0xA8.
@@ -352,6 +356,7 @@ bool FsrOnly(const void* game) noexcept {
 }
 
 bool CanReplacePico(const void* game) noexcept {
+    if (!fsr::selection.MayBorrowGraphics() || fsr::selection.route() == fsr::Route::Radeon) return false;
     std::byte* app = nullptr;
     const void* upscaler = nullptr;
     std::uint8_t has = 0;

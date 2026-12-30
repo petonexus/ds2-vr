@@ -365,6 +365,14 @@ void NativePicoAtApply(std::byte* game, std::vector<std::byte>& app, std::byte& 
     }
     auto expected = app;
     Put(expected.data(), queued + 0xC4, 0);
+    // The player may have picked PICO from a different active profile. Only
+    // the queued profile decides whether the game should rebuild at native size.
+    Put(app.data(), active + 0xC4, 2);
+    auto switching = app;
+    Put(switching.data(), queued + 0xC4, 0);
+    Check(PrepareNativePico(game, app.data(), player) && app == switching,
+          "a different active method stays untouched while applying a PICO request");
+    std::memcpy(app.data(), pico.data(), pico.size());
     Check(PrepareNativePico(game, app.data(), player) && app == expected && CanReplacePico(game),
           "leave the old PICO profile intact so the game sees the change and reallocates its targets");
     Check(!PrepareNativePico(game, app.data(), player) && app == expected, "native input needs no further edit");
@@ -401,10 +409,15 @@ void RadeonPicoAtApply(std::byte* game) {
     Check(unchanged(), "the development session must not change PICO");
     player.PlayerGraphicsReady(true);
     Check(unchanged(), "do not guess the vendor from FSR availability");
+    card[0x0A] = std::byte{1};
+    Check(!CanReplacePico(game) && !SwapOptions(game, kDlss, kPico) && app == request,
+          "DLSS availability alone cannot authorize the fallback before the Player verifies its adapter");
+    card[0x0A] = std::byte{};
     Check(player.Begin({0x1002, 42, true, true, true, true, true, 42}) && RadeonReady(game),
           "protected Radeon with FSR and no DLSS");
     player.PlayerGraphicsReady(false);
     Check(unchanged(), "an unprotected Radeon cannot change the pending method");
+    Check(!SwapOptions(game, fsr::kFsr) && app == request, "losing protection vetoes the active FSR swap too");
     player.PlayerGraphicsReady(true);
     for (const auto at : {0x0A, 0x0B, 0xA8}) {
         card[at] ^= std::byte{1};
@@ -425,8 +438,11 @@ void RadeonPicoAtApply(std::byte* game) {
     app[pending] = std::byte{};
     const auto native = app;
     auto eyes = SwapOptions(game, fsr::kFsr, Options{3, 0});
-    Check(eyes && Asked(game) && FsrOnly(game) && RestoreOptions(game, eyes) && app == native,
-          "the native profile can be borrowed by FSR and returned intact");
+    Check(eyes && Asked(game) && FsrOnly(game), "the native profile can be borrowed by FSR");
+    player.PlayerGraphicsReady(false);
+    Check(!Asked(game) && !FsrOnly(game) && RestoreOptions(game, eyes) && app == native,
+          "losing protection stops FSR but never prevents returning its last profile");
+    player.PlayerGraphicsReady(true);
     app = request;
     Check(!player.CheckPresent(43) && unchanged(), "a failed Radeon session cannot change PICO on a later apply");
 }

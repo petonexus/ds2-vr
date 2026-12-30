@@ -1,5 +1,6 @@
 // A gap in the observed board visits does not tell us the age of the native first-person context.
 #include "ds2/head_pulse.h"
+#include "ds2/main_view_watch.h"
 #include "ds2/steering.h"
 #include "../xr/body_fixture.h"
 
@@ -57,7 +58,10 @@ void Ramp(Case test) {
 
     if (test == Case::LostRoute) {
         Check(head.Ready(1515), "a current context does not certify the producer route");
-        head.Cancel("the main perspective view is unavailable");  // inject the independent PrepareHead refusal
+        ds2::MainViewWatch watch;
+        if (!watch.Accept({true, 1515 - 1000, true, 0, 0})) head.Cancel("the main perspective view is unavailable");
+        const auto loss = watch.Take();
+        Check(loss && loss->Stale() && loss->route_age_ms == 515, "only the renderer route is stale");
     }
     Check(!head.Ready(1515) && !head.Requested() && !head.RetryCamera(original, 1515),
           "neither a stale context nor a rejected route can lend the old camera");

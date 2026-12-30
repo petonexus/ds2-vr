@@ -12,6 +12,12 @@ DlssFrames::Input Input(Size size, std::uint64_t id) {
     return {size, {}, {id, 10}, id ? 20 : 0};
 }
 
+bool SharedWarnings() {
+    DlssFrames frames;
+    return frames.FirstShared(false) && !frames.FirstShared(false) &&
+           frames.FirstShared(true) && !frames.FirstShared(true) && DlssFrames{}.FirstShared(true);
+}
+
 bool ConsumeOnce() {
     DlssFrames frames;
     constexpr Size small{1840, 1040}, large{3072, 1728};
@@ -157,6 +163,7 @@ bool MiddleSeesAGapAhead() {
 }  // namespace
 
 int main() {
+    if (!SharedWarnings()) return std::fputs("a previous DLSS warning hid the size issue\n", stderr), 1;
     const bool once = ConsumeOnce(), free_slot = ReuseFreeSlot(), refresh = RefreshFullSlot();
     const bool delayed = DelayedSky(), scoped = ScopedCamera();
     const bool middle = MiddleGoesWithItsFrame(), anew = MiddleStartsAnewAfterAGap() && MiddleSeesAGapAhead();

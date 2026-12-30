@@ -268,6 +268,48 @@ class Picture(unittest.TestCase):
           }
         """)
 
+    def test_fsr_stop_is_final_bilingual_and_copies_only_the_closed_code(self):
+        self.page(r"""
+          const issue={phase:'fsr',reason:'memory',ms:0,recovered:false,raw:'PRIVATE'};
+          const draft=changes();
+          Object.assign(state,{running:true,game_detected:true,hz:72});
+          reply={running:true,game_detected:true,hz:72,stereo_issue:{phase:'return',reason:'stalled',ms:4050,recovered:true}};
+          await poll();
+          assert.equal($('stereo-home').className,'recovered');
+          reply.stereo_issue=issue;
+          await poll();
+          assert.equal($('stereo-home').className,'');
+          assert.match($('stereo-summary').textContent,/Current session.*VR stopped.*FSR/);
+          assert.match($('stereo-reason').textContent,/confirm.*video memory/);
+          await $('stereo-copy').onclick();
+          assert.match(copied,/fsr\/memory.*72 Hz/);
+          for(const [reason,en,br] of [
+            ['adapter',/graphics cards/,/placas de vídeo/],['protect',/protect/,/proteger/],
+            ['second_eye',/second eye/,/segundo olho/],
+            ['setup',/prepare/,/preparar/],['memory',/video memory/,/memória de vídeo/],
+            ['pairs',/both eyes/,/dois olhos/],['restore',/restor/,/restaur/],['teardown',/shut down/,/encerr/]
+          ]) {
+            for(pt of [false,true]) {
+              stereoDiagnosis({stereo_issue:{...issue,reason}});
+              assert.match($('stereo-summary').textContent,pt?/Última sessão.*VR.*FSR/:/Last session.*VR stopped.*FSR/);
+              assert.match($('stereo-reason').textContent,pt?br:en);
+              assert.ok(!$('stereo-test').hidden && $('stereo-test').textContent);
+              await $('stereo-copy').onclick();
+              assert.equal(copied,$('stereo-text').value);
+              assert.ok(copied.includes('fsr/'+reason));
+              assert.ok(copied.includes((pt?'Teste sugerido · ':'Suggested test · ')+$('stereo-test').textContent));
+              assert.doesNotMatch(copied,/PRIVATE|0 ms|abertura|startup|recuper|recover|PICO|DLSS|60%|15 (s|seconds)/i);
+            }
+          }
+          for(const bad of [{reason:'constructor'},{reason:'memory PRIVATE'},{reason:['memory']},{reason:'waiting'},
+                            {reason:'shared_dlss'},{phase:'return',ms:4200},{phase:'image'},{ms:5000},{recovered:true}]) {
+            stereoDiagnosis({stereo_issue:{...issue,...bad}});
+            assert.ok($('stereo-home').hidden && $('stereo-details').hidden);
+            assert.equal($('stereo-text').value,'');
+          }
+          assert.deepEqual(changes(),draft);
+        """)
+
     def test_stereo_last_session_reasons_manual_copy_and_poll_reset(self):
         self.page(r"""
           pt=true;

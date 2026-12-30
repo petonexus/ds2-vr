@@ -253,6 +253,7 @@ std::string Counters(std::string_view key, std::string_view text) {
 // Rebuild useful events from codes we know. Never attach raw logs, free-form errors or paths.
 std::string Events(const fs::path& path, SessionEvidence* session) {
     std::string events;
+    bool fsr_stopped = false;
     Source(path, 32'000'000).Lines([&](std::string_view line) {
         if (line.size() < 27 || line.front() != '[' || line.substr(24, 2) != "] ") return;
         const auto stamp = line.substr(0, 26);
@@ -267,11 +268,17 @@ std::string Events(const fs::path& path, SessionEvidence* session) {
         }
         if (session && line.starts_with("problem recording ")) session->mark.part = PartReceipt(line, session->mark);
         if (events.size() > 1'000'000) return;
+        if (const auto code = core::FsrStop::Parse(line); !code.empty()) {
+            if (!fsr_stopped) events += std::string(stamp) + std::string(core::FsrStop::kPrefix) + std::string(code) + "\r\n";
+            fsr_stopped = true;
+            return;
+        }
         if (line == core::StereoSession::kSharedDlss) {
-            events += std::string(stamp) + "image issue shared_dlss\r\n";
+            if (!fsr_stopped) events += std::string(stamp) + "image issue shared_dlss\r\n";
             return;
         }
         if (line == core::StereoIssue::kRecovered || line.starts_with("stereo issue ")) {
+            if (fsr_stopped) return;
             if (line == core::StereoIssue::kRecovered) events += std::string(stamp) + std::string(line) + "\r\n";
             else if (const auto issue = core::StereoIssue::Parse(line); !issue.reason.empty())
                 events += std::string(stamp) + issue.Line() + "\r\n";

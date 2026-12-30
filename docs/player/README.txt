@@ -322,6 +322,8 @@ On Radeon, if PICO Quality stays active with dynamic resolution and the game's f
 the Player tries to turn off PICO upscaling when applying the VR resolution. In this case, the mod
 starts experimental FSR at 80% only after confirming that the game renders at native resolution.
 If the game keeps rendering below native resolution, the picture stays flat. The 60% limit applies only to GeForce.
+If Home says “VR stopped (AMD FSR)”, VR cannot resume in that session. Close the game completely
+and follow the check in Problems before trying VR again. A brief pause alone does not trigger this alert.
 
 If the Player asks you to check each eye, DLSS had to process both eyes together at least once.
 Stop playing if the image is distorted or cut off. The log alone cannot confirm a visible defect.

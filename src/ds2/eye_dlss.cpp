@@ -8,13 +8,13 @@
 #include <string>
 #include <utility>
 
+#include "core/fsr_stop.h"
 #include "decima/dlss.h"
 #include "decima/fsr_input.h"
 #include "ds2/drawn_body.h"
 #include "ds2/find.h"
 #include "ds2/dlss_frames.h"
 #include "ds2/eye_fsr.h"
-#include "ds2/drawn_body.h"
 #include "ds2/feet_height.h"
 #include "ds2/one_eye.h"
 #include "ds2/one_eye_dlss.h"
@@ -44,7 +44,7 @@ bool g_tried = false, g_hooked = false;  // only the command and the stop path t
 // The render thread, or nobody: the consumer calls for the constants, and the picture ends on the same thread.
 std::optional<OptionChange> g_before;  // only for the current pair run
 Size g_drawn{};                   // of the picture on its way, when it goes to DLSS in two halves
-bool g_restart = true, g_told = false;
+bool g_restart = true;
 struct ActiveEye {
     Tile tile;
     bool copied_hint = false, refused = false;
@@ -259,14 +259,14 @@ void OnConstants(live::Original<SetConstants>& original, void* app, const void* 
     auto* source = DlssSourceScope::Current();
     const auto camera = source ? source->TakeCamera() : std::nullopt;
     if (!frame) {
-        if (g_native_fsr && source && source->draw().id) fsr::RefusePlayer("VR stopped. Missing AMD FSR frame.");
+        if (g_native_fsr && source && source->draw().id) fsr::RefusePlayer(core::FsrStop::kFrame);
         g_prior.reset();
         return timer.Aside([&] { original(app, constants, frame, viewport); });
     }
     const auto drawn = source ? source->drawn() : Size{};
     const auto whole = drawn.width ? ReadConstants(constants) : std::nullopt;
     if (!whole) {
-        if (g_native_fsr && source && source->draw().id) fsr::RefusePlayer("VR stopped. Missing AMD FSR camera constants.");
+        if (g_native_fsr && source && source->draw().id) fsr::RefusePlayer(core::FsrStop::kConstants);
         g_frames.Forget(frame);
         g_prior.reset();
         return timer.Aside([&] { original(app, constants, frame, viewport); });
@@ -366,7 +366,7 @@ void OnEvaluate(live::Original<Evaluate>& original, void* upscaler, const void* 
     auto* output = list && picture && vectors ? render::EyeOutput(picture, to, why) : nullptr;
     auto* motion = output ? render::EyeInput(vectors, from, why) : nullptr;
     if (!motion) {
-        if (!std::exchange(g_told, true)) {
+        if (g_frames.FirstShared(why == render::kNoEyeRoom)) {
             if (why.empty()) why = "DLSS came without its pictures";
             g_host->log(("both eyes share one DLSS: " + why).c_str());
         }
@@ -588,13 +588,7 @@ void OnEvaluate(live::Original<Evaluate>& original, void* upscaler, const void* 
         trace.output_height = tile.shown.height;
         return record(NativeLink::OneEye);
     }
-    trace.input_left = left.drawn.width;
-    trace.input_right = right.drawn.width;
-    trace.input_height = left.drawn.height;
-    trace.output_left = left.shown.width;
-    trace.output_right = right.shown.width;
-    trace.output_height = left.shown.height;
-    record(NativeLink::TwoEyes);
+    record(MeasureDlssPair(trace, left, right, primary_refused || (!enlarged && wide)));
 }
 
 std::int32_t OnTags(live::Original<SetTags>& original, const void* frame, const void* viewport, void* tags, std::uint32_t count,
@@ -616,7 +610,7 @@ void OnNative(live::Original<Evaluate>& original, void* upscaler, const void* ar
     const auto input = g_frames.Take(frame);
     const auto whole = g_before && input.draw.id ? ReadArguments(arguments) : std::nullopt;
     if (!whole) {
-        if (g_before && input.draw.id) fsr::RefusePlayer("VR stopped. Missing AMD FSR images.");
+        if (g_before && input.draw.id) fsr::RefusePlayer(core::FsrStop::kImages);
         return original(upscaler, arguments, frame, viewport);
     }
     if (!std::exchange(g_observed, true)) fsr::Observe(*g_host, upscaler, *whole, input.drawn);
@@ -674,7 +668,7 @@ void HookEyeDlss(const live::Host& host) {
     HoldWayBack(g_way_back.has_value());
     if (const char* why = Hook(host)) {
         if (fsr::Player()) {
-            fsr::RefusePlayer("VR stopped. The game's AMD FSR functions could not be observed.");
+            fsr::RefusePlayer(core::FsrStop::kObserve);
             host.log(why);
         } else host.log((std::string("both eyes at full size without DLSS: ") + why).c_str());
     }
@@ -706,7 +700,7 @@ void ForgetEyeDlss() {
     render::ForgetStops();
     g_shown = {};
     g_ahead.reset();
-    g_tried = g_hooked = g_told = false;
+    g_tried = g_hooked = false;
 }
 
 bool CanReplacePico() {
@@ -730,14 +724,14 @@ void AskForDlss() {
     }
     const bool player = fsr::Player();
     if (player && (fsr::PlayerFailure() || !RadeonReady(game))) {
-        fsr::RefusePlayer("VR stopped. The game's AMD FSR capabilities changed.");
+        fsr::RefusePlayer(core::FsrStop::kChanged);
         return;
     }
     if (!player) g_host->log(("FSR before: " + FsrState(game)).c_str());
     g_before = SwapOptions(game, decima::fsr::kFsr);
     if (!player) g_host->log(("FSR after: swapped=" + std::to_string(g_before.has_value()) + " " + FsrState(game)).c_str());
     if (!g_before || !FsrOnly(game)) {
-        fsr::RefusePlayer("VR stopped. The game's AMD FSR profile could not be confirmed.");
+        fsr::RefusePlayer(core::FsrStop::kProfile);
         g_host->log("FSR refused: unverified native profile");
         RestEyeDlss();
     } else if (!player) g_host->log("FSR native: AA=5 method=0 Streamline=off DLSS_context=null");
@@ -748,7 +742,7 @@ void RestEyeDlss() {
     one_eye::Rest();
     if (g_native_fsr) fsr::Rest(*g_host, true);
     if (g_before && !RestoreOptions(GetModuleHandleW(nullptr), g_before)) {
-        if (g_native_fsr) fsr::RefusePlayer("VR stopped. Desktop graphics options could not be restored.");
+        if (g_native_fsr) fsr::RefusePlayer(core::FsrStop::kRestore);
         g_host->log(g_native_fsr ? "FSR refused: failed to restore graphics options" :
                                   "VR: graphics options changed or restoration was refused. No delayed write.");
     }
@@ -776,7 +770,7 @@ bool SendEyesToDlss(const void* renderer, decima::EyeRecords& pair) {
     if (g_native_fsr && fsr::PlayerFailure()) return false;
     const auto pixels = g_before ? ReadJitter(renderer) : std::nullopt;
     if (!pixels || !JitterEyes(pair, one_eye::Goes() ? one_eye::ShiftOf(*pixels) : *pixels, *g_jitter)) {
-        if (g_native_fsr) fsr::RefusePlayer("VR stopped. The AMD FSR camera shift was unavailable.");
+        if (g_native_fsr) fsr::RefusePlayer(core::FsrStop::kShift);
         return false;
     }
     g_drawn = DrawnSize(pair);

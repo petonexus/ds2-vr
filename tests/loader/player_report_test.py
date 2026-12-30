@@ -30,6 +30,8 @@ def check(folder: Path, mask: int) -> None:
         assert text.count("stereo issue start dynamic 4050") == 5 and text.count("stereo recovered") == 5
         assert "stereo issue return profile" not in text
         assert text.count("image issue shared_dlss") == 5 and "both eyes share" not in text
+        assert text.count("fsr stopped ") == text.count("fsr stopped memory") == 5
+        assert "FSR refused" not in text and "Missing AMD FSR" not in text
         assert "generated frames: pairs 123, made 246, plain 1" in text
         assert text.count("problem marked ") == 5 and "problem marked 2 " not in text
         assert text.index("problem marked 7 ") < text.index("problem marked 3 ")

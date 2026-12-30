@@ -8,6 +8,7 @@
 namespace render {
 
 inline constexpr auto kEyeInputState = D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+inline constexpr char kNoEyeRoom[] = "the game's picture has no room for an eye";
 
 // Where the eye is in the game's own picture, which holds both.
 struct EyePlace {

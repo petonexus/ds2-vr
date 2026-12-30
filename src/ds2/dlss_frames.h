@@ -39,6 +39,12 @@ private:
 
 class DlssFrames {
 public:
+    // The Player recognizes the specific size warning. A missing texture on
+    // an earlier frame cannot suppress it for the rest of the session.
+    bool FirstShared(bool no_room) noexcept {
+        return !std::exchange(no_room ? told_size_ : told_other_, true);
+    }
+
     struct Input {
         decima::dlss::Size drawn{};
         std::optional<decima::sky::Transfer> sky;
@@ -111,7 +117,21 @@ private:
 
     std::array<Slot, 5> slots_{};
     std::uint64_t order_ = 0;
+    bool told_size_ = false, told_other_ = false;
 };
+
+// Only the primary eye calls count. A later optional middle can fail independently.
+inline NativeLink MeasureDlssPair(NativeEvaluation& trace, const decima::dlss::Tile& left,
+                                 const decima::dlss::Tile& right, bool refused) noexcept {
+    if (refused) return NativeLink::NoInput;
+    trace.input_left = left.drawn.width;
+    trace.input_right = right.drawn.width;
+    trace.input_height = left.drawn.height;
+    trace.output_left = left.shown.width;
+    trace.output_right = right.shown.width;
+    trace.output_height = left.shown.height;
+    return NativeLink::TwoEyes;
+}
 
 // What the DLSS of the middles saw last. Its viewports stay while the quality changes, so without this a pair would go on from a
 // picture that can be minutes old.

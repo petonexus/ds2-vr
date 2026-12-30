@@ -190,11 +190,16 @@ void PlayerCard() {
     Check(nvidia.Begin({0x10DE, 7, true}) && nvidia.route() == Route::Player && !nvidia.Matches(7) && !nvidia.Failure(),
           "NVIDIA takes the ordinary path even without FSR");
     Check(nvidia.PairReady(0), "normal presentation does not need FSR witnesses");
-    Check(!nvidia.ProtectedPlayer(), "native changes need the Player's desktop settings guard");
+    Check(!nvidia.ProtectedPlayer() && !nvidia.MayBorrowGraphics(), "native changes need the Player's desktop settings guard");
     nvidia.PlayerGraphicsReady(true);
     Check(nvidia.ProtectedPlayer(), "the protected GeForce session may request native input");
+    Support other_headset{.vendor = 0x10DE, .adapter = 7, .hardware = true, .headset = 7 + (1ULL << 32)};
+    Check(!nvidia.Begin(other_headset) && !nvidia.Failure() && !nvidia.ProtectedPlayer() && !nvidia.MayBorrowGraphics(),
+          "a headset on a different card must not trigger a GeForce resize, even after a good opening");
+    other_headset.headset = 7;
+    Check(nvidia.Begin(other_headset) && nvidia.ProtectedPlayer(), "retry when OpenXR returns to the presenting card");
     nvidia.PlayerGraphicsReady(false);
-    Check(!nvidia.ProtectedPlayer(), "loss of the guard closes the path again");
+    Check(!nvidia.ProtectedPlayer() && !nvidia.MayBorrowGraphics(), "loss of the guard closes the path again");
     Check(nvidia.CheckPresent(8) && !nvidia.Failure(), "the FSR adapter check leaves other routes alone");
     Selection headset, present;
     headset.PlayerGraphicsReady(true);
