@@ -143,6 +143,10 @@ def refuse_if_running(running):
         raise Failed(f"{', '.join(busy)} is running; close the game and let Steam finish syncing first")
 
 
+def file_entry(rel, info, sha):
+    return {"path": rel, "size": info.st_size, "sha256": sha, "mtime_ns": info.st_mtime_ns}
+
+
 def put(path, rel, store):
     """Store one file by its hash unless it is stored already. Returns (manifest entry, whether it was new)."""
     before = os.lstat(path)
@@ -163,7 +167,15 @@ def put(path, rel, store):
     after = os.lstat(path)
     if (after.st_size, after.st_mtime_ns) != (before.st_size, before.st_mtime_ns):
         raise Failed(f"{rel} changed while it was being read; run the backup again")
-    return {"path": rel, "size": before.st_size, "sha256": sha, "mtime_ns": before.st_mtime_ns}, new
+    return file_entry(rel, before, sha), new
+
+
+def tree_changed(source, files, folders):
+    """Check the whole tree again after hashing, including the files read first."""
+    current, current_folders = scan(source)
+    return (current_folders != folders or current.keys() != files.keys() or
+            any((current[rel].st_size, current[rel].st_mtime_ns) != (info.st_size, info.st_mtime_ns)
+                for rel, info in files.items()))
 
 
 def backup(source, store, running):
@@ -178,12 +190,7 @@ def backup(source, store, running):
     if not files:
         raise Failed(f"{source} holds no files; a backup of nothing is refused")
     results = [put(source / rel, rel, store) for rel in files]
-    # Each file was stable during its own copy. Check the whole set again before
-    # publishing a snapshot, including files that were copied first.
-    current, current_folders = scan(source)
-    if (current_folders != folders or current.keys() != files.keys() or
-            any((current[rel].st_size, current[rel].st_mtime_ns) != (info.st_size, info.st_mtime_ns)
-                for rel, info in files.items())):
+    if tree_changed(source, files, folders):
         raise Failed("the save folder changed during backup; wait for sync to finish and try again")
     manifests = Path(store) / "manifests"
     manifests.mkdir(parents=True, exist_ok=True)
@@ -229,13 +236,17 @@ def prune(store, keep=10):
 def plan(manifest, target):
     """What a restore has to do to make target equal to the manifest. Changes nothing."""
     files, folders = scan(target) if target.is_dir() else ({}, set())
+    return changes(manifest, files, folders, lambda rel: digest(target / rel))
+
+
+def changes(manifest, files, folders, checksum):
     wanted = {entry["path"]: entry for entry in manifest["files"]}
     todo = {kind: [] for kind in LABELS}
     for rel, entry in wanted.items():
         info = files.get(rel)
         if info is None:
             todo["add"].append(rel)
-        elif info.st_size != entry["size"] or digest(target / rel) != entry["sha256"]:
+        elif info.st_size != entry["size"] or checksum(rel) != entry["sha256"]:
             todo["replace"].append(rel)
         elif info.st_mtime_ns != entry["mtime_ns"]:
             todo["touch"].append(rel)
@@ -280,18 +291,39 @@ def place(entry, target, store):
     os.replace(tmp, destination)
 
 
-def restore(name, target, store, running, before=None):
-    """Make target equal to a backup. before(plan) may return False to stop once the plan is known. Returns (plan, name of
-    the backup made of the target first). If it fails halfway, run it again."""
+def restore_target(name, target, store, running):
+    """Verify the backup and destination for both a preview and a restore."""
     refuse_if_running(running)
     name, manifest = intact(store, name)  # before anything is touched
     target = Path(target)
     if overlaps(target, store) or (target.exists() and not target.is_dir()):
         raise Failed(f"{target} cannot be restored to: it is a file or overlaps the backup store")
-    todo = plan(manifest, target)
-    if before and before(todo) is False:
+    return name, manifest, target
+
+
+def restore(name, target, store, running, before=None):
+    """Make target equal to a backup. before(plan) may return False to stop once the plan is known. Returns (plan, name of
+    the backup made of the target first). If it fails halfway, run it again."""
+    name, manifest, target = restore_target(name, target, store, running)
+    # Remember the exact target behind the proposed actions. A second write can still look
+    # like the same "replace", and a whole extra folder shares one "set aside" line.
+    files, folders = scan(target) if target.is_dir() else ({}, set())
+    hashes = {rel: digest(target / rel) for rel in files}
+    todo = changes(manifest, files, folders, hashes.__getitem__)
+    if before and before({kind: paths.copy() for kind, paths in todo.items()}) is False:
         return todo, None
-    safety = backup(target, store, running)[0] if target.is_dir() and scan(target)[0] else None
+    expected = {"dirs": sorted(folders), "files": [file_entry(rel, info, hashes[rel]) for rel, info in files.items()]}
+    safety, saved = None, expected
+    if files:
+        safety, saved, _, _ = backup(target, store, running)
+    # Recheck even an initially empty destination. The backup and verification can take
+    # time, so check the process again just before making the first change to the target.
+    if (saved["dirs"] != expected["dirs"] or saved["files"] != expected["files"] or
+            any(plan(saved, target).values()) or (files and tree_changed(target, files, folders))):
+        raise Failed(f"the restore target changed after the plan. Wait for sync to finish and preview {name} again")
+    refuse_if_running(running)
+    if not any(todo.values()) and target.is_dir():
+        return todo, safety
     aside = Path(store) / "set_aside" / f"{stamp():%Y%m%dT%H%M%S.%f}Z"
     for rel in todo["aside"]:
         set_aside(target, rel, aside)
@@ -364,14 +396,12 @@ def cli(argv, save_dir, store, running):
             elif args.to_game or overlaps(args.target, real):
                 raise Failed("choose a separate folder or use --to-game with the exact save folder, never a parent or subfolder")
 
-            def announce(todo):
-                show(todo)
-                return not args.dry_run
-
-            todo, safety = restore(args.name, args.target, store, running, announce)
             if args.dry_run:
+                _, manifest, target = restore_target(args.name, args.target, store, running)
+                show(plan(manifest, target))
                 print("[  ok] dry run: nothing was changed")
             else:
+                _, safety = restore(args.name, args.target, store, running, show)
                 print(f"[  ok] restored; what was there is backed up as {safety}" if safety else "[  ok] restored into an empty folder")
         elif args.action == "prune":
             backups, objects, size = prune(store, args.keep)

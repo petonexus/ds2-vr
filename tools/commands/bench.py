@@ -10,6 +10,7 @@ import bench_perf_window
 import bench_review
 import bench_series
 import bench_trace
+import bench_wrist
 import machine
 
 
@@ -57,6 +58,9 @@ def options(words):
     perf.add_argument("--start", type=float, default=0, help="include samples from this second after the first sample")
     perf.add_argument("--end", type=float, help="stop before this second after the first sample")
     perf.add_argument("--samples", action="store_true", help="include individual samples for plotting")
+    wrist = cmd.add_parser("wrist", help="check submitted wrist load states against the game's weight limits")
+    wrist.add_argument("run")
+    wrist.add_argument("--samples", action="store_true", help="include the weight and limits of each fresh cargo read")
     pairs = cmd.add_parser("headset-pairs", help="count fresh and reused stereo IDs in adjacent headset samples")
     pairs.add_argument("run")
     pairs.add_argument("--start", type=float, help="seconds from the first telemetry sample")
@@ -110,6 +114,8 @@ def answer(lab, args):
         return bench_log.stability(lab, args.checkout)
     if args.action == "performance":
         return bench_review.performance(lab, args.runs, args.samples, args.start, args.end)
+    if args.action == "wrist":
+        return bench_wrist.wrist(lab, args.run, args.samples)
     if args.action == "headset-pairs":
         return bench_pairs.headset(lab, args.run, args.start, args.end, args.samples)
     if args.action == "trace-pairs":

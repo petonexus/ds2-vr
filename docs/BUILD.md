@@ -90,8 +90,22 @@ Use [Alpha 3 · Map, cargo, room and rides](../tools/launcher/rehearsals/alpha-i
 
 ```powershell
 python tools/vrdev.py test '^(body_map|body_screen|ear_pad|zipline_controls|head_timing|return_watch|loader_player_actions|fps_meter|fps_overlay|rehearsal_layout)$'
-python -m unittest tools.tests.test_saves tools.tests.test_rehearsal_coverage tools.tests.test_bench_review tools.tests.test_launcher_rates
+python -m unittest tools.tests.test_saves tools.tests.test_rehearsal_coverage tools.tests.test_bench_review tools.tests.test_bench_wrist tools.tests.test_launcher_rates
 ```
+
+#### Wrist load
+
+Use a saved Dev run to check the weight indicator after picking up or unloading cargo.
+
+```powershell
+python tools/vrdev.py bench wrist 20261218-100100 --samples
+```
+
+Each new cargo read counts once, even when the wrist panel submits it several times. The report compares the submitted state with the weight, warning threshold and capacity from that read, before rounding. A negative threshold disables the warning. Reaching capacity still counts as `over`. Older readings without a threshold or state count as `unclassified`. The optional `samples` list includes their measured weights.
+
+Check `mismatches` for disagreements. In `changes`, `previous_t` and `t` are the two observation times in seconds from the first telemetry sample. A missing panel entry, invalid reading, missing state or disagreement breaks the comparison. The report starts a new sequence if the clock or submission count goes backwards. `lighter_returns` counts returns to normal accompanied by a lower measured weight. Changes between observations can go unseen. Confirm color, legibility and the actual unloading action in the headset.
+
+#### Route performance
 
 For each route, record the time at approach, during the slowdown and on exit. Keep the headset rate, resolution and rendering settings fixed. Compare a busy area, a road crossing and a lit area at night separately. For a baseline without VR, compare game frame times along the same route. A headset submission rate measures different work.
 

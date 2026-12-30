@@ -233,6 +233,172 @@ class Saves(unittest.TestCase):
         self.assertFalse(target.exists())
         self.assertEqual(saves.names(self.store), [name])
 
+    def test_restore_refuses_a_target_that_changed_after_the_plan(self):
+        name = self.backup()[0]
+        for change in ("missing", "empty", "new file", "same action", "extra folder"):
+            with self.subTest(change=change):
+                target = self.dir / change
+                if change != "missing":
+                    target.mkdir()
+                if change in ("new file", "same action"):
+                    self.write(target, "other.dat", b"leave me here")
+                if change == "same action":
+                    self.write(target, "profile.dat", b"before")
+                if change == "extra folder":
+                    (target / "extra").mkdir()
+
+                def confirm(todo):
+                    nonlocal changed
+                    if change == "extra folder":
+                        self.assertEqual(todo["aside"], ["extra"])
+                        (target / "extra" / "new").mkdir()
+                    else:
+                        self.assertIn("profile.dat", todo["replace" if change == "same action" else "add"])
+                        self.write(target, "profile.dat", b"after!")
+                    changed = snapshot(target)
+                    return True
+
+                changed = None
+                with self.assertRaisesRegex(saves.Failed, "changed"):
+                    saves.restore(name, target, self.store, CLOSED, confirm)
+                self.assertEqual(snapshot(target), changed)
+                self.assertFalse((self.store / "set_aside").exists())
+
+    def test_restore_rechecks_the_target_against_the_safety_backup(self):
+        name = self.backup()[0]
+        publish = saves.write_atomic
+        for change in ("bytes", "added", "removed", "time", "nested"):
+            with self.subTest(change=change):
+                target = self.dir / change
+                self.write(target, "profile.dat", b"before")
+                self.write(target, "extra/file.dat", b"another file")
+
+                def after_backup(path, text):
+                    nonlocal changed
+                    publish(path, text)
+                    if change == "bytes":  # both versions need a replace, with identical size and timestamp
+                        self.write(target, "profile.dat", b"after!")
+                    elif change == "added":
+                        self.write(target, "copy.dat", b"new progress")
+                    elif change == "removed":
+                        (target / "profile.dat").unlink()
+                    elif change == "time":
+                        self.write(target, "profile.dat", b"before", TIME + 10_000_000)
+                    else:
+                        self.write(target, "extra/new.dat", b"same set-aside folder")
+                    changed = snapshot(target)
+
+                changed = None
+                with mock.patch.object(saves, "write_atomic", after_backup), self.assertRaisesRegex(saves.Failed, "changed"):
+                    saves.restore(name, target, self.store, CLOSED)
+                self.assertEqual(snapshot(target), changed)
+                self.assertFalse((self.store / "set_aside").exists())
+
+    def test_restore_refuses_a_game_restart_before_writing_even_without_a_safety_backup(self):
+        name = self.backup()[0]
+        publish = saves.write_atomic
+        for empty in (True, False):
+            with self.subTest(empty=empty):
+                target = self.dir / ("empty" if empty else "populated")
+                target.mkdir()
+                if not empty:
+                    self.write(target, "extra.dat", b"progress")
+                original = snapshot(target)
+                running = []
+
+                def confirm(todo):
+                    if empty:
+                        running.append("DS2.exe")
+                    return True
+
+                def during_backup(path, text):
+                    running.append("DS2.exe")
+                    publish(path, text)
+
+                with mock.patch.object(saves, "write_atomic", during_backup), self.assertRaisesRegex(saves.Failed, "running"):
+                    saves.restore(name, target, self.store, lambda: running, confirm)
+                self.assertEqual(snapshot(target), original)
+                self.assertFalse((self.store / "set_aside").exists())
+
+    def test_restore_refuses_a_new_file_arriving_during_the_last_hash_pass(self):
+        name = self.backup()[0]
+        target = self.dir / "target"
+        self.write(target, "profile.dat", b"before")
+        publish, digest = saves.write_atomic, saves.digest
+        published = False
+
+        def after_backup(path, text):
+            nonlocal published
+            publish(path, text)
+            published = True
+
+        def while_hashing(path):
+            sha = digest(path)
+            if published and path == target / "profile.dat":
+                self.write(target, "copy.dat", b"new progress")
+            return sha
+
+        with mock.patch.object(saves, "write_atomic", after_backup), mock.patch.object(saves, "digest", while_hashing):
+            with self.assertRaisesRegex(saves.Failed, "changed"):
+                saves.restore(name, target, self.store, CLOSED)
+        self.assertEqual((target / "profile.dat").read_bytes(), b"before")
+        self.assertEqual((target / "copy.dat").read_bytes(), b"new progress")
+        self.assertEqual(len(snapshot(target)[0]), 2)
+
+    def test_restore_preview_still_skips_hashing_extra_files_and_obvious_replacements(self):
+        name = self.backup()[0]
+        target = self.dir / "target"
+        self.write(target, "other.dat", b"extra")
+        self.write(target, "profile.dat", b"short")
+        original = snapshot(target)
+        digest = saves.digest
+
+        def check(path):
+            self.assertFalse(path.is_relative_to(target))
+            return digest(path)
+
+        with mock.patch.object(saves, "digest", check):
+            code, out, _ = self.cli("restore", name, str(target), "--dry-run")
+        self.assertEqual((code, snapshot(target), saves.names(self.store)), (0, original, [name]))
+        self.assertIn("1 replace", out)
+        self.assertIn("1 set aside", out)
+
+    def test_a_declined_restore_keeps_the_target_and_does_not_create_a_safety_backup(self):
+        name = self.backup()[0]
+        target = self.dir / "target"
+        self.write(target, "profile.dat", b"keep this")
+        original = snapshot(target)
+        decline = mock.Mock(return_value=False)
+        todo, safety = saves.restore(name, target, self.store, CLOSED, decline)
+        decline.assert_called_once_with(todo)
+        self.assertEqual(todo["replace"], ["profile.dat"])
+        self.assertEqual((safety, snapshot(target), saves.names(self.store)), (None, original, [name]))
+
+    def test_a_stale_plan_reports_the_original_backup_when_latest_changes(self):
+        name = self.backup()[0]
+        target = self.dir / "target"
+        self.write(target, "profile.dat", b"before")
+
+        def after_plan(todo):
+            self.assertEqual(todo["replace"], ["profile.dat"])
+            self.write(target, "profile.dat", b"after!")
+
+        with mock.patch.object(saves, "show", after_plan):
+            code, _, error = self.cli("restore", "latest", str(target))
+        self.assertEqual(code, 1)
+        self.assertNotEqual(saves.resolve(self.store, "latest"), name)
+        self.assertIn(name, error)
+        self.assertEqual((target / "profile.dat").read_bytes(), b"after!")
+
+    def test_an_identical_target_keeps_its_safety_backup(self):
+        name = self.backup()[0]
+        original = snapshot(self.source)
+        todo, safety = saves.restore(name, self.source, self.store, CLOSED)
+        self.assertFalse(any(todo.values()))
+        self.assertNotEqual(name, safety)
+        self.assertEqual(saves.names(self.store), [name, safety])
+        self.assertEqual(snapshot(self.source), original)
+
     def test_a_file_that_changes_during_the_backup_fails_the_backup(self):
         victim = self.source / "slot one" / "autosave 1.dat"  # its bytes are its own: an object that exists is not copied again
         digest, copy = saves.digest, saves.copy_hashed

@@ -84,7 +84,8 @@ private:
     bool marks_ = false, has_squeeze_ = false;
     bool spent_ = false;  // this squeeze is for something else, until the hand opens
     WristGlance watch_;
-    bool watch_ready_ = false, wheel_ = false, list_ = false, left_needs_neutral_ = false;
+    MenuStick menu_ = MenuStick::Analog;
+    bool watch_ready_ = false, wheel_ = false, left_needs_neutral_ = false;
     bool map_pan_ = false;  // a left stick still leaning from the analog terminal map
     bool closing_pan_ = false;  // Start has asked to leave, even before the next page update
 };

@@ -191,6 +191,32 @@ void InterruptedChoice() {
     }
 }
 
+// Lead can report Analog directly while the returning camera still has no head lease.
+void SceneReturn() {
+    Rig r(false, core::MenuStick::Other);
+    r.at[1] = {.14f, 1.66f, .07f};
+    r.Step();
+    r.hands.input.right.stick_y = 1;
+    r.Run(3);
+    Check(Buttons(r.game) == core::kPadUp && !r.feed.head_taken(), "the right ear answers the scene on the flat screen");
+    r.game.menu_open = false;
+    r.feed.Return(r.time);
+    r.feed.OnMenu(core::MenuStick::Analog);
+    for (int i = 0; i < 40; ++i) {
+        r.Step();
+        Check(r.Still(), "the answer ends before the camera returns and stays released through the blend");
+    }
+    Check(r.feed.head_taken(), "the same hand stayed at the ear until the world came back");
+    r.hands.input.right.stick_y = 0;
+    r.Step();
+    r.hands.input.right.stick_y = 1;
+    r.Step();
+    Check(Buttons(r.game) == core::kPadUp, "a fresh world direction works at the same ear");
+    r.feed.OnMenu(core::MenuStick::Other);
+    r.Step();
+    Check(r.feed.at_menu_ear() && r.Still(), "coming back into a scene allows reading without answering");
+}
+
 void LostMapGrip() {
     for (bool world : {false, true}) {
         Rig r(world);
@@ -273,6 +299,7 @@ int main() {
     Wheel();
     SceneEar();
     InterruptedChoice();
+    SceneReturn();
     LostMapGrip();
     InterruptedTabs();
     Elsewhere();
