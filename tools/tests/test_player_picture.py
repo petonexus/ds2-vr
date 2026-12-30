@@ -537,6 +537,23 @@ class Picture(unittest.TestCase):
           assert.deepEqual(changes(),draft);
         """)
 
+    def test_reduced_input_does_not_identify_a_menu_method_or_change_the_player_scale(self):
+        self.page(r"""
+          const issue={phase:'start',reason:'input_scale',ms:4150,recovered:false};
+          for (pt of [false,true]) {
+            stereoDiagnosis({stereo_issue:issue});
+            assert.match($('stereo-reason').textContent,pt?/escala.*jogo/i:/game.*scale/i);
+            assert.match($('stereo-test').textContent,pt?/Mantenha.*Player/:/Keep.*Player/);
+            await $('stereo-copy').onclick();
+            assert.match(copied,/start\/input_scale/);
+            assert.ok(copied.includes($('stereo-test').textContent));
+            assert.doesNotMatch(copied,/DLSS|PICO|FSR|50%|80%/i);
+            stereoDiagnosis({stereo_issue:{...issue,recovered:true}});
+            assert.ok($('stereo-test').hidden);
+            assert.doesNotMatch($('stereo-text').value,/Suggested test|Teste sugerido/);
+          }
+        """)
+
     def test_stereo_last_session_reasons_manual_copy_and_poll_reset(self):
         self.page(r"""
           pt=true;

@@ -53,6 +53,10 @@ void History(player::App& app, const fs::path& home) {
     log("ds2vr.log", {"stereo issue start pico_scale 4100"});
     Require(Field(Field(Ask(app, kState), "stereo_issue"), "reason").text == "pico_scale",
             "PICO scale is distinct from dynamic resolution");
+    log("ds2vr.log", {"stereo issue start input_scale 4150", "stereo issue start input_scale 4250 extra", "stereo recovered"});
+    const auto inputScale = Field(Ask(app, kState), "stereo_issue");
+    Require(Field(inputScale, "reason").text == "input_scale" && Field(inputScale, "ms").number == 4150 &&
+            Field(inputScale, "recovered").yes, "the Player keeps only a confirmed input scale issue and its recovery");
     log("ds2vr.log", {"stereo issue start dynamic 4050", "stereo issue start sample 4500 private", "VR is screen", "VR is off"});
     const auto issue = Field(Ask(app, kState), "stereo_issue");
     Require(Field(issue, "reason").text == "dynamic" && Field(issue, "phase").text == "start" &&

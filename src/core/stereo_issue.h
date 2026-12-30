@@ -19,7 +19,7 @@ struct StereoIssue {
     bool returning = false, recovered = false;
 
     static constexpr std::string_view Block(std::string_view value) {
-        for (std::string_view key : {"dynamic", "pico_scale", "profile", "viewport", "sample"})
+        for (std::string_view key : {"dynamic", "pico_scale", "input_scale", "profile", "viewport", "sample"})
             if (value == key) return key;
         return {};
     }

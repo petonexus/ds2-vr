@@ -74,6 +74,11 @@ void StereoProblems() {
     watch.Pause();
     Check(follow(80000, Flat, "dynamic", 10).empty() && follow(80050, Stereo) == "stereo recovered",
           "reconnecting the headset clears the timer but keeps the pending recovery");
+    watch = {};
+    Check(follow(81000, Flat, "input_scale", 8).empty() && follow(85000, Flat, "input_scale", 8).empty() &&
+          follow(85050, Flat, "input_scale", 9).empty(), "an old input size is not a diagnosis");
+    Check(follow(85100, Flat, "input_scale", 10) == "stereo issue start input_scale 4100" &&
+          follow(85150, Stereo) == "stereo recovered", "confirm a repeated refusal and report its recovery");
 }
 
 void MovingRoomScreen() {
