@@ -656,9 +656,9 @@ void BraceInStride() {
         for (unsigned t = 0; t < 1600; t += ms) {
             r.Step();
             Check(Triggers(r.game) == std::pair{255, 255}, "both ways brace on every stride before any warning");
+            const auto kept = r.body.TakeTicks();
+            Check(!kept.left.Any() && !kept.right.Any(), "no pulsing while holding on");
         }
-        const auto kept = r.body.TakeTicks();
-        Check(!kept.left.Any() && !kept.right.Any(), "no pulsing while holding on");
         Check(r.running == run && r.body.arms_run() == run && !r.all, "bracing neither toggles the run nor jumps, strikes or removes the pack");
         r.game.nearby = "[true, false]";
         r.Step();

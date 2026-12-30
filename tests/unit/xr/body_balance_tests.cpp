@@ -80,11 +80,15 @@ void WaitForBoth() {
     for (int i = 0; i < 42; ++i) {
         p.Frame1();
         Check(p.triggers == std::pair{255, 255}, "a slight relaxation holds through the guard reply");
+        const auto kept = p.feed.TakeTicks();
+        Check(!kept.left.Any() && !kept.right.Any(), "the guard reply does not repeat the confirmation");
     }
     p.uses = R"("strap", "strap")";
-    p.Run(300);
-    const auto kept = p.feed.TakeTicks();
-    Check(!kept.left.Any() && !kept.right.Any(), "the game catching up does not repeat the confirmation");
+    for (unsigned ms = 0; ms < 300; ms += 11) {
+        p.Frame1();
+        const auto kept = p.feed.TakeTicks();
+        Check(!kept.left.Any() && !kept.right.Any(), "the game catching up does not repeat the confirmation");
+    }
     p.Close(1, 0);
     p.Frame1();
     Check(p.triggers == std::pair{0, 0}, "one open hand ends preventive bilateral support");

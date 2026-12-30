@@ -593,17 +593,25 @@ void BraceOrCollect() {
         Check(p.feed.arms_open(), "a walk needs no warning before a brace");
         SpreadArms(p, .46f, up);
         p.feed.SetCollects(true);
-        p.feed.TakeTicks();
-        p.Run(650);
-        const auto quiet = p.feed.TakeTicks();
-        Check(p.feed.arms_open() && p.triggers == std::pair{255, 255} && !(p.all & core::kPadY), "a low brace never collects");
-        Check(!quiet.left.Any() && !quiet.right.Any(), "neither hand feels a collection");
+        // Walking ticks belong to one frame. Read them before the next pose clears them.
+        for (unsigned ms = 0; ms < 650; ms += 11) {
+            p.Frame1();
+            const auto quiet = p.feed.TakeTicks();
+            Check(p.feed.arms_open() && p.triggers == std::pair{255, 255} && !p.all, "a low brace never collects");
+            Check(!quiet.left.Any() && !quiet.right.Any(), "neither hand feels a collection");
+        }
         p.Put(0, .2f, -.7f, 0);
-        p.Run(230);
-        Check(!p.feed.arms_open() && !p.all && p.triggers == std::pair{0, 0}, "the time braced does not count towards collection");
-        p.Run(160);
-        const auto took = p.feed.TakeTicks();
-        Check((p.all & core::kPadY) && !took.left.Any() && took.right.Any(), "the one low hand can collect after the brace");
+        bool collected = false;
+        for (unsigned ms = 0; ms < 400; ms += 11) {
+            p.Frame1();
+            const auto took = p.feed.TakeTicks();
+            const bool down = (Buttons(p.game) & core::kPadY) != 0;
+            Check(!p.feed.arms_open() && p.triggers == std::pair{0, 0}, "one hand coming in releases the brace");
+            Check(!down || ms >= 300, "the time braced does not count towards collection");
+            Check(!took.left.Any() && took.right.Any() == (down && !collected), "only the collecting hand feels the first press");
+            collected |= down;
+        }
+        Check(collected && p.all == core::kPadY, "the one low hand can collect after the brace");
     }
 }
 
