@@ -98,8 +98,10 @@ void SetEyeScale(float fraction) {
 
 void LimitForPico(bool active) { g_pico = active; }
 
-float EyeScale() {
-    if (g_pico) return (std::min)(g_scale.load(), decima::kStandardEyeScale);
+float EyeScale(unsigned* pico_limit) {
+    const bool limited = g_pico.load();
+    if (pico_limit) *pico_limit = limited ? static_cast<unsigned>(decima::kStandardEyeScale * 100 + .5f) : 0;
+    if (limited) return (std::min)(g_scale.load(), decima::kStandardEyeScale);
     if (const float held = g_held_scale; held > 0) return held;
     if (const auto sample = core::MeasureEyeScale(GetTickCount64()); sample > 0) return sample;
     return one_eye::Alone() || one_eye::OneSize() ? one_eye::LoneSizeOf(g_alone_scale, g_scale).height : g_scale.load();

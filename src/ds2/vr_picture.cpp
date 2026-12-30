@@ -36,7 +36,7 @@ void VrSession::NotePicture(Panel& panel, std::uint64_t now) {
     picture.full = WholeEyesShort() || OneEyeShort(), picture.room = WholeEyesNeed();
     picture.pairs = static_cast<unsigned>(rate_.load());
     picture.card = busy < 0 ? -1 : static_cast<int>(busy * 100 + .5f);
-    const auto share = EyeScale();
+    const auto share = EyeScale(&picture.pico_limit);
     picture.drawn = static_cast<int>(share * 100 + .5f);
     const auto width = static_cast<std::int32_t>(2 * eye_width_), height = static_cast<std::int32_t>(eye_height_);
     const auto scale = decima::SnapEyeScale(share, width, height);

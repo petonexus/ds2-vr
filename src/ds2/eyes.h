@@ -40,7 +40,7 @@ void LimitForPico(bool active);
 // The one that goes with the newest pair. Pairs of which the game draws one eye (ds2/one_eye.h) cost far less than those with both, so they
 // have a part of their own that the card's room finds (ShareWatch), never below the player's. Most of that goes to the width of the eye alone, which
 // this does not tell (one_eye::LoneSizeOf).
-float EyeScale();
+float EyeScale(unsigned* pico_limit = nullptr);
 float EyeScaleOfBoth();
 bool FindEyeScale(float fraction);  // for one eye. False: a trial holds one, and nothing changed
 void HoldEyeScale(std::optional<float> fraction);  // for both kinds, or nothing

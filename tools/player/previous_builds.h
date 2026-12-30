@@ -32,6 +32,7 @@ inline constexpr ds2vr::Build kPreviousPlayers[] = {
     {"R48 Alpha 3 stereo test (4d1b8f7)", 11923968, "a4166113cc35ec850d8672e531cbc506c178afff40464e89c57b6981c22e6e0b"},
     {"R48 Alpha 3 PICO diagnosis (67583c4)", 11923968, "08c2a3a71deec4b3f0f84d71c419987edc60b28b857950f21208427a18afbc3e"},
     {"R48 Alpha 3 PICO recovery (1cfdf72)", 11928064, "37e5cab0e8d61226eaed1cd60ee3b724beddae7b1b7330d334d9c598151834a6"},
+    {"R48 Alpha 3 arm calibration (36355c6)", 11931648, "e6d64bec2b8dddc2088da445e59ab475293b272a280a1d2d67797f3e1539b283"},
 };
 
 // A confirmation must name exactly one DLL, even when two builds are the same size.

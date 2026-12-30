@@ -311,7 +311,9 @@ the Player turns off PICO upscaling when the game applies the VR resolution. PIC
 as antialiasing. Once the game draws at native resolution, the mod uses your chosen scale for DLSS.
 If the game keeps its smaller PICO buffers, the mod can still draw both eyes at up to 60% when
 their sizes are confirmed. This temporary limit does not change your saved scale.
-If the Player reports a PICO issue, try Native AA (100%) in the game without the mod, then restart in VR.
+In VR, Picture shows the temporary PICO limit. Frame stats shows the current render scale.
+If the picture stays flat and the Player reports a PICO issue without recovery, try Native AA (100%)
+in the game without the mod, then restart in VR.
 Leave the VR render scale in the Player unchanged.
 
 If the Player asks you to check each eye, DLSS had to process both eyes together at least once.
@@ -358,8 +360,8 @@ To return to the Player, end the Dev session and wait for cleanup before install
 UPDATING
 This Player recognizes Alpha 2 (dbcf53d), 2.1 (cc4c1e4), 2.2 (28da782), 2.3 (ee74ae8),
 the Alpha 2 preview (35e6e73), the Alpha 2.4 candidate (e9c15dd) and Alpha 2.4 (4ba4ac5).
-It also recognizes the local Alpha 3 candidate (d513745), stereo test (4d1b8f7), PICO diagnosis (67583c4)
-and PICO recovery (1cfdf72).
+It also recognizes the local Alpha 3 candidate (d513745), stereo test (4d1b8f7), PICO diagnosis (67583c4),
+PICO recovery (1cfdf72) and arm calibration (36355c6).
 Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
 The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.

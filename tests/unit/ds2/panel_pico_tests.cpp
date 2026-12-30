@@ -1,4 +1,5 @@
 // A saved scale is still editable while small PICO buffers limit the active session.
+#include "ds2/eyes.h"
 #include "ds2/player_fit.h"
 #include "panel_bench.h"
 
@@ -56,6 +57,15 @@ void Limit(core::UiLanguage language, bool own, bool next) {
 }  // namespace
 
 int main() {
+    unsigned cap = 0;
+    ds2::SetEyeScale(.8f);
+    ds2::LimitForPico(true);
+    Check(ds2::EyeScale(&cap) == .6f && cap == 60, "read the ceiling together with the capped scale");
+    ds2::SetEyeScale(.55f);
+    Check(ds2::EyeScale(&cap) == .55f && cap == 60, "a saved lower scale remains effective");
+    ds2::SetEyeScale(.8f);
+    ds2::LimitForPico(false);
+    Check(ds2::EyeScale(&cap) == .8f && cap == 0, "restore the saved scale and clear the limit on release");
     for (const auto language : {core::UiLanguage::English, core::UiLanguage::Portuguese})
         for (bool own : {false, true}) for (bool next : {false, true}) Limit(language, own, next);
 }

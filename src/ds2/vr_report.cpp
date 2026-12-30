@@ -127,6 +127,8 @@ std::string VrSession::Report() const {
     for (const auto& [what, pairs] : alone.whys) if (pairs) whys.Add(what, pairs);
     const std::lock_guard lock(report_);  // the headset's thread waits for it: nothing slow from here on
     const auto fps = fps_rates_.load();
+    unsigned pico_limit = 0;
+    const auto eye_scale = EyeScale(&pico_limit);
     static constexpr const char* kNames[]{"off", "waiting", "screen", "eyes", "stopping", "failed"};
     static constexpr const char* kHolds[]{"unknown", "nothing", "text"};
     static constexpr const char* kRide[]{"none", "unavailable", "disabled", "board", "truck", "motorcycle",
@@ -156,7 +158,7 @@ std::string VrSession::Report() const {
         .Add("present_gaps", projections_.present_gaps.load()).Add("projection_gaps", projections_.projection_gaps.load())
         .Raw("hitches", hitches).Raw("late_ends", late_ends_.Json()).Raw("hooks", HookTimes()).Raw("pair_load", load).Raw("arms_log", GameArmsLog().Json())
         .Raw("game_memory", memory_.Json(tick)).Raw("texture_store", TextureRoomJson())
-        .Add("eye_percent", EyeScale() * 100).Raw("eye_share", shares_.Json())
+        .Add("eye_percent", eye_scale * 100).Add("pico_limit_percent", pico_limit).Raw("eye_share", shares_.Json())
         .Add("scene_failed", scene_failed_.load()).Add("scene_flat", scene_flat_.load())
         .Add("scene_read", ReadingName(SceneReading())).Add("scene_read_shown", ReadingName(reading_shown_))
         .Add("scene_read_frames", reading_frames_.load())
