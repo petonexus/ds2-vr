@@ -39,7 +39,8 @@ void BodyFeed::AimLadder(Step& s) {
 
 // Before a stroke of the right hand can keep the aim, so that it keeps this one. `own` is where the right hand points.
 void BodyFeed::AimWithBoth(Step& s, const std::optional<core::Pose>& own) {
-    if (!lay_by_both || lay_by_both->load() == 0 || !focused_ || held_ || !InWorld() || !placement_.ladder() || plant_landed_) {
+    if (!lay_by_both || lay_by_both->load() == 0 || !focused_ || held_ || !InWorld() || !placement_.ladder() || plant_landed_ ||
+        placement_.waiting_for_release(s.physical_keys.left_trigger)) {
         left_on_ladder_.reset();
         return two_hands_.Cancel();
     }

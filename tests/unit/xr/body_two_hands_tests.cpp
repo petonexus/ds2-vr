@@ -128,6 +128,94 @@ void LookUpFromBase() {
           "a fresh pull sets a different slope and keeps it through confirmation");
 }
 
+void HeldGripsAcrossModeChange() {
+    using enum core::LadderPlacement;
+    Builder player(107, R"(, "builder_accepts": true, "builder_long": false)", false);
+    player.feed.SetLadderPlacement(Head);
+    player.pitch = -.4f;
+    player.Run(5);
+    player.hands.input.left.trigger = 1;
+    player.Close();
+    Check(player.feed.HeadLadderPreview() && Triggers(player.game) == std::pair{255, 0},
+          "the player is checking the ladder with both grips closed and only LT down");
+
+    // Change the setting through the panel. No grip closes again and RT is never touched.
+    player.feed.Hold(true);
+    player.Run(2);
+    player.feed.SetLadderPlacement(Immersive);
+    player.Run(2);
+    player.feed.Hold(false);
+    player.Run(5);
+    player.hands.input.left.trigger = 0;
+    bool reopened = false;
+    for (int i = 0; i < 8; ++i) {
+        player.Run(1);
+        reopened |= Triggers(player.game).first > 30;
+    }
+    player.OpenLeft();
+    player.OpenRight();
+    player.Run(60);
+    Check(player.presses == 0, "opening grips inherited from head mode cannot place a ladder");
+    Check(!reopened, "letting go of LT in the new mode cannot synthesize another preview");
+
+    // A genuinely new grip must still work, so suppressing all placement is no fix.
+    player.Close();
+    player.Run(20);  // 440 ms in all, beyond the left-hand tap when LeftAlone enabled it
+    Check(Triggers(player.game) == std::pair{255, 0}, "fresh grips start the immersive preview");
+    player.OpenLeft();
+    player.OpenRight();
+    player.Run(60);
+    Check(player.presses == 1 && Triggers(player.game) == std::pair{0, 0}, "the new grip places exactly once");
+}
+
+void InterruptedLadderGrips() {
+    using enum core::LadderPlacement;
+    for (const auto mode : {Immersive, Stabilized}) {
+        Builder player(108, R"(, "builder_accepts": true)", false);
+        player.feed.SetLadderPlacement(mode);
+        player.Run(4);
+        player.hands.input.left.trigger = 1;
+        player.Close();
+        Check(Triggers(player.game) == std::pair{255, 0}, "LT starts a preview before the interruption");
+        if (mode == Immersive) {
+            player.feed.Hold(true);
+            player.Run(2);
+            player.feed.Hold(false);  // no mode change
+        } else player.feed.SetLadderPlacement(Immersive);  // no panel sample
+        player.Run(4);
+        player.hands.input.left.trigger = .09f;
+        player.Run(4);
+        Check(!player.feed.kept_aim() && Triggers(player.game) == std::pair{0, 0},
+              "an interrupted LT cannot take the grips back in the trigger dead band");
+        player.OpenLeft();
+        player.OpenRight();
+        player.Run(60);
+        Check(!player.presses, "opening the old grips does not confirm");
+        player.hands.input.left.trigger = 1;
+        player.Run(1);
+        Check(Triggers(player.game) == std::pair{255, 0}, "a fresh LT works on its first sample");
+        player.hands.input.right.trigger = 1;
+        player.Run(2);
+        Check(player.presses == 1 && Triggers(player.game) == std::pair{255, 255}, "a fresh RT confirms normally");
+    }
+
+    Builder item;
+    item.Close();
+    item.hands.input.left.trigger = 0;
+    item.Run(6);
+    Check(item.feed.kept_aim() && Triggers(item.game) == std::pair{255, 0}, "both hands keep a valid preview after LT rises");
+    const auto ladder = item.game.firearm;
+    item.game.firearm += R"(, "builder_changed": true)";
+    item.Run(1);
+    item.game.firearm = ladder;  // another instance of the same model
+    item.Run(8);
+    Check(!item.feed.kept_aim() && Triggers(item.game) == std::pair{0, 0}, "old grips cannot reopen the replacement ladder");
+    item.OpenLeft();
+    item.OpenRight();
+    item.Run(60);
+    Check(!item.presses, "the replacement is not placed by the previous grip");
+}
+
 void PlacementModes() {
     using enum core::LadderPlacement;
     const auto forward = [](core::Pose ray) { return core::Rotate(ray.orientation, {0, 0, -1}); };
@@ -429,5 +517,7 @@ int main() {
     OneHand();
     PlacementModes();
     LookUpFromBase();
+    HeldGripsAcrossModeChange();
+    InterruptedLadderGrips();
     std::puts("both hands lay the ladder");
 }

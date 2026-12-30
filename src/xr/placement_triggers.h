@@ -13,6 +13,10 @@ public:
     bool owns_triggers() const { return tool_ != 0 || releasing_; }
     bool previewing() const { return preview_ && !confirming_; }
     bool holding_preview() const { return preview_; }  // keep the aim through the confirmation frame
+    // A trigger held across an interruption cannot pick up the ladder for two closed hands.
+    bool waiting_for_release(unsigned left_trigger) const {
+        return releasing_ || (!left_open_ && left_trigger > kReleased);
+    }
     bool plants() const { return tool_ >= 107 && tool_ <= 111; }  // a ladder or an anchor: a hand that strikes down may place it
     bool ladder() const { return tool_ == 107 || tool_ == 108; }  // which both hands may hold (body_two_hands.cpp)
     bool preparing(unsigned left_trigger) const {
