@@ -1,4 +1,4 @@
-// Visual cues for a hip reload. All poses here are in the same tracking space as the submitted eyes.
+// Visual cues for a hip reload. The eyes, the hands and the resulting magazines share a tracking space.
 #pragma once
 
 #include <cstdint>
@@ -22,6 +22,14 @@ struct MagazineMotion {
     bool ready = false;
     std::optional<Pose> origin, last;
 
+    // A visual stop, independent of the game's reload and ammunition. Store the spare in the moving well's axes.
+    struct Contact {
+        Pose local;
+        bool flush;
+        Pose DrawGrip(bool long_gun, const Pose& right) const;
+    };
+    std::optional<Contact> contact;
+    void Guide(bool long_gun, const Pose& left, const Pose& right);
     Magazines Sample(std::uint64_t now, bool long_gun, const Pose& left, const Pose& right);
 };
 

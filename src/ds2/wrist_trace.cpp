@@ -1,5 +1,7 @@
 #include "ds2/wrist_trace.h"
 
+#include <cmath>
+
 #include "core/json.h"
 
 namespace ds2 {
@@ -13,14 +15,16 @@ std::string SampleJson(const WristMonitorSample& sample) {
 
 std::string SampleJson(const WristDetailsSample& sample) {
     if (!sample.at) return "null";
-    const auto number = [](const auto value) { return value ? std::to_string(*value) : "null"; };
+    const auto number = [](const auto value) { return value && std::isfinite(*value) ? std::to_string(*value) : "null"; };
+    const auto gauge = sample.cargo.Gauge();
     return core::Json().Add("language", core::LanguageCode(sample.language)).Add("submitted_tick_ms", sample.at)
         .Raw("orders_read_tick_ms", sample.orders_read_at ? std::to_string(sample.orders_read_at) : "null")
         .Raw("cargo_read_tick_ms", sample.cargo_read_at ? std::to_string(sample.cargo_read_at) : "null")
         .Add("goal", sample.goal).Add("actions", sample.actions).Add("destinations", sample.destinations)
         .Raw("backpack", number(sample.cargo.pieces[0])).Raw("left", number(sample.cargo.pieces[1]))
         .Raw("right", number(sample.cargo.pieces[2])).Raw("weight_kg", number(sample.cargo.weight))
-        .Raw("capacity_kg", number(sample.cargo.capacity)).Text();
+        .Raw("capacity_kg", number(sample.cargo.capacity)).Raw("warning_at_kg", number(sample.cargo.warning_at))
+        .Raw("weight_state", gauge ? std::to_string(static_cast<unsigned>(*gauge)) : "null").Text();
 }
 
 }  // namespace

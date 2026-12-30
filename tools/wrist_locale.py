@@ -204,7 +204,8 @@ def rehearse(stage, panel, sheet, path, label, language, mark=None, marked=0):
 
 
 def confirm_native_sources(stage, observed):
-    fields = ("goal", "actions", "destinations", "backpack", "left", "right", "weight_kg", "capacity_kg")
+    fields = ("goal", "actions", "destinations", "backpack", "left", "right", "weight_kg", "capacity_kg",
+              "warning_at_kg", "weight_state")
     baseline = None
     for sample in observed.values():
         details = sample["details"]
