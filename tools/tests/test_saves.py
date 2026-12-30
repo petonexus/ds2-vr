@@ -267,6 +267,33 @@ class Saves(unittest.TestCase):
                 self.assertEqual(saves.names(self.store), [])
                 self.assertEqual(list((self.store / "objects").glob("*.tmp")), [])
 
+    def test_a_backup_refuses_a_changed_set_of_saves_before_committing_the_manifest(self):
+        original_put = saves.put
+        for change in ("add", "rewrite", "remove", "folder"):
+            with self.subTest(change=change):
+                source = self.dir / change
+                shutil.copytree(self.source, source)
+                copied = []
+
+                def put(path, rel, store):
+                    result = original_put(path, rel, store)
+                    copied.append(path)
+                    if len(copied) == 2:
+                        if change == "add":
+                            self.write(source, "slot two/new.dat", b"another slot")
+                        elif change == "rewrite":
+                            copied[0].write_bytes(b"changed after the first file was checked")
+                        elif change == "remove":
+                            copied[0].unlink()
+                        else:
+                            (source / "new empty profile").mkdir()
+                    return result
+
+                with mock.patch.object(saves, "put", put), self.assertRaisesRegex(saves.Failed, "changed"):
+                    saves.backup(source, self.store, CLOSED)
+                self.assertEqual(saves.names(self.store), [])
+        self.assertEqual(len(self.backup()[1]["files"]), len(snapshot(self.source)[0]))
+
     def test_a_backup_of_nothing_is_an_error(self):
         for what in ("missing", "empty", "only empty folders"):
             with self.subTest(what):
