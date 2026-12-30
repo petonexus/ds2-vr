@@ -12,11 +12,14 @@ void VrSession::Lead(std::uint64_t now) {
     // A menu and a scene have a camera of their own, and leave the player where they were.
     const bool released = !out.release.valid() || out.release.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
     const bool world = ports_.exploring(), resting = back_.Resting(world, Pictures(), now), exploring = released && world && !resting;
+    const auto release_camera = [&] {
+        out.release = std::async(std::launch::async, [ask = ports_.ask] { ask("viewpoint off"); });
+    };
     if (exploring != out.exploring) {
         if (exploring) out.body->Return(now);
         else if (released) {
             NoteBoardEntryRelease(now);
-            out.release = std::async(std::launch::async, [ask = ports_.ask] { ask("viewpoint off"); });
+            release_camera();
         }
         out.exploring = exploring;
     }
@@ -35,16 +38,32 @@ void VrSession::Lead(std::uint64_t now) {
     }
     // A renewed, running pair needs no camera report. A refusal or interruption still takes the full recovery path.
     auto kept = exploring || !scene_.FellBack() ? ports_.ask("view pair keep") : std::string();
+    bool refused = false, resample = false;
     if (exploring && out.body->head_taken()) {
         pair = Has(kept, "\"ok\": true") && Has(kept, "\"requested\": true") ? std::move(kept) : ports_.ask("view pair");
         if (!Has(pair, "\"requested\": true") && !Has(pair, "\"restoring\": true")) {
             if (Has(pair, "\"state\": \"ready\"")) {
                 const auto run = ports_.ask(soon_ || pairs_ ? "view pair run soon" : "view pair run");
-                if (Has(run, "no valid sample") || Has(run, "sampled route changed")) ports_.ask("view pair sample");
+                resample = Has(run, "no valid sample") || Has(run, "sampled route changed");
+                refused = Has(run, "\"ok\": false") && !Has(run, "\"requested\": true") && !Has(run, "\"restoring\": true");
                 pair = run;
             } else {
                 ports_.ask("view pair sample");
             }
+        }
+    }
+    // Only a failed start with a head, no active pair and no pending restore reaches recovery.
+    const bool room_screen = world && out.shown.flat && eyes_after_ && RoomShown();
+    const auto step = out.room_return.Follow(room_screen, refused && !panel_open_, room_screen ? Pictures() : 0, pairs_, now);
+    if (resample || step == RoomReturn::Step::Sample) ports_.ask("view pair sample");
+    if (step != RoomReturn::Step::Wait) {
+        const bool sample = step == RoomReturn::Step::Sample;
+        if (ports_.log) ports_.log(std::string("VR: room stereo refused, ") + (sample ? "resampling: " : "releasing camera: ") +
+                                  core::JsonString(pair, "why"));
+        if (!sample) {
+            out.exploring = false;
+            out.body->OnMenu(core::MenuStick::Other);
+            release_camera();
         }
     }
     if (exploring) scene_.Leave();

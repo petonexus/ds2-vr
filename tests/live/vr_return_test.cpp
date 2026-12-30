@@ -1,6 +1,7 @@
 // Whole sequences on the way back from a flat screen, in the stand-in with the simulator and the fixture mod of vr_eyes_mod.cpp.
 // Whatever came before, the session must end with both eyes up a short while after the game is playable and draws again.
 //   menus    a scene at startup, refused and interrupted cameras, a change of route, quick menus and overlapping loads
+//   room     a terminal closes, the head returns and the native screen keeps advancing without a stereo pair
 //   own_scene  the two failed cameras and the mod's own frames after each return
 //   choice_window, choice_around   reading a separated choice and asking for the full frame at either ear
 //   credits   a film contains its own text, a menu still needs the separate prompt
@@ -533,6 +534,40 @@ void StopOnTheWay(Player& player, unsigned ms) {
     player.Playing("pictures that stopped for " + std::to_string(ms) + " ms on the way back");
 }
 
+void RoomReturn(Player& player) {
+    for (const std::string route : {"room clear", "room projection", "room head"}) {
+        player.Do("leave world");
+        player.bench.WaitScreen();
+        player.HeadLost("the terminal took first person");
+        MorePictures(player);
+        if (route == "room projection") {
+            player.bench.Sim("btn menu press 1500");
+            player.game.Until("the panel above the terminal", [&] { return Has(player.bench.Status(), "\"panel\": true"); });
+            Sleep(1200);
+            player.Do("panel close");
+            player.game.Until("the panel closed", [&] { return Has(player.bench.Status(), "\"panel\": false"); });
+            Check(Has(player.bench.Status(), "\"state\": \"screen\"") && Has(player.bench.Status(), "\"first_person\": false"),
+                  "closing the panel leaves the terminal in control");
+        }
+        const auto before = player.bench.Heard();
+        player.Do(route);
+        if (route != "room clear") {
+            player.HeadOnTheScreen("the room has a head again");
+            MorePictures(player);
+            Check(Has(player.bench.Status(), "\"state\": \"screen\""), "moving native screen before recovery");
+        }
+        const auto stereo = Number(player.bench.Status(), "stereo_unique");
+        player.Playing(route);
+        player.Steady(300, route);
+        Check(Number(player.bench.Status(), "stereo_unique") > stereo, "fresh stereo submissions reach the headset");
+        const auto after = player.bench.Heard();
+        Check(Number(after, "room_releases") - Number(before, "room_releases") == (route == "room head" ? 1u : 0u),
+              "only a stuck head needs a new camera: " + after);
+        Check(Number(after, "room_samples") - Number(before, "room_samples") == (route == "room clear" ? 0u : 1u),
+              "refresh the stale room sample once: " + after);
+    }
+}
+
 void Stops(Player& player) {
     for (const unsigned ms : {500u, 2000u, 20'000u}) StopOnTheWay(player, ms);
 
@@ -579,12 +614,12 @@ int wmain(int argc, wchar_t** argv) {
     Check(argc == 5, "pass the stand-in, the mod, the case and the layer's module");
     sim::Ok(CoInitializeEx(nullptr, COINIT_MULTITHREADED), "COM");
     const std::wstring name = argv[3];
-    const bool own = name == L"own_scene";
+    const bool room = name == L"room", own = name == L"own_scene";
     const bool native = name == L"fps_native", external = name == L"fps_external";
     const bool choices = name == L"choice_window" || name == L"choice_around";
-    Bench bench(argv[1], argv[2], 110, own || native);
+    Bench bench(argv[1], argv[2], 110, own || native || room);
     Player player(bench);
-    if (own || native) player.Do("pictures every 2");
+    if (own || native || room) player.Do("pictures every 2");
     if (name == L"layer" || external) player.Do("layer load " + fs::path(argv[4]).string());
     if (own || name == L"menus") player.Do("scene window refused");
     if (choices) player.Do(name == L"choice_window" ? "chart window" : "chart around");
@@ -604,6 +639,8 @@ int wmain(int argc, wchar_t** argv) {
         Loads(player);
         Interruptions(player);
         Orders(player);
+    } else if (room) {
+        RoomReturn(player);
     } else if (name == L"stops") {
         Stops(player);
     } else if (name == L"layer") {

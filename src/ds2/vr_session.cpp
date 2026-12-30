@@ -168,6 +168,7 @@ struct VrSession::Output {
     float light() const { return shown.light * scope.light() * (picture ? picture->head.light : 1); }  // of the picture, with every fade
     std::uint64_t permit_at = 0, lead_at = 0, count_at = 0, counted = 0;
     bool observing = false, exploring = false, exiting = false;
+    RoomReturn room_return;
     std::string pages;  // the open pages of the game's menu
     std::future<void> release;  // of the game's camera, which waits for a frame of the game's: never in the way of the headset's
 

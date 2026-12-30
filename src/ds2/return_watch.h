@@ -54,6 +54,34 @@ private:
     bool resting_ = false;
 };
 
+// After the room terminal, the camera can report first person while only native pictures keep arriving.
+// Give a refused pair one fresh sample, then one ordinary camera release if the refusal persists.
+class RoomReturn {
+public:
+    enum class Step { Wait, Sample, Release };
+    static constexpr std::uint64_t kWaitMs = 1000;
+
+    Step Follow(bool room_screen, bool refused, std::uint64_t pictures, std::uint64_t pairs, std::uint64_t now) {
+        if (!room_screen) *this = {};
+        if (!room_screen || !refused || last_ == Step::Release) {
+            since_ = 0;
+            return Step::Wait;
+        }
+        if (!since_ || pairs != pairs_ || pictures < pictures_) {
+            since_ = now;
+            pictures_ = pictures;
+            pairs_ = pairs;
+        }
+        if (now < since_ + kWaitMs || pictures - pictures_ < ReturnWatch::kFlowing) return Step::Wait;
+        since_ = 0;
+        return last_ = last_ == Step::Wait ? Step::Sample : Step::Release;
+    }
+
+private:
+    std::uint64_t since_ = 0, pictures_ = 0, pairs_ = 0;
+    Step last_ = Step::Wait;
+};
+
 // First person went in the world. The body feed waits two seconds before it asks again, because the game takes its camera a
 // moment before it opens a menu or a terminal. One that the menu button gave back has a menu coming as well. The game's own
 // opening of the terminal takes 1.33 to 1.52 s in the headset (twelve openings, run S007), and 0.7 to 0.9 s in the

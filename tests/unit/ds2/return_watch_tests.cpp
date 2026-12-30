@@ -19,6 +19,31 @@ using ds2::AwayWatch;
 using ds2::ReturnWatch;
 using ds2::ScreenReason;
 
+void MovingRoomScreen() {
+    ds2::RoomReturn watch;
+    using Step = ds2::RoomReturn::Step;
+    constexpr auto delay = ds2::RoomReturn::kWaitMs;
+    const auto check = [&](bool room, bool refused, unsigned pictures, unsigned pairs, unsigned now, Step expected) {
+        Check(watch.Follow(room, refused, pictures, pairs, now) == expected, "unexpected room recovery step");
+    };
+    check(false, true, 5, 9, 100, Step::Wait);
+    check(false, true, 200, 9, 112000, Step::Wait);  // still in the terminal
+    check(true, true, 205, 9, 113000, Step::Wait);
+    check(true, true, 205, 9, 115000, Step::Wait);  // stopped pictures belong to ReturnWatch
+    check(true, true, 240, 10, 116000, Step::Wait);  // a new pair resets the clock
+    check(true, true, 280, 10, 116000 + delay - 1, Step::Wait);
+    check(true, true, 300, 10, 116000 + delay, Step::Sample);
+    check(true, false, 340, 10, 119000, Step::Wait);  // pending, restoring or panel up
+    check(true, true, 400, 10, 121000, Step::Wait);
+    check(true, true, 440, 10, 121000 + delay, Step::Release);
+    check(true, false, 450, 10, 124000, Step::Wait);
+    check(true, true, 480, 10, 125000, Step::Wait);
+    check(true, true, 580, 10, 140000, Step::Wait);  // no repeated camera resets
+    check(false, false, 600, 10, 141000, Step::Wait);
+    check(true, true, 610, 10, 142000, Step::Wait);
+    check(true, true, 650, 10, 142000 + delay, Step::Sample);
+}
+
 // Steps of 50 ms from `now` until the watch reports a stop. Zero when it does not within `limit`.
 std::uint64_t StopsAt(ReturnWatch& watch, std::uint64_t now, std::uint64_t limit, std::uint64_t pictures) {
     for (const auto end = now + limit; now <= end; now += 50) if (watch.Stopped(true, true, pictures, now)) return now;
@@ -172,6 +197,7 @@ void SayOnceThatAPageStays() {
 }  // namespace
 
 int main() {
+    MovingRoomScreen();
     SayOnceThatAPageStays();
     AskAgainWhenNoMenuComes();
     LetTheGameOpenItsMenu();
