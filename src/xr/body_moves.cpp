@@ -114,7 +114,7 @@ void BodyFeed::Move(Step& s) {
 
     // Gloves that hold the straps, but not those of hands that shake.
     const auto before = m.straps.holding();
-    m.straps.Follow(s.located, head, axes, hands, {hand_uses_[0] == core::HandUse::Strap, hand_uses_[1] == core::HandUse::Strap},
+    m.straps.Follow(s.located, head, axes, hands, at_straps_,
                     backpack_ && !armed_ && !grenade_ && !breath && !s.guarding, m.pack.taking() || shakes, correction_ || s.previous_warning);
     // The game asks for the strap of one side by its own button, and the prompt names the grip of that hand (ds2/prompt_icons.cpp).
     m.steadies = (m.steadies | (s.previous_warning ? 3u : 0u)) & m.straps.holding();
@@ -127,7 +127,11 @@ void BodyFeed::Move(Step& s) {
     const bool spread = m.open_arms.Follow(s.located, head, axes, hands, correction_ || s.previous_warning || lean_.side(), moving, balance);
     m.keeps_run = false;
     if (balance) {
-        const auto grips = [&](std::size_t i) { return (m.straps.holding() & (1u << i)) && hands[i].curl.index < core::StrapGloves::kOpen; };
+        const auto grips = [&](std::size_t i) {
+            const auto& input = i ? s.controllers.input.right : s.controllers.input.left;
+            return (m.straps.holding() & (1u << i)) && input.active && !input.squeeze_inactive && !input.trigger_inactive &&
+                   hands[i].curl.index < core::StrapGloves::kOpen;
+        };
         const unsigned caught = (grips(0) ? 1u : 0u) | (grips(1) ? 2u : 0u);
         s.caught_straps = caught & ~before;
         if (s.caught_straps) m.caught_at = s.located;

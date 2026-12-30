@@ -60,10 +60,11 @@ private:
         constexpr float kFist = .6f, kStrikes = .08f;  // the last: how far from its place a closed fist strikes
         auto& hand = hands_[side];
         if (strap) hand.known = now;
-        if (taken || now > hand.known + kKeepMs) hand.on = false;
-        if (!sign.grip || !head || !axes_) return hand.on;  // out of sight, and nothing says that it let go
+        // The grip can report a release even out of sight. Only an opening in view arms the next catch.
+        if (taken || now > hand.known + kKeepMs || sign.curl.grip <= kOpen) hand.on = false;
+        if (!sign.grip || !head || !axes_) return hand.on;
         const auto at = PlaceOf(*head, *axes_, sign.grip->position, side);
-        if (sign.curl.grip <= kOpen) hand.open = true, hand.on = false;
+        if (sign.curl.grip <= kOpen) hand.open = true;
         else if (hand.open && sign.curl.grip >= kClosed) {
             hand.open = false;
             hand.on = strap && !taken && (There(at) || LowGrip(at, sign.curl));
