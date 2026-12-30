@@ -44,6 +44,7 @@ Players currently steer the board with the left stick and can use gestures to bo
 | --- | --- |
 | Stow cargo | Feel when it's safe to release a case into the backpack without overreaching. Keep dropping and throwing distinct from stowing. |
 | Collect and equip | Tell when the hand is within reach and when the item in hand can be equipped. |
+| Reload by hand | If the magazine misses the opening, it should stop against the gun without passing through it. Once aligned, it should slide in with some resistance, lock into place and stay there when released. |
 | Climb and fight | Reduce strain and unintended actions during repeated movements. Preserve alternatives on the VR controllers. |
 
 If a gesture blocks progress or makes a required action uncomfortable, it becomes a priority for 1.0. Other immersion improvements can continue beyond that release.

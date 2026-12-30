@@ -44,6 +44,7 @@ Actualmente se dirige la tabla con la palanca izquierda. Ya se puede activar el 
 | --- | --- |
 | Guardar carga | Saber cuándo se puede soltar una caja en la mochila sin estirar demasiado el brazo. Poder dejarla caer o lanzarla sin guardarla por error. |
 | Recoger y equipar objetos | Distinguir cuándo un objeto está al alcance de la mano y cuándo se puede equipar el que se sostiene. |
+| Recarga manual | Si el cargador está desalineado, debe detenerse al tocar el arma sin atravesarla. Una vez alineado, debe entrar con cierta resistencia, encajar hasta el fondo y quedar fijo al soltarlo. |
 | Escalar y combatir | Reducir el esfuerzo y las acciones involuntarias al repetir movimientos. Conservar los controles alternativos en los mandos de VR. |
 
 Si un gesto impide avanzar o hace incómoda una acción obligatoria, pasa a ser prioritario para la versión 1.0. Las demás mejoras de inmersión pueden continuar después del lanzamiento.

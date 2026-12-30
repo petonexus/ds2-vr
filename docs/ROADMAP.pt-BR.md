@@ -44,6 +44,7 @@ Hoje o analógico esquerdo controla a direção. A prancha já reconhece gestos 
 | --- | --- |
 | Guardar carga | Perceber quando já dá para soltar a caixa na mochila sem esticar demais o braço. Continuar podendo largar e arremessar sem guardar por engano. |
 | Coletar e equipar | Entender quando a mão está no alcance e quando o item na mão pode ser equipado. |
+| Recarga manual | Fora do encaixe, o carregador deve parar ao tocar na arma, sem atravessá-la. Quando alinhado, deve entrar com resistência, travar no fim do curso e ficar preso ao ser solto. |
 | Escalar e combater | Reduzir esforço e comandos acidentais em sequências repetidas. Preservar alternativas nos controles de VR. |
 
 Se um gesto impedir o avanço ou tornar uma ação obrigatória desconfortável, ele passa a ter prioridade no caminho para a 1.0. As outras melhorias de imersão podem continuar depois dela.
