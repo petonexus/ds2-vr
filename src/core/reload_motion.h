@@ -68,6 +68,10 @@ public:
     Magazines Show(const Pose& left, const Pose& right) {
         return props_.Sample(last_.value_or(0), weapon_.long_gun, left, right);
     }
+    void GuideMagazine(GripSample& drawn) const {
+        if (drawn.magazine && !drawn.paused && props_.contact && drawn.grips[0] && drawn.grips[1])
+            drawn.grips[0] = props_.contact->DrawGrip(weapon_.long_gun, *drawn.grips[1]);
+    }
     bool Pumped() const { return pumped_; }
     // All pad samples of one short press carry the same deadline.
     std::uint64_t request_deadline() const { return until_; }

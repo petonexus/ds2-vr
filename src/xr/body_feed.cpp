@@ -405,6 +405,7 @@ void BodyFeed::SendArms(Step& s) {
     auto drawn = s.grips;
     LeadHands(s, drawn);
     drawn.magazine = armed_ && !drum_ && reload_.Carrying(s.located) && !reload_.Seated(s.located);
+    reload_.GuideMagazine(drawn);
     if (!held_ && !s.centred && !s.leaving) {
         lever_.Draw(drawn, s.controllers);
         bars_.Draw(drawn, s.controllers);

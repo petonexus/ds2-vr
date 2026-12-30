@@ -1,5 +1,6 @@
 // The mod's own magazine in a picture that is made between two pairs: it has to stay in the glove, which is on its way there too.
 #include "core/magazines.h"
+#include "core/reload_motion.h"
 
 #include <algorithm>
 #include <cmath>
@@ -26,9 +27,120 @@ core::Magazines Held(float seconds) {
     return out;
 }
 
+// Hold the gun level. Specify the unconstrained centre of the spare relative to the fully seated magazine.
+struct Lift {
+    bool rifle;
+    core::ReloadMotion reload;
+    core::GripSample hands{1000};
+    core::Pose right{{.70710678f, 0, 0, .70710678f}, {.10f, -.20f, -.42f}};
+    core::Vec3 hip{-.24f, -.68f, -.10f};
+    core::Vec3 Well() const { return right.position + (rifle ? core::Vec3{0, -.084f, -.102f} : core::Vec3{0, -.062f, 0}); }
+    core::Vec3 Palm() const { return rifle ? core::Vec3{.026f, .038f, -.008f} : core::Vec3{.013f, .056f, -.008f}; }
+    bool Send(core::Vec3 at, float grip) {
+        hands.grips[0] = core::Pose{right.orientation, at};
+        hands.grips[1] = right;
+        hands.curls[0].grip = grip;
+        hands.time += 20;
+        return reload.Press(hands.time, 12, {}, hands, true, rifle);
+    }
+    explicit Lift(bool long_gun) : rifle(long_gun) {
+        Send(hip, 0);
+        Send(hip, 1);
+        const auto end = Well() - Palm() + core::Vec3{0, -.12f, 0};
+        for (int i = 1; i <= 20; ++i) Check(!Send(hip + (end - hip) * (i / 20.f), 1), "the lift does not load the gun");
+        reload.TakeTick();
+    }
+    core::Vec3 Hold(core::Vec3 offset) {
+        Check(!Send(Well() - Palm() + offset, 1), "a closed hand never commits the reload");
+        const auto shown = reload.Show(*hands.grips[0], right);
+        Check(shown.fresh && !reload.motion().seat, "one spare stays visible until released");
+        return shown.fresh->position - Well();
+    }
+};
+
+void Contact(bool rifle) {
+    Lift p(rifle);
+    const float depth = rifle ? .086f : .061f;
+    const auto blocked = p.Hold({.060f, -.025f, 0});
+    Check(blocked.y <= -depth + .001f && blocked.x > .050f, "off axis the tip stops against the gun");
+    Check(p.reload.TakeTick().Any(), "first contact is felt");
+    p.Hold({.060f, -.021f, 0});
+    Check(!p.reload.TakeTick().Any(), "the same contact does not buzz repeatedly");
+    const auto half = p.Hold({.012f, -depth / 2, 0});
+    Check(std::abs(half.x) < .001f && half.y > -depth && half.y < -depth / 2, "alignment guides the spare with resistance");
+    Check(core::Length(p.Hold({0, .018f, 0})) < .001f, "pushing beyond the stop leaves it flush");
+    Check(p.reload.TakeTick().Any(), "the end of travel clicks once");
+    Check(core::Length(p.Hold({.007f, -.008f, 0})) < .001f && !p.reload.TakeTick().Any(), "a small tremor keeps it in place");
+    Check(p.Send(p.hands.grips[0]->position, 0) && p.reload.Seated(p.hands.time), "release still requests the reload");
+    p.right.position.x += .05f;
+    const auto shown = p.reload.Show({{}, p.hip}, p.right);
+    Check(shown.fresh && core::Length(shown.fresh->position - p.Well()) < .001f, "the seated spare follows the gun, not the returning hand");
+}
+
+void LostContact(bool rifle) {
+    for (int side : {0, 1}) {
+        Lift p(rifle);
+        p.Hold({0, -.05f, 0});
+        p.Hold({0, .005f, 0});
+        p.hands.grips[side].reset();
+        p.hands.time += 20;
+        Check(p.reload.Wait(p.hands.time, p.hands, true), "a brief loss preserves the held spare");
+        Check(!p.reload.motion().ready && !p.reload.motion().seat, "the lost pose gives no permission to seat");
+        p.right.position.x += .08f;
+        Check(!p.Send(p.hip, 1), "returning at the hip sends no reload");
+        const auto shown = p.reload.Show(*p.hands.grips[0], p.right);
+        Check(shown.fresh && core::Length(shown.fresh->position - p.hip - p.Palm()) < .001f, "the recovered hand owns the spare again");
+        Check(!p.Send(p.hip, 0) && !p.reload.Carrying(p.hands.time), "opening there cannot use the old contact");
+    }
+}
+
+void ReleaseBesideTheSlot(bool rifle) {
+    Lift p(rifle);
+    const auto stop = p.Hold({.06f, -.025f, 0});
+    const auto here = p.hands.grips[0]->position;
+    Check(p.Send(here, 0), "a release near the gun still uses the existing assist");
+    for (int i = 1; i <= 4; ++i) {
+        p.Send(p.hip, 0);
+        const auto shown = p.reload.Show(*p.hands.grips[0], p.right);
+        Check(shown.fresh.has_value(), "the spare is visible during insertion");
+        const auto delta = shown.fresh->position - p.Well();
+        Check(std::abs(delta.x) < .001f || delta.y <= stop.y + .001f, "centre before entering the gun");
+        if (i == 4) Check(core::Length(delta) < .002f, "the assist finishes in the well");
+    }
+}
+
+void Glove(bool rifle) {
+    Lift p(rifle);
+    const auto stop = p.Hold({.06f, -.025f, 0});
+    auto drawn = p.hands;
+    drawn.magazine = true;
+    // Draw after a body turn, in a different space from the controllers.
+    const core::Pose turn{{0, .70710678f, 0, .70710678f}, {.3f, .1f, -.5f}};
+    for (auto& pose : drawn.grips) pose = core::Placed(turn, *pose);
+    const auto original = drawn;
+    p.reload.GuideMagazine(drawn);
+    const auto expected = core::Placed(turn, {{}, p.Well() + stop - p.Palm()});
+    Check(core::Length(drawn.grips[0]->position - expected.position) < .001f, "the game glove and the overlay share the stop after turning");
+    Check(core::Length(drawn.grips[1]->position - original.grips[1]->position) == 0, "the firing hand never moves");
+    drawn = original;
+    drawn.paused = 1;
+    p.reload.GuideMagazine(drawn);
+    Check(core::Length(drawn.grips[0]->position - original.grips[0]->position) == 0, "no correction on interrupted tracking");
+    Check(core::Length(p.Hold({0, .01f, 0})) < .001f, "align after contact");
+    p.Hold({0, -.08f, 0});
+    const auto loose = p.Hold({0, -.14f, 0});
+    Check(std::abs(loose.y + .14f) < .001f && !p.reload.motion().seat, "a closed hand can pull back without loading");
+}
+
 }  // namespace
 
 int main() {
+    for (const bool rifle : {false, true}) {
+        Contact(rifle);
+        LostContact(rifle);
+        ReleaseBesideTheSlot(rifle);
+        Glove(rifle);
+    }
     constexpr float kPair = 1 / 28.f;
     const auto before = Held(0), newest = Held(kPair);
     float newest_off = 0, off = 0;
