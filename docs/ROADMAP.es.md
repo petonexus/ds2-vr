@@ -28,6 +28,14 @@ En una prueba anterior con R34, el juego pasó de unos 30 a 8 pares de imágenes
 - **Controles.** Pasar de una terminal al mapa, volver a la vista en primera persona, entrar y salir de vehículos y recuperar el control tras una pausa o al volver a cargar una partida. Anotar cualquier acción que requiera otro dispositivo.
 - **Compatibilidad.** Comparar el mismo recorrido con distintas GPU, visores y entornos de ejecución de OpenXR. Dar prioridad a la RTX 5070, las tarjetas con menos VRAM y las Radeon. Publicar las configuraciones probadas y los límites observados. Aún no se han determinado los requisitos mínimos.
 
+### Equilibrio al caminar y correr
+
+**Abrir los dos brazos debe dar la misma estabilidad que sujetar las dos correas de la mochila.** El jugador debe poder estabilizarse antes del aviso de desequilibrio, sin apretar los mandos, y mantener el apoyo mientras tenga los brazos abiertos.
+
+Quien prefiera las correas debe poder agarrarlas a la altura del pecho aunque la mochila se mueva al correr. Confirmar el agarre en cada mano sin exigir que el jugador siga el movimiento de la mochila.
+
+Comparar ambos gestos en el mismo tramo y con la misma carga, caminando y corriendo. Probar cada uno antes de perder el equilibrio y durante el desequilibrio. El balanceo natural de los brazos no debe activar el apoyo, y abrirlos para equilibrarse no debe quitar la mochila.
+
 ## En paralelo · Inmersión
 
 ### Primero, dirigir la tabla inclinando el cuerpo
@@ -42,6 +50,9 @@ Actualmente se dirige la tabla con la palanca izquierda. Ya se puede activar el 
 
 | Gesto | Resultado deseado |
 | --- | --- |
+| Consultar el peso en la muñeca | Mostrar el peso y la capacidad de carga. Usar amarillo y rojo según las alertas de carga del juego y añadir un aviso de texto para distinguirlas sin depender del color. |
+| Usar la habitación privada | Mantener la vista en primera persona y poder mirar alrededor durante acciones como beber. Recuperar los controles de la habitación al terminar. |
+| Apuntar y cambiar de objetivo | Probar un poco más de inercia para sentir el peso del arma. Conservar la rapidez al cambiar de objetivo, la precisión del disparo y la estabilidad al apuntar con ambas manos. |
 | Guardar carga | Saber cuándo se puede soltar una caja en la mochila sin estirar demasiado el brazo. Poder dejarla caer o lanzarla sin guardarla por error. |
 | Recoger y equipar objetos | Distinguir cuándo un objeto está al alcance de la mano y cuándo se puede equipar el que se sostiene. |
 | Recarga manual | Si el cargador está desalineado, debe detenerse al tocar el arma sin atravesarla. Una vez alineado, debe entrar con cierta resistencia, encajar hasta el fondo y quedar fijo al soltarlo. |

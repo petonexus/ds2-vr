@@ -28,6 +28,14 @@ Em um teste da R34, a taxa caiu de cerca de 30 para 8 pares de imagens reais por
 - **Controles.** Passar do terminal ao mapa, voltar à primeira pessoa, entrar e sair de veículos e retomar o controle depois de uma pausa ou recarga. Registrar qualquer momento em que seja preciso recorrer a outro dispositivo.
 - **Compatibilidade.** Comparar o mesmo percurso em diferentes placas, visores e runtimes. Priorizar RTX 5070, placas com menos VRAM e Radeon. Publicar as configurações testadas e os limites observados. Os requisitos mínimos ainda estão em aberto.
 
+### Equilíbrio ao caminhar e correr
+
+**Abrir os dois braços deve dar a mesma estabilidade que segurar as duas alças da mochila.** O jogador deve poder se firmar antes do aviso de desequilíbrio, sem apertar os controles, e manter o apoio enquanto estiver com os braços abertos.
+
+Quem preferir as alças deve conseguir pegá-las junto ao peito mesmo com o balanço da corrida. Dar uma confirmação em cada mão quando ela segurar a alça, sem exigir que o jogador acompanhe o movimento da mochila.
+
+Para comparar os gestos, percorrer o mesmo trecho com a mesma carga, andando e correndo. Testar os dois antes e durante a perda de equilíbrio. O balanço natural dos braços não deve acionar o apoio, e abrir os braços para se equilibrar não deve tirar a mochila.
+
 ## Em paralelo · Imersão
 
 ### Primeiro, fazer curvas com o corpo na prancha
@@ -42,6 +50,9 @@ Hoje o analógico esquerdo controla a direção. A prancha já reconhece gestos 
 
 | Gesto | Resultado desejado |
 | --- | --- |
+| Consultar o peso no pulso | Mostrar o peso e a capacidade. Usar amarelo e vermelho conforme os alertas de carga do jogo, com um aviso em texto para quem não distingue as cores. |
+| Interagir no quarto privado | Manter a visão em primeira pessoa e o olhar livre durante ações como beber. Ao terminar, deixar os comandos do quarto disponíveis novamente. |
+| Mirar e trocar de alvo | Experimentar um pouco mais de inércia para sentir o peso da arma. Preservar a resposta ao trocar de alvo, a precisão do disparo e a estabilidade com as duas mãos. |
 | Guardar carga | Perceber quando já dá para soltar a caixa na mochila sem esticar demais o braço. Continuar podendo largar e arremessar sem guardar por engano. |
 | Coletar e equipar | Entender quando a mão está no alcance e quando o item na mão pode ser equipado. |
 | Recarga manual | Fora do encaixe, o carregador deve parar ao tocar na arma, sem atravessá-la. Quando alinhado, deve entrar com resistência, travar no fim do curso e ficar preso ao ser solto. |

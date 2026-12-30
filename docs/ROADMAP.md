@@ -28,6 +28,14 @@ In a test on R34, the game dropped from roughly 30 to 8 real stereo pairs per se
 - **Controls.** Move from a terminal to the map, return to first person, enter and exit vehicles, and regain control after pausing or reloading. Record any action that needs another device.
 - **Compatibility.** Compare the same route across GPUs, headsets and runtimes. Prioritize the RTX 5070, cards with less VRAM and Radeon hardware. Publish tested configurations and observed limits. Minimum requirements remain open.
 
+### Balance while walking and running
+
+**Spreading both arms should give the same stability as holding both backpack straps.** Players should be able to brace before a balance warning, without squeezing the grips, and stay braced as long as their arms are spread.
+
+Players who prefer the straps should be able to grab them near the chest even as the pack bounces during a run. Give each hand feedback when it catches a strap so players can grab it without tracking the moving pack.
+
+Compare both gestures on the same route with the same load, walking and running. Try each before and during a loss of balance. A natural arm swing should not engage the brace, and spreading the arms for balance should leave the backpack on.
+
 ## In parallel · Immersion
 
 ### First, steer the board by leaning
@@ -42,6 +50,9 @@ Players currently steer the board with the left stick and can use gestures to bo
 
 | Gesture | Desired outcome |
 | --- | --- |
+| Check weight at the wrist | Show the load and carrying capacity. Match the game’s yellow and red load warnings and add a text cue so players can tell them apart without relying on color. |
+| Use the private room | Stay in first person and look around freely during actions such as drinking. Make the room controls available again when the action ends. |
+| Aim and switch targets | Try a little more inertia to give the weapon a sense of weight. Keep target changes responsive, shots accurate and two-handed aim steady. |
 | Stow cargo | Feel when it's safe to release a case into the backpack without overreaching. Keep dropping and throwing distinct from stowing. |
 | Collect and equip | Tell when the hand is within reach and when the item in hand can be equipped. |
 | Reload by hand | If the magazine misses the opening, it should stop against the gun without passing through it. Once aligned, it should slide in with some resistance, lock into place and stay there when released. |
