@@ -18,6 +18,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "EveryShader.h"
@@ -161,16 +162,25 @@ void KnowsTheFault() {
 
 int main() {
     KnowsTheFault();
-    int by_address = 0;
+    int by_address = 0, splats = 0;
     for (const auto& shader : kEveryShader) {
         Microsoft::WRL::ComPtr<ID3DBlob> text;
         bench::Must(SUCCEEDED(D3DDisassemble(shader.code, shader.size, 0, nullptr, &text)), "the compiled shader can be read");
         Reader reader;
-        const auto fault = reader.Fault(std::string(static_cast<const char*>(text->GetBufferPointer())));
+        const std::string code(static_cast<const char*>(text->GetBufferPointer()));
+        // WARP intermittently lost the device in the two splat passes. Keep their hand and neighbour reads direct.
+        const std::string_view name = shader.name;
+        if (name == "WarpSplatCS" || name == "WarpSplatBeforeCS") {
+            ++splats;
+            bench::Check(code.find("cb0[r") == std::string::npos && code.find("icb[r") == std::string::npos,
+                         "splat reads hands and neighbours from fixed slots");
+        }
+        const auto fault = reader.Fault(code);
         std::printf("%s: %d reads and writes by address%s%s\n", shader.name, reader.accesses / 2, fault.empty() ? "" : ", not held inside: ", fault.c_str());
         bench::Check(fault.empty(), "every address in a compiled shader stays inside its buffer");
         by_address += reader.accesses > 0;
     }
+    bench::Check(splats == 2, "both splat passes were checked");
     bench::Check(std::size(kEveryShader) >= 10 && by_address >= 1, "all shaders of the mod are here, the sky pass among them");
     return 0;
 }
