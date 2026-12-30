@@ -12,6 +12,7 @@ import argparse
 import collections
 import json
 import sys
+from bisect import bisect_right
 from pathlib import Path
 
 Pair = collections.namedtuple("Pair", "number since present finished seen previous", defaults=[None])
@@ -221,6 +222,63 @@ def matched_hitches(statuses, gaps):
                 yield dict(event, pair_number=hits[0].end, match="number" if number else "timing estimate")
 
 
+def gameplay_links(steps, batch):
+    """Keep each complete chain apart. An interval touching an open panel is ambiguous."""
+    i = 0
+    active, last_seen, last_blocked = True, 0, 0
+    for row in batch:
+        playing = row.get("first_person", True) and not row.get("panel")
+        last = (row.get("pair_load") or {}).get("last_pair")
+        if last is not None:
+            last_seen = last
+        if last is None or not playing:
+            # Even if the panel closes at the same pair number, the next link
+            # can still span the entire time it was open.
+            last_blocked = last_seen
+            active = False
+            continue
+        while i < len(steps) and steps[i].end <= last:
+            if active and steps[i].start > last_blocked:
+                yield steps[i]
+            i += 1
+        active = True
+
+
+def display_windows(stretches_at_rate):
+    """Count distinct first displays in (start, start + 1s] after every linked display. Starts overlap."""
+    result = dict(complete=0, fewest=None, after_pair=None, below_10=0, at_most_8=0, two_seconds_at_most_8_each=0)
+
+    def measure(points, starts):
+        for i, pair in enumerate(starts):
+            until = points[i] + 1_000_000
+            if until > points[-1]:
+                break
+            end = bisect_right(points, until, i + 1)
+            count = end - i - 1
+            result["complete"] += 1
+            if result["fewest"] is None or count < result["fewest"]:
+                result.update(fewest=count, after_pair=pair)
+            if count < 10:
+                result["below_10"] += 1
+            if count <= 8:
+                result["at_most_8"] += 1
+                until += 1_000_000
+                if until <= points[-1] and bisect_right(points, until, end) - end <= 8:
+                    result["two_seconds_at_most_8_each"] += 1
+
+    for steps, batch in stretches_at_rate:
+        points, starts, last = [0], [], None
+        for gap in gameplay_links(steps, batch):
+            if last is not None and gap.start != last:
+                measure(points, starts)
+                points, starts = [0], []
+            starts.append(gap.start)
+            points.append(points[-1] + gap.shown)
+            last = gap.end
+        measure(points, starts)
+    return result
+
+
 def summary(statuses, after=0):
     all_pairs, shown, counts = [], [], collections.Counter()
     uncertain = []
@@ -238,21 +296,22 @@ def summary(statuses, after=0):
         if durations and period_ns > 0:
             counts.update(round(us * 1000 / period_ns) for us in durations)
             if rate > 0:
-                clocks[period_ns, rate].append(steps)
+                clocks[period_ns, rate].append((steps, batch))
     pace = []
     for (period_ns, rate), stretches_at_rate in clocks.items():
         # Use the active pair limit even at 72 Hz, where either 2 or 3 refreshes are normal.
         every = round(1e9 / period_ns / rate)
         late = unfinished = 0
         restored = []
-        for steps in stretches_at_rate:
+        for steps, _ in stretches_at_rate:
             missed, recovered, open_ends = recoveries(steps, period_ns, every)
             late += missed
             restored.extend(recovered)
             unfinished += open_ends
-        seconds = sum(gap.shown for steps in stretches_at_rate for gap in steps) / 1e6
+        seconds = sum(gap.shown for steps, _ in stretches_at_rate for gap in steps) / 1e6
         pace.append(dict(pairs_hz=rate, display_period_ns=period_ns, refreshes_per_pair=every,
-                         observed=sum(map(len, stretches_at_rate)), late=late, seconds=round(seconds, 3),
+                         observed=sum(len(steps) for steps, _ in stretches_at_rate), late=late, seconds=round(seconds, 3),
+                         display_windows=display_windows(stretches_at_rate),
                          late_per_minute=round(60 * late / seconds, 2), recovered=len(restored),
                          unfinished=unfinished, recovery_ms=milliseconds(restored)))
     return dict(pairs=len(all_pairs), gaps_in_record=gaps, uncertain_pairs=len(uncertain),
