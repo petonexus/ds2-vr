@@ -740,6 +740,9 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
     out.compass.Point(compact ? RideHeading(head, *out.body, now) : std::nullopt);
     const bool whole = out.reader.Whole(ear || places, image.picture ? image.picture->id : 0, image.picture ? image.picture->tag : 0);
     AimRideMark(visor == xr::RideVisor::Full && whole && LastForcedView(now).marks, now);
+    AimCompassMark(ear && !places && available && whole && LastForcedView(now).marks && out.body->shows_interface() &&
+                   visor == xr::RideVisor::Hidden && !out.scope.shown() && !out.body->sight() && !out.cargo_view.list_shown() &&
+                   !out.photo.left(now) && out.body->hand_free(0) && out.body->hand_free(1), now);
     if (ear || places) {
         if (!places && !out.compass.heading()) AskForMarks(now, listens ? CompassRequest::Native : CompassRequest::Keep);
         out.overlays[0].draw = out.overlays[3].draw = nullptr;  // both are in the whole picture already, and so are the notices

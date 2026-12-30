@@ -256,6 +256,11 @@ public:
     std::uint64_t water_cues() const { return water_cues_; }
     bool unstable() const { return unstable_ && !held_ && InWorld() && !arms_.id.empty(); }
     bool shows_interface() const { return focused_ && !held_ && InWorld() && ears_.marks(); }
+    // Enabled while the walking compass is on screen. Recheck the native offer on every sample of the tap.
+    void SetCompassMark(bool (*offer)(bool first)) {
+        compass_.offer = offer;
+        if (!offer) compass_.armed = false, compass_.press = {};  // keep an owned trigger until it opens
+    }
     // A camera can outlast a delayed arms reply. A generic riding action needs no known model for either display.
     void SetRideVisor(bool full, bool camera, bool can_mark) {
         full_visor_ = full;
@@ -378,6 +383,7 @@ private:
     void RideZipline(Step& s);
     void ReadRide(Step& s);
     void ReadRideMark(Step& s);
+    void PressCompassMark(Step& s);
     void NoteDeeds(const Step& s);
     void Did(core::Taken what, std::string_view tip) { deeds_.did |= core::LessonBit(what, tip); }
     void Climb(Step& s);
@@ -512,6 +518,11 @@ private:
     bool full_visor_ = true, ride_camera_ = false, carrier_ = false, can_mark_ = false;
     bool visor_armed_ = false, visor_holds_x_ = false;
     core::ActionHold visor_press_;
+    struct {
+        bool (*offer)(bool first) = nullptr;
+        core::ActionHold press;
+        bool armed = false, holds = false;
+    } compass_;
     std::uint64_t vehicle_at_ = 0;  // a missing report never renews the ride
     bool wheel_confirmed_ = false;
     std::array<bool, 2> vehicle_pedal_blocked_{};

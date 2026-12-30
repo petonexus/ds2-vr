@@ -17,6 +17,8 @@ const void* player = &actor;
 unsigned seat = 181;
 std::uint64_t visit = 0;
 bool turned, found = true, gaze = true, valid = true, carrier = false;
+bool own = true, foreign = false;
+std::optional<decima::Marks> marks;
 std::optional<bool> during;
 std::optional<decima::MarkReading> reading = decima::MarkReading{core::MarkOffer::Ready};
 decima::LookPlace* hooked;
@@ -48,6 +50,8 @@ std::optional<decima::CameraLook> WantedLook(std::uint64_t) { return gaze ? std:
 }  // namespace ds2
 
 namespace decima {
+bool PlayersOwnView(const void*, bool) noexcept { return own; }
+const void* PlayerOf(const void*) noexcept { return foreign ? &other : player; }
 bool RidesCarrier(const void* who) noexcept { return carrier && who == player; }
 bool IsLookPlace(const void* place) noexcept { return place == &mode; }
 std::optional<LookTurn> TurnLook(void* camera, std::uintptr_t table, CameraLook look, const void* rider) noexcept {
@@ -58,9 +62,10 @@ std::optional<LookTurn> TurnLook(void* camera, std::uintptr_t table, CameraLook 
     return LookTurn{};
 }
 void PutLookBack(void*, const LookTurn&) noexcept { turned = false; }
-std::optional<LookedAt> ReadLookedAt(const void*) noexcept { return LookedAt{found}; }
-bool OfferMark(void*, std::uintptr_t, const void* rider) noexcept {
-    Check(rider == (seat || visit || carrier ? player : nullptr), "a vehicle offer requires the local rider");
+std::optional<LookedAt> ReadLookedAt(const void*) noexcept { return LookedAt{found, {10, 5, 2}}; }
+bool OfferMark(void*, std::uintptr_t, const void* owner) noexcept {
+    const bool visor = seat || visit || carrier || ds2::CompassMarkOpen(GetTickCount64());
+    Check(owner == (visor ? player : nullptr), "both ear displays require the local player");
     ++offers;
     return true;
 }
@@ -70,7 +75,7 @@ std::optional<MarkReading> ReadMarkOffer(std::uintptr_t who, const RideTables&) 
     return reading;
 }
 std::uintptr_t MarkKeeper() noexcept { return 0; }
-std::optional<Marks> ReadMarks(std::uintptr_t, const std::array<double, 3>&) noexcept { return {}; }
+std::optional<Marks> ReadMarks(std::uintptr_t, const std::array<double, 3>&) noexcept { return marks; }
 std::size_t ReadMarkPlaces(std::uintptr_t, std::span<std::array<float, 3>>) noexcept { return 0; }
 }  // namespace decima
 
@@ -139,4 +144,60 @@ int main() {
     Look();
     ds2::OfferFarMark(&mode, true);
     Check(offers == 2 && !Ready(), "the walking ray never lends a hit to the visor");
+
+    const auto compass = [](bool open = true) { ds2::AimCompassMark(open, GetTickCount64()); };
+    const auto refused = [] {
+        Check(!ds2::TapCompassMark(true), "a missing, refused or shared mark cannot send X");
+        Check(ds2::CompassFeedback(GetTickCount64()).again_ms != 0, "two taps report no confirmation");
+    };
+    compass();
+    Check(!ds2::CompassMarkOpen(GetTickCount64()), "the circular view has priority over the compass");
+    ds2::FarMarkOffer(false, GetTickCount64());
+    compass();
+    Check(ds2::CompassMarkOpen(GetTickCount64()) && !ds2::CompassMarkOpen(GetTickCount64() + 1000), "only a live compass");
+    refused();  // the circle's last hit is not good here
+    ds2::OfferFarMark(&mode, true);
+    Check(offers == 3 && !Ready(), "the walking offer stays separate from the ride");
+    for (auto* gate : {&found, &valid, &own, &gaze}) {
+        Look();
+        *gate = false;
+        Look(gate == &found);
+        refused();
+        *gate = true;
+    }
+    foreign = true;
+    Look(false);
+    refused();
+    foreign = false;
+    Look();
+    for (const auto kind : {core::MarkOffer::None, core::MarkOffer::Refused}) {
+        reading = decima::MarkReading{kind};
+        refused();
+    }
+    reading.reset();
+    refused();
+    reading = decima::MarkReading{core::MarkOffer::Ready};
+    compass(false);
+    compass();
+    refused();
+    Look();
+    marks = decima::Marks{};
+    Check(ds2::TapCompassMark(true) && ds2::TapCompassMark(false), "a fresh hit allows one request");
+    reading.reset();
+    Check(!ds2::TapCompassMark(false), "an unreadable offer interrupts the tap immediately");
+    Check(!ds2::CompassFeedback(GetTickCount64()).Any(), "a press alone does not confirm a mark");
+    marks = decima::Marks{1, {80, 5, 2}};
+    Check(!ds2::CompassFeedback(GetTickCount64()).Any(), "an unrelated marker is not proof");
+    marks = decima::Marks{2, {10.1f, 5, 2}};
+    const auto tick = ds2::CompassFeedback(GetTickCount64());
+    Check(tick.Any() && !tick.again_ms && !ds2::CompassFeedback(GetTickCount64()).Any(), "a new point confirms exactly once");
+    reading = decima::MarkReading{core::MarkOffer::Ready};
+    Check(ds2::TapCompassMark(true) && !ds2::CompassFeedback(GetTickCount64()).Any(), "an existing marker cannot confirm a tap");
+    Check(ds2::CompassFeedback(GetTickCount64() + 1000).again_ms != 0, "no proof in time gives the double pulse");
+    player = &other;
+    refused();
+    player = &actor;
+    seat = 181;
+    refused();
+    compass(false);
 }

@@ -311,6 +311,7 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
         s.grips.curls[0].grip = 0;
     }
     ReadRideMark(s);
+    if (compass_.holds) s.pad.keys.right_trigger = 0;
     GrabMap(s);
     s.physical = s.grips.grips;
     s.points = s.grips.aim_right;
@@ -380,7 +381,8 @@ void BodyFeed::Plan(Step& s) {
     s.cab_controls = s.cab_hand && s.same_tracking && s.eyes_before_turn.position;
     s.bar_hands = InWorld() && motorcycle_ && wheel_confirmed_ && vehicle_ == true && !held_ && !s.centred && !s.leaving && focused_ && !pad_.id.empty();
     s.bar_controls = s.bar_hands && s.same_tracking && s.eyes_before_turn.position;
-    s.defer = s.ride_mark || (cab && (s.thumb.squeeze > .20f || lever_.Holding())) || choice || on_ladder_ || on_rope_ || ladder_top_.Going(s.located) ||
+    s.defer = compass_.offer || compass_.holds || s.ride_mark || (cab && (s.thumb.squeeze > .20f || lever_.Holding())) ||
+              choice || on_ladder_ || on_rope_ || ladder_top_.Going(s.located) ||
               s.strap_in_use || s.guarding || s.moves || s.punch || fist_strike_.Waiting(s.located) || s.cargo_attack || s.reload || s.recall ||
               s.triggers || s.changed_stick || s.raw_vehicle_stick || motorcycle_ || board_ || armed_ || gun_.id || placement_.owns_triggers() || held_ || draw || (head_taken() && s.check_pedals);
 }
@@ -503,6 +505,7 @@ void BodyFeed::Press(Step& s) {
     PressMoves(s);
     RequestReload(s);
     HoldCharge(s, right);
+    PressCompassMark(s);
     MarkGestures(s.punch, s.recall, s.cargo_attack, s.cargo_requested, s.reload, s.reload_requested, core::BareHands(s.arms) || (s.punch && fist_strike_.InRow(s.located)));
     if (s.defer) SendPad(s);
 }
@@ -577,6 +580,7 @@ void BodyFeed::End() {
     menu_ = core::MenuStick::Analog;
     vehicle_.reset();
     visor_press_ = {};
+    compass_ = {};
     visor_armed_ = visor_holds_x_ = ride_camera_ = carrier_ = can_mark_ = false;
     vehicle_at_ = 0;
     wheel_confirmed_ = false;

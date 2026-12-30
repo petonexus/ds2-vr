@@ -1,4 +1,4 @@
-// The game's own marker at the center of the gaze, from Look far on foot or the full vehicle visor.
+// The game's own marker at the center of the gaze, from Look far, the walking compass or the full vehicle visor.
 #pragma once
 
 #include <cstddef>
@@ -7,6 +7,7 @@
 
 #include "core/far_mark.h"
 #include "core/pose.h"
+#include "core/rumble.h"
 #include "core/scope_view.h"
 
 namespace live { struct Host; }
@@ -22,6 +23,11 @@ core::MarkOffer FarMarkOffer(bool open, std::uint64_t now);
 void AimRideMark(bool open, std::uint64_t now);
 bool RideMarkReady(std::uint64_t now);
 bool RideMarkOwnsExit(const void* player, std::uint64_t now);
+// Walking only. Aim while the full compass is visible, tap only with a live hit and exclusive offer.
+void AimCompassMark(bool open, std::uint64_t now);
+bool CompassMarkOpen(std::uint64_t now);
+bool TapCompassMark(bool first);
+core::Tick CompassFeedback(std::uint64_t now);
 // Where the marks of the world stand in the circle whose picture looks from `gaze`, in the room. `to`: from the frame of the grips to the
 // room (BodyFeed::GripsToTracking). The game draws none of them in the mod's view, so one that he has just made was not to be seen (his
 // 48:36 to 48:49 in S014). None while the circle is shut, without either pose, or with the live switch `mark.circle` at 0.
