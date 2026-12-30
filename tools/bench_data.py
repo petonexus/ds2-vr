@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import statistics
 import subprocess
+import sys
 
 import machine
 import scenes
@@ -158,7 +159,8 @@ def record(path, raw=None):
 
 
 def numeric(value):
-    return type(value) in (int, float) and math.isfinite(value)
+    # JSON integers can be too large even for math.isfinite's conversion to double.
+    return type(value) in (int, float) and abs(value) <= sys.float_info.max
 
 
 def history(lab, day=None, name=None, scene=None, limit=8, checkout=None):
@@ -328,13 +330,16 @@ def telemetry(lab, run):
                 at = row["at"]
                 if not numeric(at) or (last is not None and at < last):
                     raise ValueError
+                elapsed = at - start if start is not None else 0
+                if not numeric(elapsed):
+                    raise ValueError
             except (KeyError, TypeError, ValueError):
                 yield None
                 continue
             if start is None:
                 start = at
             last = at
-            yield round(at - start, 3), row
+            yield round(elapsed, 3), row
 
 
 COUNTERS = ("pairs", "frames", "frames_repeated", "skipped", "gpu_retries", "screens_reused",

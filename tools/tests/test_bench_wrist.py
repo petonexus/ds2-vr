@@ -109,6 +109,16 @@ class WristReview(unittest.TestCase):
         self.assertEqual(result["invalid"], 1)
         self.assertFalse(result["changes"])
 
+    def test_unrepresentable_telemetry_time_breaks_the_comparison(self):
+        huge = json.dumps(dict(at=10**399, **sample(200, 60, 0)))
+        result = self.report([sample(100, 90, 1), huge, sample(300, 60, 0)])
+        self.assertEqual(result["invalid"], 1)
+        self.assertFalse(result["changes"])
+        overflow = [json.dumps(dict(at=t, **sample(100 * i, 60, 0))) for i, t in enumerate((-1e308, 1e308), 1)]
+        result = self.report(overflow, samples=True)
+        self.assertEqual(result["invalid"], 1)
+        self.assertEqual(len(result["samples"]), 1)
+
     def test_empty_run(self):
         result = self.report([])
         self.assertFalse(result["available"])
