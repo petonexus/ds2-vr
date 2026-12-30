@@ -107,6 +107,7 @@ public:
                  const std::array<std::optional<core::Pose>, 2>& handles = {},
                  const std::optional<core::MagazineReading>& magazine = {});
     bool carrying_magazine() const { return magazine_; }
+    bool LeavesMagazineGun(const Equipment& next) const { return equipped_.id == 158 && equipped_ != next; }
     std::uint64_t id() const { return id_; }
     std::uint64_t until() const { return until_; }  // each sample moves it
     const ArmTrialReport& report() const { return report_; }

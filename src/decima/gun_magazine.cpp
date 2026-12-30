@@ -143,6 +143,7 @@ std::optional<GunMagazine> ReadGunMagazine(const void* behaviour, const Gun& gun
     read.full = counts[0] == capacity;
 
     if (drum) return read;
+    read.gun_joint = magazine + kGunJoint;
     const auto loose = Loose(gun.weapon, behavior, tables.ammo);
     if (!loose) return {};
     read.loose = *loose;
@@ -177,6 +178,19 @@ std::optional<LooseMagazine> ReadLooseMagazine(std::uintptr_t magazine) noexcept
     read.visible = flags & kVisible;
     read.position = *position;
     return read;
+}
+
+bool OnMagazineJoint(const GunMagazine& gun, bool in_hand) noexcept {
+    if (gun.drum || (!in_hand && !gun.at_gun) || !InUse(gun)) return false;
+    const auto entity = gun.loose[in_hand ? 1 : 0];
+    const auto piece = ReadLooseMagazine(entity);
+    if (!piece || !piece->visible || piece->motion != kAttached) return false;
+    const auto name = in_hand ? gun.joint : gun.gun_joint;
+    const auto mover = Pointer(entity + kMover);
+    Address pending = 0;
+    std::array<std::uint64_t, 2> wanted{}, current{};
+    return name && mover && ReadMemory(entity + kPendingParent, pending) && !pending &&
+           ReadMemory(name, wanted) && (wanted[0] || wanted[1]) && ReadMemory(mover + kMoverLink, current) && current == wanted;
 }
 
 bool LoosenMagazine(const GunMagazine& gun, const MagazineTables& tables) {

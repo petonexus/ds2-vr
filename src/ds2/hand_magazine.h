@@ -28,6 +28,7 @@ void ReturnOptics(std::uintptr_t player);
 // True while the bolt waits to be pulled, so a hand that closes on it is not there to support the gun.
 bool DescribeHandMagazine(core::Json& reply, std::uintptr_t gun);
 bool MagazineAway();  // the gun described last waits for its magazine or its bolt, so for the hands
+void ForgetMagazineMount();
 std::optional<core::MagazineReading> MagazineInBody(std::uintptr_t gun, const decima::BodyFrame& body);
 
 // `gun magazine drop|take|back|seat|bolt`: what the hands did. `gun magazine`: where the pieces are, for a trial.

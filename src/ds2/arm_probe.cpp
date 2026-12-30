@@ -126,6 +126,7 @@ const void* PosedPlayer(std::uint64_t now) {
 
 void DisarmLocked() {
     if (g_driving) LoseCargoHands();
+    ForgetMagazineMount();
     g_care.Drop();
     g_pod_left = g_care.left();
     g_trigger.reset();
@@ -299,6 +300,7 @@ void Observe(std::uint64_t generation, const void* model) {
         const bool riding = (g_report.held && g_report.held->action == 14) || RidingWheeledVehicle(player);
         const auto arm_view = g_report.board ? ArmView::Board : riding && g_report.ride_camera ? ArmView::Cab : riding || RoomShown() ? ArmView::Vehicle : ArmView::OnFoot;
         const auto weapon = anchor ? HeldEquipment(player) : Equipment{};
+        if (anchor && g_trial.LeavesMagazineGun(weapon)) ForgetMagazineMount();
         const auto ladder = anchor ? PlayersLadder(player, g_report.held) : std::nullopt;
         // The truck and its driver are read here together. On another thread the body can already be a frame ahead of the eyes.
         const auto seat = anchor && (g_report.ride_camera || ladder) ? decima::ReadBodyFrame(model, g_tables) : std::nullopt;

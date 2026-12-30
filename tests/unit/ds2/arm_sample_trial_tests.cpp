@@ -476,6 +476,21 @@ void MountedMagazineMovesOnlyTheDrawnWrist() {
     const auto& back = f.trial.report().current->arms[0];
     Check(back && core::Length(back->ik.solved_wrist - before.arms[0]->ik.solved_wrist) < .001f,
           "a single fresh reading cannot reapply a fit from before tracking loss");
+    auto other = gun;
+    other.entity = 2;
+    Check(!f.trial.LeavesMagazineGun(gun) && f.trial.LeavesMagazineGun(other) && f.trial.LeavesMagazineGun({}),
+          "putting the gun away or switching to a second copy retires the old socket");
+    for (int i = 0; i < 16; ++i) {
+        f.input.tick += 10;
+        const core::MagazineReading reading{1, f.input.tick, seat, spare};
+        Check(f.trial.Submit(f.input, f.input.tick) == ds2::ArmPacketReply::Accepted &&
+              f.trial.Observe(f.pose, f.anchor, {}, f.input.tick, i == 15 ? other : gun, ds2::ArmView::OnFoot, {}, {}, reading),
+              "recover the same gun, then change to an identical model");
+        const auto& wrist = f.trial.report().current->arms[0];
+        if (i == 14) Check(wrist && wrist->ik.solved_wrist.z > before.arms[0]->ik.solved_wrist.z + .04f, "the same gun fits again");
+        if (i == 15) Check(wrist && core::Length(wrist->ik.solved_wrist - before.arms[0]->ik.solved_wrist) < .001f,
+                           "a new gun does not inherit the fitted wrist even if the old reading returns");
+    }
 }
 
 void ALongGunTakesTheHandFartherAlongTheBarrel() {

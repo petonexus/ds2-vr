@@ -89,8 +89,7 @@ struct MagazineMount {
         const bool drop = step == MagazineStep::Drop;
         if (!drop && (!cycle || !held || step != MagazineStep::None)) return;
         const auto id = read.loose[drop ? 0 : 1];
-        const auto piece = decima::ReadLooseMagazine(id);
-        if (!piece || !piece->visible || piece->motion != 2) return;  // only while attached
+        if (!decima::OnMagazineJoint(read, !drop)) return;
         const auto here = decima::ReadEntityFrame(reinterpret_cast<const void*>(read.weapon));
         const auto part = decima::ReadEntityFrame(reinterpret_cast<const void*>(id));
         if (!here || !part) return;
@@ -166,11 +165,12 @@ void OnGunUpdate(live::Original<decima::GunUpdate>& original, void* behaviour, f
         step = g_magazine.Step({read->weapon, gun->state, read->loaded, read->dry, read->spare, read->loose[0] != 0, read->at_gun,
                                 by_hand && g_silence < kGoneSeconds, here, bolt,
                                 fit.On(core::FitKey::MagazineOnB), read->drum});
+        if (g_mount.cycle && now - g_seen_at > kHereMs) g_mount = {};
         g_seen = read;
         g_seen_at = now;
         g_by_hand = by_hand;
         held = g_magazine.place() == MagazinePlace::Hand;
-        if (gun->id == 158 && by_hand && here && read->loose[0] && read->loose[1])
+        if (gun->id == 158 && by_hand && here && (held || g_magazine.place() == MagazinePlace::Out) && read->loose[0] && read->loose[1])
             g_mount.Observe(*read, step, held, now);
         else if (g_mount.cycle) g_mount = {};
         if (step == MagazineStep::None && !held) return;
@@ -206,6 +206,7 @@ std::string Report() {
     json.Add("ok", true).Add("available", out && Available()).Add("checked", g_on.load()).Add("optics", g_optics.load())
         .Add("optics_back", g_optics_back.load());
     if (!out) return json.Text();
+    if (g_seen->loose[0]) json.Add("mount_captured", g_mount.cycle != 0);
     if (g_mount.gun && g_mount.spare) {
         const auto held = InFrame(*g_mount.gun, *g_mount.spare);
         const auto turn = core::Multiply(core::Conjugate(g_mount.socket.orientation), held.orientation);
@@ -295,6 +296,11 @@ bool DescribeHandMagazine(core::Json& reply, std::uintptr_t gun) {
 bool MagazineAway() {
     const std::lock_guard lock(g_lock);
     return Available() && g_magazine.place() != MagazinePlace::In;
+}
+
+void ForgetMagazineMount() {
+    const std::lock_guard lock(g_lock);
+    g_mount = {};
 }
 
 std::optional<core::MagazineReading> MagazineInBody(std::uintptr_t gun, const decima::BodyFrame& body) {
