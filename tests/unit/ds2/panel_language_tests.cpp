@@ -31,6 +31,10 @@ void MenuInstructions(core::UiLanguage language) {
         for (const auto& original : core::VrControls()) {
             const auto row = ds2::ControlWords(original, language, binding);
             const auto pictures = ds2::ControlPictures(original.control, binding);
+            if (original.control == "Coffin board") {
+                Check(row.world.find("Experimental") != std::string_view::npos, "lean steering remains in the board guide after a button swap");
+                Check(left || row.world.find("Menu") != std::string_view::npos, "moving Menu to R3 moves the board jump to Menu");
+            }
             if (original.control.starts_with("Menu button"))
                 Check(row.control.starts_with(button) && !pictures.empty() && pictures.front() == click,
                       "both Menu presses show the selected button and drawing");

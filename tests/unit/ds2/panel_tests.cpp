@@ -274,6 +274,7 @@ void Handback() {
     Check(right.stick_x == 0 && right.stick_y == 0 && !right.stick_click && !right.secondary && !left.primary,
           "the game sees none of that: a stick leaning, a click, A, B, X or Y that were there when it closed");
     Check(left.stick_x == 0.1f, "but the stick at rest is the game's at once, each stick on its own");
+    Check(right.stick_inactive && !left.stick_inactive, "masked motion is not a physical return to center");
     hands.left.secondary = true;
     pads.Frame();
     Check(left.secondary && !left.primary, "and a button that was up is, while another of the same hand waits");

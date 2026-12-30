@@ -280,6 +280,7 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
     // The display clock distinguishes poses even when the game clock repeats.
     s.located = s.frame.display_time ? static_cast<std::uint64_t>(s.frame.display_time) / 1'000'000 : s.now;
     s.pad = PadFromFrame(s.now, s.controllers);
+    const auto left_stick = s.pad.sticks.left;
     focused_ = s.controllers.focused;
     // On foot. In a ride each click has its own use at once.
     const auto click = [](const HandInput& hand, core::PadButton button) { return hand.active && !hand.click_inactive ? button : 0; };
@@ -329,7 +330,8 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
     s.repeated = s.now == last_;
     s.centred = head_center_.centred() != centred_;
     if (s.centred) board_lean_ = {};
-    s.board_controls = allow_turn && bound(s.controllers.input.left) && s.physical[0] && !s.grips.paused;
+    // A direction consumed by a menu is not a physical return to centre.
+    s.board_controls = allow_turn && bound(s.controllers.input.left) && s.physical[0] && !s.grips.paused && s.sticks.left == left_stick;
     s.bound = s.thumb.active && s.grips.grips[1] && !s.thumb.stick_inactive && !s.thumb.stick_click &&
               std::isfinite(s.thumb.stick_x) && std::isfinite(s.thumb.stick_y) && !s.controllers.input.left.menu;
     if (focused_ && s.bound) {

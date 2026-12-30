@@ -70,6 +70,21 @@ struct Rider {
     }
 };
 
+void LeavingList() {
+    Rider r;
+    r.Ready();
+    r.feed.OnMenu(core::MenuStick::List);
+    r.hands.input.left.stick_x = -.8f;
+    r.Send(0, 0);
+    r.feed.OnMenu(core::MenuStick::Analog);
+    r.Hold();
+    Check(!r.Hold(.14f, 11), "a held list direction prevents a lean even when the menu masks the stick");
+    r.hands.input.left.stick_x = 0;
+    Check(!r.Hold(.14f, 11), "the rider still needs to straighten up");
+    r.Hold();
+    Check(r.Hold(.14f, 11) > 0, "lean steering returns after both recenter");
+}
+
 void Turn() {
     Rider off;
     off.Hold();
@@ -185,6 +200,7 @@ void Interruptions() {
 int main() {
     Turn();
     Takeover();
+    LeavingList();
     LookAndJump();
     Interruptions();
     std::puts("board lean: ok");

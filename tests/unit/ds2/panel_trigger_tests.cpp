@@ -194,6 +194,28 @@ void Lost() {
     }
 }
 
+void HeldStick() {
+    Bench bench;
+    auto& hand = bench.hands.input.left;
+    const auto& game = bench.game.input.left;
+    bench.OpenIt();
+    hand.stick_x = .8f;
+    Close(bench);
+    Check(game.stick_inactive, "the closing frame cannot recenter the board");
+    for (bool* unavailable : {&hand.stick_inactive, &hand.active, &bench.hands.focused}) {
+        *unavailable = !*unavailable;
+        hand.stick_x = 0;
+        bench.Frame();
+        *unavailable = !*unavailable;
+        hand.stick_x = .8f;
+        bench.Frame();
+        Check(game.stick_inactive && game.stick_x == 0, "a lost stick cannot release the panel hold");
+    }
+    hand.stick_x = .1f;
+    bench.Frame();
+    Check(!game.stick_inactive && game.stick_x == .1f, "a real return to center hands the binding back");
+}
+
 }  // namespace
 
 int main() {
@@ -202,6 +224,7 @@ int main() {
     Keeping();
     Through();
     StickMenu();
+    HeldStick();
     Lost();
     std::puts("panel_trigger: all passed");
 }

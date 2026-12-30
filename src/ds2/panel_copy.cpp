@@ -261,8 +261,8 @@ core::ControlRow ControlWords(const core::ControlRow& row, core::UiLanguage lang
         result.world = tr("Turn left or right. Click for Menu. Push down to crouch. To jump, raise both arms or press the original Menu button.",
                           "Gire para os lados. Clique para abrir o Menu. Empurre para baixo para agachar. Para pular, erga os braços ou aperte o botão Menu original.");
     if (!left && row.control == "Coffin board")
-        result.world = tr("Crouch while accelerating to boost. To jump, bend your knees and rise with both arms, or press the original Menu button.",
-                          "Agache ao acelerar para ativar o turbo. Para pular, dobre os joelhos e levante com os dois braços ou aperte o botão Menu original.");
+        result.world = tr("Steer with the left stick or lean (Experimental). Crouch while accelerating to boost. To jump, bend your knees and rise with both arms or press the original Menu button.",
+                          "Vire com o analógico esquerdo ou incline-se (Experimental). Agache ao acelerar para o turbo. Para pular, agache e suba erguendo os braços ou aperte o botão Menu original.");
     if (row.control == "Take a vehicle apart")
         result.world = left ? tr("Beside the vehicle, hold the original Menu button and R3.", "Ao lado do veículo, segure o botão Menu original e R3.")
                             : tr("Beside the vehicle, hold the original Menu button and L3.", "Ao lado do veículo, segure o botão Menu original e L3.");
