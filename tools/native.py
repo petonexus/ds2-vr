@@ -67,6 +67,10 @@ def alone(lab):
     return machine.exclusive(lab / "tests.lock", timeout=3600)
 
 
+def test_filter(pattern):
+    return ["-L", "^replay$"] if pattern == "--replays" else ["-R", pattern]
+
+
 class Build:
     def __init__(self, preset, settings, tools, env):
         if preset not in machine.PRESETS:
@@ -127,7 +131,7 @@ class Build:
 
     def select(self, pattern):
         # CTest must interpret the regex both times. A clean tree has no executables to inspect yet.
-        command = [self.tools["ctest"], "--test-dir", self.tree, "--show-only=json-v1", "-R", pattern]
+        command = [self.tools["ctest"], "--test-dir", self.tree, "--show-only=json-v1", *test_filter(pattern)]
         result = subprocess.run(command, env=self.env, capture_output=True, text=True, encoding="utf-8")
         try:
             if result.returncode:
@@ -140,6 +144,8 @@ class Build:
         for test in tests:
             name = test["name"]
             labels = next((p["value"] for p in test["properties"] if p["name"] == "LABELS"), [])
+            if sorted(labels) == ["replay", "unit"]:
+                labels = ["unit"]
             if not re.fullmatch(r"[a-zA-Z0-9_-]+", name) or labels not in (["sim"], ["unit"]):
                 raise machine.Failed(f"expected a named unit or simulator test: {name}")
             cases[name] = labels[0]
@@ -188,7 +194,7 @@ class Build:
             env = simulator.environment(runtime, pictures, env)
         command = [self.tools["ctest"], "--test-dir", self.tree, "-j", jobs, "--output-on-failure", "--no-tests=error"]
         if pattern is not None:
-            command.extend(["-R", pattern])
+            command.extend(test_filter(pattern))
         if report is None:
             report = self.output / ("check.xml" if pattern is None else "test.xml")
         command.extend(["--output-junit", report])

@@ -89,6 +89,23 @@ class Native(unittest.TestCase):
         self.assertEqual(command[command.index("-R") + 1], "^(core|scan)$")
         self.assertIn("-j", command)
 
+    def test_replays_need_explicit_local_samples(self):
+        with self.assertRaisesRegex(machine.Failed, "replay_dir"):
+            test.run("--replays")
+        self.step.assert_not_called()
+
+    def test_replay_cases_are_units_and_use_the_same_label_to_build_and_run(self):
+        machine.local_settings.return_value["replay_dir"] = str(self.root / "samples")
+        row = dict(name="throw_motion", properties=[dict(name="LABELS", value=["replay", "unit"])])
+        self.query.return_value = subprocess.CompletedProcess([], 0, json.dumps(dict(tests=[row])))
+        test.run("--replays")
+        self.assertIn("for_test_throw_motion", self.commands("cmake")[-1])
+        for command in (self.query.call_args.args[0], self.commands("ctest")[0]):
+            self.assertEqual(command[command.index("-L") + 1], "^replay$")
+            self.assertNotIn("-R", command)
+        self.prepare.assert_not_called()
+        self.assertEqual(native.Build("dev", machine.local_settings(), self.tools, {}).select("."), {"throw_motion": "unit"})
+
     def test_a_focused_run_cannot_overwrite_the_full_report(self):
         self.matches(core="unit")
         test.run("core")

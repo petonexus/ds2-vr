@@ -11,7 +11,7 @@ else()
 endif()
 
 # Keep the definition and include path off all shipped targets.
-function(ds2vr_replays name layer)
+function(ds2vr_replays name layer suite)
     if(NOT DS2VR_REPLAY_DIR)
         return()
     endif()
@@ -22,9 +22,9 @@ function(ds2vr_replays name layer)
         machine_punch mouth_breath own_border own_motion own_turn pair_playout picture_form plant_strike punch_grid
         punch_motion punch_row recorded_punches revolver rope_climb running_punch shake_free still_punch
         strap_glove support_grip texture_reserve throw_feed throw_motion)
-    string(REGEX REPLACE "_tests$" "" suite "${name}")
     if(suite IN_LIST replay_suites)
         target_include_directories(${name} PRIVATE "${DS2VR_REPLAY_DIR}/${layer}")
         target_compile_definitions(${name} PRIVATE DS2VR_WITH_REPLAYS)
+        set_property(TEST ${suite} APPEND PROPERTY LABELS replay)
     endif()
 endfunction()
