@@ -19,6 +19,8 @@
 #include <numbers>
 #include <utility>
 
+#include "core/control_art.h"
+#include "core/control_map.h"
 #include "core/fps_meter.h"
 #include "core/gesture_art.h"
 #include "core/preview_mark.h"
@@ -223,6 +225,10 @@ struct PanelUi::State {
     ImFont* light = nullptr;
     ImDrawData* draw_data = nullptr;
     core::UiLanguage language = core::UiLanguage::English;
+    core::ControlMap controls{};
+    using Slot = core::ControlSlot;
+    const char* Cap(Slot key) const { return core::ControlLabel(controls, key, language, true); }
+    const char* Name(Slot key) const { return core::ControlLabel(controls, key, language); }
     enum class StaticView { None, Guide, Bar, Sight, Wheel, Reader, Ride, Goal, Zipline, Monitor, Orders, Project, Mark, Ammo, Edge, Scope, Lean, CargoLabel, CargoList, Prompts, Touch, Dark, Count, Tip, Like, Case, Compass, Fps, LadderDot };
     bool goal_fits = false, tip_fits = false;
     WristDetailCopy wrist_detail_copy{};
@@ -487,8 +493,11 @@ struct PanelUi::State {
         WatchMenu(list, medium, unstable || !levels.Visible() ? nullptr : regular, levels.condition, language);
         if (full) {
             Rule(list, {30, 0}, width - 58, 83, kCyanFaint);
-            list->AddText(regular, kRegularSize, {32, 92}, kText, T("On map, push left stick left for wheel", "No mapa, analógico esquerdo à esquerda"));
-            list->AddText(regular, kRegularSize, {32, 129}, kText, T("On foot, push right stick up for gear", "A pé, analógico direito para cima"));
+            const bool swapped = controls.sources[11] == 12;
+            list->AddText(regular, kRegularSize, {32, 92}, kText, swapped ? T("On map, push right stick left for wheel", "No mapa, analógico direito à esquerda") :
+                                                                           T("On map, push left stick left for wheel", "No mapa, analógico esquerdo à esquerda"));
+            list->AddText(regular, kRegularSize, {32, 129}, kText, swapped ? T("On foot, push left stick up for gear", "A pé, analógico esquerdo para cima") :
+                                                                            T("On foot, push right stick up for gear", "A pé, analógico direito para cima"));
         }
     }
 
@@ -625,6 +634,12 @@ PanelUi::~PanelUi() = default;
 void PanelUi::SetLanguage(core::UiLanguage language) {
     if (state_->language == language) return;
     state_->language = language;
+    state_->last.view = State::StaticView::None;
+}
+
+void PanelUi::SetControls(const core::ControlMap& controls) {
+    if (state_->controls == controls) return;
+    state_->controls = controls;
     state_->last.view = State::StaticView::None;
 }
 

@@ -5,6 +5,7 @@
       <button data-view="home" aria-controls="home" aria-current="page"><svg class="glyph" aria-hidden="true"><use href="#i-home"/></svg><span data-pt="Início">Home</span></button>
       <button data-view="picture" aria-controls="picture"><svg class="glyph" aria-hidden="true"><use href="#i-picture"/></svg><span data-pt="Imagem">Picture</span></button>
       <button data-view="comfort" aria-controls="comfort"><svg class="glyph" aria-hidden="true"><use href="#i-comfort"/></svg><span data-pt="Conforto">Comfort</span></button>
+      <button data-view="bindings" aria-controls="bindings"><svg class="glyph" aria-hidden="true"><use href="#i-game"/></svg><span data-pt="Controles">Controls</span></button>
       <button data-view="guide" aria-controls="guide"><svg class="glyph" aria-hidden="true"><use href="#i-guide"/></svg><span data-pt="Como jogar">How to play</span></button>
       <button data-view="issues" aria-controls="issues"><svg class="glyph" aria-hidden="true"><use href="#i-issues"/></svg><span data-pt="Problemas">Problems</span></button>
       <button data-view="about" aria-controls="about"><svg class="glyph" aria-hidden="true"><use href="#i-about"/></svg><span data-pt="Sobre">About</span></button>
@@ -23,8 +24,9 @@
     <p id="mixed-profiles" class="warn" role="alert" hidden data-pt="Alguns perfis em Documentos não têm progresso reconhecido. Confira a conta e a nuvem do Steam antes de jogar.">Some profiles in Documents have no recognized progress. Check your account and Steam Cloud sync before playing.</p>
     <div id="home" class="columns view">
       <div class="alpha-note">
-        <strong>R48 · Alpha 3</strong>
-        <span data-pt="Teste local. Faça uma cópia dos saves. Veja Imagem → Mostrar FPS em VR. Se sumir o texto das escolhas, espere até conseguir ler.">Local test build. Back up your saves. See Picture → Show FPS in VR. If choice text is missing, wait until you can read it.</span>
+        <strong>R48 · Alpha 3.1</strong>
+        <span data-pt="Controles personalizáveis">Custom controls</span>
+        <span data-pt="Faça uma cópia dos saves. Para ver o contador, use Imagem → Mostrar FPS em VR. Se o texto das escolhas sumir, espere até conseguir ler.">Back up your saves. For the counter, use Picture → Show FPS in VR. If choice text is missing, wait until you can read it.</span>
         <button type="button" id="menu-guide" aria-controls="guide"><svg class="glyph" aria-hidden="true"><use href="#i-guide"/></svg><span data-pt="Menus e escolhas">Menus and choices</span></button>
       </div>
       <p class="warn" id="layer-warning" role="status" hidden></p>
@@ -86,7 +88,8 @@
               <option value="2" data-pt="Clique no analógico direito (R3)">Right stick click (R3)</option>
             </select>
           </label>
-          <div class="small" id="menu-button-help" data-pt="Se escolher L3, use o Menu original para correr. Se escolher R3, use-o para pular. Se o visor bloquear esse botão, os gestos continuam disponíveis, mas o atalho para desmontar veículos fica indisponível. Salve e reabra o jogo.">Choose L3 to move sprint to the original Menu button, or R3 to move jump there. If your headset blocks that button, you can still use gestures, but the shortcut to take vehicles apart is unavailable. Save and restart the game.</div>
+          <div class="small" id="menu-button-help"></div>
+          <button id="customize-controls" aria-controls="bindings"><svg class="glyph" aria-hidden="true"><use href="#i-game"/></svg><span data-pt="Personalizar controles">Customize controls</span></button>
           <label class="line">
             <span data-pt="Compatibilidade dos controles VR">VR Controller Compatibility</span>
             <input id="vr-controller-compatibility" type="checkbox" checked aria-describedby="controller-help">
@@ -94,7 +97,7 @@
           <div class="small" id="controller-help" data-pt="Ativada por padrão para o menu reconhecer os controles VR, mesmo se estava desligada na Alpha 2.4. Se outro dispositivo parar de responder, desative, salve e reabra o jogo.">On by default so menus recognize VR controllers, even if you had it off in Alpha 2.4. If another device stops responding, turn this off, save and restart the game.</div>
           <details id="headset-help">
             <summary data-pt="Configurar visor e comparar frequências">Set up headset and compare refresh rates</summary>
-            <p data-pt="Abra o aplicativo do visor e escolha o OpenXR dele no Windows. Use controles Touch. Desative a geração de quadros do aplicativo de streaming.">Start the headset app and select its OpenXR runtime in Windows. Use Touch controllers. Switch off extra frames in your streaming app.</p>
+            <p data-pt="Abra o aplicativo do visor e escolha o OpenXR dele no Windows. Confira o perfil na aba Controles. Desative a geração de quadros do aplicativo de streaming.">Start the headset app and select its OpenXR runtime in Windows. Check the profile under Controls. Switch off extra frames in your streaming app.</p>
             <div id="rate-help">
               <p class="small" data-pt="Native Framegen · meta de pares reais/s × fator. Confira no aplicativo se o visor oferece a frequência.">Native Framegen · target real pairs/s × multiplier. Check available refresh rates in the headset app.</p>
               <div class="rates">
@@ -325,6 +328,56 @@
           </details>
         </div>
       </section>
+    </div>
+    <div id="bindings" class="view" hidden>
+      <fieldset id="control-editor" aria-labelledby="control-title" disabled>
+        <section class="panel control-bar">
+          <div>
+            <h2 class="label" id="control-title" tabindex="-1" data-pt="Personalizar controles">Customize controls</h2>
+            <label for="control-profile" data-pt="Perfil base">Base profile</label>
+            <select id="control-profile" aria-describedby="control-advice">
+              <option value="0" data-pt="Meta Quest · padrão">Meta Quest · default</option>
+              <option value="1" data-pt="Valve Index · experimental">Valve Index · experimental</option>
+            </select>
+          </div>
+          <p class="small" id="control-advice"></p>
+          <div class="control-files">
+            <input type="file" id="control-file" accept=".json,application/json" hidden>
+            <button id="control-import" aria-describedby="control-format" data-pt="Importar JSON">Import JSON</button>
+            <button id="control-export" aria-describedby="control-format" data-pt="Exportar JSON">Export JSON</button>
+            <div class="small" id="control-format" data-pt="Só perfis do DS2 VR. Cada arquivo contém um perfil.">DS2 VR profiles only. One profile per file.</div>
+          </div>
+        </section>
+        <section id="control-review" class="panel">
+          <div class="panel-title">
+            <h2 id="control-summary" class="label"></h2>
+            <div class="preset-buttons">
+              <button id="control-undo" disabled data-pt="Desfazer">Undo</button>
+              <button id="control-reset" disabled data-pt="Restaurar perfil">Reset profile</button>
+            </div>
+          </div>
+          <div id="control-status" class="highlight" role="status"></div>
+          <div id="control-live" class="small" role="status"></div>
+          <button id="control-recover" type="button" hidden aria-describedby="control-live control-effect"></button>
+          <span id="control-effect" class="small"></span>
+          <div id="control-warning" class="small"></div>
+          <div class="small" data-pt="Salve os ajustes e reabra o jogo. Se algum comando falhar, restaure o perfil aqui no PC e salve de novo.">Save settings and restart the game. If a control fails, reset the profile here on your PC and save again.</div>
+        </section>
+        <div class="control-grid">
+          <section class="panel" aria-labelledby="control-buttons">
+            <h2 class="label" id="control-buttons" data-pt="Botões e cliques">Buttons and clicks</h2>
+            <p class="small" data-pt="Escolha um botão. Se ele já estiver em uso, as duas funções trocam de lugar.">Choose a button. If another action uses it, the two actions swap.</p>
+            <div id="button-fields"></div>
+          </section>
+          <section class="panel" aria-labelledby="control-motion">
+            <h2 class="label" id="control-motion" data-pt="Gatilhos e grips">Triggers and grips</h2>
+            <div id="pressure-fields"></div>
+            <h2 class="label" data-pt="Movimento dos analógicos">Stick movement</h2>
+            <div id="stick-fields"></div>
+            <p class="small" data-pt="Os cliques são independentes do movimento. Posição das mãos e vibração permanecem no lado original.">Clicks are independent of movement. Hand tracking and vibration stay on their original sides.</p>
+          </section>
+        </div>
+      </fieldset>
     </div>
     <div id="guide" class="view" hidden>
       <section class="panel">

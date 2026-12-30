@@ -1,9 +1,12 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 3 · VR controls and picture settings   |   A free, unofficial mod for Death Stranding 2 on Steam
+Alpha 3.1 · VR controls and picture settings   |   A free, unofficial mod for Death Stranding 2 on Steam
 Instruções em português no arquivo LEIA-ME.txt
 
-WHAT CHANGED IN ALPHA 3
-Local test build. Back up your saves before playing. The new gestures still need headset testing.
+WHAT CHANGED IN ALPHA 3.1
+Back up your saves before playing. The new gestures still need headset testing.
+Open Controls in Player to change buttons, triggers, grips and sticks.
+Meta Quest is the default. Valve Index is experimental. Both profiles still need headset testing.
+To change just the Menu button, see MENU BUTTON.
 With the game closed, try Picture → Intermediate for a mix of quality and performance settings.
 The FPS counter now measures original pairs, generated frames and submissions over the same interval.
 You can brace before a warning and collect crystals without walking. See BALANCE AND CARGO.
@@ -211,17 +214,34 @@ Comfort uses windowed scenes, keeps the wrist visible, enables watch vibration a
 It turns off Ropes and ladders by hand so you can climb with the stick.
 Uncheck anything you want to keep, then choose Save selected changes. Cancel preview leaves all settings intact.
 
+CUSTOMIZE CONTROLS
+Choose a profile for the controllers you hold. If the system emulates Touch, use Meta Quest.
+For Index controllers, including on a Pimax headset, try Valve Index. Press the left trackpad
+to open the panel. A light touch on its surface is not enough.
+
+Under Controls, find the action and select a new input of the same type. If another action uses
+that input, the two swap. For example, swapping Confirm with Back also swaps Pick up with Cancel.
+Stick clicks and movement are independent. Tracking and vibration stay with the physical hand.
+Review the swaps, save settings and restart the game. Each profile remembers its own layout.
+
+If something fails, close the game. Under Controls, check which inputs OpenXR reported during your
+last session with both controllers. Your system can still reserve a button even after a swap.
+Use Undo before saving or Reset profile and Save settings on the PC to recover the default.
+Import JSON accepts one DS2 VR control profile at a time. Review it before saving.
+Export JSON includes only the selected layout. Keep a copy before experimenting.
+
 MENU BUTTON
 In Player, open Home → Headset and controllers → Menu button. Choose Menu on the left controller (default),
 left stick click (L3) or right stick click (R3). Save and restart the game.
-In %LOCALAPPDATA%\ds2vr\fit.json, "menu_button" is 0 for Menu, 1 for L3 or 2 for R3.
+For a simple layout, "menu_button" in %LOCALAPPDATA%\ds2vr\fit.json is 0 for Menu, 1 for L3 or 2 for R3.
+Custom maps take priority over this value. Edit them under Controls.
 If your controller doesn't report a stick click, switch back to the default in Player.
 The original Menu button takes over the selected click. Tilting either stick still works as before.
 If your headset reserves Menu, you lose the old click action and the shortcut to take vehicles apart.
 You can still swing both arms to sprint and raise them to jump.
 
 IN THE GAME
-VR starts automatically. Use Touch controllers.
+VR starts automatically. The steps below use the Quest defaults. See your layout in the Player guide.
 The Guide opens in the headset the first time you play. Sit or stand as you will play and look straight ahead.
 Point with your right hand and use the right trigger to choose Settings → Recenter.
 Wait for Recentered, then press B to close. If you change position or recentering fails, keep both controllers
@@ -397,10 +417,10 @@ Keep %LOCALAPPDATA%\ds2vr. It contains your save backups, settings and logs.
 
 RETURNING TO ALPHA 2.4
 Close the game, VR and both Players. If %LOCALAPPDATA%\ds2vr\fit.json exists, keep a copy.
-Use the Alpha 3 Player to remove Alpha 3, then close it. Open the Alpha 2.4 Player and choose Install.
+Use the Alpha 3.1 Player to remove Alpha 3.1, then close it. Open the Alpha 2.4 Player and choose Install.
 Saving settings in 2.4 can drop your arm measurements, aim damping, lean steering, Menu button choice
-and the option to keep controller compatibility off. To recover your settings after reinstalling Alpha 3,
-close the game and Player, keep a copy of the current file and restore only the Alpha 3 fit.json.
+and the option to keep controller compatibility off. To recover your settings after reinstalling Alpha 3.1,
+close the game and Player, keep a copy of the current file and restore only the Alpha 3.1 fit.json.
 
 SWITCHING VERSIONS
 To use the Dev launcher, close the game and click Remove in a Player that recognizes the installed build.
@@ -411,11 +431,12 @@ This Player recognizes Alpha 2 (dbcf53d), 2.1 (cc4c1e4), 2.2 (28da782), 2.3 (ee7
 the Alpha 2 preview (35e6e73), the Alpha 2.4 candidate (e9c15dd), Alpha 2.4 (4ba4ac5) and Alpha 2.5 (a565ff7).
 It also recognizes the local Alpha 3 candidate (d513745), stereo test (4d1b8f7), PICO diagnosis (67583c4),
 PICO recovery (1cfdf72) and arm calibration (36355c6).
+Alpha 2.6 (9d2d83c) · Alpha 3 (e7e9974) · The controls preview (2a88867).
 Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
 The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.
 You can stop after removal. The Player keeps your saves, backups and settings file.
-Alpha 2.4/2.5 only recorded VR Controller Compatibility when it was on. Alpha 3 turns it on by default
+Alpha 2.4/2.5/2.6 only recorded VR Controller Compatibility when it was on. Alpha 3.1 turns it on by default
 if that setting is missing. To keep it off, go to Home → Headset and controllers before playing,
 uncheck the option and click Save settings.
 If it shows Another DLL, stop. Leave the file in place and check which mod or build installed it.

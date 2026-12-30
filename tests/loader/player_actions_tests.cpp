@@ -556,8 +556,7 @@ void Comfort(player::Files files) {
 }
 
 void Exercise(const fs::path& root, bool serve) {
-    const auto game = root / L"Jogo em português";
-    const auto saves = root / "Saves";
+    const auto game = root / L"Jogo em português", saves = root / "Saves";
     documents = saves;
     const auto home = root / "Profile";
     desktop = root / "Desktop";

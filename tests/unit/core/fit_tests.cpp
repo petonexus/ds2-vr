@@ -347,23 +347,62 @@ void KeepControllerLayouts() {
         const auto controls = "\"control_profile\": " + std::to_string(profile) + ",\n  \"control_map\": " +
                               (profile ? index : touch) + ",\n  \"control_other\": " + (profile ? touch : index);
         auto fit = core::Fit::FromJson("{\"version\":4,\"menu_button\":0,\"arm_reach_cm\":[62,78]," + controls + "}");
-        Check(fit && fit->MenuBinding() == core::MenuButton::LeftMenu, "stored layouts leave the current Menu choice alone");
+        Check(fit && fit->Controls().profile == profile && fit->Controls().sources[0] == (profile ? 13 : 0) &&
+              fit->arm_reach().measured() && fit->Player().vr_controller_compatibility, "both layouts work with calibrated arms");
         fit->Set(FitKey::BoardLean, 1);
-        fit->Player().menu_button = core::MenuButton::LeftStick;
+        fit->Set(FitKey::AimWeight, 1);
+        fit->Set(FitKey::VehicleVisor, 0);
+        fit->Player().vr_controller_compatibility = false;
         const auto json = fit->Json();
         Check(json.find(controls) != std::string::npos && core::Fit::FromJson(json) == fit,
-              "both controller maps survive a change to the board or Menu binding");
+              "both layouts survive changes to comfort, aiming and controller compatibility");
     }
     const std::string layout = R"("control_profile":0,"control_map":[1,0,2,4,3,5,6,7,8,9,10,11,12])";
     const auto imported = core::Fit::FromJson("{" + layout + "}");
     const auto edited = core::Fit::FromJson("{\"menu_button\":2," + layout + "}");
     Check(imported && imported->MenuBinding() == core::MenuButton::LeftStick &&
-          edited && edited->MenuBinding() == core::MenuButton::RightStick, "a map supplies only a missing supported shortcut");
+          edited == imported, "a complete layout takes precedence over a legacy shortcut");
     for (const auto& bad : {index, std::string("[0,1,2,3,4,5,6,7,8,9,10,11,11]"),
                              std::string("[0,1,2,3,4,5,6,11,8,9,10,7,12]")}) {
         auto fit = core::Fit::FromJson("{\"menu_button\":2,\"control_profile\":0,\"control_map\":" + bad + "}");
         Check(fit && fit->MenuBinding() == core::MenuButton::RightStick && fit->Json().find("control_") == std::string::npos,
               "reject a malformed layout without changing the supported shortcut");
+    }
+}
+
+void ControllerProfiles() {
+    const auto quest = core::Fit::FromJson(R"({"menu_button":2})");
+    Check(quest && quest->Controls().Simple() && quest->Controls().sources[0] == 2 && quest->Controls().sources[2] == 0,
+          "the previous right stick shortcut moves jump exactly once");
+    for (const int profile : {0, 1}) {
+        core::ControlMap map{profile};
+        for (int slot = 0; slot < 13; ++slot) {
+            for (int source = -1; source <= 14; ++source) {
+                auto candidate = map;
+                candidate.sources[slot] = source;
+                Check(candidate.Valid() == (source == slot || (profile == 1 && source == 13 && slot < 7)),
+                      "only the spare Index pad may replace a button without freeing an input");
+            }
+            for (int second = 0; second < 13; ++second) {
+                auto candidate = map;
+                std::swap(candidate.sources[slot], candidate.sources[second]);
+                const auto group = [](int i) { return i < 7 ? 0 : i < 11 ? 1 : 2; };
+                Check(candidate.Valid() == (group(slot) == group(second)), "buttons, pressures and sticks keep their types");
+                Check(core::ControlMap::Unpack(candidate.Packed()) == candidate, "all controls travel together");
+            }
+        }
+    }
+    const auto custom = core::Fit::FromJson(R"({"control_profile":1,"control_map":[13,1,2,4,3,5,6,10,7,9,8,12,11],)"
+                                            R"("control_other":[1,0,2,3,4,5,6,7,8,9,10,11,12],"vr_controller_compatibility":1})");
+    Check(custom && !custom->Controls().Simple() && custom->Controls().profile == 1 && custom->Controls().sources[0] == 13 &&
+              core::Fit::FromJson(custom->Json()) == custom && custom->Json().find("control_other") != std::string::npos,
+          "each controller keeps its own custom layout across a restart");
+    for (const auto bad : {R"({"control_profile":1})", R"({"control_profile":false,"control_map":[]})",
+                           R"({"control_profile":0,"control_map":[13,1,2,3,4,5,6,7,8,9,10,11,12]})",
+                           R"({"control_profile":1,"control_map":[0,1,2,4,4,5,6,7,8,9,10,11,12]})",
+                           R"({"control_profile":0,"control_map":[1,0,2,3,4,5,6,7,8,9,10,11,12],"control_other":[]})"}) {
+        const auto recovered = core::Fit::FromJson(bad);
+        Check(recovered && recovered->Controls() == core::ControlMap{}, "a broken map never leaves an action inaccessible");
     }
 }
 
@@ -467,5 +506,6 @@ int main() {
     Reading();
     MenuButtonProfile();
     KeepControllerLayouts();
+    ControllerProfiles();
     PlayerProfile();
 }

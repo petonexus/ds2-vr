@@ -48,10 +48,12 @@ void Header(const PanelView& view) {
         all += width[i] = Spaced(nullptr, regular, kRegularSize, {}, 0, T(each.label, each.portuguese)) + 2 * kTabPad;
     }
     const float plate_y = kTabTop + (kTabHeight - kPlateHeight) / 2;
-    constexpr const char* kGrip = "GRIP";  // each stands on the side of the hand that squeezes, and the tabs go that way
-    const float plate = PlateWidth(medium, kPlateSize, kPlateHeight, kGrip);
+    const char* previous_tab = controls.Simple() ? "GRIP" : Cap(Slot::GripLeft);
+    const char* next_tab = controls.Simple() ? "GRIP" : Cap(Slot::GripRight);
+    const float plate = PlateWidth(medium, kPlateSize, kPlateHeight, next_tab);
     float x = close_x - 2 * kButtonGap - plate - kButtonGap / 2 - all;
-    Plate(list, medium, kPlateSize, ImVec2(x - kButtonGap / 2 - plate, plate_y), kPlateHeight, kGrip);
+    const float before = PlateWidth(medium, kPlateSize, kPlateHeight, previous_tab);
+    Plate(list, medium, kPlateSize, ImVec2(x - kButtonGap / 2 - before, plate_y), kPlateHeight, previous_tab);
     for (std::size_t i = 0; i < tabs.size(); ++i) {
         const auto& each = kTabs[static_cast<std::size_t>(tabs[i])];
         const ImVec2 at(x, kTabTop), end(x + width[i], kTabTop + kTabHeight);
@@ -67,7 +69,7 @@ void Header(const PanelView& view) {
                T(each.label, each.portuguese));
         x += width[i];
     }
-    Plate(list, medium, kPlateSize, ImVec2(x + kButtonGap / 2, plate_y), kPlateHeight, kGrip);
+    Plate(list, medium, kPlateSize, ImVec2(x + kButtonGap / 2, plate_y), kPlateHeight, next_tab);
     if (Button("close", ImVec2(close_x, kTabTop - 2), ImVec2(kCloseSize, kCloseSize), Glyph::Cross, {})) actions.push_back({PanelAction::Kind::Close, 0, 0});
 }
 
@@ -78,9 +80,9 @@ void Footer(const PanelView& view) {
     list->AddRectFilled(ImVec2(kMargin, top), ImVec2(kWidth - kMargin, top + kRule), kHair);
     const float y = top + (kFooterHeight - kPlateHeight) / 2 - 4;
     const std::pair<const char*, const char*> hints[] = {
-        {T("TRIGGER", "GATILHO"), T("choose", "escolher")},
-        {T("STICK", "ANALÓGICO"), tab == PanelTab::Controls || tab == PanelTab::Guide ? T("scroll", "rolar") : T("move", "mover")},
-        {"B", T("close", "fechar")},
+        {controls.Simple() ? T("TRIGGER", "GATILHO") : Cap(Slot::Fire), T("choose", "escolher")},
+        {controls.Simple() ? T("STICK", "ANALÓGICO") : Name(Slot::Turn), tab == PanelTab::Controls || tab == PanelTab::Guide ? T("scroll", "rolar") : T("move", "mover")},
+        {Cap(Slot::Back), T("close", "fechar")},
     };
     float x = kMargin;
     for (const auto& [button, does] : hints) {

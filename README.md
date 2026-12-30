@@ -2,7 +2,11 @@
 
 **English** · [Português](README.pt-BR.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Alpha 2.4**　Free, unofficial VR mod for *Death Stranding 2: On the Beach* on Steam. Carry cargo with both hands, check your wrist display and drive in first person.
+**Alpha 3.1**　Free, unofficial VR mod for *Death Stranding 2: On the Beach* on Steam. Carry cargo with both hands, check your wrist display and drive in first person.
+
+Open [Controls](docs/LIVE.md#customize-the-controllers) in Player to customize 13 inputs. Meta Quest is the default. Valve Index is experimental. You can undo swaps, reset each profile on your PC and share layouts as JSON. The new mappings still need headset testing.
+
+In Player, open **Home → Headset and controllers → Menu button** to swap Menu with the left (L3) or right (R3) stick click. Save and restart the game. The left controller’s Menu button remains the default.
 
 Open **Settings → Experimental → Ladder placement** in VR to try **Stabilized** or **Head aiming**. **Immersive** is still the default. This setting changes placement only.
 

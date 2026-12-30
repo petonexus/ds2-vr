@@ -79,16 +79,28 @@ void RestUntouched(HandInput* hand) {
     if (hand->thumb_known && !hand->thumb_touch && std::hypot(hand->stick_x, hand->stick_y) < kWorn) hand->stick_x = hand->stick_y = 0;
 }
 
-bool ReadHand(HandReader& read, const HandInput& previous, HandInput* out) {
+bool ReadHand(HandReader& read, const HandInput& previous, HandInput* out, bool index) {
     HandInput next;
-    if (!read.Float(Input::Trigger, &next.trigger, previous.trigger, next.lost_pressure, &next.trigger_inactive) ||
-        !read.Float(Input::Squeeze, &next.squeeze, previous.squeeze, next.lost_pressure, &next.squeeze_inactive) ||
+    if (!read.Float(Input::Trigger, &next.trigger, previous.trigger, next.lost_trigger, &next.trigger_inactive) ||
+        !read.Float(Input::Squeeze, &next.squeeze, previous.squeeze, next.lost_squeeze, &next.squeeze_inactive) ||
         !read.Vector(Input::Thumbstick, &next.stick_x, &next.stick_y, next.stick_inactive) ||
         !read.Boolean(Input::ThumbstickClick, &next.stick_click, &next.click_inactive) ||
         !read.Boolean(Input::PrimaryButton, &next.primary, &next.primary_inactive) ||
         !read.Boolean(Input::SecondaryButton, &next.secondary, &next.secondary_inactive) ||
         !read.Boolean(Input::MenuButton, &next.menu, &next.menu_inactive) || !read.Boolean(Input::ThumbTouch, &next.thumb_touch)) {
         return false;
+    }
+    next.lost_pressure = std::max(next.lost_trigger, next.lost_squeeze);
+    if (index) {
+        float force = 0, ignored = 0;
+        if (!read.Float(Input::TrackpadForce, &force, 0, ignored, &next.trackpad_inactive)) return false;
+        next.trackpad_click = force >= (previous.trackpad_click ? .35f : .65f);
+        // An emulation change while a strip or Menu is down is an interruption, never a tap.
+        if ((previous.trackpad_click && next.trackpad_inactive) ||
+            (previous.menu && previous.trackpad_inactive && !next.trackpad_inactive)) {
+            next.menu = next.trackpad_click = false;
+            next.menu_inactive = next.trackpad_inactive = true;
+        }
     }
     next.active = read.any_active();
     next.thumb_known = next.active && (previous.thumb_known || next.thumb_touch);
@@ -136,7 +148,7 @@ SyncStatus SyncInput(const InputApi& api, const ActionProfile& profile, ActionSe
     PerHand<HandInput> next;
     for (const Hand hand : kHands) {
         HandReader read(api, state->session, profile, hand, &state->xr_result);
-        if (!ReadHand(read, state->input[hand], &next[hand])) {
+        if (!ReadHand(read, state->input[hand], &next[hand], profile.index_suggested)) {
             state->status = SyncStatus::ReadFailed;
             return state->status;
         }

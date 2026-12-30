@@ -1,5 +1,6 @@
 #include "xr/action_lifecycle.h"
 
+#include <algorithm>
 #include <cstring>
 #include <vector>
 
@@ -31,7 +32,7 @@ XrResult Suggest(const InputApi& api, XrInstance instance, const ActionProfile& 
 
 }  // namespace
 
-ActionStatus CreateActionProfile(const InputApi& api, XrInstance instance, ActionProfile* profile) {
+ActionStatus CreateActionProfile(const InputApi& api, XrInstance instance, ActionProfile* profile, bool allow_index) {
     if (profile == nullptr) return ActionStatus::InvalidInput;
     *profile = {};
     if (instance == XR_NULL_HANDLE) {
@@ -54,7 +55,8 @@ ActionStatus CreateActionProfile(const InputApi& api, XrInstance instance, Actio
     }
     const XrPath hands[2] = {profile->hand_paths.left, profile->hand_paths.right};
 
-    for (std::size_t index = 0; index < kInputCount; ++index) {
+    const auto count = allow_index ? kInputCount : kStandardInputCount;
+    for (std::size_t index = 0; index < count; ++index) {
         const InputInfo& info = InfoOf(static_cast<Input>(index));
         XrActionCreateInfo create{XR_TYPE_ACTION_CREATE_INFO};
         create.actionType = info.type;
@@ -71,10 +73,14 @@ ActionStatus CreateActionProfile(const InputApi& api, XrInstance instance, Actio
 
     // Every profile is suggested; the runtime picks the one that matches the controllers in use.
     XrResult refused = XR_ERROR_PATH_UNSUPPORTED;
-    for (const ControllerProfile& controller : ControllerProfiles()) {
+    const auto profiles = ControllerProfiles(allow_index);
+    for (const ControllerProfile& controller : profiles) {
         result = Suggest(api, instance, *profile, controller);
         if (XR_SUCCEEDED(result)) {
             ++profile->profiles_suggested;
+            if (allow_index && std::ranges::any_of(controller.bindings, [](const Binding& binding) {
+                    return binding.input == Input::TrackpadForce;
+                })) profile->index_suggested = true;
         } else {
             refused = result;
         }

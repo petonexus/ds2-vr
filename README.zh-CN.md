@@ -2,7 +2,11 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · **简体中文** · [日本語](README.ja.md)
 
-**Alpha 2.4**　这是 Steam 版《死亡搁浅 2：冥滩之上》的免费非官方 VR 模组。你可以用第一人称视角行走，双手搬运货物，用体感控制器驾驶载具。
+**Alpha 3.1**　这是 Steam 版《死亡搁浅 2：冥滩之上》的免费非官方 VR 模组。你可以用第一人称视角行走，双手搬运货物，用体感控制器驾驶载具。
+
+在 Player 中打开 [Controls](docs/LIVE.md#customize-the-controllers)，即可自定义 13 项操作。默认使用 Meta Quest 配置，Valve Index 配置仍在试验阶段。你可以撤销更改、在电脑上单独重置各个配置，也可以通过 JSON 文件分享按键布局。新的映射仍需在实体头显上测试。
+
+在 Player 中打开 **Home → Headset and controllers → Menu button**，即可将 Menu 键与左摇杆按键（L3）或右摇杆按键（R3）的功能互换。保存后重启游戏。默认仍使用左手柄的 Menu 键。
 
 在头显中打开 **Settings → Experimental → Ladder placement**，可试用 **Stabilized** 或 **Head aiming**。默认仍为 **Immersive**。此设置仅影响梯子的放置方式。
 

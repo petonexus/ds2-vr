@@ -19,7 +19,7 @@ unsigned GunButtons(const ControllerFrame& frame) {
     unsigned bits = core::gun::kFocused;
     if (right.valid && right.tracked) bits |= core::gun::kTracked;
     const auto read = [&](const HandInput& hand, unsigned trigger, unsigned grip) {
-        if (!hand.active) return;
+        if (!hand.HasInput()) return;
         if (!hand.trigger_inactive && hand.trigger >= 30.5f / 255) bits |= trigger;
         if (!hand.squeeze_inactive && hand.squeeze > .6f) bits |= grip;
     };
@@ -283,22 +283,24 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
     const auto left_stick = s.pad.sticks.left;
     focused_ = s.controllers.focused;
     // On foot. In a ride each click has its own use at once.
-    const auto click = [](const HandInput& hand, core::PadButton button) { return hand.active && !hand.click_inactive ? button : 0; };
+    const auto click = [](const HandInput& hand, core::PadButton button) { return hand.HasInput() && !hand.click_inactive ? button : 0; };
     const bool on_foot = focused_ && !held_ && menu_ == core::MenuStick::Analog && vehicle_ != true && !on_zipline_ && !zipline_grips_;
     chord_.Follow(on_foot && InWorld(),
                   static_cast<std::uint16_t>(click(s.controllers.input.left, core::kPadLeftStick) | click(s.controllers.input.right, core::kPadRightStick)), s.pad, on_foot, apart_, apart_share_);
     apart_tick_ = core::StrongerTick(apart_tick_, apart_pulse_.Follow(chord_.held(), chord_.purpose(), apart_share_));
-    buttons_.Controllers(BoundFaces(s.controllers), s.controllers.input.right.active);
+    buttons_.Controllers(BoundFaces(s.controllers), s.controllers.input.right.HasInput());
     // Before the walk and the turn read the sticks: the right hand at its ear does not turn.
     auto ear_grips = s.grips.grips;
-    const auto bound = [](const HandInput& hand) {
-        return hand.active && !hand.stick_inactive && std::isfinite(hand.stick_x) && std::isfinite(hand.stick_y);
+    const auto bound = [&](Hand side) {
+        const auto& hand = s.controllers.input[side];
+        const auto source = static_cast<std::size_t>(s.controllers.StickHand(side));
+        return hand.HasInput() && !hand.stick_inactive && s.grips.grips[source] && std::isfinite(hand.stick_x) && std::isfinite(hand.stick_y);
     };
-    if (!bound(s.controllers.input.left)) ear_grips[0].reset();
+    if (!bound(Hand::Left)) ear_grips[0].reset();
     const auto& grip = s.controllers.input.left;
     ears_.Update(s.head.rotation && s.head.position ? std::optional(core::Pose{*s.head.rotation, *s.head.position}) : std::nullopt,
                  ear_grips, s.pad, focused_ && !held_ ? menu_ : core::MenuStick::Analog, focused_ && !held_ && InWorld(),
-                 EarSqueeze(s), ear_grips[1] && bound(s.controllers.input.right),
+                 EarSqueeze(s), ear_grips[1] && bound(Hand::Right),
                  focused_ && grip.active && !grip.squeeze_inactive && grip.squeeze >= 0 && grip.squeeze <= 1);
     if (ears_.has_squeeze()) {
         s.pad.keys.buttons &= static_cast<std::uint16_t>(~core::kPadLeftShoulder);
@@ -335,9 +337,8 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
     if (s.centred) board_lean_ = {};
     // A direction consumed by a menu is not a physical return to centre.
     s.board_gestures = allow_turn;
-    s.board_controls = bound(s.controllers.input.left) && s.physical[0] && !s.grips.paused && s.sticks.left == left_stick;
-    s.bound = s.thumb.active && s.grips.grips[1] && !s.thumb.stick_inactive && !s.thumb.stick_click &&
-              std::isfinite(s.thumb.stick_x) && std::isfinite(s.thumb.stick_y) && !s.controllers.input.left.menu;
+    s.board_controls = bound(Hand::Left) && !s.grips.paused && s.sticks.left == left_stick;
+    s.bound = bound(Hand::Right) && !s.thumb.stick_click && !s.controllers.input.left.menu;
     if (focused_ && s.bound) {
         if (std::hypot(s.thumb.stick_x, s.thumb.stick_y) <= .3f) placement_down_ = false;
         else if (InWorld() && s.thumb.stick_y < -.3f && placement_.preparing(s.physical_keys.left_trigger)) placement_down_ = true;

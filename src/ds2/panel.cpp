@@ -64,7 +64,7 @@ bool HoldsByTrigger(const xr::HandInput& hand) { return hand.squeeze <= kCloses 
 
 // After closing, give back each control once it matches the held value or has returned to rest.
 void GiveBack(xr::HandInput& hand, const xr::HandInput& kept, Withheld& held, bool focused) {
-    const bool active = focused && hand.active;
+    const bool active = focused && hand.HasInput();
     const auto finger = [active](bool& waiting, float& value, float was, bool missing) {
         if (waiting && active && !missing && std::abs(value - was) <= kNear) waiting = false;
         if (waiting) value = was;
@@ -75,7 +75,7 @@ void GiveBack(xr::HandInput& hand, const xr::HandInput& kept, Withheld& held, bo
     };
     finger(held.squeeze, hand.squeeze, kept.squeeze, hand.squeeze_inactive);
     finger(held.trigger, hand.trigger, kept.trigger, hand.trigger_inactive);
-    if (held.thumb && active && hand.thumb_touch == kept.thumb_touch) held.thumb = false;
+    if (held.thumb && focused && hand.active && hand.thumb_touch == kept.thumb_touch) held.thumb = false;
     if (held.thumb) hand.thumb_touch = kept.thumb_touch;
     if (held.stick && active && !hand.stick_inactive && std::hypot(hand.stick_x, hand.stick_y) <= kAtRest) held.stick = false;
     if (held.stick) {
@@ -198,6 +198,7 @@ void Panel::Say(const std::string& line) const {
 void Panel::Refresh() {
     view_ = {};
     ArmRow();
+    ui_.SetControls(fit_.Controls());
     view_.can_recenter = true;
     rows_.clear();
     const auto language = fit_.language();
@@ -211,6 +212,7 @@ void Panel::Refresh() {
         const bool smooth = speed > 0;
         if (smooth) last_turn_speed_ = speed;
         view_.settings.push_back({smooth ? tr("Smooth turn", "Giro contínuo") : tr("Snap turn", "Giro em passos"),
+            fit_.Controls().sources[12] == 11 ? tr("Use the left stick to turn. Adjust below.", "Gire com o analógico esquerdo. Ajuste abaixo.") :
             smooth ? tr("Hold the right stick. Adjust the speed below.", "Segure o analógico direito. Ajuste a velocidade.") :
                      tr("Tap the right stick. Adjust the angle below.", "Toque no analógico direito. Ajuste o ângulo."),
             "", smooth, !smooth, group, -1, tr("Snap", "Passos"), tr("Smooth", "Contínuo")});
@@ -273,6 +275,7 @@ void Panel::Refresh() {
         view_.settings.push_back({std::string(copy.label), hint, value, fit_.Get(key) > least && lower.Step(key, -1), higher.Step(key, 1), group,
                                   choice || key == core::FitKey::LadderPlacement ? -1 : (std::max(fit_.Get(key), least) - least) / (range.most - least),
                                   choice ? tr("Off", "Desligado") : "", choice ? tr("On", "Ligado") : ""});
+        SettingControls(fit_, key, view_.settings.back().label, view_.settings.back().hint);
     }
     const bool portuguese = language == core::UiLanguage::Portuguese;
     view_.settings.push_back({tr("Language", "Idioma"), tr("VR interface and desktop launcher", "Interface de VR e launcher"),
@@ -309,11 +312,8 @@ void Panel::Refresh() {
         view_.selected_rehearsal = rehearsal_;
     }
     for (const auto& original : core::VrControls()) {
-        const auto row = ControlWords(original, language, fit_.MenuBinding());
-        const bool in_menu = original.menu != "Nothing";
-        const bool title = original.world == core::kSituation;
-        view_.controls.push_back({std::string(row.control), std::string(title ? "" : row.world), std::string(in_menu ? row.menu : ""),
-                                  ArtOf(ControlPictures(original.control, fit_.MenuBinding()))});
+        auto row = ControllerEntry(original, fit_);
+        view_.controls.push_back({std::move(row.control), std::move(row.world), std::move(row.menu), ArtOf(row.pictures)});
     }
 }
 
@@ -487,13 +487,13 @@ bool Panel::Follow(xr::ControllerFrame& controllers, const std::optional<core::E
     auto& left = controllers.input.left;
     auto& right = controllers.input.right;
     // The trigger and the grips are followed while the panel is shut as well, so one already pulled when it opens is no new pull.
-    const bool active = controllers.focused && right.active;
+    const bool active = controllers.focused && right.HasInput();
     if (click_.Follow(active && !right.trigger_inactive, right.trigger, kPullOn, kPullOff)) panel_click_ = shown_;
     if (!click_.down && !click_.waiting) panel_click_ = false;
     accept_.Follow(active && !right.primary_inactive, right.primary ? 1.f : 0.f);
     back_.Follow(active && !right.secondary_inactive, right.secondary ? 1.f : 0.f);
     const bool next = right_grip_.Follow(active && !right.squeeze_inactive, right.squeeze, kSqueezeOn, kSqueezeOff);
-    const bool prev = left_grip_.Follow(controllers.focused && left.active && !left.squeeze_inactive, left.squeeze, kSqueezeOn, kSqueezeOff);
+    const bool prev = left_grip_.Follow(controllers.focused && left.HasInput() && !left.squeeze_inactive, left.squeeze, kSqueezeOn, kSqueezeOff);
     const bool was = shown_;
 
     const auto press = menu_.Follow(left.menu, touched, seen, now,
@@ -515,7 +515,7 @@ bool Panel::Follow(xr::ControllerFrame& controllers, const std::optional<core::E
         render::PanelInput input;
         const auto& aim = controllers.pose.right.aim;
         const auto at = aim.tracked ? core::PointOn(plane_, aim.pose, render::kPanelWidth, render::kPanelHeight) : std::nullopt;
-        if (at && active && !click_.cancelled && !accept_.cancelled) input.pointer = std::array{at->x, at->y};
+        if (at && active && right.active && !click_.cancelled && !accept_.cancelled) input.pointer = std::array{at->x, at->y};
         input.click = click_.down;
         input.accept = accept_.down;
         input.back = back_.down;

@@ -36,9 +36,11 @@ enum class Input : std::uint8_t {
     MenuButton,
     ThumbTouch,       // the thumb is on the controller: the thumbrest, the stick or a face button is touched
     Haptic,           // output
+    TrackpadForce,    // optional Index pressure strip, 0 to 1
 };
 
-inline constexpr std::size_t kInputCount = 11;
+inline constexpr std::size_t kStandardInputCount = static_cast<std::size_t>(Input::TrackpadForce);
+inline constexpr std::size_t kInputCount = kStandardInputCount + 1;
 
 struct InputInfo {
     const char* name;   // the action's name, unique in the set
@@ -61,7 +63,7 @@ struct ControllerProfile {
 
 // The first profile is the one the mod is built for (the Touch controllers). The others have rows only for the inputs
 // that kind of controller has.
-std::span<const ControllerProfile> ControllerProfiles();
+std::span<const ControllerProfile> ControllerProfiles(bool index = false);
 
 // "/user/hand/left" or "/user/hand/right", the subaction path of every action.
 const char* HandPath(Hand hand);

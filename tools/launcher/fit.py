@@ -124,7 +124,7 @@ def values(kept):
 
 
 def saved_map(sources, profile):
-    """Preserve the separate Touch and Index bindings when editing an Alpha 2.6 profile."""
+    """Preserve the separate Touch and Index bindings when editing a Player profile."""
     if not isinstance(sources, list) or len(sources) != 13:
         return None
     if not all(type(i) in (int, float) and 0 <= i < 13 + profile and int(i) == i for i in sources):

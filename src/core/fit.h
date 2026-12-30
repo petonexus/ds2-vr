@@ -5,12 +5,12 @@
 
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
 
 #include "core/arm_reach.h"
+#include "core/control_map.h"
 #include "core/tip_memory.h"
 #include "core/ui_language.h"
 #include "core/wheel_tutorial.h"
@@ -54,7 +54,8 @@ struct PlayerOptions {
     bool quad80 = false;
     bool ultra = false;
     bool vr_controller_compatibility = true;
-    MenuButton menu_button = MenuButton::LeftMenu;
+    ControlMap controls, other_controls{1};
+    bool ReadControls(const JsonValue& root);
     // Texture, clouds, terrain, shadows, objects, reflections, occlusion, translucency.
     std::array<int, 8> graphics{};  // 0 low, 1 medium, 2 high. Kept when Ultra is off.
     std::string GraphicsJson() const;
@@ -83,7 +84,11 @@ public:
     UiLanguage language() const { return language_; }
     void SetLanguage(UiLanguage language) { language_ = language; }
     PlayerOptions& Player();
-    MenuButton MenuBinding() const { return player_ ? player_->menu_button : MenuButton::LeftMenu; }
+    ControlMap Controls() const { return player_ ? player_->controls : ControlMap{}; }
+    MenuButton MenuBinding() const {
+        const int menu = Controls().sources[0];
+        return menu >= 0 && menu <= 2 ? static_cast<MenuButton>(menu) : MenuButton::LeftMenu;
+    }
     int WheelTutorial() const { return player_ ? player_->wheel_tutorial : core::WheelTutorial::kDone; }
     bool GuideClosed() const { return player_ && player_->guided; }
     // As the panel shows it: the number with its decimals, then the unit, such as "45°", "1.75 m" and "100 %", or a word.
@@ -102,8 +107,6 @@ public:
 private:
     std::array<float, static_cast<std::size_t>(FitKey::Count)> values_;
     std::optional<float> old_sharpness_;  // of the file, which nothing uses
-    // Alpha 2.6 can edit both layouts. Preserve them separately from this build's Menu shortcut.
-    std::optional<std::uint64_t> saved_map_, saved_other_;
     TipMemory tips_;
     ArmReach arm_reach_;
     std::optional<PlayerOptions> player_;

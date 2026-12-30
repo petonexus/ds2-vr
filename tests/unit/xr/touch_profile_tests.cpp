@@ -27,7 +27,7 @@ bool StartsWith(const std::string& text, const std::string& prefix) { return tex
 bool PathSuits(xr::Input input, const std::string& path) {
     switch (xr::InfoOf(input).type) {
     case XR_ACTION_TYPE_POSE_INPUT: return EndsWith(path, "/pose");
-    case XR_ACTION_TYPE_FLOAT_INPUT: return EndsWith(path, "/value") || EndsWith(path, "/click");
+    case XR_ACTION_TYPE_FLOAT_INPUT: return EndsWith(path, "/value") || EndsWith(path, "/click") || EndsWith(path, "/force");
     case XR_ACTION_TYPE_VECTOR2F_INPUT: return EndsWith(path, "/thumbstick");
     case XR_ACTION_TYPE_BOOLEAN_INPUT: return EndsWith(path, "/click") || EndsWith(path, "/touch");
     case XR_ACTION_TYPE_VIBRATION_OUTPUT: return EndsWith(path, "/output/haptic");
@@ -63,8 +63,8 @@ void TestInputs() {
 }
 
 void TestEveryBinding() {
-    const auto profiles = xr::ControllerProfiles();
-    Require(profiles.size() >= 2, "the Touch controllers and at least one other kind");
+    const auto profiles = xr::ControllerProfiles(true);
+    Require(xr::ControllerProfiles().size() == 2 && profiles.size() == 3, "Index bindings require explicit opt-in");
     Require(std::strcmp(profiles[0].path, "/interaction_profiles/oculus/touch_controller") == 0,
             "the first profile is the Touch controllers");
     Require(std::strcmp(profiles[1].path, "/interaction_profiles/khr/simple_controller") == 0,
@@ -94,8 +94,8 @@ void TestTouchControllers() {
         const xr::Input input = static_cast<xr::Input>(index);
         for (const xr::Hand hand : xr::kHands) {
             const bool right_menu = input == xr::Input::MenuButton && hand == xr::Hand::Right;
-            Require((Find(touch, input, hand) != nullptr) == !right_menu,
-                    "the Touch controllers have every input on both hands, except the right menu button");
+            Require((Find(touch, input, hand) != nullptr) == (!right_menu && input != xr::Input::TrackpadForce),
+                    "Touch has no trackpad and the right Menu belongs to the system");
         }
     }
     // The path of each input on each hand, written out once more as the oracle for the table.
@@ -129,6 +129,26 @@ void TestTouchControllers() {
             "a thumb on the rest, the stick or a face button counts as a thumb touch");
 }
 
+void TestIndexControllers() {
+    const auto& profile = xr::ControllerProfiles(true)[2];
+    Require(std::string(profile.path) == "/interaction_profiles/valve/index_controller", "the native Index profile");
+    for (const xr::Hand hand : xr::kHands) {
+        for (std::size_t index = 0; index < xr::kInputCount; ++index) {
+            const auto input = static_cast<xr::Input>(index);
+            Require((Find(profile, input, hand) != nullptr) == (input != xr::Input::MenuButton),
+                    "Index binds each control except Menu, reserving the system button");
+        }
+        const auto path = [&](xr::Input input, const char* suffix) {
+            return Find(profile, input, hand)->path == std::string(xr::HandPath(hand)) + suffix;
+        };
+        Require(path(xr::Input::PrimaryButton, "/input/a/click") && path(xr::Input::SecondaryButton, "/input/b/click") &&
+                    path(xr::Input::TrackpadForce, "/input/trackpad/force") && path(xr::Input::Squeeze, "/input/squeeze/value"),
+                "Index has A/B and an independent pressure strip on both hands");
+    }
+    for (const auto& binding : profile.bindings)
+        Require(std::string(binding.path).find("/system/") == std::string::npos, "the system button stays free");
+}
+
 void TestSimpleController() {
     const xr::ControllerProfile& simple = xr::ControllerProfiles()[1];
     for (const xr::Hand hand : xr::kHands) {
@@ -148,6 +168,7 @@ int main() {
     TestInputs();
     TestEveryBinding();
     TestTouchControllers();
+    TestIndexControllers();
     TestSimpleController();
     xr::PerHand<int> hands;
     hands[xr::Hand::Right] = 2;

@@ -18,8 +18,8 @@ std::int16_t Axis(float value) {
 
 core::PadStick Stick(const ControllerFrame& frame, Hand hand) {
     const auto& input = frame.input[hand];
-    const auto& grip = frame.pose[hand].grip;
-    if (!input.active || input.stick_inactive || !grip.valid || !grip.tracked ||
+    const auto& grip = frame.pose[frame.StickHand(hand)].grip;
+    if (!input.HasInput() || input.stick_inactive || !grip.valid || !grip.tracked ||
         !std::isfinite(input.stick_x) || !std::isfinite(input.stick_y)) return {};
     return {Axis(input.stick_x), Axis(input.stick_y)};
 }
@@ -52,14 +52,14 @@ core::PadKeys PadKeysFromFrame(const ControllerFrame& frame) {
     };
     // The panel has resolved Start. It may come from the right stick while the left controller is offline.
     held(frame.input.left.menu, core::kPadStart);
-    if (const auto& left = frame.input.left; left.active) {
+    if (const auto& left = frame.input.left; left.HasInput()) {
         held(left.primary, core::kPadX);
         held(left.secondary, core::kPadY);
         held(left.stick_click, core::kPadLeftStick);
         held(left.squeeze > kSqueezed, core::kPadLeftShoulder);
         keys.left_trigger = trigger(left.trigger);
     }
-    if (const auto& right = frame.input.right; right.active) {
+    if (const auto& right = frame.input.right; right.HasInput()) {
         held(right.primary, core::kPadA);
         held(right.secondary, core::kPadB);
         held(right.stick_click, core::kPadRightStick);
@@ -72,11 +72,11 @@ core::PadKeys PadKeysFromFrame(const ControllerFrame& frame) {
 std::uint16_t BoundFaces(const ControllerFrame& frame) {
     if (!frame.focused) return 0;
     std::uint16_t bound = 0;
-    if (const auto& left = frame.input.left; left.active) {
+    if (const auto& left = frame.input.left; left.HasInput()) {
         if (!left.primary_inactive) bound |= core::kPadX;
         if (!left.secondary_inactive) bound |= core::kPadY;
     }
-    if (const auto& right = frame.input.right; right.active) {
+    if (const auto& right = frame.input.right; right.HasInput()) {
         if (!right.primary_inactive) bound |= core::kPadA;
         if (!right.secondary_inactive) bound |= core::kPadB;
         if (!right.click_inactive) bound |= core::kPadRightStick;

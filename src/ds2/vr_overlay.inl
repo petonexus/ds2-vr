@@ -9,11 +9,11 @@ void VrSession::Output::PlaceScreen(const xr::StereoFrame& frame, const EyeLens&
     // Keep the front of the surrounding scene and the old window. Both the stereo window and a choice use quads,
     // so switching between them does not by itself move the screen to where the player can now read it.
     if (screen.Moves(shown.changed && shown.flat && !read, tracked, space))
-        plane.pose = ToXr(core::ScreenBefore(xr::ToEyes(frame.views), core::kScreenAway));
+        plane.pose = xr::ToXr(core::ScreenBefore(xr::ToEyes(frame.views), core::kScreenAway));
     if (!read || opened) quad = plane;
     if (read && read_screen.Moves(opened, tracked, space)) {
         const auto at = core::ChoiceScreen(xr::ToEyes(frame.views), lens.fields, plane.width / plane.height);
-        quad = {ToXr(at.pose), at.width, at.height};
+        quad = {xr::ToXr(at.pose), at.width, at.height};
     }
 }
 
@@ -269,7 +269,7 @@ void VrSession::Output::PlaceMonitor(const void* player, std::uint64_t now, Wris
         overlay.image_height = render::kPanelHeight;
         overlay.width = wide;
         overlay.height = high;
-        overlay.plane = {ToXr(at), width, width * static_cast<float>(high) / static_cast<float>(wide)};
+        overlay.plane = {xr::ToXr(at), width, width * static_cast<float>(high) / static_cast<float>(wide)};
         overlay.pixels = {monitor->picture(), {0, 0, wide, high}, 1};
         overlay.draw = [this](ID3D12Resource* image) {
             std::string error;
@@ -412,7 +412,7 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
                                                   core::HeadFromEyes(xr::ToEyes(frame.views)).position) : std::nullopt;
         if (line) {
             auto& ray = overlays[kRayPlace];
-            ray.plane = {ToXr(line->pose), line->width, line->height};
+            ray.plane = {xr::ToXr(line->pose), line->width, line->height};
             ray.width = render::RayStrip::kWide, ray.height = render::RayStrip::kLong;
             ray.pixels = {1, {0, 0, ray.width, ray.height}, 1};
             ray.draw = [this](ID3D12Resource* image) {
@@ -509,7 +509,7 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
         overlay.shown = [] { ++g_preview_guides; };
     }
     overlay.pixels = {panel->ui().picture(), {0, 0, overlay.width, overlay.height}, 1};
-    overlay.plane = {ToXr(place.pose), place.width, place.height};
+    overlay.plane = {xr::ToXr(place.pose), place.width, place.height};
     overlay.draw = [this](ID3D12Resource* image) {
         std::string error;
         bool recorded = false;

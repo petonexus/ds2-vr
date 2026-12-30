@@ -1,9 +1,12 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 3 · Controles e imagem em VR   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
+Alpha 3.1 · Controles e imagem em VR   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
 English instructions in README.txt
 
-NOVIDADES DA ALPHA 3
-Versão de teste local. Faça uma cópia dos saves antes de jogar. Falta validar os novos gestos no visor.
+NOVIDADES DA ALPHA 3.1
+Faça uma cópia dos saves antes de jogar. Falta validar os novos gestos no visor.
+Abra Controles no Player para personalizar os botões, gatilhos, grips e analógicos.
+O perfil padrão é Meta Quest. O perfil Valve Index é experimental. Ambos precisam de testes no visor.
+Para trocar apenas o Menu, veja BOTÃO MENU.
 Para testar a combinação de qualidade e desempenho, escolha Imagem → Intermediário com o jogo fechado.
 O contador de FPS agora mede originais, gerados e enviados no mesmo intervalo.
 Você pode se equilibrar antes de receber o aviso e coletar cristais sem andar. Veja EQUILÍBRIO E CARGA.
@@ -211,17 +214,34 @@ Conforto inclui cenas em janela, pulso visível, vibração do relógio e tutori
 Também desativa Cordas e escadas com as mãos para você subir com o analógico.
 Desmarque o que quiser manter e escolha Salvar mudanças marcadas. Cancelar prévia conserva todos os ajustes.
 
+PERSONALIZAR CONTROLES
+Escolha o perfil pelo controle que você segura. Se o sistema emula Touch, use Meta Quest.
+Com controles Index, inclusive num visor Pimax, experimente Valve Index. Pressione o trackpad esquerdo
+para abrir o painel. Um toque leve na superfície não basta.
+
+Na aba Controles, escolha a função e selecione uma entrada do mesmo tipo. Se ela já estiver em uso,
+as funções trocam de lugar. Por exemplo, trocar Confirmar com Voltar também troca Pegar com Cancelar.
+O clique de cada analógico é independente do movimento. As mãos e a vibração continuam no mesmo lado.
+Confira as trocas, salve os ajustes e reabra o jogo. Cada perfil guarda suas próprias escolhas.
+
+Se algo falhar, feche o jogo e confira na aba Controles as entradas que o OpenXR disponibilizou na última
+sessão com as duas mãos. Um botão reservado pelo sistema pode ficar indisponível mesmo após a troca.
+Use Desfazer antes de salvar ou Restaurar perfil e Salvar ajustes no PC para recuperar o padrão.
+Importar JSON aceita um perfil de controles do DS2 VR por vez. Antes de salvar, confira o resultado.
+Exportar JSON inclui apenas o perfil escolhido. Guarde uma cópia se quiser testar outra configuração.
+
 BOTÃO MENU
 No Player, abra Início → Visor e controles → Botão Menu. Escolha Menu no controle esquerdo (padrão),
 clique no analógico esquerdo (L3) ou clique no analógico direito (R3). Salve e reabra o jogo.
-Em %LOCALAPPDATA%\ds2vr\fit.json, "menu_button" vale 0 para Menu, 1 para L3 ou 2 para R3.
+No perfil simples, "menu_button" em %LOCALAPPDATA%\ds2vr\fit.json vale 0 para Menu, 1 para L3 ou 2 para R3.
+Os mapas personalizados têm prioridade sobre esse valor. Edite-os na aba Controles.
 Se o controle não reconhecer o clique do analógico, volte à opção padrão no Player.
 O botão Menu original assume a função do clique escolhido. Os movimentos dos analógicos continuam iguais.
 Se o visor reservar o botão Menu, você perde a função anterior do clique e o atalho para desmontar veículos.
 Você ainda pode balançar os dois braços para correr e levantá-los para pular.
 
 NO JOGO
-O VR liga sozinho. Use controles Touch.
+O VR liga sozinho. As instruções abaixo usam os botões padrão do Quest. Veja o seu mapa no guia do Player.
 O Guia abre no visor na primeira partida. Sente-se ou fique de pé como vai jogar e olhe em frente.
 Aponte com a mão direita e use o gatilho direito para escolher Ajustes → Centralizar.
 Aguarde Centralizado e feche com B. Se mudar de posição ou se a centralização falhar, mantenha os dois
@@ -399,11 +419,11 @@ Guarde a pasta %LOCALAPPDATA%\ds2vr. Ela contém suas cópias de saves, seus aju
 
 VOLTAR À ALPHA 2.4
 Feche o jogo, o VR e os dois Players. Se existir, guarde uma cópia de %LOCALAPPDATA%\ds2vr\fit.json.
-Remova a Alpha 3 pelo Player dessa versão e feche-o. Depois abra o Player da Alpha 2.4 e clique em Instalar.
+Remova a Alpha 3.1 pelo Player dessa versão e feche-o. Depois abra o Player da Alpha 2.4 e clique em Instalar.
 Ao salvar ajustes na 2.4, você pode perder a medida dos braços, a inércia da mira, a inclinação na prancha,
 a escolha do botão Menu e a opção de manter a compatibilidade dos controles desligada.
-Para recuperar os ajustes depois de reinstalar a Alpha 3, feche o jogo e o Player, guarde o arquivo
-atual e reponha só o fit.json da Alpha 3.
+Para recuperar os ajustes depois de reinstalar a Alpha 3.1, feche o jogo e o Player, guarde o arquivo
+atual e reponha só o fit.json da Alpha 3.1.
 
 ALTERNAR ENTRE VERSÕES
 Para usar a versão Dev, feche o jogo e clique em Remover em um Player que reconheça a versão instalada.
@@ -414,12 +434,13 @@ Este Player reconhece a Alpha 2 (dbcf53d), a 2.1 (cc4c1e4), a 2.2 (28da782), a 2
 a prévia da Alpha 2 (35e6e73), a candidata da Alpha 2.4 (e9c15dd), Alpha 2.4 (4ba4ac5) e a Alpha 2.5 (a565ff7).
 O Player também reconhece a candidata local da Alpha 3 (d513745), o teste de estéreo (4d1b8f7)
 e as versões de diagnóstico (67583c4), recuperação do PICO (1cfdf72) e medição de braços (36355c6).
+Alpha 2.6 (9d2d83c) · Alpha 3 (e7e9974) · A prévia dos controles (2a88867).
 Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
 Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.
 O novo Player confere o tamanho e o SHA-256 de novo antes de remover a DLL, mesmo em instalações manuais.
 Você pode parar após a remoção. O Player mantém seus saves, backups e o arquivo de ajustes.
-Na Alpha 2.4/2.5, o Player só registrava a Compatibilidade dos controles VR quando estava ligada.
-Na Alpha 3, ela começa ligada se faltar essa informação. Para mantê-la desligada, antes de jogar
+Na Alpha 2.4/2.5/2.6, o Player só registrava a Compatibilidade dos controles VR quando estava ligada.
+Na Alpha 3.1, ela começa ligada se faltar essa informação. Para mantê-la desligada, antes de jogar
 abra Início → Visor e controles, desmarque a opção e clique em Salvar ajustes.
 Se aparecer Outra DLL, pare. Mantenha o arquivo na pasta e confira qual mod ou versão o instalou.
 Se a versão não estiver na lista, use o Player original. Nunca substitua uma DLL desconhecida.

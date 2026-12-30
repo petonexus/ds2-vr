@@ -175,6 +175,33 @@ void StickMenu() {
 }
 
 // Another window of the headset takes the controllers, or one of them goes, with the menu button held: nobody let it go.
+void CustomMenu() {
+    Bench bench(false);
+    Write(bench.folder / "fit.json", R"({"control_profile":0,"control_map":[5,1,2,4,3,0,6,7,8,9,10,11,12]})");
+    bench.Start();
+    bench.world = true;
+    bench.hands.input.left.menu_inactive = true;  // the runtime keeps the dedicated Menu
+    bool start = false;
+    bench.each = [&] {
+        const auto keys = xr::PadKeysFromFrame(bench.game);
+        start |= (keys.buttons & core::kPadStart) != 0;
+        Check(!(keys.buttons & core::kPadX), "opening the panel with X never interacts with the world");
+    };
+    const auto press = [&](int count) {
+        bench.hands.input.left.primary = true;
+        bench.Frames(count);
+        bench.hands.input.left.primary = false;
+        bench.Frames(6);
+    };
+    bench.Frames(5);
+    press(8);
+    Check(bench.open && !start, "custom X tap opens the panel without Start");
+    press(8);
+    Check(!bench.open && !start, "the same X tap closes the panel");
+    press(110);
+    Check(!bench.open && start, "custom X hold opens the game menu");
+}
+
 void Lost() {
     for (const bool focus : {true, false}) {
         Bench bench;
@@ -313,6 +340,7 @@ int main() {
     Through();
     StickMenu();
     HeldStick();
+    CustomMenu();
     Lost();
     std::puts("panel_trigger: all passed");
 }

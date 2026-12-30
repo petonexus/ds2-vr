@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
+#include <utility>
 
 namespace {
 
@@ -18,31 +19,149 @@ void Check(bool ok, const char* what) {
 }
 
 void MenuBindings() {
-    for (const auto binding : {core::MenuButton::LeftMenu, core::MenuButton::LeftStick, core::MenuButton::RightStick}) {
+    for (const int binding : {0, 1, 2}) {
+        core::ControlMap map;
+        std::swap(map.sources[0], map.sources[binding]);
         xr::ControllerFrame raw;
         raw.focused = raw.input.left.active = raw.input.right.active = true;
         raw.input.left.menu = raw.input.right.primary = true;
         raw.input.left.stick_x = .7f;
         raw.input.right.stick_y = -.5f;
         auto frame = raw;
-        xr::BindMenu(frame, binding);
-        const auto expected = binding == core::MenuButton::LeftMenu ? core::kPadStart :
-                              binding == core::MenuButton::LeftStick ? core::kPadLeftStick : core::kPadRightStick;
+        xr::BindControls(frame, map);
+        const auto expected = binding == 0 ? core::kPadStart : binding == 1 ? core::kPadLeftStick : core::kPadRightStick;
         Check(xr::PadKeysFromFrame(frame).buttons == (expected | core::kPadA) &&
                   frame.input.left.stick_x == .7f && frame.input.right.stick_y == -.5f,
               "physical Menu takes the chosen click's place without changing axes or face buttons");
-        if (binding == core::MenuButton::LeftMenu) continue;
-        const auto hand = binding == core::MenuButton::LeftStick ? xr::Hand::Left : xr::Hand::Right;
+        if (binding == 0) continue;
+        const auto hand = binding == 1 ? xr::Hand::Left : xr::Hand::Right;
         raw.input.left.menu = false;
         raw.input[hand].click_inactive = true;
         frame = raw;
-        xr::BindMenu(frame, binding);
+        xr::BindControls(frame, map);
         Check(xr::MenuLost(frame) && !frame.input[hand].click_inactive, "loss of a mapped click is loss of Menu");
         raw.input[hand].click_inactive = false;
         raw.input.left.menu_inactive = true;
-        xr::BindMenu(raw, binding);
+        xr::BindControls(raw, map);
         Check(!xr::MenuLost(raw) && raw.input[hand].click_inactive, "an unavailable original Menu disables only its new click");
     }
+}
+
+void AllBindings() {
+    int tested = 0;
+    for (int profile : {0, 1}) {
+        for (int slot = 0; slot < 13; ++slot) {
+            for (int source = 0; source <= 13; ++source) {
+                if (slot == source) continue;
+                core::ControlMap map{profile};
+                if (source == 13) map.sources[slot] = source;
+                else std::swap(map.sources[slot], map.sources[source]);
+                if (!map.Valid()) continue;
+                ++tested;
+                // Use a single physical control at a time to catch dropped and duplicated keys.
+                for (int press = 0; press <= 13; ++press) {
+                    xr::ControllerFrame frame;
+                    auto& l = frame.input.left;
+                    auto& r = frame.input.right;
+                    frame.focused = l.active = r.active = true;
+                    l.trackpad_inactive = r.trackpad_inactive = profile == 0;
+                    l.menu = press == 0 && !profile;
+                    l.trackpad_click = press == 0 && profile;
+                    l.stick_click = press == 1;
+                    r.stick_click = press == 2;
+                    r.primary = press == 3;
+                    r.secondary = press == 4;
+                    l.primary = press == 5;
+                    l.secondary = press == 6;
+                    l.trigger = press == 7 ? .7f : 0;
+                    r.trigger = press == 8 ? .7f : 0;
+                    l.squeeze = press == 9 ? .7f : 0;
+                    r.squeeze = press == 10 ? .7f : 0;
+                    l.stick_x = l.stick_y = press == 11 ? -.6f : 0;
+                    r.stick_x = r.stick_y = press == 12 ? -.6f : 0;
+                    r.trackpad_click = press == 13 && profile;
+                    xr::BindControls(frame, map);
+                    const bool output[] = {l.menu, l.stick_click, r.stick_click, r.primary, r.secondary, l.primary, l.secondary,
+                                           l.trigger == .7f, r.trigger == .7f, l.squeeze == .7f, r.squeeze == .7f,
+                                           l.stick_x == -.6f && l.stick_y == -.6f, r.stick_x == -.6f && r.stick_y == -.6f};
+                    for (int i = 0; i < 13; ++i)
+                        Check(output[i] == (map.sources[i] == press), "each physical press reaches only its assignment");
+                }
+            }
+        }
+    }
+    Check(tested == 119, "all choices in both profiles were tested");
+}
+
+void CrossHandBindings() {
+    core::ControlMap map;
+    map.sources = {4, 3, 2, 0, 1, 5, 6, 10, 7, 9, 8, 12, 11};
+    xr::ControllerFrame raw;
+    raw.focused = raw.input.right.active = true;
+    raw.input.right.primary = raw.input.right.secondary = raw.input.right.thumb_touch = true;
+    raw.input.right.stick_y = -.5f;
+    raw.input.right.squeeze = .8f;
+    raw.input.right.trigger = .7f;
+    raw.pose.right.grip.tracked = raw.pose.right.grip.valid = true;
+    raw.input.left.primary = raw.input.left.menu = true;  // stale values with the left controller off
+    auto frame = raw;
+    xr::BindControls(frame, map);
+    Check(!xr::MenuLost(frame) && frame.input.left.menu && frame.input.left.stick_click && frame.input.right.primary_inactive &&
+              !frame.input.left.active && !frame.input.left.thumb_touch && frame.input.right.thumb_touch,
+          "a cycle of buttons reads the original hands, without moving a thumb or waking up a controller");
+    Check(!frame.input.left.ThumbDown() && frame.input.right.ThumbDown(), "the mapped click did not curl the other thumb");
+    Check(xr::PadKeysFromFrame(frame) == core::PadKeys{core::kPadStart | core::kPadLeftStick | core::kPadRightShoulder, 204, 0},
+          "a missing controller only takes its physical buttons with it");
+    Check(xr::PadSticksFromFrame(frame) == core::PadSticks{{0, -16384}, {}} && !frame.pose.left.grip.valid &&
+              frame.pose.right.grip.tracked, "a moved stick follows tracking of its source without moving the hands");
+    frame.pose.right.grip.tracked = false;
+    Check(xr::PadSticksFromFrame(frame) == core::PadSticks{}, "losing the physical stick stops walking");
+    raw.input.right.secondary_inactive = raw.input.right.squeeze_inactive = true;
+    raw.input.right.lost_squeeze = raw.input.right.lost_pressure = .8f;
+    frame = raw;
+    xr::BindControls(frame, map);
+    Check(xr::MenuLost(frame) && !frame.input.left.menu && frame.input.left.trigger_inactive && !frame.input.left.trigger &&
+              frame.input.left.lost_pressure == .8f && frame.input.right.lost_pressure == 0,
+          "losing B and the right grip interrupts only the assigned Menu and left trigger");
+    raw.focused = false;
+    xr::BindControls(raw, map);
+    Check(xr::MenuLost(raw) && xr::PadKeysFromFrame(raw) == core::PadKeys{}, "an unfocused map cannot issue a key");
+}
+
+void InputAvailability() {
+    xr::ControllerFrame frame;
+    auto& l = frame.input.left;
+    auto& r = frame.input.right;
+    l.active = r.active = true;
+    Check(xr::ControlInputs(frame, false) == -1, "ignore a sample without focus");
+    frame.focused = true;
+    Check(xr::ControlInputs(frame, false) == 8191 && xr::ControlInputs(frame, true) == (8191 | 16384),
+          "Touch and Index with Touch emulation both have the original 13 sources");
+    l.menu_inactive = true;
+    l.trackpad_inactive = r.trackpad_inactive = false;
+    Check(xr::ControlInputs(frame, false) == 8190 && xr::ControlInputs(frame, true) == 65535,
+          "Index strips replace the missing Menu and add the right pad only when selected");
+    l.trackpad_click = r.stick_click = r.primary = true;
+    l.trigger = r.squeeze = 1;
+    Check(xr::ControlInputs(frame, true) == 65535, "a capability report contains no presses or pressure values");
+    l.click_inactive = r.primary_inactive = l.secondary_inactive = l.trigger_inactive = r.squeeze_inactive = r.stick_inactive = true;
+    const int missing = (1 << 1) | (1 << 3) | (1 << 6) | (1 << 7) | (1 << 10) | (1 << 12);
+    Check(xr::ControlInputs(frame, true) == (65535 ^ missing), "inactive sources are identified by side and type");
+    r.active = false;
+    Check(xr::ControlInputs(frame, true) == -1, "ignore a sample with one controller off");
+}
+
+void MissingIndex() {
+    xr::ControllerFrame frame;
+    frame.focused = frame.input.left.active = frame.input.right.active = true;
+    frame.input.left.menu = true;
+    core::ControlMap map{1};
+    xr::BindControls(frame, map);
+    Check(frame.input.left.menu && !xr::MenuLost(frame), "Touch emulation still has its original Menu");
+    map.sources[0] = 13;
+    frame.input.right.trackpad_click = true;  // stale
+    xr::BindControls(frame, map);
+    Check(!frame.input.left.menu && xr::MenuLost(frame), "missing explicit trackpad input is not a release");
 }
 
 void Gear() {
@@ -224,6 +343,10 @@ void Gear() {
 
 int main() {
     MenuBindings();
+    AllBindings();
+    CrossHandBindings();
+    InputAvailability();
+    MissingIndex();
     Gear();
     using core::PadSticks;
     xr::ControllerFrame frame;

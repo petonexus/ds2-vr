@@ -32,7 +32,8 @@ void SwappedMenu() {
     using enum ControlArt;
     for (const auto button : {core::MenuButton::LeftStick, core::MenuButton::RightStick}) {
         const bool left = button == core::MenuButton::LeftStick;
-        const ds2::PictureStyle style{.menu_button = button};
+        ds2::PictureStyle style;
+        std::swap(style.controls.sources[0], style.controls.sources[left ? 1 : 2]);
         Same(kStart, false, 82, false, left ? LeftClick : RightClick, "the selected click closes a menu", style);
         Same(left ? kL3 : kR3, false, 86, false, Menu, "the original Menu button gives the selected click in menus", style);
         Same(kL3, false, 228, true, left ? Menu : LeftClick, "sprint follows the left click", style);
@@ -41,6 +42,31 @@ void SwappedMenu() {
         Same(kStart, false, 158, true, WatchFinger, "the watch still opens the game menu", style);
         Same(kR3, false, 214, true, Wheel, "a gesture takes precedence over the game's original click", style);
     }
+}
+
+void CustomLayout() {
+    using enum ControlArt;
+    // Cycle Menu, A, X and L3. Exchange grips with triggers, and sticks independently of their clicks.
+    ds2::PictureStyle style{.controls = {0, {3, 0, 2, 5, 6, 1, 4, 10, 9, 7, 8, 12, 11}}};
+    Same(kStart, false, 82, false, A, "a button can now open the panel", style);
+    Same(kY, false, 178, true, X, "the cargo gesture loses its original A label when X takes over", style);
+    Same(kX, true, 168, true, LeftClick, "interact follows the physical stick click", style);
+    Same(kB, false, 188, true, Y, "the reload cue cannot still carry a B", style);
+    Same(kDown, false, 59, false, RightDown, "list navigation uses the movement stick", style);
+    Same(kR1, false, 226, true, LeftDown, "crouch follows the turning stick", style);
+    Same(kR1, false, 177, true, LeftGrip, "fire follows the right trigger mapping", style);
+    Same(kL2, false, 182, true, LeftTrigger, "the mapped left grip holds a strap", style);
+    Same(kStart, true, 158, true, MenuRightClick, "both physical buttons survive a multi-way permutation", style);
+    Same(kL1, false, 165, true, Scan, "a physical gesture remains on the same hand", style);
+    style.controls = {1};
+    Same(kStart, false, 82, false, LeftPad, "default Index Menu uses the left pressure pad", style);
+    Same(kX, false, 74, false, IndexLeftA, "Index identifies the left A", style);
+    Same(kA, false, 72, false, IndexRightA, "Index distinguishes the right A", style);
+    style.controls.sources[1] = 13;
+    Same(kL3, false, 228, true, RightPad, "an optional Index pressure pad can replace a click", style);
+    Same(kStart, true, 158, true, TwoButtons, "a custom pair must not show both stick clicks", style);
+    style.by_place = true;
+    Same(kX, false, 74, false, LowerLeft, "position mode still distinguishes the left A", style);
 }
 
 // What the controllers send in the world for a part of them: the picture has to name the part that gives the asked button.
@@ -121,6 +147,7 @@ int main(int count, char**) {
     InMenu(kRight, 291, EarRight, "another arrow is the stick at the ear");
     InMenu(kStart, 82, Menu, "Start is the menu button");
     SwappedMenu();
+    CustomLayout();
     InMenu(kR3, 86, RightClick, "a click is a click");
     InMenu(kViewRight, 88, WatchFinger, "View is the finger on the watch");
     Same(kView, true, 88, false, None, "which only taps");

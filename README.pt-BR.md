@@ -2,7 +2,11 @@
 
 [English](README.md) · **Português** · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Alpha 2.4**　Mod de VR gratuito e não oficial para *Death Stranding 2: On the Beach* no Steam. Carregue caixas com as duas mãos, consulte o pulso e dirija em primeira pessoa.
+**Alpha 3.1**　Mod de VR gratuito e não oficial para *Death Stranding 2: On the Beach* no Steam. Carregue caixas com as duas mãos, consulte o pulso e dirija em primeira pessoa.
+
+Abra [Controles](docs/player/LEIA-ME.txt) no Player para personalizar 13 comandos. Meta Quest é o padrão. Valve Index é experimental. Você pode desfazer trocas, restaurar cada perfil pelo PC e compartilhar mapas em JSON. Os novos mapeamentos ainda precisam de testes em visores físicos.
+
+No Player, abra **Início → Visor e controles → Botão Menu** para trocar a função de Menu com o clique do analógico esquerdo (L3) ou direito (R3). Salve e reabra o jogo. O padrão continua sendo o botão Menu do controle esquerdo.
 
 No visor, abra **Ajustes → Experimental → Posicionar escada** para experimentar **Estabilizado** ou **Com a cabeça**. O modo **Imersivo** continua como padrão. A opção afeta só o posicionamento da escada.
 

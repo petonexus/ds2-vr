@@ -18,6 +18,7 @@ constexpr InputInfo kInputs[kInputCount] = {
     {"menu_button", "Menu button", XR_ACTION_TYPE_BOOLEAN_INPUT},
     {"thumb_touch", "Thumb on the controller", XR_ACTION_TYPE_BOOLEAN_INPUT},
     {"haptic", "Vibration", XR_ACTION_TYPE_VIBRATION_OUTPUT},
+    {"trackpad_force", "Trackpad pressure", XR_ACTION_TYPE_FLOAT_INPUT},
 };
 
 constexpr Binding kTouch[] = {
@@ -65,16 +66,52 @@ constexpr Binding kSimple[] = {
     {Input::Haptic, R, "/user/hand/right/output/haptic"},
 };
 
+// On Index both hands have A/B. System may be reserved by SteamVR. Read the pad pressure separately
+// from thumb contact so resting a thumb on it cannot open the panel.
+constexpr Binding kIndex[] = {
+    {Input::GripPose, L, "/user/hand/left/input/grip/pose"},
+    {Input::GripPose, R, "/user/hand/right/input/grip/pose"},
+    {Input::AimPose, L, "/user/hand/left/input/aim/pose"},
+    {Input::AimPose, R, "/user/hand/right/input/aim/pose"},
+    {Input::Trigger, L, "/user/hand/left/input/trigger/value"},
+    {Input::Trigger, R, "/user/hand/right/input/trigger/value"},
+    {Input::Squeeze, L, "/user/hand/left/input/squeeze/value"},
+    {Input::Squeeze, R, "/user/hand/right/input/squeeze/value"},
+    {Input::Thumbstick, L, "/user/hand/left/input/thumbstick"},
+    {Input::Thumbstick, R, "/user/hand/right/input/thumbstick"},
+    {Input::ThumbstickClick, L, "/user/hand/left/input/thumbstick/click"},
+    {Input::ThumbstickClick, R, "/user/hand/right/input/thumbstick/click"},
+    {Input::PrimaryButton, L, "/user/hand/left/input/a/click"},
+    {Input::PrimaryButton, R, "/user/hand/right/input/a/click"},
+    {Input::SecondaryButton, L, "/user/hand/left/input/b/click"},
+    {Input::SecondaryButton, R, "/user/hand/right/input/b/click"},
+    {Input::TrackpadForce, L, "/user/hand/left/input/trackpad/force"},
+    {Input::TrackpadForce, R, "/user/hand/right/input/trackpad/force"},
+    {Input::ThumbTouch, L, "/user/hand/left/input/trackpad/touch"},
+    {Input::ThumbTouch, L, "/user/hand/left/input/thumbstick/touch"},
+    {Input::ThumbTouch, L, "/user/hand/left/input/a/touch"},
+    {Input::ThumbTouch, L, "/user/hand/left/input/b/touch"},
+    {Input::ThumbTouch, R, "/user/hand/right/input/trackpad/touch"},
+    {Input::ThumbTouch, R, "/user/hand/right/input/thumbstick/touch"},
+    {Input::ThumbTouch, R, "/user/hand/right/input/a/touch"},
+    {Input::ThumbTouch, R, "/user/hand/right/input/b/touch"},
+    {Input::Haptic, L, "/user/hand/left/output/haptic"},
+    {Input::Haptic, R, "/user/hand/right/output/haptic"},
+};
+
 constexpr ControllerProfile kProfiles[] = {
     {"/interaction_profiles/oculus/touch_controller", kTouch},
     {"/interaction_profiles/khr/simple_controller", kSimple},
+    {"/interaction_profiles/valve/index_controller", kIndex},
 };
 
 }  // namespace
 
 const InputInfo& InfoOf(Input input) { return kInputs[static_cast<std::size_t>(input)]; }
 
-std::span<const ControllerProfile> ControllerProfiles() { return kProfiles; }
+std::span<const ControllerProfile> ControllerProfiles(bool index) {
+    return std::span<const ControllerProfile>(kProfiles).first(index ? 3 : 2);
+}
 
 const char* HandPath(Hand hand) { return hand == Hand::Left ? "/user/hand/left" : "/user/hand/right"; }
 

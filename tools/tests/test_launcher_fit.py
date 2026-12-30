@@ -23,6 +23,18 @@ def source(name):
 
 
 class TheModsOwnList(unittest.TestCase):
+    def test_controller_layouts_survive_developer_adjustments(self):
+        quest = [1, 0, 2, 4, 3, 5, 6, 7, 8, 9, 10, 11, 12]
+        index = [13, 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 12, 11]
+        for profile, active, other in [(0, quest, index), (1, index, quest)]:
+            kept = dict(control_profile=profile, control_map=active, control_other=other, menu_button=1-profile,
+                        vr_controller_compatibility=1, wheel_tutorial=2)
+            saved = json.loads(fit.text(fit.values(kept), True, kept))
+            self.assertEqual(kept, {k: saved[k] for k in kept})
+        for invalid in (index, [True] + quest[1:], [1] * 13, [0, 1], [None] * 13, {}, None):
+            kept = dict(control_profile=0, control_map=invalid)
+            self.assertNotIn("control_map", json.loads(fit.text(fit.values(kept), False, kept)))
+
     def test_every_setting_has_the_range_the_words_and_the_place_of_the_mod(self):
         number = r"(-?[\d.]+)f?"
         rows = [row for row in re.findall(r'\{"(\w+)", "([^"]+)", "([^"]*)", "([^"]*)", ' + ", ".join([number] * 5) + r"\},", source("core/fit.cpp")) if row[0] != fit.OLD]

@@ -11,7 +11,16 @@
 #include <string_view>
 #include <vector>
 
+#include "core/ui_language.h"
+
 namespace core {
+
+struct ControlMap;
+enum class ControlSlot : std::uint8_t {
+    Menu, Sprint, Jump, Confirm, Back, Interact, Weapon, Aim, Fire, GripLeft, GripRight, Move, Turn
+};
+// A short cap for a compact prompt or a full label for the guide. Both include the side on Index.
+const char* ControlLabel(const ControlMap& map, ControlSlot slot, UiLanguage language, bool compact = false);
 
 enum class ControlArt : std::uint8_t {
     None,  // no control of the hands does this now
@@ -25,6 +34,9 @@ enum class ControlArt : std::uint8_t {
     EarUp, EarDown, EarLeft, EarRight,  // the right hand beside the head, and its stick
     Scan, Breath, WatchFinger, Wheel, ThumbUp,
     MenuLeftClick, MenuRightClick,  // Menu held with the other stick after a button swap
+    RightUp, RightLeft, RightRight,
+    IndexLeftA, IndexLeftB, IndexRightA, IndexRightB,  // both controllers carry the same letters
+    LeftPad, RightPad, TwoButtons,
     Count
 };
 
@@ -35,5 +47,8 @@ std::vector<std::uint8_t> DrawArt(std::string_view text, bool ringed, int size);
 // The text a picture is drawn from. Empty for a number that is none.
 std::string_view ControlText(ControlArt art);
 ControlArt ControlNamed(std::string_view name);  // None for a name that is none
+std::string_view ControlName(ControlArt art);
+// Translate a logical control only once. Gesture-only illustrations stay on the physical hand.
+ControlArt PhysicalArt(ControlArt art, const ControlMap& map);
 
 }  // namespace core

@@ -65,15 +65,15 @@ std::string Page(std::string_view key, core::UiLanguage language) {
 std::string Controls(const core::Fit& fit) {
     std::string list = "[";
     for (const auto& original : core::VrControls()) {
-        const auto row = ds2::ControlWords(original, fit.language(), fit.MenuBinding());
+        const auto row = ds2::ControllerEntry(original, fit);
         std::string art = "[";
-        for (const auto& name : ds2::ControlPictures(original.control, fit.MenuBinding())) {
+        for (const auto& name : row.pictures) {
             if (art.size() > 1) art += ",";
             art += Drawing(name);
         }
         if (list.size() > 1) list += ",";
-        list += core::Json().Add("title", row.control).Add("text", original.world == core::kSituation ? "" : row.world)
-            .Add("menu", original.menu == "Nothing" ? "" : row.menu).Raw("art", art + "]").Text();
+        list += core::Json().Add("title", row.control).Add("text", row.world).Add("menu", row.menu)
+            .Add("wheel", row.wheel).Raw("art", art + "]").Text();
     }
     return core::Json().Add("ok", true).Raw("controls", list + "]").Text();
 }

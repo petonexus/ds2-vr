@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "core/control_art.h"
 #include "core/control_pictures.h"
 #include "core/ladder_aim.h"
 
@@ -151,6 +152,39 @@ void LadderWords(const core::Fit& fit, std::string& value, std::string& hint) {
     }
 }
 
+void SettingControls(const core::Fit& fit, core::FitKey key, std::string& label, std::string& hint) {
+    const auto map = fit.Controls();
+    if (map.Simple()) return;
+    using enum core::ControlSlot;
+    const bool pt = fit.language() == core::UiLanguage::Portuguese;
+    const auto cap = [&](core::ControlSlot slot) { return std::string(core::ControlLabel(map, slot, fit.language(), true)); };
+    if (key == core::FitKey::PunchOnB) {
+        label = pt ? "Soco com " + cap(Back) : "Punch with " + cap(Back);
+        hint = pt ? "Desative para dar socos só com o movimento das mãos." : "When off, punch only with your hands.";
+    } else if (key == core::FitKey::MagazineOnB) {
+        label = pt ? "Ejetar só com " + cap(Back) : "Eject only with " + cap(Back);
+    } else if (key == core::FitKey::VehicleVisor) {
+        hint = pt ? "Segure " + cap(GripLeft) + " junto à orelha esquerda para ver a bússola e as distâncias. Desative para ver o resumo." :
+                    "Hold " + cap(GripLeft) + " by your left ear for the compass and distances. Turn off for a compact view.";
+    } else if (key == core::FitKey::BoardLean) {
+        hint = pt ? "Incline a cabeça e o tronco juntos para virar. " + cap(Move) + " tem prioridade." :
+                    "Lean your head and torso together to turn. " + cap(Move) + " takes priority.";
+    } else if (key == core::FitKey::ImmersiveGrenades) {
+        hint = pt ? "Mire com " + cap(GripRight) + ". Solte durante o arremesso. Se desligado, lance com " + cap(Fire) + "." :
+                    "Aim with " + cap(GripRight) + ". Release during the swing. When off, throw with " + cap(Fire) + ".";
+    } else if (key == core::FitKey::LadderPlacement) {
+        const auto mode = static_cast<core::LadderPlacement>(fit.Get(key));
+        if (mode == core::LadderPlacement::Immersive)
+            hint = pt ? "Mire com as mãos. Coloque com um gesto ou com " + cap(Fire) + "." :
+                        "Aim with your hands. Place with a gesture or " + cap(Fire) + ".";
+        else {
+            const bool head = mode == core::LadderPlacement::Head;
+            hint = pt ? "Segure " + cap(Aim) + (head ? ", mire com a cabeça" : ", use a mira estabilizada") + " e confirme com " + cap(Fire) + "." :
+                        "Hold " + cap(Aim) + (head ? ", aim with your head" : ", use steady aim") + " and place with " + cap(Fire) + ".";
+        }
+    }
+}
+
 std::string RenderSize(const PictureNow& now, core::UiLanguage language) {
     const auto tr = [language](const char* en, const char* pt) { return std::string(core::UiText(language, en, pt)); };
     const auto [left, right, height] = now.measured_px;
@@ -283,6 +317,218 @@ std::span<const std::string_view> ControlPictures(std::string_view control, core
         return {left ? l3 : r3, 2};
     }
     return core::PicturesOf(control);
+}
+
+namespace {
+
+using Slot = core::ControlSlot;
+struct Captions {
+    core::ControlMap map;
+    core::UiLanguage language;
+    std::string operator()(Slot key) const { return core::ControlLabel(map, key, language); }
+};
+
+// Keep the control table's stable English keys. Build sentences from logical controls so exchanging
+// two buttons never replaces the same word twice, or changes a reference to an actual hand.
+void CustomCopy(ControlEntry& row, std::string_view key, const Captions& c) {
+    using enum core::ControlSlot;
+    const bool pt = c.language == core::UiLanguage::Portuguese;
+    if (key.starts_with("Menu button")) {
+        row.control = c(Menu) + (key == "Menu button, short press" ? (pt ? ", toque curto" : ", short press") :
+                                                                   (pt ? ", segure por 1 s" : ", hold for 1 s"));
+        if (c.map.profile && (c.map.sources[0] == 0 || c.map.sources[0] == 13))
+            row.world.insert(0, pt ? "Pressione o trackpad. " : "Press down on the trackpad. ");
+    } else if (key == "Left stick") {
+        row.control = c(Move);
+        row.world = pt ? "Ande na direção do olhar. Para correr, use " + c(Sprint) + " ou balance os dois braços." :
+                         "Walk where you look. Sprint with " + c(Sprint) + " or swing both arms.";
+        row.menu = pt ? "Menu principal, listas e mapa. Para o D-pad, centralize o analógico e levante a mão esquerda até a orelha." :
+                        "Main menu, lists and map. For the D-pad, center the stick and raise your left hand to your ear.";
+    } else if (key == "Right stick") {
+        row.control = c(Turn);
+        row.world = pt ? "Gire para os lados. Empurre para baixo ou abaixe a cabeça para agachar. Para pular, use " + c(Jump) + "." :
+                         "Turn left or right. Push down or lower your head to crouch. Jump with " + c(Jump) + ".";
+        row.menu = pt ? "Equivale ao analógico direito do gamepad." : "Acts as the gamepad's right stick.";
+    } else if (key == "Right A" || key == "Right B" || key == "Left X" || key == "Left Y") {
+        const auto slot = key == "Right A" ? Confirm : key == "Right B" ? Back : key == "Left X" ? Interact : Weapon;
+        row.control = c(slot);
+        row.menu = pt ? "Equivale a " + row.menu + " no gamepad." : "Same as " + row.menu + " on the gamepad.";
+        if (slot == Back) row.world = pt ? "Cancele uma ação ou feche o painel." : "Cancel an action or close the panel.";
+        if (slot == Weapon)
+            row.world = pt ? "Toque para sacar ou guardar. Para trocar de arma, segure " + c(GripLeft) + " e toque em " + c(Weapon) + "." :
+                             "Tap to draw or holster. To switch weapons, hold " + c(GripLeft) + " and tap " + c(Weapon) + ".";
+    } else if (key == "Door, vehicle or terminal") {
+        row.world = pt ? "Use " + c(Interact) + " ou estenda uma mão e feche devagar. Mantenha a outra aberta." :
+                         "Use " + c(Interact) + " or reach out and slowly close one hand. Keep the other hand open.";
+    } else if (key == "Left ear") {
+        row.world = pt ? "Leve a mão esquerda à orelha e segure " + c(GripLeft) + " para ver a bússola. Solte ou abaixe a mão para ocultar." :
+                         "Raise your left hand to your ear and hold " + c(GripLeft) + " for the compass. Release or lower your hand to hide it.";
+        row.menu = pt ? "Use " + c(Move) + " como direcional. No mapa, mova para a esquerda para abrir a roda." :
+                        "Use " + c(Move) + " as the D-pad. On the map, push left to open the wheel.";
+    } else if (key == "Right ear") {
+        row.world = pt ? "Leve a mão direita à orelha para escanear. Mantenha ali para usar " + c(Turn) + " como direcional." :
+                         "Raise your right hand to your ear to scan. Keep it there to use " + c(Turn) + " as arrows.";
+        row.menu = pt ? "Use " + c(Turn) + " como direcional." : "Use " + c(Turn) + " as the D-pad.";
+    } else if (key == "Left wrist") {
+        row.world = pt ? "Solte os gatilhos e Grips. Olhe o pulso esquerdo. Mova o " + c(Turn) + " para cima (Armas), baixo (Ferramentas) ou direita (Ações)." :
+                         "Release triggers and Grips. Look at your left wrist. Tilt the " + c(Turn) + " up for Weapons, down for Tools or right for Actions.";
+        row.menu = pt ? "No mapa, olhe o pulso e mova o " + c(Move) + " para a esquerda." :
+                        "On the map, look at your wrist and tilt the " + c(Move) + " left.";
+    } else if (key == "Wheel of items") {
+        row.world = pt ? "Aponte com a mão direita ou use o " + c(Turn) + ". Confirme com " + c(GripRight) + " ou " + c(Weapon) +
+                             ". Mude de aba com " + c(Confirm) + ". Use " + c(Interact) + " para virar a página ou pegar a ferramenta." :
+                         "Point with your right hand or use the " + c(Turn) + ". Select with " + c(GripRight) + " or " + c(Weapon) +
+                             ". Switch tabs with " + c(Confirm) + ". Use " + c(Interact) + " to turn pages or take the tool.";
+    } else if (key == "Ladder or anchor") {
+        row.world = pt ? "Mire com " + c(Aim) + " e coloque com " + c(Fire) + ". Golpe para baixo vale para âncoras e escadas no Imersivo." :
+                         "Aim with " + c(Aim) + " and place with " + c(Fire) + ". A downward strike works with anchors and immersive ladders.";
+    } else if (key == "Length of a ladder") {
+        row.world = pt ? "Mude o tamanho com " + c(Interact) + " quando disponível. No Imersivo, afaste ou junte as mãos fechadas." :
+                         "Change length with " + c(Interact) + " when available. In Immersive, spread both closed hands or bring them together.";
+    } else if (key == "Ladder in both hands") {
+        row.world = pt ? "No Imersivo, segure " + c(GripLeft) + " e " + c(GripRight) + ". Alinhe uma mão à frente da outra. Solte os dois para colocar." :
+                         "In Immersive, hold " + c(GripLeft) + " and " + c(GripRight) + ". Line up one hand ahead of the other. Release both to place.";
+    } else if (key == "Left hand on a ladder") {
+        row.world = pt ? "No Imersivo, segure a escada com a esquerda, mire com a direita e solte " + c(GripLeft) + " para colocar." :
+                         "In Immersive, hold the ladder in your left hand, aim with the right and release " + c(GripLeft) + " to place.";
+    } else if (key == "Backpack") {
+        row.world = pt ? "Segure as alças e afaste os braços, ou segure " + c(Weapon) + " para tirar ou recolocar a mochila." :
+                         "Grab the straps and spread your arms, or hold " + c(Weapon) + " to take off or put on the backpack.";
+    } else if (key == "Look far") {
+        row.world = pt ? "Selecione em Ações na roda. Marque o centro da visão com " + c(Fire) + ". Outro botão fecha." :
+                         "Choose this under Actions on the wheel. Mark the center with " + c(Fire) + ". Any other button closes it.";
+    } else if (key == "Drink from the canteen") {
+        row.world = pt ? "Segure " + c(GripLeft) + " e leve a mão esquerda à boca duas vezes. Ou escolha o cantil em Ferramentas e levante qualquer mão." :
+                         "Hold " + c(GripLeft) + " and raise your left hand to your mouth twice. Or select the canteen under Tools and raise either hand.";
+    } else if (key == "Triggers") {
+        row.control = pt ? "Mira e disparo" : "Aim and fire";
+        row.world = pt ? "Mire com " + c(Aim) + " ou " + c(GripRight) + ". Atire com " + c(Fire) + "." :
+                         "Aim with " + c(Aim) + " or " + c(GripRight) + ". Fire with " + c(Fire) + ".";
+        row.menu = c(Aim) + " → LT · " + c(Fire) + " → RT";
+    } else if (key == "Reload") {
+        row.world = pt ? "Ejete com " + c(Back) + ". Segure " + c(GripLeft) + " no quadril esquerdo. Encaixe o carregador e solte. No fuzil, puxe o ferrolho. A pistola já está pronta." :
+                         "Eject with " + c(Back) + ". Hold " + c(GripLeft) + " at your left hip. Insert the magazine and release. Pull the bolt on the rifle. The pistol is ready.";
+    } else if (key == "Gun away") {
+        row.world = pt ? "Leve a mão direita ao quadril e aperte " + c(GripRight) + "." : "Move your right hand to your hip and press " + c(GripRight) + ".";
+    } else if (key == "Spray") {
+        row.world = pt ? "Segure " + c(GripRight) + " e aperte " + c(Fire) + ". Mire no tronco, na mochila ou na caixa na outra mão." :
+                         "Hold " + c(GripRight) + " and press " + c(Fire) + ". Aim at your torso, backpack or a case in your other hand.";
+    } else if (key == "Grenade") {
+        row.world = pt ? "Mire com " + c(GripRight) + " e lance com " + c(Fire) + ". No modo imersivo, solte " + c(GripRight) + " durante o arremesso." :
+                         "Aim with " + c(GripRight) + " and throw with " + c(Fire) + ". For immersive grenades, release " + c(GripRight) + " during the swing.";
+    } else if (key == "Punch") {
+        row.world = pt ? "Soque com a direita segurando " + c(GripRight) + " e " + c(Fire) + ". Com a esquerda, use " + c(GripLeft) + " e " + c(Aim) + "." :
+                         "Punch with your right hand holding " + c(GripRight) + " and " + c(Fire) + ". For the left hand use " + c(GripLeft) + " and " + c(Aim) + ".";
+    } else if (key == "Break free") {
+        row.world = pt ? "Sacuda as mãos de um lado para o outro ou aperte várias vezes " + c(Back) + "." :
+                         "Shake your hands back and forth or repeatedly press " + c(Back) + ".";
+    } else if (key == "One grip" || key == "Both grips") {
+        row.menu = c(GripLeft) + " → LB · " + c(GripRight) + " → RB";
+        row.world += pt ? " Mão esquerda com " + c(GripLeft) + ", direita com " + c(GripRight) + "." :
+                          " Use " + c(GripLeft) + " for the left hand and " + c(GripRight) + " for the right.";
+    } else if (key == "Cargo list") {
+        row.world = pt ? "Mantenha a mão direita aberta atrás da cintura. Escolha com o " + c(Turn) + " e pegue com " + c(GripRight) + ". Traga a mão à frente para fechar." :
+                         "Hold your open right hand behind your waist. Select with the " + c(Turn) + " and grab with " + c(GripRight) + ". Bring your hand forward to close.";
+    } else if (key == "Gun from the cargo") {
+        row.world = pt ? "Segure a arma embalada com a direita e bata nela com a esquerda aberta. Guarde com " + c(Weapon) + "." :
+                         "Hold the packed gun in your right hand and tap it with your open left hand. Holster with " + c(Weapon) + ".";
+    } else if (key == "Vehicle visor") {
+        row.world = pt ? "Segure " + c(GripLeft) + " junto à orelha esquerda para ver distâncias e marcações. Olhe para um ponto e toque em " + c(Interact) +
+                             " quando puder marcar. Para ver o resumo, desative o visor completo em Conforto." :
+                         "Hold " + c(GripLeft) + " by your left ear for distances and markers. Look at a spot and tap " + c(Interact) +
+                             " when available. Turn off Full vehicle visor in Comfort for the compact compass.";
+    } else if (key == "Pedals") {
+        row.world = pt ? "Acelere com " + c(Fire) + ". Freie ou dê ré com " + c(Aim) + "." :
+                         "Accelerate with " + c(Fire) + ". Brake or reverse with " + c(Aim) + ".";
+    } else if (key == "Motorcycle handlebar" || key == "Truck lever") {
+        const bool truck = key == "Truck lever";
+        row.world = pt ? (truck ? "Mova a alavanca com a mão direita ou use o " : "Segure o guidão e gire ou use o ") + c(Move) + "." :
+                         (truck ? "Move the lever with your right hand or steer with the " : "Turn the handlebars or steer with the ") + c(Move) + ".";
+    } else if (key == "Coffin board") {
+        row.world = pt ? "Vire com o " + c(Move) + " ou incline-se (Experimental). Agache ao acelerar para o turbo. Para pular, agache e suba erguendo os braços ou use " + c(Jump) + "." :
+                         "Steer with the " + c(Move) + " or lean (Experimental). Crouch while accelerating to boost. To jump, bend your knees and rise with both arms or press " + c(Jump) + ".";
+    } else if (key == "Take a vehicle apart") {
+        row.world = pt ? "Ao lado do veículo, segure " + c(Sprint) + " e " + c(Jump) + " ao mesmo tempo." :
+                         "Beside the vehicle, hold " + c(Sprint) + " and " + c(Jump) + " together.";
+    } else if (key == "Climbing rope") {
+        row.world = pt ? "Para subir, segure mais alto e puxe para baixo. Para descer, segure mais baixo e empurre para cima ou use o " + c(Move) + "." :
+                         "Grip higher and pull down to climb. Grip lower and push up to descend or use the " + c(Move) + ".";
+    }
+}
+
+}  // namespace
+
+ControlEntry ControllerEntry(const core::ControlRow& original, const core::Fit& fit) {
+    const auto map = fit.Controls();
+    const bool simple = map.Simple();
+    const auto binding = simple ? fit.MenuBinding() : core::MenuButton::LeftMenu;
+    const auto row = ControlWords(original, fit.language(), binding);
+    const auto key = original.control;
+    ControlEntry entry{std::string(row.control), std::string(original.world == core::kSituation ? "" : row.world),
+                       std::string(original.menu == "Nothing" ? "" : row.menu)};
+    entry.wheel = key == "Left wrist" || key == "Wheel of items" || key == "Left Y";
+    for (auto name : ControlPictures(key, binding)) {
+        if (!simple) {
+            const auto art = core::ControlNamed(name);
+            if (art == core::ControlArt::BothClicks) {
+                for (auto click : {core::ControlArt::LeftClick, core::ControlArt::RightClick})
+                    entry.pictures.push_back(core::ControlName(core::PhysicalArt(click, map)));
+                continue;
+            }
+            if (art != core::ControlArt::None) name = core::ControlName(core::PhysicalArt(art, map));
+        }
+        entry.pictures.push_back(name);
+    }
+    if (!simple) CustomCopy(entry, key, {map, fit.language()});
+    return entry;
+}
+
+std::vector<ControlEntry> PlayerGuide(const core::Fit& fit) {
+    const auto language = fit.language();
+    const bool pt = language == core::UiLanguage::Portuguese;
+    const Captions c{fit.Controls(), language};
+    const auto rows = GuideWords(language, fit.MenuBinding());
+    std::vector<ControlEntry> guide;
+    for (const auto& row : rows)
+        guide.push_back({std::string(row.control), std::string(row.world), std::string(row.menu)});
+    if (c.map.Simple()) return guide;
+    using enum core::ControlSlot;
+    for (auto& row : guide) {
+        if (row.control == (pt ? "Centralizar" : "Recenter")) {
+            row.world = pt ? "Olhe em frente. Aponte com a mão direita e use " + c(Fire) + " em Ajustes e depois em Centralizar. Aguarde Centralizado e feche com " + c(Back) + "." :
+                             "Look ahead. Point with your right hand and use " + c(Fire) + " on Settings, then Recenter. Wait for Recentered and close with " + c(Back) + ".";
+        } else if (row.control == (pt ? "Menu principal" : "Main menu")) {
+            row.world = pt ? "Com as mãos baixas, mova o " + c(Move) + " para cima ou para baixo. Confirme com " + c(Confirm) + "." :
+                             "Keep both hands down. Move the " + c(Move) + " up or down and confirm with " + c(Confirm) + ".";
+            row.menu = pt ? "Para o direcional, centralize o analógico. Leve a mão esquerda à orelha e use o " + c(Move) + "." :
+                            "For the D-pad, center the stick. Raise your left hand to your ear and use the " + c(Move) + ".";
+        } else if (row.control == (pt ? "Este painel" : "This panel")) {
+            row.world = pt ? "A pé, pressione " + c(Menu) + ". Segure para abrir o menu do jogo. Nas cenas, o jogo recebe o botão." :
+                             "On foot, press " + c(Menu) + ". Hold for the game menu. During cutscenes, the game handles the button.";
+        } else if (row.control == (pt ? "Roda de itens" : "Item wheel")) {
+            row.world = pt ? "Mova o " + c(Turn) + " para cima (Armas), baixo (Ferramentas) ou direita (Ações). Volte ao centro." :
+                             "Tilt the " + c(Turn) + " up for Weapons, down for Tools or right for Actions. Let it return to center.";
+        } else if (row.control == (pt ? "Escolher um item" : "Choose an item")) {
+            row.world = pt ? "Aponte com a mão direita ou use o " + c(Turn) + ". Confirme com " + c(GripRight) + " ou " + c(Weapon) + ". Mude de aba com " + c(Confirm) + "." :
+                             "Point with your right hand or use the " + c(Turn) + ". Select with " + c(GripRight) + " or " + c(Weapon) + ". Change tabs with " + c(Confirm) + ".";
+        } else if (row.control == (pt ? "Trocar de arma" : "Switch weapons")) {
+            row.world = pt ? "Fora da roda, segure " + c(GripLeft) + " e toque em " + c(Weapon) + ". Toque só em " + c(Weapon) + " para sacar ou guardar." :
+                             "With the wheel closed, hold " + c(GripLeft) + " and tap " + c(Weapon) + ". Tap " + c(Weapon) + " alone to draw or holster.";
+        } else if (row.control == (pt ? "Pegar carga" : "Pick up cargo")) {
+            row.world = pt ? "Segure com " + c(GripLeft) + " na mão esquerda ou " + c(GripRight) + " na direita. Com a caixa em uma mão, pare atrás do ombro. Uma vibração indica espaço. Solte ali para guardar." :
+                             "Hold " + c(GripLeft) + " for the left hand or " + c(GripRight) + " for the right. With a case in one hand, pause behind your shoulder. One pulse means it fits. Release there to stow it.";
+        } else if (row.control == (pt ? "Porta, veículo ou terminal" : "Door, vehicle or terminal")) {
+            CustomCopy(row, "Door, vehicle or terminal", c);
+        }
+    }
+    const auto hint = c.map.profile ? (pt ? "L indica esquerda e R, direita. Pressione o trackpad para Pad. Se o sistema emular Touch, use o perfil Quest no Player." :
+                                            "L is left and R is right. Press down on the trackpad for Pad. For Touch emulation, select Quest in the Player.") :
+                                      (pt ? "L indica esquerda e R indica direita. L3 e R3 são os cliques dos analógicos." :
+                                            "L is left and R is right. L3 and R3 are the stick clicks.");
+    guide.insert(guide.begin() + 1, ControlEntry{pt ? "Seus controles" : "Your controls",
+        (pt ? "Painel · " + c(Menu) + "    Confirmar · " + c(Confirm) + "    Voltar · " + c(Back) :
+              "Panel · " + c(Menu) + "    Confirm · " + c(Confirm) + "    Back · " + c(Back)) + "\n" + hint, ""});
+    return guide;
 }
 
 }  // namespace ds2

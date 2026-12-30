@@ -33,7 +33,7 @@ thread_local int t_labels = 0;  // a prompt is laid out on this thread now. The 
 struct Laid {
     void* label = nullptr;
     std::uintptr_t words = 0;
-    int look = 0;
+    std::uint64_t look = 0;
     std::uint64_t at = 0;
 };
 thread_local std::array<Laid, decima::kPromptPlaces> t_laid{};
@@ -52,16 +52,16 @@ struct Look {
     bool world = false;
     int own = 0;  // of `prompts.own`, and 0 without the controllers of the headset
     PictureStyle style;
-    int Mark() const {
-        return int{world} | own << 1 | (own && !style.hands) << 3 | (own && style.by_place) << 4 |
-               static_cast<int>(style.menu_button) << 5;
+    std::uint64_t Mark() const {
+        const int flags = int{world} | own << 1 | (own && !style.hands) << 3 | (own && style.by_place) << 4;
+        return static_cast<std::uint64_t>(flags) | (own ? style.controls.Packed() << 5 : 0);
     }
 };
 Look LookNow(std::uint64_t now) {
     Look look{.world = World(now)};
     if (Fresh(g_controls_at, now)) look.own = std::clamp(Number(g_own, 1), 0, 2);
     look.style = {.hands = Number(g_hands, 1) != 0, .by_place = Number(g_places, 0) != 0};
-    if (look.own) look.style.menu_button = PlayerMenuBinding();
+    if (look.own) look.style.controls = PlayerControls();
     return look;
 }
 
@@ -107,7 +107,7 @@ std::uintptr_t OnPromptLabel(live::Original<decima::PromptLabel>& original, void
     // each change of them or of the layout. Never more than ten times a second, whatever the game does with the string.
     auto& laid = t_laid[place];
     const auto now = GetTickCount64();
-    const int look = LookNow(now).Mark();
+    const auto look = LookNow(now).Mark();
     const bool ours = laid.label == label && laid.look;
     if (laid.label == label && laid.words == words && laid.look == look) return answer;
     if (look || ours) {

@@ -97,6 +97,63 @@ void TestUpdate() {
             "the focus comes back");
 }
 
+void TestIndexPressure() {
+    fake::Reset();
+    std::string error;
+    const auto input = xr::TouchInput::Open(fake::Api(), kInstance, kSession, kBase, error, true);
+    Require(input && input->profiles_suggested() == 3 && world.actions.size() == xr::kInputCount &&
+                IndexOf("suggest:/interaction_profiles/valve/index_controller") < IndexOf("attach"),
+            "Index adds trackpad pressure and bindings before attach");
+    world.unbound = {{"menu_button", kLeft}, {"menu_button", kRight}};
+    xr::ControllerFrame frame;
+    const auto sample = [&](float left, float right) {
+        world.floats[{"trackpad_force", kLeft}] = left;
+        world.floats[{"trackpad_force", kRight}] = right;
+        Require(input->Update(123, frame, error), "trackpad pressure is readable");
+    };
+    sample(.5f, .8f);
+    Require(!frame.input.left.trackpad_click && frame.input.right.trackpad_click, "resting a thumb does not click");
+    sample(.9f, .5f);
+    Require(frame.input.left.trackpad_click && frame.input.right.trackpad_click, "pressure latches independently");
+    sample(.5f, .2f);
+    Require(frame.input.left.trackpad_click && !frame.input.right.trackpad_click, "each hand has a lower release threshold");
+    world.unbound.erase({"menu_button", kLeft});
+    world.unbound.insert({"trackpad_force", kLeft});
+    sample(.9f, .5f);
+    Require(!frame.input.left.trackpad_click && frame.input.left.trackpad_inactive && frame.input.left.menu_inactive &&
+                !frame.input.right.trackpad_click,
+            "switching to an emulated Menu interrupts the held strip instead of releasing a tap");
+    world.booleans[{"menu_button", kLeft}] = true;
+    sample(.5f, .5f);
+    Require(frame.input.left.menu, "the fallback Menu can now report a fresh press");
+    world.booleans.clear();
+    world.unbound.clear();
+    sample(.5f, .5f);
+    Require(frame.input.left.menu_inactive && frame.input.left.trackpad_inactive,
+            "switching back to a strip interrupts a held emulated Menu");
+    sample(.5f, .9f);
+    Require(!frame.input.left.trackpad_click && frame.input.right.trackpad_click, "no stale pressure after reconnection");
+    world.sync_result = XR_SESSION_NOT_FOCUSED;
+    sample(.9f, .9f);
+    Require(!frame.focused && !frame.input.right.trackpad_click, "loss of focus clears the held strip");
+    world.sync_result = XR_SUCCESS;
+    sample(.5f, .5f);
+    Require(!frame.input.right.trackpad_click, "regaining focus does not revive the old click");
+}
+
+void TestIndexRefused() {
+    fake::Reset();
+    world.refused_profiles.insert("/interaction_profiles/valve/index_controller");
+    std::string error;
+    const auto input = xr::TouchInput::Open(fake::Api(), kInstance, kSession, kBase, error, true);
+    xr::ControllerFrame frame;
+    world.booleans[{"menu_button", kLeft}] = true;
+    world.floats[{"trackpad_force", kLeft}] = 1;
+    Require(input && input->profiles_suggested() == 2 && input->Update(123, frame, error) &&
+                frame.input.left.trackpad_inactive && frame.input.left.menu,
+            "refusing Index leaves Touch and Simple usable and never polls the pressure action");
+}
+
 void TestUpdateFailures() {
     fake::Reset();
     std::string error;
@@ -145,6 +202,8 @@ int main() {
     TestOpenOrder();
     TestOpenFailures();
     TestUpdate();
+    TestIndexPressure();
+    TestIndexRefused();
     TestUpdateFailures();
     TestPulse();
     std::cout << "[PASS] The controllers open in the order OpenXR allows, read once per frame and clean up.\n";

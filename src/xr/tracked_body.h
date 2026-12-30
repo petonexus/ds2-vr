@@ -28,10 +28,7 @@ inline core::HeadSample SampleHeadFrame(core::HeadCenter& center, const StereoFr
 
 // A thumb on the stick or on a button is down, also where the controller cannot feel a touch.
 inline core::HandCurl CurlFromInput(const HandInput& input) {
-    constexpr float kStickMoved = 0.2f;
-    const bool thumb = input.thumb_touch || input.primary || input.secondary || input.stick_click ||
-                       std::hypot(input.stick_x, input.stick_y) > kStickMoved;
-    return {input.trigger, input.squeeze, thumb ? 1.0f : 0.0f};
+    return {input.trigger, input.squeeze, input.ThumbDown() ? 1.0f : 0.0f};
 }
 
 inline core::GripSample SampleGripFrame(core::GripCenter& center, const StereoFrame& frame,

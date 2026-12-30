@@ -1,6 +1,9 @@
 #include "ds2/panel_copy.h"
 #include "panel_bench.h"
 
+#include "core/control_art.h"
+#include "core/gesture_art.h"
+
 namespace {
 using namespace panel_test;
 using core::FitKey;
@@ -46,6 +49,53 @@ void MenuInstructions(core::UiLanguage language) {
                       "vehicle dismantling uses the physical Menu button and the other stick");
         }
     }
+}
+
+void MappedInstructions(core::UiLanguage language) {
+    const bool pt = language == core::UiLanguage::Portuguese;
+    core::Fit fit;
+    fit.SetLanguage(language);
+    auto& map = fit.Player().controls;
+    map = {1, {13, 5, 2, 6, 0, 1, 3, 10, 9, 7, 8, 12, 11}};
+    Check(map.Valid(), "the custom Index fixture is a valid full configuration");
+    std::string guide;
+    for (const auto& row : ds2::PlayerGuide(fit)) guide += row.world + " " + row.menu + "\n";
+    for (const char* key : pt ? std::array{"trackpad direito", "B esquerdo", "trackpad esquerdo", "Grip esquerdo", "analógico direito"} :
+                                std::array{"right trackpad", "left B", "left trackpad", "left Grip", "right stick"})
+        Check(guide.find(key) != guide.npos, std::string("the guide names the physical input ") + key);
+    Check(guide.find(pt ? "Confirme com A no controle direito" : "press A on the right controller") == guide.npos,
+          "the initial instructions cannot recommend a conflicting default");
+    for (const auto& original : core::VrControls()) {
+        const auto row = ds2::ControllerEntry(original, fit);
+        for (const auto& icon : row.pictures) Check(!core::ArtNamed(icon).empty(), "the remapped drawing is available to the Player");
+        if (original.control == "Left Y")
+            Check(row.wheel && row.control == (pt ? "A direito" : "right A") && row.pictures.front() == "IndexRightA",
+                  "the weapon button is still searchable as part of the wheel");
+        if (original.control == "Take a vehicle apart")
+            Check(row.pictures.size() == 2 && row.pictures.front() == "IndexLeftA" && row.pictures.back() == "RightClick" &&
+                      row.world.find(pt ? "A esquerdo" : "left A") != row.world.npos && row.world.find("R3") != row.world.npos,
+                  "the guide displays the exact custom pair for dismantling");
+        if (original.control == "Menu button, short press")
+            Check(row.pictures.front() == "RightPad" && row.control.starts_with(pt ? "trackpad direito" : "right trackpad"),
+                  "Menu can use the additional right trackpad");
+        if (original.control == "Left stick")
+            Check(row.pictures.front() == "RightUp" && row.control == (pt ? "analógico direito" : "right stick"),
+                  "movement follows its axis, not its click");
+        if (original.control == "Coffin board")
+            Check(row.world.find(pt ? "analógico direito" : "right stick") != row.world.npos &&
+                      row.world.find("Experimental") != row.world.npos && row.world.find("R3") != row.world.npos,
+                  "the board keeps lean steering alongside the remapped stick and jump");
+        if (original.control == "Vehicle visor")
+            Check(row.world.find(pt ? "gatilho esquerdo" : "left trigger") != row.world.npos && row.world.find("L3") != row.world.npos,
+                  "the vehicle visor shows the selected grip and mark inputs");
+    }
+    render::PanelUi ui;
+    ui.SetLanguage(language);
+    ui.InteractionGuide(render::Interaction::Terminal);
+    const auto before = ui.picture();
+    ui.SetControls(map);
+    ui.InteractionGuide(render::Interaction::Terminal);
+    Check(ui.picture() != before, "changing the physical interaction button invalidates the cached prompt");
 }
 
 void LanguageSetting() {
@@ -475,6 +525,8 @@ int main(int argc, char* argv[]) {
     }
     MenuInstructions(core::UiLanguage::English);
     MenuInstructions(core::UiLanguage::Portuguese);
+    MappedInstructions(core::UiLanguage::English);
+    MappedInstructions(core::UiLanguage::Portuguese);
     LanguageSetting();
     LadderPlacement(core::UiLanguage::English);
     LadderPlacement(core::UiLanguage::Portuguese);

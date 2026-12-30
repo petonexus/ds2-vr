@@ -97,7 +97,7 @@ void PanelUi::CargoList(const core::CargoPage* page, unsigned lit, core::CargoNo
             ends(regular, kRegularSize, right, y + 10, row.fits ? LeftInk(row.facts.Wear()) : kTextOff, LeftOf(row.facts.Wear()));
         }
         Rule(list, {left, 0}, right - left, foot, kCyanFaint);
-        const auto words = [&]() -> std::pair<const char*, ImU32> {
+        const auto words = [&]() -> std::pair<std::string, ImU32> {
             switch (note) {
                 case core::CargoNote::NoFit: return {state_->T("It does not fit your right hand", "Não cabe na sua mão direita"), kOrange};
                 case core::CargoNote::Settled: return {state_->T("Load settled", "Carga arrumada"), kCyan};
@@ -105,7 +105,9 @@ void PanelUi::CargoList(const core::CargoPage* page, unsigned lit, core::CargoNo
                 case core::CargoNote::NotSettled: return {state_->T("The load could not be settled now", "Não deu para arrumar a carga agora"), kOrange};
                 case core::CargoNote::None: break;
             }
-            return {state_->T("Stick: choose   Grip: take", "Analógico: escolher   Grip: pegar"), kTextDim};
+            if (state_->controls.Simple()) return {state_->T("Stick: choose   Grip: take", "Analógico: escolher   Grip: pegar"), kTextDim};
+            return {std::string(state_->Name(core::ControlSlot::Turn)) + state_->T("  Choose    ", "  Escolher    ") +
+                    state_->Cap(core::ControlSlot::GripRight) + state_->T("  Take", "  Pegar"), kTextDim};
         }();
         // What became of the load is the answer to a gesture that shows nothing else, so it is larger than what the controls do.
         const bool answer = note != core::CargoNote::None && note != core::CargoNote::NoFit;

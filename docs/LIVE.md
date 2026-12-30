@@ -6,9 +6,28 @@ On foot, tap **Menu** to open the VR panel. Hold it to open the game's menu.
 While in a game menu, hold **Menu** for about a second to open the VR panel.
 Find illustrated gestures under **Controls** in VR or **How to play** in the Player launcher.
 
+## Customize the controllers
+
+Open **Controls** in Player. Pick the controllers you hold. **Meta Quest** is the
+default for Touch and controllers that emulate it. **Valve Index** is experimental and uses a firm press on
+the left trackpad for Menu. If your runtime supplies Touch instead, try the Meta Quest profile.
+
+Choose the action first, then its input. Assigning a busy input swaps the two functions. Buttons, analog
+pressures and stick movements have separate lists. You can change a stick click without changing its movement.
+Tracking and vibration stay on their original sides. The control table below describes the Quest defaults.
+
+Use **Undo** to try another layout. Save settings and restart the game. Player remembers each profile.
+If the panel, Confirm or Back stops responding, close the game and return to **Controls** on the PC.
+Player shows which inputs OpenXR made available in the last session with both controllers. A suggested
+swap uses a free button when possible. Check the affected actions before saving. **Reset profile** restores
+the selected defaults. An available input still needs a physical press test.
+
+**Export JSON** writes the current layout only. **Import JSON** previews a DS2 VR controls file before you
+save. A custom layout in `fit.json` overrides the older `menu_button` shortcut.
+
 ## Change the Menu button
 
-In Player, open **Home → Headset and controllers → Menu button**. Choose the left controller's **Menu** button
+For the Quest defaults, open **Home → Headset and controllers → Menu button**. Choose the left controller's **Menu** button
 (default), the left stick click (**L3**) or the right stick click (**R3**). Save and restart the game.
 Player stores this choice as `menu_button` in `%LOCALAPPDATA%\ds2vr\fit.json` (`0`, `1` or `2`, respectively).
 If your OpenXR runtime doesn't report the chosen click, restore the default in Player.
