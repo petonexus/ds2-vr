@@ -11,7 +11,7 @@
 
 namespace xr {
 
-void BodyFeed::Move(Step& s) {
+void BodyFeed::Move(Step& s, bool cargo_list) {
     auto& m = moves_;
     const auto& eyes = s.eyes_before_turn;
     const auto head = eyes.rotation && eyes.position ? std::optional(core::Pose{*eyes.rotation, *eyes.position}) : std::nullopt;
@@ -180,6 +180,8 @@ void BodyFeed::Move(Step& s) {
     if ((out & ~std::exchange(m.pressed, out)) || touched) walking_ticks_ = {core::Tick{.35f, 25}, core::Tick{.35f, 25}};
 
     // Collect, by an open hand that is held low and out while he walks. Only that hand feels it, so this is no part of `out`.
+    // The right hand already browses the cargo list. Leave the left hand and the previous tap's cooldown alone.
+    if (cargo_list) hands[1].free = false;
     // A brace can dip into the first three centimetres of the collection zone. Count the hold only after release.
     if (m.low.Follow(s.located, head, axes, hands, !Rests(s.sticks.left), collects_, gathers && !by_cargo && !s.braced))
         s.pad.keys.buttons |= core::kPadY;

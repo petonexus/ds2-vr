@@ -587,7 +587,7 @@ bool VrSession::Frame(std::string& error) {
         const auto& left = out.controllers.input.left;
         out.may_enter = eligible && turn && lens_ && xr::Tracked(frame, true) && !recenter;
         out.NoteEntryPress(out.controllers.focused && left.active && !left.primary_inactive && left.primary);
-        const bool sent = lens_ && out.body->Send(frame, out.controllers, turn);
+        const bool sent = lens_ && out.body->Send(frame, out.controllers, turn, out.cargo_view.list());
         if (recenter) out.panel->RecenterResult(*recenter);
         // The mod's own panel and wrist pages count too: whoever reads them stands still.
         out.rest_head.Observe(sent && !flat && out.exploring && ports_.exploring() && out.controllers.focused && xr::Tracked(frame, true), frame);

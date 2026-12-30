@@ -51,13 +51,13 @@ struct Rig {
     void Lower() { for (std::size_t side = 0; side < 2; ++side) Put(side, .2f, -.7f, 0); }
     void Close(std::size_t side, float squeeze, float trigger = 0) { Input(side).squeeze = squeeze, Input(side).trigger = trigger; }
     void Clear() { all = stick = 0, pulled = {}; }
-    void Frame1() {
+    void Frame1(bool cargo_list = false) {
         game.requests.clear();
         auto frame = Frame(tick += 11);
         for (std::size_t eye = 0; eye < 2; ++eye)
             frame.views[eye].pose = {{std::sin(pitch / 2), 0, 0, std::cos(pitch / 2)}, {head.x + (eye ? .03f : -.03f), head.y, head.z}};
         for (std::size_t side = 0; side < 2; ++side) (side ? c.pose.right : c.pose.left).grip = {true, true, grips[side]};
-        feed.Send(frame, c);
+        feed.Send(frame, c, !cargo_list, cargo_list);
         all |= Buttons(game);
         triggers = Triggers(game);
         pulled = {std::max(pulled[0], triggers.first), std::max(pulled[1], triggers.second)};
