@@ -256,6 +256,8 @@ At a delivery terminal, lower your hand and use the left stick for lists and con
 The map preview beside the orders stays still. In Final Preparations, tap up from the top row to highlight Exit.
 On the interactive map, the left stick pans the view. For D-pad options, raise your left hand to your ear
 and use the same stick. Lower your hand to pan again.
+Hold left Grip by your left ear. On foot with empty hands, look at a spot and pull the right trigger
+to mark it. One pulse confirms a new marker. Two mean no marker was confirmed.
 On any vehicle, including the board and floating carrier, hold the left Grip by your left ear for the same
 compass, distances and markers as on foot. Look at a spot and tap X when marking is available.
 The triggers keep their usual functions. Before using X to get off, release Grip or lower your hand
@@ -301,6 +303,8 @@ in VR. It starts off. Sit or stand comfortably and face forward for a moment as 
 Lean your head and torso together for a gentle turn. Return to center to go straight.
 The left stick takes priority. Center both the stick and your body before leaning again.
 If you sit down or stand up mid-ride, stop and choose Settings → Recenter in the new position.
+On the board, stop or slow down near a case. When the game offers it, lower your open hand to the
+side that vibrates and squeeze Grip. You can still use A.
 
 AIMING LONG GUNS
 In VR, open Settings → Experimental → Light aim damping. It starts off.

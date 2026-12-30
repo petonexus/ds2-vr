@@ -70,6 +70,8 @@ If a menu calls for the D-pad, try this sequence.
 
 You can also use your right hand, right ear and right stick in menus.
 On foot, the left stick still moves you. Hold the left Grip by your left ear to show the compass.
+With empty hands, look at a spot and pull the right trigger to mark it. One pulse confirms a new
+marker. Two mean no new marker was confirmed.
 
 On a ride, including the board and floating carrier, the same gesture shows the compass, distances and markers.
 Look at a spot and tap **X** when marking is available. Release Grip or lower your hand to close the visor.
@@ -150,7 +152,7 @@ lower it to the rim and line it up again. With this setting off, the existing re
 | Left X | Talk, interact, ride or rest. Follow the on-screen prompt to tap or hold | X |
 | Door, vehicle or terminal | When X appears, reach out and slowly close one hand. Keep the other hand open | Nothing |
 | Like a structure or cargo | Near another player's item, hold Grip with your thumb off the buttons and give a thumbs-up. A small icon confirms the Like | Nothing |
-| Left ear | Raise your left hand and hold its Grip to show the compass and markers. Release or lower your hand to hide them. The left stick still walks | Left stick acts as the D-pad. On the map, press left to open the wheel |
+| Left ear | Raise your left hand and hold its Grip for the compass. With empty hands, mark with the right trigger. The left stick still walks | Left stick acts as the D-pad. On the map, press left to open the wheel |
 | Right ear | Raise your right hand to use the scanner. Keep it there to use the right stick as arrows while the left stick moves you | Right stick acts as the D-pad. No Grip needed |
 | Left wrist | Release both Grips and triggers. Look at your left wrist. From center, tilt the right stick up for Weapons, down for Tools or right for Actions | On the map, look at your wrist and push the left stick left to open the wheel |
 | Wheel of items | Center the right stick again. Point with your right hand or tilt the stick. Press right Grip or Y. A changes tabs. X turns pages or takes a highlighted tool in its case | Nothing |

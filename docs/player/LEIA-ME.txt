@@ -257,6 +257,8 @@ Uma prévia do mapa ao lado dos pedidos fica parada. Em Preparações finais, v�
 uma vez para cima para destacar Sair.
 No mapa interativo, o analógico esquerdo move a vista. Para escolher opções com o direcional,
 leve a mão esquerda à orelha e use o mesmo analógico. Baixe a mão para voltar a mover o mapa.
+Segure o Grip esquerdo perto da orelha esquerda. A pé e com as mãos vazias, olhe para um ponto e
+aperte o gatilho direito para marcá-lo. Uma vibração confirma o marcador. Duas indicam que ele não foi confirmado.
 Em qualquer veículo, inclusive na prancha e no transportador flutuante, segure o Grip esquerdo junto
 à orelha esquerda para ver a bússola, as distâncias e as marcações como a pé. Olhe para um ponto
 e toque em X quando puder marcar. Os gatilhos mantêm as funções de sempre.
@@ -303,6 +305,8 @@ por um instante, sentado ou em pé. Incline o tronco e a cabeça juntos para o l
 Volte ao centro para seguir em linha reta. O analógico esquerdo tem prioridade.
 Depois de usá-lo, centralize o corpo e o analógico antes de se inclinar outra vez.
 Se você se sentar ou levantar no trajeto, pare e use Ajustes → Centralizar na nova posição.
+Na prancha, pare ou diminua a velocidade perto de uma caixa. Quando a opção aparecer, abaixe a mão
+aberta para o lado que vibrar e aperte Grip. Você também pode usar A.
 
 MIRA COM ARMAS LONGAS
 No visor, abra Ajustes → Experimental → Inércia leve na mira. A opção vem desligada.

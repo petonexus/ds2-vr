@@ -82,7 +82,8 @@ int main() {
           "the left stick walks where the headset looks, and sprints");
     Check(Has(row("Right stick").world, "Turns") && Has(row("Right stick").world, "crouch") && Has(row("Right stick").world, "jump"),
           "the right one turns, crouches and jumps");
-    Check(Has(row("Left ear").world, "hold its Grip") && Has(row("Left ear").world, "still walks") && !Has(row("Left ear").world, "arrows"),
+    Check(Has(row("Left ear").world, "hold its Grip") && Has(row("Left ear").world, "still walks") &&
+          Has(row("Left ear").world, "right trigger") && core::PicturesOf("Left ear").size() == 2 && !Has(row("Left ear").world, "arrows"),
           "Grip at the left ear shows the markings while it lasts, and that stick walks");
     Check(Has(row("Right ear").world, "scanner") && Has(row("Right ear").world, "arrows"), "the arrows are at the right one, which scans as it comes");
     Check(Has(row("Left stick").menu, "ear") && Has(row("Left stick").menu, "D-pad") &&
