@@ -457,6 +457,19 @@ def exercise(server):
     assert game.parent.name.startswith(f"stand-in-{server.pid}-") and (game / "stand-in.exe").read_bytes() == b"abc"
     copies = game.parent / "Profile" / "backups"
     assert not copies.exists()
+    # A save from the current Player must not erase either of the separate Alpha 2.6 layouts.
+    profile_path = copies.parent / "fit.json"
+    original = profile_path.read_bytes()
+    touch = [0, 1, 2, 4, 3, 5, 6, 7, 8, 9, 10, 12, 11]
+    index = [13, 1, 2, 5, 4, 3, 6, 8, 7, 10, 9, 11, 12]
+    for profile, active, other in ((0, touch, index), (1, index, touch)):
+        layouts = dict(control_profile=profile, control_map=active, control_other=other)
+        profile_path.write_text(json.dumps(dict(json.loads(original), **layouts)), encoding="utf-8")
+        action("save", revision=action("state")["revision"], menu_button=2, frames=0, **fields)
+        saved = json.loads(profile_path.read_bytes())
+        assert saved["menu_button"] == 2 and layouts.items() <= saved.items()
+    profile_path.write_bytes(original)
+    again = action("state")
     # A blocked backup location stops the operation before any DLL is installed. Retry on the same page.
     copies.touch(exist_ok=False)
     try:

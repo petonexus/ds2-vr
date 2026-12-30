@@ -199,6 +199,22 @@ void Ends() {
           "on the disk, whole, with no scrap left");
 }
 
+void KeepLayouts() {
+    Bench bench(false);
+    const auto fit = bench.folder / "fit.json";
+    const std::string layouts = R"("control_profile": 1, "control_map": [13,1,2,5,4,3,6,8,7,10,9,11,12], )"
+                                R"("control_other": [0,1,2,4,3,5,6,7,8,9,10,12,11])";
+    Write(fit, "{" + layouts + "}");
+    bench.Start();
+    bench.Ask("panel set turn_degrees 90");
+    const auto saved = Parse(bench.Kept(fit));
+    Check(saved.Find("turn_degrees") && saved.Find("turn_degrees")->number == 90, "the setting changed on disk");
+    Check(saved.Find("control_profile") && saved.Find("control_profile")->number == 1 &&
+          saved.Find("control_map") && saved.Find("control_map")->items.size() == 13 && saved.Find("control_map")->items[0].number == 13 &&
+          saved.Find("control_other") && saved.Find("control_other")->items.size() == 13 && saved.Find("control_other")->items[11].number == 12,
+          "the panel keeps the active Index and the spare Touch layout on disk");
+}
+
 bool KeepsNeighbour() {
     Bench bench(false);
     const auto fit = bench.folder / "fit.json", neighbour = bench.folder / "fit.json.tmp";
@@ -222,6 +238,7 @@ int main() {
     Failing();
     Wired();
     Ends();
+    KeepLayouts();
     Check(KeepsNeighbour(), "an existing neighbour survives an exclusive fit write");
     std::puts("panel_files: all passed");
 }

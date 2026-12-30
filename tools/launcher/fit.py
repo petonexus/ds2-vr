@@ -3,6 +3,7 @@ session can start with them. tools/tests/test_launcher_fit.py holds the two toge
 import ctypes
 import json
 import math
+import sys
 
 import saves
 
@@ -76,12 +77,13 @@ WORDS = {"key": LANGUAGE, "group": PICTURE, "label": "Language", "hint": "VR int
 
 
 def is_number(value):
-    return type(value) in (int, float) and math.isfinite(value)
+    return type(value) in (int, float) and abs(value) <= sys.float_info.max
 
 
 def snap(setting, value):
     """The nearest whole number of steps from the least, inside the range, as Snap in src/core/fit.cpp."""
     least, step = setting["least"], setting["step"]
+    value = min(max(value, least), setting["most"])
     steps = min(max(math.floor((value - least) / step + 0.5), 0), math.floor((setting["most"] - least) / step + 1e-6))
     return round(least + steps * step, setting["decimals"]) if setting["decimals"] else int(least + steps * step)
 
@@ -121,6 +123,17 @@ def values(kept):
     return found
 
 
+def saved_map(sources, profile):
+    """Preserve the separate Touch and Index bindings when editing an Alpha 2.6 profile."""
+    if not isinstance(sources, list) or len(sources) != 13:
+        return None
+    if not all(type(i) in (int, float) and 0 <= i < 13 + profile and int(i) == i for i in sources):
+        return None
+    if len(set(sources)) == 13 and set(sources[7:11]) == {7, 8, 9, 10} and set(sources[11:]) == {11, 12}:
+        return [int(i) for i in sources]
+    return None
+
+
 def text(found, portuguese, kept):
     """Keep any player fields already present in this lab copy separate from the development launch choices."""
     old, learned = kept.get(OLD), kept.get(LEARNED)
@@ -137,6 +150,13 @@ def text(found, portuguese, kept):
         value = kept.get(key)
         if type(value) is int and value in allowed:
             out[key] = value
+    profile = kept.get("control_profile")
+    if type(profile) in (int, float) and profile in (0, 1):
+        active = saved_map(kept.get("control_map"), profile)
+        if active:
+            out.update(control_profile=int(profile), control_map=active)
+            if other := saved_map(kept.get("control_other"), 1 - profile):
+                out["control_other"] = other
     graphics = kept.get("graphics")
     if isinstance(graphics, list) and len(graphics) == 8 and all(type(n) is int and 0 <= n <= 2 for n in graphics):
         out["graphics"] = graphics

@@ -87,6 +87,32 @@ class TheModsOwnList(unittest.TestCase):
             self.assertLessEqual(kept.items(), written.items())
             self.assertEqual(written["turn_degrees"], 60)
 
+    def test_a_development_edit_preserves_both_controller_layouts(self):
+        touch = [0, 1, 2, 4, 3, 5, 6, 7, 8, 9, 10, 12, 11]
+        index = [13, 1, 2, 5, 4, 3, 6, 8, 7, 10, 9, 11, 12]
+        for profile, active, other in ((0, touch, index), (1, index, touch)):
+            kept = dict(version=4, menu_button=0, control_profile=profile, control_map=active, control_other=other,
+                        arm_reach_cm=[62, 78], board_lean=1)
+            for language in (False, True):
+                result = json.loads(fit.text(fit.values(kept), language, kept))
+                self.assertLessEqual(kept.items(), result.items())
+        for invalid in (index, touch[:-1], [0] * 13, touch[:7] + [11, 8, 9, 10, 12, 7], [False] + touch[1:]):
+            kept = dict(control_profile=0, control_map=invalid, control_other=index)
+            self.assertFalse(set(kept) & json.loads(fit.text(fit.values(kept), False, kept)).keys())
+        kept = dict(control_profile=1, control_map=index, control_other=index)
+        result = json.loads(fit.text(fit.values(kept), False, kept))
+        self.assertNotIn("control_other", result)
+        self.assertEqual(result["control_map"], index)
+
+    def test_extreme_numbers_in_an_imported_profile_do_not_break_the_panel(self):
+        kept = {"version": 4, "arm_reach_cm": [10**399, 78], "board_lean": 10**399,
+                "subtitle_distance_m": 1e308, "menu_button": 2}
+        found = fit.values(kept)
+        self.assertEqual((found["board_lean"], found["subtitle_distance_m"]), (0, 3))
+        updated = json.loads(fit.text(found, False, kept))
+        self.assertNotIn("arm_reach_cm", updated)
+        self.assertEqual(updated["menu_button"], 2)
+
     def test_a_file_of_any_version_reads_as_the_mod_reads_it(self):
         """The cases of tests/unit/core/fit_tests.cpp."""
         for kept, expected in [

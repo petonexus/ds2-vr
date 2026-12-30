@@ -341,6 +341,32 @@ void MenuButtonProfile() {
     }
 }
 
+void KeepControllerLayouts() {
+    const std::string touch = "[0,1,2,4,3,5,6,7,8,9,10,12,11]", index = "[13,1,2,5,4,3,6,8,7,10,9,11,12]";
+    for (int profile : {0, 1}) {
+        const auto controls = "\"control_profile\": " + std::to_string(profile) + ",\n  \"control_map\": " +
+                              (profile ? index : touch) + ",\n  \"control_other\": " + (profile ? touch : index);
+        auto fit = core::Fit::FromJson("{\"version\":4,\"menu_button\":0,\"arm_reach_cm\":[62,78]," + controls + "}");
+        Check(fit && fit->MenuBinding() == core::MenuButton::LeftMenu, "stored layouts leave the current Menu choice alone");
+        fit->Set(FitKey::BoardLean, 1);
+        fit->Player().menu_button = core::MenuButton::LeftStick;
+        const auto json = fit->Json();
+        Check(json.find(controls) != std::string::npos && core::Fit::FromJson(json) == fit,
+              "both controller maps survive a change to the board or Menu binding");
+    }
+    const std::string layout = R"("control_profile":0,"control_map":[1,0,2,4,3,5,6,7,8,9,10,11,12])";
+    const auto imported = core::Fit::FromJson("{" + layout + "}");
+    const auto edited = core::Fit::FromJson("{\"menu_button\":2," + layout + "}");
+    Check(imported && imported->MenuBinding() == core::MenuButton::LeftStick &&
+          edited && edited->MenuBinding() == core::MenuButton::RightStick, "a map supplies only a missing supported shortcut");
+    for (const auto& bad : {index, std::string("[0,1,2,3,4,5,6,7,8,9,10,11,11]"),
+                             std::string("[0,1,2,3,4,5,6,11,8,9,10,7,12]")}) {
+        auto fit = core::Fit::FromJson("{\"menu_button\":2,\"control_profile\":0,\"control_map\":" + bad + "}");
+        Check(fit && fit->MenuBinding() == core::MenuButton::RightStick && fit->Json().find("control_") == std::string::npos,
+              "reject a malformed layout without changing the supported shortcut");
+    }
+}
+
 void PlayerProfile() {
     Check(core::Fit{}.Player().vr_controller_compatibility, "new players start with controller compatibility");
     auto compatible = core::Fit::FromJson(R"({"vr_controller_compatibility":1})");
@@ -440,5 +466,6 @@ int main() {
     Learning();
     Reading();
     MenuButtonProfile();
+    KeepControllerLayouts();
     PlayerProfile();
 }

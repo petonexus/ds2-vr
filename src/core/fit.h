@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -101,6 +102,8 @@ public:
 private:
     std::array<float, static_cast<std::size_t>(FitKey::Count)> values_;
     std::optional<float> old_sharpness_;  // of the file, which nothing uses
+    // Alpha 2.6 can edit both layouts. Preserve them separately from this build's Menu shortcut.
+    std::optional<std::uint64_t> saved_map_, saved_other_;
     TipMemory tips_;
     ArmReach arm_reach_;
     std::optional<PlayerOptions> player_;
