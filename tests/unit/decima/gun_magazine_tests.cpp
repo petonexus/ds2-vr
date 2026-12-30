@@ -218,6 +218,35 @@ void LoadsARevolver() {
     Check(f.calls == "drum ", "a full one asks for nothing");
 }
 
+void MeasuresOnlySettledMagazineJoints() {
+    Fixture f;
+    f.Make();
+    const auto read = f.Read();
+    Check(read && read->at_gun, "the empty piece is near its owner");
+    for (bool in_hand : {false, true}) {
+        auto& piece = f.loose[in_hand ? 1 : 0];
+        piece.Put(0xC0, f.mover.at());
+        piece.Put(0x3A0, std::uint32_t{2});
+        piece.Put(0x98, std::uint64_t{2});
+        const auto follows = [&] { return decima::OnMagazineJoint(*read, in_hand); };
+        f.mover.Put(0xD0, in_hand ? std::array<std::uint64_t, 2>{5, 0} : std::array<std::uint64_t, 2>{0, 6});
+        Check(!follows(), "visible and attached to the other joint is insufficient");
+        f.mover.Put(0xD0, in_hand ? std::array<std::uint64_t, 2>{0, 6} : std::array<std::uint64_t, 2>{5, 0});
+        piece.Put(0x350, f.player);
+        Check(!follows(), "the parent has not settled yet");
+        piece.Put(0x350, Address{0});
+        Check(follows(), "the live mover names the expected joint");
+        piece.Put(0x98, std::uint64_t{0});
+        Check(!follows(), "hidden spare or empty is no reference");
+        piece.Put(0x98, std::uint64_t{2});
+        piece.Put(0x3A0, std::uint32_t{3});
+        Check(!follows(), "a falling piece has already left the gun");
+    }
+    f.loose[1].Put(0x3A0, std::uint32_t{2});
+    f.weapon.Put(0x21C0, f.parameters.at());
+    Check(!decima::OnMagazineJoint(*read, true) && f.calls.empty(), "a mode switch invalidates the measurement without a game call");
+}
+
 void PlacesItInThePalm() {
     Fixture f;
     f.Make();
@@ -256,6 +285,7 @@ int main() {
     LeavesOtherGunsAlone();
     TakesTheGamesOwnSteps();
     LoadsARevolver();
+    MeasuresOnlySettledMagazineJoints();
     PlacesItInThePalm();
     NothingWithoutTheGame();
 }

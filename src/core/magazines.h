@@ -29,6 +29,7 @@ struct MagazineMotion {
         Pose DrawGrip(bool long_gun, const Pose& right) const;
     };
     std::optional<Contact> contact;
+    static constexpr float Depth(bool long_gun) { return long_gun ? .086f : .061f; }
     void Guide(bool long_gun, const Pose& left, const Pose& right);
     Magazines Sample(std::uint64_t now, bool long_gun, const Pose& left, const Pose& right);
 };

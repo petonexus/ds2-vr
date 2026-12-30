@@ -126,6 +126,7 @@ const void* PosedPlayer(std::uint64_t now) {
 
 void DisarmLocked() {
     if (g_driving) LoseCargoHands();
+    ForgetMagazineMount();
     g_care.Drop();
     g_pod_left = g_care.left();
     g_trigger.reset();
@@ -299,6 +300,7 @@ void Observe(std::uint64_t generation, const void* model) {
         const bool riding = (g_report.held && g_report.held->action == 14) || RidingWheeledVehicle(player);
         const auto arm_view = g_report.board ? ArmView::Board : riding && g_report.ride_camera ? ArmView::Cab : riding || RoomShown() ? ArmView::Vehicle : ArmView::OnFoot;
         const auto weapon = anchor ? HeldEquipment(player) : Equipment{};
+        if (anchor && g_trial.LeavesMagazineGun(weapon)) ForgetMagazineMount();
         const auto ladder = anchor ? PlayersLadder(player, g_report.held) : std::nullopt;
         // The truck and its driver are read here together. On another thread the body can already be a frame ahead of the eyes.
         const auto seat = anchor && (g_report.ride_camera || ladder) ? decima::ReadBodyFrame(model, g_tables) : std::nullopt;
@@ -312,8 +314,10 @@ void Observe(std::uint64_t generation, const void* model) {
         if (anchor && g_last_body) g_care.Follow(player, reinterpret_cast<std::uintptr_t>(model), g_report.held, *pose, *anchor, *g_last_body, g_trial.grips(), g_trial.grip_input(), now);
         g_trial.HoldPod(g_care.holds());
         const auto& handles = g_care.holds() ? g_care.handles() : ladder ? g_ladder.handles() : riding ? g_bars.handles() : g_ledge.handles();
+        const auto magazine = g_last_body && weapon.id == 158 && g_trial.carrying_magazine()
+            ? MagazineInBody(weapon.entity, *g_last_body) : std::nullopt;
         if (!anchor) g_trial.ModelUnavailable();
-        else if (g_trial.Observe(*pose, *anchor, HandsForPose(weapon, finished), finished, weapon, arm_view, lever, handles)) {
+        else if (g_trial.Observe(*pose, *anchor, HandsForPose(weapon, finished), finished, weapon, arm_view, lever, handles, magazine)) {
             const auto& current = *g_trial.report().current;
             if (seat && g_report.ride_camera == 181) NoteBars(now, *seat, *pose, *anchor, g_bars.handles(), g_trial);
             if (g_trial.on_lever()) NoteLever(lever && current.arms[1] ? std::optional(current.arms[1]->missed) : std::nullopt, g_lever.apart());

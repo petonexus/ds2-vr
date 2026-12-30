@@ -44,7 +44,7 @@ void MagazineMotion::Guide(bool long_gun, const Pose& left, const Pose& right) {
     const auto delta = Rotate(back, held.position - well.position);
     const auto turn = Multiply(back, held.orientation);
     // Approximate the underside around the opening, using the half lengths of the rendered magazines.
-    const float depth = long_gun ? .086f : .061f;
+    const float depth = Depth(long_gun);
     const float radial = std::hypot(delta.x, delta.z);
     if (!(radial <= .085f && delta.y >= -depth - .010f) || (!touching && delta.y > .025f)) return;
     // Cosine of the full relative rotation. A twist can leave the top pointing up while the feed faces backwards.

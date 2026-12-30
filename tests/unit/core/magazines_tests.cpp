@@ -1,5 +1,6 @@
 // The mod's own magazine in a picture that is made between two pairs: it has to stay in the glove, which is on its way there too.
 #include "core/magazines.h"
+#include "core/magazine_fit.h"
 #include "core/reload_motion.h"
 
 #include <algorithm>
@@ -75,6 +76,69 @@ void Contact(bool rifle) {
     p.right.position.x += .05f;
     const auto shown = p.reload.Show({{}, p.hip}, p.right);
     Check(shown.fresh && core::Length(shown.fresh->position - p.Well()) < .001f, "the seated spare follows the gun, not the returning hand");
+}
+
+void NativeSeat() {
+    // Independent pivots and a common rotation. The old piece gives the mount, the new one gives the palm offset.
+    const core::Pose room{{0, .6f, 0, .8f}, {.2f, .1f, 1.6f}};
+    const core::Pose right{{.70710678f, 0, 0, .70710678f}, {.12f, -.19f, -.42f}};
+    const auto end = core::MagazineMotion::Contact{{}, true}.DrawGrip(true, {});
+    const auto closed = core::Placed(right, end);
+    const core::Pose in_hand{{.6f, 0, 0, .8f}, {.031f, -.025f, .06f}};
+    const core::Pose fitted{{0, 0, .1f, .99498744f}, end.position + core::Vec3{.015f, -.04f, -.08f}};
+    const auto mounted = core::Placed(room, core::Placed(right, core::Placed(fitted, in_hand)));
+    core::MagazineReading seen{12, 1000, mounted, core::Placed(room, core::Placed(closed, in_hand))};
+    core::MagazineFit fit;
+    auto draw = [&](unsigned tick, core::Pose left) {
+        seen.tick = tick;
+        fit.Draw(tick, seen, room, right, left);
+        return left;
+    };
+    Check(core::Length(draw(1000, closed).position - closed.position) < .0001f, "one sample cannot pull the glove");
+    for (unsigned t = 1020; t <= 1220; t += 20) {
+        const auto shown = draw(t, closed);
+        seen.spare = core::Placed(room, core::Placed(shown, in_hand));
+    }
+    Check(core::Length(seen.spare.position - mounted.position) < .0001f &&
+          std::abs(core::Multiply(core::Conjugate(mounted.orientation), seen.spare.orientation).w) > .99999f,
+          "at the stop the whole spare reaches the native mount without leaving the glove");
+    const core::Pose turned{{0, .8f, 0, .6f}, {.05f, .08f, -.1f}};
+    auto moved = core::Placed(turned, closed);
+    fit.Draw(1240, seen, room, core::Placed(turned, right), moved);
+    Check(core::Length(moved.position - core::Placed(turned, core::Placed(right, fitted)).position) < .0001f,
+          "the measured fit follows the gun without feeding its last correction back");
+    auto opening = fit;
+    auto empty = closed;
+    opening.Open(1260, right, empty);
+    const auto midway = core::Length(empty.position - closed.position);
+    Check(midway > 0 && midway < core::Length(fitted.position - end.position), "the empty glove comes away smoothly");
+    empty = closed;
+    opening.Open(1350, right, empty);
+    Check(core::Length(empty.position - closed.position) == 0, "no sustained change to the empty glove");
+    auto stale = closed;
+    opening = fit;
+    opening.Draw(1500, seen, room, right, stale);
+    Check(core::Length(stale.position - closed.position) == 0, "a tracking gap cannot retain a fitted palm");
+    auto halfway = closed;
+    halfway.position.y -= core::MagazineMotion::Depth(true) * .5f;
+    const auto part = core::Length(draw(1250, halfway).position - halfway.position);
+    Check(std::abs(part - .5f * core::Length(fitted.position - end.position)) < .0001f,
+          "the glove gives back the fit as the hand pulls down the guide");
+    auto away = closed;
+    away.position.y -= .125f;
+    Check(core::Length(draw(1260, away).position - away.position) < .0001f, "pull clear without an opening");
+    auto twist = closed;
+    twist.orientation = core::Multiply(twist.orientation, {0, 1, 0, 0});
+    Check(core::Length(draw(1280, twist).position - twist.position) < .0001f, "a reversed spare never gets the correction");
+    seen.cycle++;
+    seen.spare = core::Placed(room, core::Placed(closed, in_hand));
+    seen.mount.orientation = core::Multiply(mounted.orientation, {0, 0, 1, 0});
+    for (unsigned t = 1300; t < 1500; t += 20)
+        Check(core::Length(draw(t, closed).position - closed.position) < .0001f, "a new pickup cannot inherit a fit or use a reversed joint");
+    seen.mount = mounted;
+    seen.mount.position.x += 1;
+    for (unsigned t = 1500; t < 1700; t += 20)
+        Check(core::Length(draw(t, closed).position - closed.position) < .0001f, "ignore an implausible mount");
 }
 
 void TwistAtTheStop(bool rifle) {
@@ -170,6 +234,7 @@ int main() {
         ReleaseBesideTheSlot(rifle);
         Glove(rifle);
     }
+    NativeSeat();
     constexpr float kPair = 1 / 28.f;
     const auto before = Held(0), newest = Held(kPair);
     float newest_off = 0, off = 0;

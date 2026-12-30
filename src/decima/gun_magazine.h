@@ -78,6 +78,7 @@ struct GunMagazine {
     std::array<std::uintptr_t, 2> loose{};   // the empty one and the fresh one, both or neither
     bool at_gun = false;                     // the empty one is where the gun is
     bool drum = false;                       // a revolver: the game loads it, and has no magazine to show
+    std::uintptr_t gun_joint = 0;            // name of the attachment from the magazine resource
 };
 // On the thread of the update, with the behaviour that is being updated. Nothing for a gun that this build may load in another
 // way. A revolver has neither joint nor part nor loose magazines, and the steps below skip what it does not have.
@@ -97,6 +98,8 @@ struct LooseMagazine {
     std::array<double, 3> position{};
 };
 std::optional<LooseMagazine> ReadLooseMagazine(std::uintptr_t magazine) noexcept;
+// For a pose measurement on this same gun update. A visible piece can still be changing parents.
+bool OnMagazineJoint(const GunMagazine& gun, bool in_hand) noexcept;
 
 // The steps, each in the order in which the game takes it.
 bool LoosenMagazine(const GunMagazine& gun, const MagazineTables& tables);  // the empty one takes the place of the gun's own

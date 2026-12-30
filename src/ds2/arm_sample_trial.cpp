@@ -169,6 +169,7 @@ std::optional<std::uint64_t> ParseArmDuration(std::string_view arguments) {
 }
 
 void ArmSampleTrial::ModelUnavailable() {
+    magazine_fit_ = {};
     if (support_) report_.support_block = SupportTransition{tick_.value_or(0), "model unavailable", {}};
     report_.current.reset();
     support_ = false;
@@ -195,6 +196,7 @@ void ArmSampleTrial::ClearTracking() {
     bolt_from_.reset();
     on_bolt_ = bolt_slide_ = elbow_swing_ = over_ = 0;
     magazine_ = false;
+    magazine_fit_ = {};
     paused_ = 0;
     on_lever_ = false;
     bars_ = straps_ = raised_ = 0;
@@ -341,6 +343,7 @@ ArmPacketReply ArmSampleTrial::Submit(const ArmPacket& packet, std::uint64_t now
     raised_ = packet.raised;
     ladder_ = packet.ladder;
     magazine_ = packet.magazine;
+    if (paused_ || !head_ || !grips_[0] || !grips_[1]) magazine_fit_ = {};
     if (!head_) {
         standing_.reset();
         if (report_.current) report_.current->torso.reset();
@@ -450,7 +453,8 @@ void ArmSampleTrial::SwingElbow(const RetargetedArms& arms, bool on_barrel, cons
 
 bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAnchor& anchor, std::array<bool, 2> holding, std::uint64_t now,
                              Equipment weapon, ArmView view, std::optional<Lever> lever,
-                             const std::array<std::optional<core::Pose>, 2>& handles) {
+                             const std::array<std::optional<core::Pose>, 2>& handles,
+                             const std::optional<core::MagazineReading>& magazine) {
     if (!Refresh(now) || !tick_) return false;
     const bool cord = weapon.entity && weapon.grip == decima::WeaponGrip::Cord;
     if (cord) holding = {true, true};
@@ -533,6 +537,7 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
     }
     auto reaching = drawn;
     if (weapon != equipped_) {
+        magazine_fit_ = {};
         equipped_ = weapon;
         aim_offset_ = {};
         hold_.reset();
@@ -619,6 +624,16 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
         }
     }
     if (rifle && !left_busy) DrawBoltHand(reaching, elapsed);
+    // Only the solver sees the calibrated grip. Preserve both incoming controllers for all gestures and gun handling.
+    if (weapon.id != 158 || !rifle || !on_foot || !head_ || paused_ || held || wants_support_ || left_busy || !reaching[0] || bolt_from_) {
+        magazine_fit_ = {};
+    } else if (magazine_ && magazine) {
+        const core::Pose room{core::FromAxes(anchor.right, anchor.up, anchor.back), anchor.eyes};
+        // The guide followed the right controller before the rifle moved aside to clear the head.
+        magazine_fit_.Draw(now, *magazine, room, *drawn[1], *reaching[0]);
+    } else if (!magazine_ && !gripped_) {
+        magazine_fit_.Open(now, *drawn[1], *reaching[0]);
+    } else magazine_fit_ = {};
     const bool board = view == ArmView::Board;
     // Board reach is relative to the rider's shoulders. The next posture has a different anchor.
     board_grips_ = board ? core::Eased(board_grips_, 1.f, elapsed, kStandMs) : 0.f;
