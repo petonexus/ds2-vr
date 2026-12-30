@@ -37,14 +37,15 @@ struct Lift {
     core::Vec3 hip{-.24f, -.68f, -.10f};
     core::Vec3 Well() const { return right.position + (rifle ? core::Vec3{0, -.084f, -.102f} : core::Vec3{0, -.062f, 0}); }
     core::Vec3 Palm() const { return rifle ? core::Vec3{.026f, .038f, -.008f} : core::Vec3{.013f, .056f, -.008f}; }
+    bool physical = false;
     bool Send(core::Vec3 at, float grip, core::Quat twist = {}) {
         hands.grips[0] = core::Pose{core::Multiply(twist, right.orientation), at};
         hands.grips[1] = right;
         hands.curls[0].grip = grip;
         hands.time += 20;
-        return reload.Press(hands.time, 12, {}, hands, true, rifle);
+        return reload.Press(hands.time, 12, {}, hands, true, rifle, false, true, true, true, false, physical);
     }
-    explicit Lift(bool long_gun) : rifle(long_gun) {
+    explicit Lift(bool long_gun, bool firm = false) : rifle(long_gun), physical(firm) {
         Send(hip, 0);
         Send(hip, 1);
         const auto end = Well() - Palm() + core::Vec3{0, -.12f, 0};
@@ -244,6 +245,60 @@ void ReleaseBesideTheSlot(bool rifle) {
     }
 }
 
+void PhysicalRelease(bool rifle) {
+    const float depth = core::MagazineMotion::Depth(rifle);
+    for (const auto offset : {core::Vec3{.060f, -.025f, 0}, core::Vec3{0, -.025f, 0}, core::Vec3{.110f, -.060f, 0}}) {
+        Lift p(rifle, true);
+        p.Hold(offset);
+        Check(!p.Send(p.hands.grips[0]->position, 0) && !p.reload.motion().seat && !p.reload.Carrying(p.hands.time),
+              "in physical mode an offset or partly inserted spare does not load on opening");
+    }
+    Lift twist(rifle, true);
+    const core::Quat reversed{0, 1, 0, 0};
+    const auto wrong = twist.Well() - core::Rotate(reversed, twist.Palm());
+    twist.Send(wrong, 1, reversed);
+    Check(!twist.Send(wrong, 0, reversed) && !twist.reload.motion().seat, "no assisted turn in physical mode");
+
+    Lift tilted(rifle, true);
+    const core::Quat pitched{.19f, 0, 0, .9817841f};
+    const auto beside = tilted.Well() + core::Vec3{.060f, -.045f, 0} - core::Rotate(pitched, tilted.Palm());
+    tilted.Send(beside, 1, pitched);
+    const auto blocked = tilted.reload.Show(*tilted.hands.grips[0], tilted.right).fresh;
+    const auto corner = core::Rotate(pitched, {0, depth, rifle ? -.036f : -.021f});
+    Check(blocked && blocked->position.y + corner.y <= tilted.Well().y, "tilting cannot push a corner through the rim");
+
+    Lift stale(rifle, true);
+    stale.Hold({0, -.04f, 0});
+    stale.Hold({0, 0, 0});
+    stale.hands.time += 90;
+    Check(!stale.Send(stale.hands.grips[0]->position, 0), "a stale stop cannot load after a tracking gap");
+
+    Lift immediate(rifle, true);
+    immediate.Hold({0, -depth / 2, 0});
+    immediate.reload.TakeTick();
+    const auto end = immediate.Well() - immediate.Palm();
+    Check(immediate.Send(end, 0) && immediate.reload.Seated(immediate.hands.time) && immediate.reload.TakeTick().amplitude >= .60f,
+          "the last push and the release can be in the very same sample");
+    const auto first = immediate.reload.motion().seat;
+    immediate.right.position.x += .06f;
+    immediate.Send(immediate.hip, 0);
+    const auto shown = immediate.reload.Show(*immediate.hands.grips[0], immediate.right);
+    Check(shown.fresh && core::Length(shown.fresh->position - immediate.Well()) < .001f &&
+          immediate.reload.motion().seat == first && !immediate.reload.TakeTick().Any(), "one click and retention on the moving gun");
+
+    Lift back(rifle, true);
+    back.Hold({0, -depth / 2, 0});
+    back.Hold({0, 0, 0});
+    back.Hold({0, -.11f, 0});
+    Check(!back.Send(back.hands.grips[0]->position, 0), "pulling back invalidates the previous stop immediately");
+
+    Lift missed(rifle, true);
+    missed.Hold({.110f, -.110f, 0});
+    missed.hands.time += 40;
+    missed.Hold({0, .010f, 0});
+    Check(!missed.Send(missed.hands.grips[0]->position, 0), "a sideways shortcut past the rim cannot earn a seat");
+}
+
 void Glove(bool rifle) {
     Lift p(rifle);
     const auto stop = p.Hold({.06f, -.025f, 0});
@@ -276,6 +331,7 @@ int main() {
         TwistAtTheStop(rifle);
         LostContact(rifle);
         ReleaseBesideTheSlot(rifle);
+        PhysicalRelease(rifle);
         Glove(rifle);
     }
     NativeSeat();

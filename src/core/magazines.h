@@ -22,16 +22,17 @@ struct MagazineMotion {
     bool ready = false;
     std::optional<Pose> origin, last;
 
-    // A visual stop, independent of the game's reload and ammunition. Store the spare in the moving well's axes.
+    // Keep the spare in the moving well's axes. A physical reload also uses this stop to validate release.
     struct Contact {
         Pose local;
         bool flush;
+        bool entered = false;  // crossed the mouth from below on this insertion
         Pose DrawGrip(bool long_gun, const Pose& right) const;
     };
     std::optional<Contact> contact;
     std::optional<Vec3> approach;  // last tracked centre below the mouth, in the gun's moving axes
     static constexpr float Depth(bool long_gun) { return long_gun ? .086f : .061f; }
-    void Guide(bool long_gun, const Pose& left, const Pose& right);
+    void Guide(bool long_gun, const Pose& left, const Pose& right, bool physical = false);
     Magazines Sample(std::uint64_t now, bool long_gun, const Pose& left, const Pose& right);
 };
 

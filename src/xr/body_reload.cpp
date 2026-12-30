@@ -60,7 +60,8 @@ void BodyFeed::LiftMagazine(Step& s) {
         !s.controllers.input.right.trigger_inactive && s.controllers.input.right.lost_pressure <= .4f) {
         const auto hands = ReloadHands(s.hands, !Own() || own_->place == core::MagazinePlace::In);
         s.reload = reload_.Press(s.located, s.target->id, tracked, hands, !s.controllers.input.left.squeeze_inactive,
-                                 s.target->long_gun, aiming_, Idle(s.sticks.left) && !Own(), sight_ || !gun_.id || Own(), magazine_.has_value(), s.target->drum);
+                                 s.target->long_gun, aiming_, Idle(s.sticks.left) && !Own(), sight_ || !gun_.id || Own(),
+                                 magazine_.has_value(), s.target->drum, physical_reload_);
         if (const auto* why = reload_.TakeRefusal()) reload_refusal_ = why;
     } else {
         if (s.left_pressed || reload_.Carrying(s.located)) reload_refusal_ = !armed_ ? "no_gun" : !s.target ? "gun_not_ready" : "input_lost";

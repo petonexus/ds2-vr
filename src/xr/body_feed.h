@@ -243,7 +243,10 @@ public:
     }
     core::LeverState truck_lever() const { return lever_.state(); }
     core::BarState handlebar() const { return bars_.state(); }
-    void SetManualReload(bool on) { manual_reload_ = on; }
+    void SetManualReload(bool on, bool physical = false) {
+        manual_reload_ = on;
+        physical_reload_ = on && physical;
+    }
     // The side that the load pulls him to, while nothing else has the hands.
     core::LeanPull lean(std::uint64_t now) const { return held_ || !InWorld() || arms_.id.empty() || !lean_.Fresh(now) ? core::LeanPull{} : lean_; }
     bool arms_open() const { return moves_.open_arms.holding(); }
@@ -577,7 +580,7 @@ private:
     bool taking_ = false;                   // the hand has asked for the fresh one and has not given it up
     std::uint64_t own_asked_ = 0, own_seated_ = 0;
     const char* reload_refusal_ = "none";
-    bool manual_reload_ = false, ejecting_ = false, left_closed_ = false;
+    bool manual_reload_ = false, physical_reload_ = false, ejecting_ = false, left_closed_ = false;
     bool hand_fed_ = false;  // the gun in the hand takes its magazine from the hip, by the game's last word on it
     bool drum_ = false;      // it is a revolver, with nothing for a hand to show
     bool long_fed_ = true;   // and it is a long one: a pistol's is drawn smaller

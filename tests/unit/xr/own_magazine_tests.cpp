@@ -30,8 +30,11 @@ struct Reloader : Attempt {
         Go(0, 0, 400);
     }
     // One frame of the headset, then one of the game.
-    void Frame(float at, float squeeze) {
-        Move(at, squeeze, interval);
+    void Frame(float at, float squeeze, std::optional<core::Vec3> hand = {}) {
+        if (hand) {
+            controls.pose.left.grip.pose.position = *hand;
+            Send(squeeze, interval);
+        } else Move(at, squeeze, interval);
         const auto ticks = feed.TakeTicks();
         doubled += ticks.right.again_ms != 0;
         felt = std::max(felt, ticks.left.amplitude);
@@ -110,6 +113,32 @@ struct Reloader : Attempt {
         Go(1, 0, after);
     }
 };
+
+void PhysicalReload() {
+    for (const bool pistol : {false, true}) {
+        Reloader a(0, 20, pistol);
+        a.feed.SetManualReload(true, true);
+        a.Seat();  // the old, forgiving release near the gun
+        Check(a.magazine.place() == Out && !a.loaded && a.reserve == 90 &&
+              std::ranges::count(a.wishes, "seat") == 0, "no transfer and no seat command beside the well");
+        a.Go(0, 0, 200);
+        a.Go(0, 1, 100);
+        const auto hand = a.controls.pose.left.grip.pose.position;
+        const auto gun = a.controls.pose.right.grip.pose;
+        const auto stop = core::MagazineMotion::Contact{{}, true}.DrawGrip(!pistol, gun).position;
+        const auto below = stop + core::Vec3{0, 0, .14f};
+        for (int i = 1; i <= 20; ++i) a.Frame(0, 1, hand + (below - hand) * (i / 20.f));
+        a.felt = 0;
+        for (int i = 1; i <= 7; ++i) a.Frame(0, i < 7 ? 1.f : 0.f, below + (stop - below) * (i / 7.f));
+        a.Go(0, 0, 250);
+        Check(a.magazine.place() == (pistol ? In : Bolt) && a.loaded == 30 && a.reserve == 60 && a.felt >= .60f &&
+              std::ranges::count(a.wishes, "seat") == 1, "release at the stop clicks and transfers exactly one magazine");
+        if (!pistol) {
+            a.PullBolt();
+            Check(a.racked == 1 && a.magazine.place() == In, "physical seating still requires the bolt on the rifle");
+        }
+    }
+}
 
 void AWholeReload() {
     for (const int interval : {8, 11, 14, 33}) {
@@ -523,6 +552,7 @@ void Interruptions() {
 }  // namespace
 
 int main() {
+    PhysicalReload();
     AWholeReload();
     APistolIsReadyAtOnce();
     ARevolverUsesADrawnOne();
