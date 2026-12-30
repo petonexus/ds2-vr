@@ -84,7 +84,7 @@ New-Item -ItemType Directory -Path 'C:\VR-builds\packages' -Force | Out-Null
 python tools/vrdev.py package 'C:\VR-builds\packages'
 ```
 
-The [packager](../tools/player_package.py) checks for stale binaries and verifies that the launcher embeds the exact manual DLL. It writes `DS2-VR-R47-<short-commit>.zip` locally and refuses to replace a different file with the same name. Publishing is a separate step.
+The [packager](../tools/player_package.py) checks for stale binaries and verifies that the launcher embeds the exact manual DLL. It writes `DS2-VR-R48-<short-commit>.zip` locally and refuses to replace a different file with the same name. Publishing is a separate step.
 
 Inside `DS2-VR/` you should find `DS2 VR Player.exe`, `Manual/version.dll`, [README.txt](player/README.txt), [LEIA-ME.txt](player/LEIA-ME.txt), `LICENSE.txt`, `NOTICES.txt` and `THIRD_PARTY.md`. Follow the guides inside your ZIP for instructions specific to that build.
 

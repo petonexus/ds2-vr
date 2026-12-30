@@ -1,16 +1,16 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2.4 · Escadas e renderização em VR   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
+Alpha 3 · Controles e imagem em VR   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
 English instructions in README.txt
 
-NOVIDADES DA ALPHA 2.4
-No visor, experimente Ajustes → Experimental → Posicionar escada. O modo Imersivo continua como padrão.
-O mod reaproveita texturas e libera aos poucos os recursos de imagens antigas.
-A resolução e os efeitos escolhidos permanecem iguais.
-O contador de FPS ficou menor e mais perto do centro da imagem de cada olho, sem cobrir a mira.
-Repetir um quadro durante uma travada já não basta para iniciar ou prolongar o reenquadramento das escolhas.
+NOVIDADES DA ALPHA 3
+Versão de teste local. Faça uma cópia dos saves antes de jogar. Falta validar os novos gestos no visor.
+Para testar a combinação de qualidade e desempenho, escolha Imagem → Intermediário com o jogo fechado.
+O contador de FPS agora mede originais, gerados e enviados no mesmo intervalo.
+Você pode se equilibrar antes de receber o aviso e coletar cristais sem andar. Veja EQUILÍBRIO E CARGA.
+Ao posicionar uma escada no modo Com a cabeça, olhe para cima para conferir o topo sem mover a base.
 As travadas perto dos enxames de EPs e em estradas suspensas continuam em investigação.
 
-VRAM NA ALPHA 2
+VRAM MEDIDA NA ALPHA 2
 16 GB ou mais   Faixa recomendada. Mesmo assim, o jogo pode engasgar e a imagem pode piscar ou apresentar falhas.
 De 12 a menos de 16 GB   Comece com Imagem → Ultra Performance e gráficos no Baixo.
 De 10 a menos de 12 GB   Uso experimental. Se quiser testar, use os mesmos ajustes.
@@ -229,6 +229,15 @@ No Player, abra Conforto. Em Giro em passos ajuste o ângulo por toque. Em Giro 
 Para subir em cordas verticais e escadas com o analógico, desative Cordas e escadas com as mãos em Conforto.
 No visor, use Ajustes → Conforto. A opção Duas mãos nas bordas só afeta a subida pela borda de um obstáculo.
 Algumas opções gráficas do jogo ficam limitadas durante o VR. O mod deixa o DLSS instalado como está.
+
+EQUILÍBRIO E CARGA
+Ao andar ou correr, abra os braços sem apertar nada. Também vale segurar as duas alças com os Grips
+junto ao peito. Se quiser tirar a mochila, segure as alças e afaste as mãos mantendo os Grips apertados.
+Para coletar cristais, espere aparecer a opção. Mesmo parado, estenda uma mão aberta para baixo e para
+o lado. Mantenha a outra junto ao corpo. Faça uma pausa e repita o gesto para coletar de novo.
+Para abrir a lista de carga, comece com a mão direita vazia e aberta à frente. Leve-a para trás da cintura
+com os dedos apontados para trás e pare um instante. Escolha com o analógico direito e pegue com o
+Grip direito. Traga a mão à frente para fechar a lista.
 
 POSICIONAMENTO DA ESCADA
 Em VR, abra Ajustes → Experimental → Posicionar escada. Você pode mudar de modo durante o jogo.

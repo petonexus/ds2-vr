@@ -12,7 +12,7 @@ import machine
 
 DEPENDENCIES = "openxr-sdk-1.1.65", "imgui-1.93.1", "safetyhook-0.7.0"
 SOURCES = (".cpp", ".h", ".inl", ".hlsl", ".txt", ".cmake", ".toml", ".def")
-RELEASE = "R47"
+RELEASE = "R48"
 LAUNCHER = "DS2 VR Player.exe"
 MANUAL = "Manual/version.dll"
 STAMP = (2026, 1, 1, 0, 0, 0)  # the same files give the same zip

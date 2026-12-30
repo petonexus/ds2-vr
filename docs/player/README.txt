@@ -1,15 +1,16 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2.4 · Ladder placement and VR rendering   |   A free, unofficial mod for Death Stranding 2 on Steam
+Alpha 3 · VR controls and picture settings   |   A free, unofficial mod for Death Stranding 2 on Steam
 Instruções em português no arquivo LEIA-ME.txt
 
-WHAT CHANGED IN ALPHA 2.4
-In VR, try Settings → Experimental → Ladder placement. Immersive controls remain the default.
-The mod reuses textures and releases old image views gradually, keeping your resolution and effects.
-The FPS counter is smaller and sits closer to the center of each eye, clear of the aiming point.
-Repeating a frame during a stall can no longer trigger or prolong automatic choice framing on its own.
+WHAT CHANGED IN ALPHA 3
+Local test build. Back up your saves before playing. The new gestures still need headset testing.
+With the game closed, try Picture → Intermediate for a mix of quality and performance settings.
+The FPS counter now measures original pairs, generated frames and submissions over the same interval.
+You can brace before a warning and collect crystals without walking. See BALANCE AND CARGO.
+In Head aiming mode, look up to check the top of a ladder while keeping its base in place.
 Stutters around BT swarms and on elevated roads remain under investigation.
 
-VRAM IN ALPHA 2
+VRAM MEASURED IN ALPHA 2
 16 GB or more   Recommended for the best experience. Flicker, visual glitches and stuttering can still occur.
 12 to under 16 GB   Start with Picture → Ultra Performance and Low graphics.
 10 to under 12 GB   Experimental only. Try the same settings.
@@ -227,6 +228,15 @@ In the Player, choose Comfort, then Snap turn for the angle per push or Smooth t
 To climb vertical ropes and ladders with the stick, turn off Ropes and ladders by hand in Comfort.
 In VR, find the same switch under Settings → Comfort. Two hands on ledges applies only to pulling up over an edge.
 Some game graphics options are limited during VR. The mod keeps the installed version of DLSS.
+
+BALANCE AND CARGO
+While walking or running, spread your arms without squeezing anything. You can also hold both straps
+at your chest with the Grips. To take the pack off, keep squeezing the Grips as you pull your hands apart.
+To collect crystals, wait for the prompt. Even when standing still, reach down and out to one side with an
+open hand. Keep your other hand close to your body. Pause and repeat the reach to collect again.
+To open the cargo list, start with your right hand open and empty in front of you. Move it behind your
+waist with fingers pointing back and pause briefly. Choose with the right stick and take the item with
+right Grip. Bring your hand forward to close the list.
 
 LADDER PLACEMENT
 In VR, open Settings → Experimental → Ladder placement. You can change modes during play.
