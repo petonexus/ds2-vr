@@ -108,29 +108,34 @@ void StationaryReach() {
         Rig p;
         p.feed.SetCollects(true);
         p.feed.TakeTicks();
+        // The feed clears walking feedback when reading the next pair of hands.
+        std::array<unsigned, 2> pulses{};
+        const auto sample = [&] {
+            p.Frame1();
+            const auto tick = p.feed.TakeTicks();
+            if (tick.left.Any()) ++pulses[0];
+            if (tick.right.Any()) ++pulses[1];
+        };
         const auto reach = [&](bool both) {
             for (int i = 0; i <= 26; ++i) {
                 const auto out = .2f + .01f * static_cast<float>(i);
                 p.Put(side, out, -.62f, .10f);
                 if (both) p.Put(1 - side, out, -.62f, .10f);
-                p.Frame1();
+                sample();
             }
-            p.Run(410);
+            for (int i = 0; i < 38; ++i) sample();
         };
         reach(true);
-        const auto quiet = p.feed.TakeTicks();
-        Check(!p.all && !quiet.left.Any() && !quiet.right.Any(), "spreading both arms low while stopped takes nothing");
+        Check(!p.all && !pulses[0] && !pulses[1], "spreading both arms low while stopped takes nothing");
         p.Lower();
-        p.Run(200);
+        for (int i = 0; i < 19; ++i) sample();
         reach(false);
-        const auto tick = p.feed.TakeTicks();
         Check(p.all == core::kPadY && p.pulled == std::array{0, 0}, "one reach from rest collects without taking either strap");
-        Check(tick.left.Any() == (side == 0) && tick.right.Any() == (side == 1), "only the reaching hand feels the crystal");
-        p.Run(150);
+        Check(pulses[side] == 1 && !pulses[1 - side], "only the reaching hand feels the crystal, once");
+        for (int i = 0; i < 14; ++i) sample();
         p.Clear();
-        p.Run(900);
-        const auto held = p.feed.TakeTicks();
-        Check(!p.all && !held.left.Any() && !held.right.Any(), "a held pose does not take a second crystal");
+        for (int i = 0; i < 82; ++i) sample();
+        Check(!p.all && pulses[side] == 1 && !pulses[1 - side], "a held pose does not take a second crystal");
     }
 }
 
