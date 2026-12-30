@@ -18,7 +18,8 @@ struct MagazineReading {
 class MagazineFit {
 public:
     // Only the arm solver's copy of the left grip. The controller, trigger and the reload never see this adjustment.
-    void Draw(std::uint64_t now, const MagazineReading& seen, const Pose& room, const Pose& right, Pose& left) {
+    void Draw(std::uint64_t now, const MagazineReading& seen, const Pose& room, const Pose& right, Pose& left,
+              bool physical = false) {
         if (cycle_ != seen.cycle || now < last_ || now - last_ > 100) *this = {};
         last_ = now;
         cycle_ = seen.cycle;
@@ -35,7 +36,9 @@ public:
             return;
         }
         if (!target_) {
-            if (off.z > .001f) { pending_.reset(); return; }
+            // An aligned pause in the guide can calibrate a physical reload before the click.
+            // Do not pair a moving palm with a reading from the previous weapon update.
+            if (off.z > (physical ? depth * .80f : .001f)) { pending_.reset(); return; }
             // Keep the entire transform from the held piece to the palm. Never subtract the two joint origins.
             const auto palm = Local(seen.spare, Placed(room, left));
             const auto aim = Local(Placed(room, right), Placed(seen.mount, palm));
@@ -45,9 +48,11 @@ public:
                 pending_.reset();
                 return;
             }
-            if (!pending_ || seen.tick < first_ || Length(aim.position - pending_->position) > .003f ||
+            if (!pending_ || seen.tick < first_ || std::abs(off.z - pending_depth_) > .003f ||
+                Length(aim.position - pending_->position) > .003f ||
                 std::abs(Multiply(Conjugate(aim.orientation), pending_->orientation).w) < .9999f) {
                 pending_ = aim;
+                pending_depth_ = off.z;
                 first_ = seen.tick;
                 return;
             }
@@ -80,7 +85,7 @@ private:
 
     std::uint64_t cycle_ = 0, last_ = 0, first_ = 0, start_ = 0;
     std::optional<Pose> pending_, target_;
-    float part_ = 0;
+    float part_ = 0, pending_depth_ = 0;
 };
 
 }  // namespace core

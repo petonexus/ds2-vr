@@ -122,6 +122,21 @@ void NativeSeat() {
     Check(core::Length(stale.position - closed.position) == 0, "a tracking gap cannot retain a fitted palm");
     auto halfway = closed;
     halfway.position.y -= core::MagazineMotion::Depth(true) * .5f;
+    // A stable grip partway into the rifle can give the mount before the player opens at the click.
+    core::MagazineFit early;
+    auto sample = seen;
+    for (unsigned t = 1000; t <= 1140; t += 20) {
+        sample.tick = t;
+        sample.spare = core::Placed(room, core::Placed(halfway, in_hand));
+        auto hand = halfway;
+        early.Draw(t, sample, room, right, hand, true);
+        Check(core::Length(hand.position - halfway.position) <= .5f * core::Length(fitted.position - end.position) + .0001f,
+              "an early fit may not draw a half-inserted spare past half the correction");
+    }
+    auto click = closed;
+    early.Draw(1160, sample, room, right, click, true);
+    Check(core::Length(core::Placed(room, core::Placed(click, in_hand)).position - mounted.position) < .0001f,
+          "after a measured approach, the first sample at the stop reaches the real mount");
     const auto part = core::Length(draw(1250, halfway).position - halfway.position);
     Check(std::abs(part - .5f * core::Length(fitted.position - end.position)) < .0001f,
           "the glove gives back the fit as the hand pulls down the guide");
