@@ -307,6 +307,23 @@ void PanelUi::ZiplineGuide(unsigned selected, unsigned count) {
     }, {State::StaticView::Zipline, (count << 8) | selected});
 }
 
+void PanelUi::Observer(unsigned sector) {
+    sector %= 24;
+    state_->Passive([&](ImDrawList* list) {
+        const ImVec2 center{kCountSize * .5f, kCountSize * .5f};
+        const float angle = sector * (6.2831853f / 24);
+        const ImVec2 ray{std::sin(angle), -std::cos(angle)}, side{-ray.y, ray.x};
+        constexpr auto dark = IM_COL32(14, 20, 24, 245), amber = IM_COL32(255, 201, 72, 255);
+        list->AddCircleFilled(center, 48, dark, 48);
+        list->AddEllipse(center, {32, 19}, amber, 0, 36, 5, ImDrawFlags_StrokeCenter);
+        list->AddCircleFilled(center, 11, amber, 24);
+        for (const float pad : {5.f, 0.f}) {
+            const auto base = center + ray * (48 - pad), span = side * (18 + pad);
+            list->AddTriangleFilled(center + ray * (72 + pad), base + span, base - span, pad ? dark : amber);
+        }
+    }, {State::StaticView::Observer, sector});
+}
+
 void PanelUi::LadderAimDot() {
     state_->Passive([](ImDrawList* list) {
         const ImVec2 center{kAimDotSize * .5f, kAimDotSize * .5f};

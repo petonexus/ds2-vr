@@ -17,6 +17,7 @@
 #include "core/pair_pace.h"
 #include "core/prompt.h"
 #include "core/screen.h"
+#include "core/spotter.h"
 #include "ds2/ammo_panel.h"
 #include "ds2/fps_overlay.h"
 #include "ds2/photo_card.h"
@@ -191,6 +192,8 @@ struct VrSession::Output {
     GoalSign goal_sign;                          // and the way to it
     GoalSign pointing;
     core::GoalPulse direction_tick;
+    core::Spotter spotter;
+    std::optional<unsigned> Observer(const core::Pose& head, bool world, std::uint64_t now);
     const void* pointing_player = nullptr;
     std::uint64_t pointing_read = 0;
     core::Tick PointAtGoal(bool allowed, const core::Pose& head, std::uint64_t now);

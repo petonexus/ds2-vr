@@ -1,6 +1,7 @@
 // Which way the arrow on the watch points, and how the distance is written (#139).
 #include "core/goal_arrow.h"
 #include "core/goal_pulse.h"
+#include "core/spotter.h"
 
 #include <cmath>
 #include <cstdio>
@@ -35,6 +36,14 @@ bool Near(float a, float b) { return std::abs(std::remainder(a - b, 360.f)) < .0
 }  // namespace
 
 int main() {
+    core::Spotter seen;
+    Check(!seen.Sample(0, -1, true) && !seen.Sample(1, 360, true), "no direction without a real bearing");
+    Check(seen.Sample(10, 90, true) && seen.Direction(0) == 6u && seen.Direction(90) == 0u &&
+          seen.Direction(180) == 18u && seen.Direction(270) == 12u, "east stays east through head turns");
+    Check(!seen.Sample(1410, 90, true) && !seen.Sample(1420, 90, true), "no stale replay");
+    Check(seen.Sample(1430, 359, true) && seen.Direction(1) == 0u, "north wraps");
+    Check(!seen.Sample(1440, 359, false) && !seen.Sample(1450, 359, true), "a menu cancels the cue");
+    Check(seen.Sample(1460, 45, true) && !seen.Sample(1000, 45, true), "discard a reversed clock");
     core::GoalPulse pulse;
     const auto pointingAt = [](int step) { return core::GoalArrow{true, false, step, 100}; };
     Check(!pulse.Point(10, 42, pointingAt(6)).Any() && !pulse.Point(20, 42, pointingAt(71)).Any(), "ignore a brief crossing");

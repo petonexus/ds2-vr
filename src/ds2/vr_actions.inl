@@ -36,7 +36,14 @@ void VrSession::Output::Idle(bool may, const core::Pose& head, const xr::StereoF
     }
 }
 
-// For each hand the one that goes first.
+std::optional<unsigned> VrSession::Output::Observer(const core::Pose& head, bool world, std::uint64_t now) {
+    const auto* bearing = VrSession::spotter_test;
+    if (!bearing || !spotter.Sample(now, bearing->load(std::memory_order_relaxed),
+            world && body && body->world_buttons() && body->head_taken() && controllers.focused)) return {};
+    const auto view = RideHeading(head, *body, now);
+    return view ? spotter.Direction(view->heading) : std::nullopt;
+}
+
 core::Tick VrSession::Output::PointAtGoal(bool allowed, const core::Pose& head, std::uint64_t now) {
     const auto& aim = controllers.pose.left.aim;
     const auto& hand = controllers.input.left;
@@ -67,6 +74,7 @@ core::Tick VrSession::Output::PointAtGoal(bool allowed, const core::Pose& head, 
     return direction_tick.Point(now, pointing.mission, pointing.Point(aim.pose, head, *body, now));
 }
 
+// For each hand the one that goes first.
 xr::PerHand<core::Tick> VrSession::Output::TakeTicks() {
     auto ticks = body->TakeTicks();
     const auto eyes = scope.TakeTicks(), idle = std::exchange(idle_ticks, {});

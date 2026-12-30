@@ -131,6 +131,7 @@ void StartVr(const live::Host& host, ModCommand command) {
     g_menu_update = host.place("DSUIRootMenuController update");
     g_separation = host.value("eyes.separation", 1);
     VrBackdrop::test = host.value("backdrop.test", 0);
+    VrSession::spotter_test = host.value("spotter.bearing", -1);
     render::SbsBlit::border = host.value("own.border", 1);
     g_dark_sign = host.value("dark.sign", 1);
     g_gives_up_notices = host.value("notices.give_up", 1);
