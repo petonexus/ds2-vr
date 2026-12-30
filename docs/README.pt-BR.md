@@ -12,7 +12,7 @@ Experimente o [exercício de giro](DEVELOPMENT.pt-BR.md#os-primeiros-dez-minutos
 
 | Objetivo | Por onde começar |
 | --- | --- |
-| <img src="images/test.svg" width="22" height="22" alt="" align="center"> **Enviar um relato** | [Compatibilidade](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) · [Erro](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md) · [Sugestão](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) |
+| <img src="images/test.svg" width="22" height="22" alt="" align="center"> **Enviar um relato** | [Teste no visor](DEVELOPMENT.pt-BR.md#teste-no-visor) · [Compatibilidade](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) · [Erro](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md) · [Sugestão](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) |
 | <img src="images/build.svg" width="22" height="22" alt="" align="center"> **Localizar o código** | [Mapa do código](BUILD.md#source-map) · [Arquitetura](ARCHITECTURE.md) |
 | <img src="images/play.svg" width="22" height="22" alt="" align="center"> **Mudar um gesto** | [Seguir um comando pelo código](ARCHITECTURE.md#follow-a-gesture) · [Conferir os controles](LIVE.md#control-table) |
 | <img src="images/feedback.svg" width="22" height="22" alt="" align="center"> **Revisar textos** | [Arquivos da interface](ARCHITECTURE.md#interface-text-and-settings) · [Checklist do Player](../.agents/skills/ds2-vr-player/SKILL.md) · [Revisar guias](DEVELOPMENT.pt-BR.md#mudanças-na-documentação) |

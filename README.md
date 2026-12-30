@@ -30,7 +30,7 @@ Dedicated **gamepad** support would need to come from the community. To contribu
 | --- | --- |
 | <img src="docs/images/play.svg" width="24" height="24" align="center" alt="">&nbsp;**Play in VR** | [Player guide](https://github.com/petonexus/ds2-vr-releases#install-and-play) · [Releases](https://github.com/petonexus/ds2-vr-releases/releases) · [Controls](docs/LIVE.md) |
 | <img src="docs/images/roadmap.svg" width="24" height="24" align="center" alt="">&nbsp;**Explore plans** | [Roadmap to 1.0](docs/ROADMAP.md) · [Known issues](https://github.com/petonexus/ds2-vr-releases#known-issues) |
-| <img src="docs/images/test.svg" width="24" height="24" align="center" alt="">&nbsp;**Share a test** | [Report compatibility](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) · Successful tests help too. |
+| <img src="docs/images/test.svg" width="24" height="24" align="center" alt="">&nbsp;**Test the mod** | [Playtest guide](docs/TESTING.md) · [`$ds2-vr-test` skill](.agents/skills/ds2-vr-test/SKILL.md) · [Report compatibility](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) · Successful tests help too. |
 | <img src="docs/images/feedback.svg" width="24" height="24" align="center" alt="">&nbsp;**Give feedback** | [Search issues](https://github.com/petonexus/ds2-vr/issues) · [Report a bug](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md) · [Suggest a feature](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) |
 | <img src="docs/images/build.svg" width="24" height="24" align="center" alt="">&nbsp;**Contribute** | [First steps](docs/DEVELOPMENT.md) · [Build and test](#build-and-test) · [Skills](docs/DEVELOPMENT.md#optional-skills) |
 

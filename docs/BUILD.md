@@ -38,6 +38,32 @@ python tools/vrdev.py build
 
 [`build`](../tools/commands/build.py) compiles the development module and its dependencies. Look for `dev/mod/ds2vr_mod.dll` under `<lab_dir>/build/<checkout>-<hash>/`. Each worktree gets its own directory. To make an installable Player ZIP, follow [Player and Dev](#player-and-dev).
 
+## Reuse a worktree
+
+For parallel Windows work, reserve a checkout with `place`. Each reservation gets a separate directory. Returning it keeps the branch, the Git history and both build presets. A later branch can use the same path, so CMake and Ninja can reuse unchanged outputs. The optional compiler cache still works across different directories.
+
+Run the following from a checkout that has the command. Keeping the absolute path to the tool lets you return a worktree even from an older branch.
+
+```powershell
+$vrdev = (Resolve-Path .\tools\vrdev.py).Path
+python $vrdev place
+$path = python $vrdev place fix/example
+if ($LASTEXITCODE -ne 0) { throw 'No worktree reserved' }
+Push-Location -LiteralPath $path
+```
+
+An existing local branch keeps its tip. A new branch starts at the local `main` by default. To use another base, supply it explicitly, for example `python $vrdev place fix/example origin/main`. Keep private settings in the main checkout. Run the build or check for the new branch before using its binaries.
+
+After committing your changes, finish any builds and game sessions using the checkout. Return it from its root, then leave the folder.
+
+```powershell
+python $vrdev place done
+if ($LASTEXITCODE -ne 0) { throw 'The worktree was not returned' }
+Pop-Location
+```
+
+There are up to twelve managed paths beside the main checkout, under `wt/<repository>-p01` through `-p12`. A reservation never expires by age. The tool checks Git state, local files, build locks and lab session markers again before switching. Resolve a refusal in the owning checkout. The command leaves manually created worktrees, existing lab folders and evidence in place. Build sizes can still vary. Using `git worktree add` directly still allocates a separate build.
+
 ## Test prerequisites
 
 - **One native test.** The default [`dev` preset](../CMakePresets.json) works with the build tools above. For example, run `python tools/vrdev.py test '^snap_turn$'`.
