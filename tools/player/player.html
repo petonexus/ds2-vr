@@ -78,7 +78,7 @@
             <span data-pt="Compatibilidade dos controles VR">VR Controller Compatibility</span>
             <input id="vr-controller-compatibility" type="checkbox" checked aria-describedby="controller-help">
           </label>
-          <div class="small" id="controller-help" data-pt="Ativada por padrão para o menu reconhecer os controles VR. Se outro dispositivo parar de responder, desative, salve e reabra o jogo.">On by default so the menu recognizes VR controllers. If another device stops responding, turn this off, save and restart the game.</div>
+          <div class="small" id="controller-help" data-pt="Ativada por padrão para o menu reconhecer os controles VR, mesmo se estava desligada na Alpha 2.4. Se outro dispositivo parar de responder, desative, salve e reabra o jogo.">On by default so menus recognize VR controllers, even if you had it off in Alpha 2.4. If another device stops responding, turn this off, save and restart the game.</div>
           <details id="headset-help">
             <summary data-pt="Configurar visor e comparar frequências">Set up headset and compare refresh rates</summary>
             <p data-pt="Abra o aplicativo do visor e escolha o OpenXR dele no Windows. Use controles Touch. Desative a geração de quadros do aplicativo de streaming.">Start the headset app and select its OpenXR runtime in Windows. Use Touch controllers. Switch off extra frames in your streaming app.</p>
@@ -188,7 +188,7 @@
             <li data-pt="Gerados são os quadros novos do Native Framegen. Com OFXR, aparece --.">Generated counts new Native Framegen frames. With OFXR, it shows --.</li>
             <li data-pt="A coluna Enviados mostra quantos quadros o mod enviou ao OpenXR, inclusive repetições.">Submitted includes every frame sent to OpenXR, even repeats.</li>
           </ul>
-          <p class="small" data-pt="Se aparecer 30 | 80 de 90, o jogo produziu 30 pares em um segundo. Dos 90 quadros enviados nesse segundo, 80 foram gerados. Não some as colunas. A frequência do visor aparece em Hz.">With 30 | 80 of 90, the game produced 30 pairs in one second. Of the 90 frames submitted that second, 80 were generated. Do not add the columns. The headset refresh rate is shown in Hz.</p>
+          <p class="small" data-pt="As taxas por segundo são arredondadas. Por exemplo, 30 | 80 de 90 indica 30 pares originais/s e 90 quadros enviados/s, dos quais 80 são gerados. Não some as colunas. A frequência do visor aparece em Hz.">The rates per second are rounded. For example, 30 | 80 of 90 means 30 original pairs/s and 90 submitted frames/s, including 80 generated frames/s. Do not add the columns. The headset refresh rate is shown in Hz.</p>
         </details>
         <div id="fsr" hidden>
           <div class="number">AMD FSR</div>

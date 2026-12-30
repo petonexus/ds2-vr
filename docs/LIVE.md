@@ -120,7 +120,7 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | Gun | Situation | Nothing |
 | Left Y | Tap to draw or holster your weapon. Hold left Grip and tap Y to switch to the next weapon | Y |
 | Triggers | Hold the left trigger or right Grip to aim. On a sniper rifle, this opens the scope. Pull the right trigger to fire | Same as the triggers on an Xbox controller |
-| Reload | Press B to eject early. Hold left Grip at your hip for a new magazine. Move it under the gun, open the hand and pull the bolt | Nothing |
+| Reload | Press B to eject early. Hold left Grip at your hip, bring the magazine under the gun and open the hand. Pull the bolt on the rifle. The pistol is ready | Nothing |
 | Left hand on the gun | Grip the front of the gun with your left hand to steady it and adjust the barrel height | Nothing |
 | Gun away | Move your right hand to your hip and press right Grip once | Nothing |
 | Spray | Hold right Grip and pull the right trigger. Aim at your torso, backpack or a case in your other hand to repair a container. Aim forward for other uses | Nothing |

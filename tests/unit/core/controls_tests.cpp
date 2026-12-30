@@ -93,7 +93,9 @@ int main() {
     Check(Has(row("Take a vehicle apart").world, "both sticks") && Has(row("Take a vehicle apart").world, "hold"), "both sticks held take a vehicle apart");
     Check(Has(row("Door, vehicle or terminal").world, "other hand open"), "a closing hand uses what is offered");
     Check(Has(row("Like a structure or cargo").world, "Grip") && Has(row("Like a structure or cargo").world, "thumb"), "a closed hand with its thumb up likes");
-    Check(Has(row("Reload").world, "hip") && Has(row("Reload").world, "open the hand") && Has(row("Reload").world, "bolt"), "the magazine, and the bolt");
+    const auto reload = row("Reload").world;
+    Check(Has(reload, "hip") && Has(reload, "open the hand") && Has(reload, "bolt on the rifle") && Has(reload, "pistol is ready"),
+          "manual reload distinguishes rifle and pistol");
     Check(Has(row("Photo").world, "Actions") && Has(row("Photo").world, "counts down") && Has(row("Photo").world, "left wrist"), "the photo comes from the wheel after a count, and shows at the wrist");
     Check(Has(row("Look far").world, "Actions") && Has(row("Look far").world, "trigger marks") && Has(row("Look far").world, "other button closes"),
           "looking far, its mark and its end");

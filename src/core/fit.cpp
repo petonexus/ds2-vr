@@ -22,7 +22,7 @@ constexpr std::array<FitRange, static_cast<std::size_t>(FitKey::Count)> kRanges{
     {"smooth_turn_dps", "Smooth turn", "°/s", "Speed at full tilt. Set to zero for snap turns.", 0, 180, 15, 0, 0},
     {"truck_seat_cm", "Truck seat", "cm", "Adjust your eye height in the truck", -30, 30, 1, -11, 0},
     {"board_height_cm", "Board height", "cm", "Adjust your eye height on the board", -20, 20, 1, 0, 0},
-    {"auto_reload", "Automatic reload", "", "When off, load a magazine from your hip and pull the bolt.", 0, 1, 1, 0, 0},
+    {"auto_reload", "Automatic reload", "", "When off, take a magazine from your hip and insert it. Pull the bolt on the rifle.", 0, 1, 1, 0, 0},
     {"immersive_grenades", "Immersive grenades", "", "Grip to aim, trigger to throw. When on, swing and release Grip.", 0, 1, 1, 0, 0},
     {"wrist_always", "Wrist always shown", "", "When off, look at your wrist to see the display.", 0, 1, 1, 1, 0},
     {"motorcycle_seat_cm", "Motorcycle seat", "cm", "Adjust your eye height on the motorcycle", -20, 20, 1, -9, 0},

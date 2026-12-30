@@ -40,7 +40,7 @@ constexpr ControlTranslation kPortuguese[] = {
     {"Gun", {"Arma", "Arma", "Nenhuma ação."}},
     {"Left Y", {"Y da esquerda", "Toque para sacar ou guardar a arma. Segure o Grip esquerdo e toque em Y para trocar de arma.", "Y"}},
     {"Triggers", {"Gatilhos", "Segure o gatilho esquerdo ou o Grip direito para mirar. No rifle de precisão, isso abre a luneta. Aperte o gatilho direito para atirar.", "Equivalem aos gatilhos do controle de Xbox."}},
-    {"Reload", {"Recarga", "Aperte B para ejetar antes de esvaziar. Segure o Grip esquerdo no quadril, leve o carregador até a base da arma, solte e puxe o ferrolho.", "Nenhuma ação."}},
+    {"Reload", {"Recarga", "Aperte B para ejetar antes de esvaziar. Segure o Grip esquerdo no quadril, leve o carregador à arma e solte. No fuzil, puxe o ferrolho. A pistola já está pronta.", "Nenhuma ação."}},
     {"Left hand on the gun", {"Mão esquerda na arma", "Segure a parte da frente da arma com a mão esquerda para firmar a mira e ajustar a altura do cano.", "Nenhuma ação."}},
     {"Spray", {"Spray", "Segure o Grip direito e aperte o gatilho direito. Mire no tronco, nas costas ou na caixa na outra mão para reparar a embalagem. Para outros usos, mire à frente.", "Nenhuma ação."}},
     {"Gun away", {"Guardar a arma", "Leve a mão direita ao quadril e aperte o Grip direito uma vez.", "Nenhuma ação."}},
@@ -95,7 +95,7 @@ FitCopy FitWords(core::FitKey key, core::UiLanguage language) {
         case SmoothTurn: return {"Giro contínuo", "Velocidade com o analógico no limite. Use zero para girar em passos."};
         case TruckSeat: return {"Banco do caminhão", "Altura dos olhos no caminhão"};
         case MotorcycleSeat: return {"Banco da moto", "Altura dos olhos na moto"};
-        case AutoReload: return {"Recarga automática", "Na recarga manual, pegue o carregador no quadril, encaixe e puxe o ferrolho."};
+        case AutoReload: return {"Recarga automática", "Na recarga manual, pegue o carregador no quadril e encaixe. No fuzil, puxe o ferrolho."};
         case ImmersiveGrenades: return {"Granadas imersivas", "Grip mira e gatilho lança. Ative para soltar o Grip durante o arremesso."};
         case ThrowStrength: return {"Força do arremesso", "Em 100%, a granada sai na velocidade da mão no modo imersivo."};
         case WristAlways: return {"Pulso sempre visível", "Desative para ver o painel do pulso só quando olhar para ele."};

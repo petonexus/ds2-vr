@@ -161,8 +161,8 @@ O contador começa desligado. Ao jogar em primeira pessoa, ele acompanha a cabe�
 Feche o painel e aguarde um segundo. O contador some nos menus e recomeça a medição quando você volta.
 Em Originais, veja os pares de imagens que vêm do jogo. Em Gerados, veja os novos quadros do Native Framegen.
 A coluna Enviados inclui os quadros estéreo enviados ao OpenXR, mesmo os repetidos. A frequência aparece em Hz.
-Se aparecer 30 | 80 de 90, o jogo produziu 30 pares em um segundo.
-Dos 90 quadros enviados nesse segundo, 80 foram gerados.
+Os números são taxas por segundo, arredondadas e medidas no mesmo intervalo.
+Por exemplo, 30 | 80 de 90 indica 30 pares originais/s e 90 quadros enviados/s, dos quais 80 são gerados.
 Não some Originais e Gerados. Um quadro gerado já pode usar o original mais recente.
 Com OFXR, a coluna Gerados mostra --. Pressione F6 para conferir a saída da camada externa.
 
@@ -247,14 +247,17 @@ Quando o jogo informa os limites, o pulso mostra Atenção em amarelo na faixa d
 em vermelho ao atingir a capacidade. A cor usa o peso antes do arredondamento.
 
 RECARGA MANUAL
-Com a recarga manual ativa, aperte B para ejetar antes de esvaziar. Segure o Grip esquerdo no quadril.
-Leve o novo carregador por baixo da arma. Se a ponta parar na borda, abaixe um pouco e alinhe a peça.
-Solte o Grip junto ao encaixe e puxe o ferrolho. Se afastar a peça com o Grip apertado, ela continua na mão.
+Com a recarga manual ativa, aperte B para ejetar um carregador removível antes de esvaziar.
+Segure o Grip esquerdo no quadril e leve o novo carregador por baixo da arma. Se a ponta parar na borda,
+abaixe um pouco e alinhe a peça. Se afastar a peça com o Grip apertado, ela continua na mão.
+Solte o Grip junto ao encaixe. No fuzil, puxe o ferrolho. Na pistola, basta encaixar o carregador.
 
 QUARTO PRIVADO
-Feche o terminal e o painel do mod para voltar à visão em profundidade. Ao olhar para a cama,
-você pode ver os dois horários de sono juntos. Quando o jogo destaca uma ação, confira o nome
-junto à cama ou à mochila. Se mais de uma ação ficar em foco, siga as indicações do próprio jogo.
+Confira Ajustes → Conforto → Quarto em primeira pessoa no visor. Com a opção desligada, o quarto fica
+em tela plana. Se estiver ligada, feche o terminal e o painel do mod e aguarde a volta da visão em 3D.
+A imagem pode continuar plana se os comandos sumirem. Na cama, você pode ver os dois horários de sono
+juntos. Quando o jogo destacar uma ação, confira o nome junto à cama ou à mochila. Se mais de uma ação
+ficar em foco, siga as indicações do próprio jogo.
 
 POSICIONAMENTO DA ESCADA
 Em VR, abra Ajustes → Experimental → Posicionar escada. Você pode mudar de modo durante o jogo.
@@ -327,7 +330,10 @@ a prévia da Alpha 2 (35e6e73), a candidata da Alpha 2.4 (e9c15dd) e a Alpha 2.4
 Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
 Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.
 O novo Player confere o tamanho e o SHA-256 de novo antes de remover a DLL, mesmo em instalações manuais.
-Você pode parar após a remoção. Seus saves, backups e ajustes ficam preservados.
+Você pode parar após a remoção. O Player mantém seus saves, backups e o arquivo de ajustes.
+Na Alpha 2.4, o Player só registrava a Compatibilidade dos controles VR quando estava ligada.
+Na Alpha 3, ela começa ligada se faltar essa informação. Para mantê-la desligada, antes de jogar
+abra Início → Visor e controles, desmarque a opção e clique em Salvar ajustes.
 Se aparecer Outra DLL, pare. Mantenha o arquivo na pasta e confira qual mod ou versão o instalou.
 Se a versão não estiver na lista, use o Player original. Nunca substitua uma DLL desconhecida.
 

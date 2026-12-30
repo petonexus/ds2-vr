@@ -95,6 +95,37 @@ class PlayerPackage(unittest.TestCase):
             for guide in ("README.txt", "LEIA-ME.txt"):
                 self.assertIn(commit, (ROOT / "docs/player" / guide).read_text(encoding="utf-8"))
 
+    def test_upgrading_from_alpha_24_explains_how_to_keep_compatibility_off(self):
+        page = (ROOT / "tools/player/player.html").read_text(encoding="utf-8")
+        hint = page.split('id="controller-help"', 1)[1].split("</div>", 1)[0]
+        for name, title, option, path, action, save, previous in (
+            ("README.txt", "UPDATING", "VR Controller Compatibility", "Home → Headset and controllers",
+             "uncheck", "Save settings", "off in Alpha 2.4"),
+            ("LEIA-ME.txt", "ATUALIZAÇÃO", "Compatibilidade dos controles VR", "Início → Visor e controles",
+             "desmarque", "Salvar ajustes", "desligada na Alpha 2.4"),
+        ):
+            self.assertIn(previous, hint)
+            text = (ROOT / "docs/player" / name).read_text(encoding="utf-8")
+            update = text.split(f"\n{title}\n", 1)[1].split("\n\n", 1)[0]
+            for term in ("4ba4ac5", option, path, action, save):
+                self.assertIn(term, update)
+                update = update.split(term, 1)[1]
+
+    def test_guides_distinguish_pistol_reload_and_optional_stereo_in_the_room(self):
+        for name, reload_title, weapons, room_title, setting, flat in (
+            ("README.txt", "MANUAL RELOAD", ("rifle", "bolt", "pistol"), "PRIVATE ROOM",
+             "Settings → Comfort → First person in the room", "stays flat"),
+            ("LEIA-ME.txt", "RECARGA MANUAL", ("fuzil", "ferrolho", "pistola"), "QUARTO PRIVADO",
+             "Ajustes → Conforto → Quarto em primeira pessoa", "tela plana"),
+        ):
+            text = (ROOT / "docs/player" / name).read_text(encoding="utf-8")
+            reload_text = text.split(f"\n{reload_title}\n", 1)[1].split("\n\n", 1)[0]
+            room = text.split(f"\n{room_title}\n", 1)[1].split("\n\n", 1)[0]
+            for term in weapons:
+                self.assertIn(term, reload_text)
+            self.assertIn(setting, room)
+            self.assertIn(flat, room)
+
     def test_ladder_modes_in_both_player_guides(self):
         for guide, terms in (
             ("README.txt", ("Settings → Experimental → Ladder placement", "Immersive (default)", "Stabilized", "Head aiming")),
@@ -152,9 +183,15 @@ class PlayerPackage(unittest.TestCase):
     def test_player_explains_one_sample_in_the_counter_and_both_guides(self):
         page = (ROOT / "tools/player/player.html").read_text(encoding="utf-8")
         help_text = page.split('id="fps-guide"', 1)[1].split("</details>", 1)[0]
-        for name, example in (("README.txt", "30 | 80 of 90"), ("LEIA-ME.txt", "30 | 80 de 90")):
-            self.assertIn(example, help_text)
-            self.assertIn(example, (ROOT / "docs/player" / name).read_text(encoding="utf-8"))
+        for name, title, example, rate, rounded in (
+            ("README.txt", "FPS WHILE PLAYING", "30 | 80 of 90", "per second", "rounded"),
+            ("LEIA-ME.txt", "FPS DURANTE O JOGO", "30 | 80 de 90", "por segundo", "arredondadas"),
+        ):
+            guide = (ROOT / "docs/player" / name).read_text(encoding="utf-8")
+            section = guide.split(f"\n{title}\n", 1)[1].split("\n\n", 1)[0]
+            for term in (example, rate, rounded):
+                self.assertIn(term, help_text)
+                self.assertIn(term, section)
 
     def test_player_guides_follow_the_headset_panel(self):
         files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")

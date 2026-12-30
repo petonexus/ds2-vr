@@ -161,8 +161,8 @@ The counter is off by default. It follows your head at the top right during firs
 Close the panel and wait one second. The counter hides in menus and starts a new reading when you return.
 Original counts stereo pairs from the game. Generated counts new frames made by Native Framegen.
 Submitted counts stereo frames the mod sent to OpenXR, including repeats. Hz is the reported refresh rate.
-With 30 | 80 of 90, the game produced 30 pairs in one second.
-Of the 90 frames submitted that second, 80 were generated.
+The numbers are rounded rates per second measured over the same interval.
+For example, 30 | 80 of 90 means 30 original pairs/s and 90 submitted frames/s, including 80 generated frames/s.
 Do not add Original and Generated. A newly generated frame can already use the latest original.
 With OFXR, Generated shows --. Press F6 to check the external layer's own output.
 
@@ -246,14 +246,17 @@ the wrist shows Caution in yellow in the warning range and Critical in red at ca
 The color uses your load before rounding.
 
 MANUAL RELOAD
-With manual reload on, press B to eject early. Hold left Grip at your hip. Bring the fresh magazine up
-under the gun. If the tip catches on the rim, lower it a little and line it up again. Release Grip at the
-opening and pull the bolt. Drawing the magazine back with Grip held keeps it in your hand.
+With manual reload on, press B to eject a detachable magazine early. Hold left Grip at your hip and
+bring the fresh magazine up under the gun. If the tip catches on the rim, lower it a little and line it up
+again. Drawing the magazine back with Grip held keeps it in your hand. Release Grip at the opening.
+On the rifle, pull the bolt. The pistol is ready as soon as the magazine is seated.
 
 PRIVATE ROOM
-Close the terminal and the mod panel to return to stereo. Look at the bed to see the available
-sleep times together. When the game highlights a single action, check the label by the bed
-or backpack. If several actions are in focus, follow the game's own prompts.
+In VR, check Settings → Comfort → First person in the room. With this off, the room stays flat.
+With it on, close the terminal and the mod panel and give stereo a moment to return. The picture
+may stay flat if the game's prompts disappear. Looking at the bed may show both sleep times together.
+When the game highlights a single action, check the label by the bed or backpack. If several actions
+are in focus, follow the game's own prompts.
 
 LADDER PLACEMENT
 In VR, open Settings → Experimental → Ladder placement. You can change modes during play.
@@ -326,7 +329,10 @@ the Alpha 2 preview (35e6e73), the Alpha 2.4 candidate (e9c15dd) and Alpha 2.4 (
 Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
 The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.
-You can stop after removal. Your saves, backups and settings stay in place.
+You can stop after removal. The Player keeps your saves, backups and settings file.
+Alpha 2.4 only recorded VR Controller Compatibility when it was on. Alpha 3 turns it on by default
+if that setting is missing. To keep it off, go to Home → Headset and controllers before playing,
+uncheck the option and click Save settings.
 If it shows Another DLL, stop. Leave the file in place and check which mod or build installed it.
 You can use the original Player if your build is missing from the list. Never overwrite an unknown DLL.
 
