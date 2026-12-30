@@ -263,6 +263,8 @@ holds down to 50% (at least 31 cm). Choose Measure to repeat or Default to retur
 Cancel keeps your previous measurement.
 To collect crystals, wait for the prompt. Even when standing still, reach down and out to one side with an
 open hand. Keep your other hand close to your body. Pause and repeat the reach to collect again.
+For a shorter reach, stop walking and finish slightly in front of you. Hold still for about a third
+of a second. While walking, extend your arm farther out to the side.
 To open the cargo list, start with your right hand open and empty in front of you. Move it behind your
 waist with fingers pointing back and pause briefly. Choose with the right stick and take the item with
 right Grip. Bring your hand forward to close the list.
@@ -275,7 +277,8 @@ If you feel no cue, bring the case forward and check for space before trying aga
 WRIST WEIGHT
 Look at your left wrist for the weight and capacity below the item count. When limits are available,
 the wrist shows Caution in yellow in the warning range and Critical in red at capacity or above.
-The color uses your load before rounding.
+The color uses your load before rounding. When space allows, a plus sign marks the excess in kg.
+At the exact limit the warning appears without an excess.
 
 STEERING THE BOARD
 Steer with the left stick. To try leaning, open Settings → Experimental → Lean to steer the board

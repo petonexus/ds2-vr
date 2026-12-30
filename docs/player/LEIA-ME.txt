@@ -264,6 +264,8 @@ de cada lado (mínimo de 36 cm) e se mantém até 50% (mínimo de 31 cm). Escolh
 ou Padrão para voltar a 45 cm por lado. Cancelar mantém a medida anterior.
 Para coletar cristais, espere aparecer a opção. Mesmo parado, estenda uma mão aberta para baixo e para
 o lado. Mantenha a outra junto ao corpo. Faça uma pausa e repita o gesto para coletar de novo.
+Se preferir um gesto mais curto, pare de andar. Deixe a mão um pouco à frente do corpo e segure
+a posição por cerca de um terço de segundo. Andando, estenda mais o braço para o lado.
 Para abrir a lista de carga, comece com a mão direita vazia e aberta à frente. Leve-a para trás da cintura
 com os dedos apontados para trás e pare um instante. Escolha com o analógico direito e pegue com o
 Grip direito. Traga a mão à frente para fechar a lista.
@@ -277,6 +279,8 @@ PESO NO PULSO
 Olhe para o pulso esquerdo e compare o peso com a capacidade abaixo da contagem de peças.
 Quando o jogo informa os limites, o pulso mostra Atenção em amarelo na faixa de aviso e Crítico
 em vermelho ao atingir a capacidade. A cor usa o peso antes do arredondamento.
+Se passar do limite, o sinal de + mostra o excesso em kg quando houver espaço. No limite exato,
+o aviso já aparece, sem o sinal de +.
 
 DIREÇÃO DA PRANCHA
 Use o analógico esquerdo para virar. No visor, abra Ajustes → Experimental → Inclinação na prancha
