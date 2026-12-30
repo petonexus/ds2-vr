@@ -314,8 +314,8 @@
           <div class="label" data-copy>Current stereo image</div>
           <dl>
             <dt data-copy>Configured render scale</dt><dd id="renderscale">—</dd>
-            <dt data-copy>DLSS input</dt><dd id="dlssinput">—</dd>
-            <dt data-copy>DLSS output per eye</dt><dd id="dlssoutput">—</dd>
+            <dt data-copy>Input resolution</dt><dd id="dlssinput">—</dd>
+            <dt data-copy>Output per eye</dt><dd id="dlssoutput">—</dd>
             <dt data-copy>Eye copy per eye</dt><dd id="eyecopy">—</dd>
             <dt data-copy>Color transfer</dt><dd id="transfer">—</dd>
             <dt data-copy>Pixel matched</dt><dd id="pixelmatch">—</dd>
@@ -875,7 +875,8 @@ function showImage(image, requestMs = 0) {
     views: t(reading.views === 1 ? '1 view' : '2 views'), scale: percent(reading.scale), hz: reading.hz
   }) : '';
   const dimensions = (width, height) => width + ' × ' + height;
-  const dlss = kind => {
+  // FSR and DLSS both publish these dimensions under the original dlss_* names.
+  const extent = kind => {
     const one = image?.single_input;
     if (kind === 'input' && one) return t('1 view') + ' · ' + dimensions(one.width, one.height);
     const left = image?.['dlss_' + kind + '_left'], right = image?.['dlss_' + kind + '_right'];
@@ -884,9 +885,9 @@ function showImage(image, requestMs = 0) {
   };
   const transfer = {linear:'Linear', pq_2020:'PQ / BT.2020', srgb_shader:'sRGB (shader)', srgb_hardware:'sRGB (hardware)'};
   $('renderscale').textContent = percent(image?.render_scale_percent);
-  $('dlssinput').textContent = dlss('input');
-  $('dlssoutput').textContent = dlss('output');
-  const size = dlss('input');
+  const size = extent('input');
+  $('dlssinput').textContent = size;
+  $('dlssoutput').textContent = extent('output');
   const current = [image?.eye_percent != null && t('Active scale · {scale}', {scale: percent(image.eye_percent)}),
     image?.pico_limit_percent && t('Temporary PICO limit · {scale}', {scale: percent(image.pico_limit_percent)}),
     size !== dash && t('Measured in game · {size}', {size})].filter(Boolean);

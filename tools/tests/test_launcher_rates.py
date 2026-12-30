@@ -1,5 +1,6 @@
 """The Dev launcher keeps timing, output dimensions and render scale independent. Games and displays are fakes."""
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -100,6 +101,18 @@ class Child(test_launcher.Folder):
                          [(72, 24), (72, 36), (80, 26.7), (90, 30), (120, 30)])
         held = advice.held({"20261228-111111": observations}, "mod", "light", 65)
         self.assertEqual((held["hz"], held["target"]), (72, 24))
+
+
+class ImageLabels(unittest.TestCase):
+    def test_the_same_extent_fields_serve_fsr_and_dlss(self):
+        # The legacy field names do not identify which upscaler actually rendered the pair.
+        web = test_launcher_page.web
+        labels = re.findall(r'<dt data-copy>([^<]+)</dt>\s*<dd id="dlss(?:input|output)">', web.PAGE.read_text(encoding="utf-8"))
+        pt = json.loads(web.PORTUGUESE.read_text(encoding="utf-8"))
+        self.assertEqual(len(labels), 2)
+        for label in labels:
+            for text in (label, pt[label]):
+                self.assertNotRegex(text.upper(), r"DLSS|FSR")
 
 
 @unittest.skipUnless(test_launcher_page.NODE, "the script of the page is run with node")
