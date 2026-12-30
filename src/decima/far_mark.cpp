@@ -133,10 +133,13 @@ std::optional<LookedAt> ReadLookedAt(const void* mode) noexcept {
     return looked;
 }
 
-std::size_t ReadMarkPlaces(Address keeper, std::span<std::array<float, 3>> places) noexcept {
+namespace {
+
+// An empty list is a valid baseline for a new mark. A failed read cannot establish one.
+std::optional<std::size_t> ReadMarkList(Address keeper, std::span<std::array<float, 3>> places) noexcept {
     Address list = 0;
     std::array<std::byte, kKeptStride * kKeptCount> kept{};
-    if (!keeper || !ReadMemory(keeper + kKept, list) || !list || !ReadMemory(list, kept)) return 0;
+    if (!keeper || !ReadMemory(keeper + kKept, list) || !list || !ReadMemory(list, kept)) return {};
     std::size_t count = 0;
     for (std::size_t mark = 0; mark < kKeptCount && count < places.size(); ++mark) {
         const auto* at = kept.data() + mark * kKeptStride;
@@ -148,12 +151,18 @@ std::size_t ReadMarkPlaces(Address keeper, std::span<std::array<float, 3>> place
     return count;
 }
 
+}  // namespace
+
+std::size_t ReadMarkPlaces(Address keeper, std::span<std::array<float, 3>> places) noexcept {
+    return ReadMarkList(keeper, places).value_or(0);
+}
+
 std::optional<Marks> ReadMarks(Address keeper, const std::array<double, 3>& place) noexcept {
-    Address list = 0;
-    if (!keeper || !ReadMemory(keeper + kKept, list) || !list) return {};
     std::array<std::array<float, 3>, kKeptCount> places{};
+    const auto count = ReadMarkList(keeper, places);
+    if (!count) return {};
     Marks marks;
-    marks.count = static_cast<unsigned>(ReadMarkPlaces(keeper, places));
+    marks.count = static_cast<unsigned>(*count);
     const auto apart = [&](const std::array<float, 3>& at) { return std::hypot(at[0] - place[0], at[1] - place[1], at[2] - place[2]); };
     if (marks.count) marks.nearest = *std::ranges::min_element(places.begin(), places.begin() + marks.count, {}, apart);
     return marks;

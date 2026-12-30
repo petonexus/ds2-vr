@@ -240,6 +240,9 @@ void Kept() {
     Check(decima::ReadMarkPlaces(At(keeper), places) == 2 && (places[0][1] == 203 || places[1][1] == 203), "and where each of them stands");
     Check(decima::ReadMarkPlaces(At(keeper), std::span(places).first(1)) == 1 && decima::ReadMarkPlaces(0, places) == 0, "as many as there is room for");
     Check(!decima::ReadMarks(0, place), "without the keeper nothing is known");
+    Put(keeper, 0x7620, Address{1});
+    Check(!decima::ReadMarks(At(keeper), place), "an unreadable list cannot establish an empty baseline for a compass mark");
+    Check(decima::ReadMarkPlaces(At(keeper), places) == 0, "an unreadable list still draws no marks");
 }
 
 }  // namespace
