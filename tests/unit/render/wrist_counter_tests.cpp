@@ -270,6 +270,15 @@ void LoadWarning(render::PanelUi& ui) {
     const unsigned critical = 13 + (pt ? 7u : 8u);  // Crítico / Critical
     Check(draw(kSpent, critical) != caution, "the upper limit turns the weight red");
     draw(kSpent, critical, false);
+    cargo.capacity = 288.6f;
+    cargo.weight = 290.9f;
+    const auto excess = draw(kSpent, critical + 6);  // +2.3 kg, also with a decimal comma
+    Check(draw(kSpent, critical + 6) == excess, "the same excess stays cached");
+    cargo.weight = std::nextafter(*cargo.capacity, 300.f);
+    draw(kSpent, critical);  // no misleading +0.0 kg
+    cargo.weight = std::nextafter(*cargo.capacity, 0.f);
+    draw(yellow, 13 + 7);  // the rounded numbers still look identical
+    cargo.capacity = 120.f;
     cargo.weight = 59.9f;
     draw(blue, 12);
     cargo.weight = 60.f;

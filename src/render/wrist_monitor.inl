@@ -287,22 +287,31 @@ bool PanelUi::WristOrders(std::string_view objective, const core::WristCargo& ca
                                    "   " + state_->T("R ", "D ") + piece(2);
         const auto mass = CargoMass(cargo.weight, language), limit = CargoMass(cargo.capacity, language);
         ImU32 ink = kCyan;
-        std::string_view warning;
-        if (mass != kMissingValue && limit != kMissingValue) {
-            const auto gauge = cargo.Gauge();
-            if (gauge == core::WeightGaugeState::Warning) {
-                ink = kYellow;
-                warning = state_->T("Caution", "Atenção");
-            } else if (gauge == core::WeightGaugeState::Over) {
-                ink = kSpent;
-                warning = state_->T("Critical", "Crítico");
-            }
+        std::string warning;
+        const auto gauge = mass != kMissingValue && limit != kMissingValue ? cargo.Gauge() : std::nullopt;
+        if (gauge == core::WeightGaugeState::Warning) {
+            ink = kYellow;
+            warning = state_->T("Caution", "Atenção");
+        } else if (gauge == core::WeightGaugeState::Over) {
+            ink = kSpent;
+            warning = state_->T("Critical", "Crítico");
         }
         Rule(list, {left, 0}, width, 92, kCyanLine);
         const float room = way.shown ? width - WayToGoal(list, medium, left + width, 139, way, language) : width;
         Put(list, regular, 34, {left, 98}, kText, FitPlain(regular, 34, pieces, room));
+        const auto kilos = mass + " / " + limit + " kg";
+        // At capacity the native gauge is already critical. Add the excess only if it
+        // rounds to a positive amount and leaves the full reading and direction intact.
+        if (gauge == core::WeightGaugeState::Over && *cargo.weight > *cargo.capacity) {
+            const auto extra = CargoMass(*cargo.weight - *cargo.capacity, language);
+            if (extra != kMissingValue && extra != CargoMass(0.f, language)) {
+                auto full = warning + "  +" + extra + " kg";
+                if (Measure(medium, 34, kilos).x + 20 + Measure(medium, 34, full).x <= room)
+                    warning = std::move(full);
+            }
+        }
         const float reserve = warning.empty() ? 0.f : Measure(medium, 34, warning).x + 20;
-        const auto weight = FitPlain(medium, 34, mass + " / " + limit + " kg", room - reserve);
+        const auto weight = FitPlain(medium, 34, kilos, room - reserve);
         Put(list, medium, 34, {left, 140}, ink, weight);
         if (!warning.empty()) Put(list, medium, 34, {left + Measure(medium, 34, weight).x + 20, 140}, ink, warning);
         if (shortcuts) {
