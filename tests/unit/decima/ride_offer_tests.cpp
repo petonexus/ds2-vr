@@ -388,6 +388,35 @@ void EveryInput() {
 
 // Y also picks up cargo and the backpack, hands over and refills water. None of those may begin with a hand that sweeps by.
 void Crystals() {
+    for (const unsigned other : {162u, 203u}) {  // fire mode, building angle
+        Inputs f;
+        f.Publish(179, 9);
+        f.Publish(other, 10);
+        Check(!f.Collects(), "a tap that also changes the fire mode or the building angle cannot collect");
+        Put(f.pad, Inputs::Chosen(other) + 0x4C, 11u);
+        Check(f.Collects(), "an unselected competing action leaves Y free");
+        const auto at = Inputs::Offer(other);
+        Put(f.pad, at + 1, std::uint8_t{8});
+        f.Choose(other);
+        Check(f.Collects(), "a selection from another page leaves Y free");
+        Put(f.pad, at + 1, std::uint8_t{9});
+        Put(f.pad, at + 0x16, std::uint8_t{1});
+        f.Choose(other);
+        Check(f.Collects(), "a disabled change leaves Y free");
+        Put(f.pad, at + 0x16, std::uint8_t{0});
+        Put(f.pad, at + 0x10, std::uint8_t{1});
+        Put(f.pad, at + 0x18, .5f);
+        f.Choose(other);
+        Check(!f.Collects(), "a long hold with a tap still competes for Y");
+        Put(f.pad, at + 0x17, std::uint8_t{0});
+        f.Choose(other);
+        Check(f.Collects(), "a long hold alone cannot fire on a short Y");
+        Put(f.pad, at + 0x18, .1f);
+        f.Choose(other);
+        Check(!f.Collects(), "a short hold can fire even without a tap");
+        Put(f.controller, 0x94 + 9 * 0x30 + other / 32 * 4, other / 32 == 179 / 32 ? 1u << (179 % 32) : 0u);
+        Check(f.Collects(), "an action missing from the current button mask leaves Y free");
+    }
     for (const unsigned other : {178u, 180u, 181u, 331u, 247u, 192u}) {
         Inputs f;
         f.Publish(179, 9);
@@ -458,7 +487,7 @@ void PickupOnARide() {
     auto other_piece = *piece;
     ++other_piece.ticket;
     Check(!decima::OnlyRidePickup(*offers, other_piece), "the same button now offers a different piece");
-    for (const unsigned other : {178u, 179u, 180u, 181u, 331u, 192u}) {
+    for (const unsigned other : {162u, 178u, 179u, 180u, 181u, 203u, 331u, 192u}) {
         Riding either;
         either.Publish(other, 10);
         const auto together = either.Offers();

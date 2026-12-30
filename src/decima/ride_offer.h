@@ -85,6 +85,7 @@ struct MechanicsOffers {
     unsigned action;
     bool whole = true;  // false when one after the first seven changed under the look: it is left out here
     std::uintptr_t pad = 0, controller = 0;  // the player's own, whose types this look has checked
+    bool shared_y = false;  // a change of firing mode or building angle could take the same short press
 };
 // What the pad has selected for one input function under the current page. `steady` turns false when that changed under the look.
 std::optional<SelectedInput> ReadInput(std::uintptr_t player, std::uintptr_t pad, std::uintptr_t controller, unsigned function,

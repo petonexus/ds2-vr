@@ -37,7 +37,7 @@ void Check(bool ok, const char* why) {
 }
 
 struct Game {
-    Block player = Block(0x5800), pad = Block(0x25140 + 200 * 0xD8), controller = Block(0x7600), actions = Block(8), page = Block(8);
+    Block player = Block(0x5800), pad = Block(0x25140 + 213 * 0xD8), controller = Block(0x7600), actions = Block(8), page = Block(8);
     decima::RideTables tables{100, 200, 300};
     Game() {
         Put(player, 0x56E0, At(pad));
@@ -74,6 +74,24 @@ void Offers() {
         Check(g.Says() == Refused, "and the same while the view stands on nothing");
     }
     g.Offer(169, 0x2C);
+    for (const unsigned other : {204u, 208u, 209u, 210u, 211u, 212u}) {  // building angle and the Higgs actions
+        g.Offer(other, 0x11);
+        Check(g.Says() == Ready, "a special action missing from the current button mask leaves X free");
+        g.List(other);
+        Check(g.Says() == None && g.Read()->other == other, "a second action on the same short X prevents a mark");
+        g.Offer(other, 0x11, true);
+        Check(g.Says() == Ready, "a disabled special action leaves X free");
+        g.Offer(other, 0x11, false, 3);
+        Check(g.Says() == Ready, "a special action of another page leaves X free");
+        g.Offer(other, 0x11);
+        const auto at = 0x25140 + other * 0xD8;
+        Put(g.pad, at + 0x10, std::uint8_t{1});
+        Put(g.pad, at + 0x18, .5f);
+        Check(g.Says() == Ready, "a long hold alone cannot fire on a short X");
+        Put(g.pad, at + 0x17, std::uint8_t{1});
+        Check(g.Says() == None, "a long hold with a tap still competes for X");
+        g.Offer(other, 0);
+    }
     for (const unsigned other : {163u, 168u, 173u, 191u, 192u, 194u, 198u}) {  // light, ride, ship, use, act, step up, rest
         g.Offer(other, 0x11);
         Check(g.Says() == None && g.Read()->other == other, "what shares the button keeps the mark away");

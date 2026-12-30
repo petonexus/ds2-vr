@@ -22,6 +22,8 @@ constexpr unsigned kMark = 169;
 // The others that the game's profile puts on X in the world: the sensor's light, getting on and off, the way to the ship, use, act, step
 // up, and rest. One that wants a hold does not mind the short press of a mark: each function counts the button for itself (0xEDFE10).
 constexpr std::array<unsigned, 7> kOthers{163, 168, 173, 191, 192, 194, 198};
+// Building angle and context-specific actions also bind X in the world when their page enables them.
+constexpr std::array<unsigned, 6> kSpecial{204, 208, 209, 210, 211, 212};
 constexpr float kLongHold = .3f;  // seconds, twice core::FarMark::kPress
 constexpr std::array<unsigned, 3> kWords{0x2C, 0x2D, 0x150};  // a mark, one on what has a sign already, and with a mark in the world
 
@@ -75,6 +77,17 @@ std::optional<MarkReading> ReadMarkOffer(Address player, const RideTables& table
         const auto other = ReadChosen(pad, function);
         if (!other) return {};
         if (other->words && other->page == mark->page && !other->waits) reading.other = function;
+    }
+    if (reading.listed && reading.words && !reading.other) {
+        for (const auto function : kSpecial) {
+            const auto other = ReadChosen(pad, function);
+            if (!other) return {};
+            if (other->words && other->page == mark->page && !other->refused && !other->waits &&
+                ButtonListed(controller, function, other->page)) {
+                reading.other = function;
+                break;
+            }
+        }
     }
     if (!ReadMemory(pad + kUpdating, updating) || updating) return {};
     const bool marks = std::ranges::find(kWords, reading.words) != kWords.end();

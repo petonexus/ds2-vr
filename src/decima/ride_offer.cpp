@@ -330,6 +330,21 @@ std::optional<RidePickup> ReadRidePickup(Address player, const RideTables& table
     return RidePickup{Field<unsigned>(record, 0x4C), Field<std::uint8_t>(record, 0x16) != 0, {at[0], at[1], at[2]}};
 }
 
+// The two other world actions on Y in the measured profile (S023). A disabled action or a long hold alone
+// cannot take the 120 ms press of either pickup. As for marking, allow at least 300 ms for a long hold.
+static bool SharesShortY(Address player, Address pad, Address controller) noexcept {
+    for (const unsigned function : {162u, 203u}) {
+        bool steady = true;
+        const auto other = ReadInput(player, pad, controller, function, steady);
+        if (!steady) return true;
+        if (!other || other->disabled) continue;
+        float seconds = 0;
+        if (!other->hold || other->tap || !ReadMemory(pad + Chosen(function) + 0x18, seconds) ||
+            !std::isfinite(seconds) || seconds < .3f) return true;
+    }
+    return false;
+}
+
 std::optional<MechanicsOffers> ReadMechanicsOffers(Address player, const RideTables& tables) noexcept {
     // Trials count on the first seven, so a look that catches one of them changing says nothing at all.
     constexpr std::size_t kFirst = 7;
@@ -346,6 +361,9 @@ std::optional<MechanicsOffers> ReadMechanicsOffers(Address player, const RideTab
         result.selected[i] = ReadInput(player, pad, controller, kInputFunctions[i].function, steady);
         if (!steady && i < kFirst) return {};
         result.whole = result.whole && steady;
+        if (result.selected[i] && ((action == 1 && result.selected[i]->function == 179) ||
+                                   (action == 14 && result.selected[i]->function == 247)))
+            result.shared_y = SharesShortY(player, pad, controller);
     }
     unsigned after = 0;
     if (!ReadMemory(pad + kUpdating, updating) || updating || !ReadMemory(controller + kAction, after) || after != action ||
@@ -355,7 +373,7 @@ std::optional<MechanicsOffers> ReadMechanicsOffers(Address player, const RideTab
 
 static const SelectedInput* ShortY(const MechanicsOffers& offers) noexcept {
     constexpr unsigned kY = 115;
-    if (!offers.whole) return nullptr;
+    if (!offers.whole || offers.shared_y) return nullptr;
     const SelectedInput* selected = nullptr;
     for (std::size_t i = 0; i < kInputFunctions.size(); ++i) {
         const auto& offer = offers.selected[i];
