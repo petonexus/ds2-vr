@@ -22,6 +22,7 @@
 #include "decima/player_meshes.h"
 #include "decima/truck_cabin.h"
 #include "ds2/battery_watch.h"
+#include "ds2/eyes.h"
 #include "ds2/find.h"
 #include "ds2/own_gear.h"
 #include "ds2/player_fit.h"
@@ -365,13 +366,16 @@ void OnVehicleCameraFade(live::Original<decima::VehicleCameraFade>& original, vo
     original(vehicle);
 }
 
-// The player of whom only the hands are to be seen, or nothing: on foot when he chose it, on a rope while he looks over his
-// shoulder, and in a jump or a climb that folds him. On the rope the raised arms bring the shoulders, the coat and its frame up to
-// the eyes, and they covered half of the view.
+// The option applies on foot and in the board rider's own stereo view. Looking back on a rope and folding during
+// a jump or climb can bring the shoulders up to the eyes, so those still hide the body even without the option.
 const void* HandsOnly(std::uint64_t now) {
     if (!g_in_sight.load(std::memory_order_relaxed) || AnotherCamera()) return nullptr;
-    if (PlayerFit().On(core::FitKey::GlovesOnly))
+    if (PlayerFit().On(core::FitKey::GlovesOnly)) {
         if (const auto* player = FootPlayer(now)) return player;
+        const auto* rider = PlayerEntity();
+        if (RidingBoard(reinterpret_cast<std::uintptr_t>(rider)) && !RideCamera() &&
+            GameEyes().Showing(now) == Drawn::Pair && !GameEyes().OnScreen()) return rider;
+    }
     return OnlyHands(now) ? PlayerEntity() : nullptr;
 }
 

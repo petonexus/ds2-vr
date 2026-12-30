@@ -26,7 +26,7 @@ constexpr std::array<FitRange, static_cast<std::size_t>(FitKey::Count)> kRanges{
     {"immersive_grenades", "Immersive grenades", "", "Grip to aim, trigger to throw. When on, swing and release Grip.", 0, 1, 1, 0, 0},
     {"wrist_always", "Wrist always shown", "", "When off, look at your wrist to see the display.", 0, 1, 1, 1, 0},
     {"motorcycle_seat_cm", "Motorcycle seat", "cm", "Adjust your eye height on the motorcycle", -20, 20, 1, -9, 0},
-    {"gloves_only", "Gloves only", "", "Hide your body on foot. Your hands stay visible.", 0, 1, 1, 0, 0},
+    {"gloves_only", "Gloves only", "", "Hide your body on foot and on the board. Your hands stay visible.", 0, 1, 1, 0, 0},
     {"magazine_on_b", "Eject only with B", "", "When off, an empty magazine drops automatically.", 0, 1, 1, 0, 0},
     {"climb_with_both", "Two hands on ledges", "", "Grip a ledge with both hands and pull down. Turn off to use one hand.", 0, 1, 1, 0, 0},
     {"throw_strength_percent", "Throw strength", "%", "At 100%, an immersive throw matches your hand speed.", 100, 300, 10, 210, 0},

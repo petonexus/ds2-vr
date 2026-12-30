@@ -37,7 +37,7 @@ SETTINGS = [dict(zip(("key", "group", "least", "most", "step", "standard", "deci
      "Grip to aim, trigger to throw. When on, swing and release Grip."),
     ("wrist_always", HANDS, 0, 1, 1, 1, 0, "", "Wrist always shown", "When off, look at your wrist to see the display."),
     ("motorcycle_seat_cm", COMFORT, -20, 20, 1, -9, 0, "cm", "Motorcycle seat", "Adjust your eye height on the motorcycle"),
-    ("gloves_only", HANDS, 0, 1, 1, 0, 0, "", "Gloves only", "Hide your body on foot. Your hands stay visible."),
+    ("gloves_only", HANDS, 0, 1, 1, 0, 0, "", "Gloves only", "Hide your body on foot and on the board. Your hands stay visible."),
     ("magazine_on_b", GEAR, 0, 1, 1, 0, 0, "", "Eject only with B", "When off, an empty magazine drops automatically."),
     ("climb_with_both", HANDS, 0, 1, 1, 0, 0, "", "Two hands on ledges", "Grip a ledge with both hands and pull down. Turn off to use one hand."),
     ("throw_strength_percent", GEAR, 100, 300, 10, 210, 0, "%", "Throw strength", "At 100%, an immersive throw matches your hand speed."),
