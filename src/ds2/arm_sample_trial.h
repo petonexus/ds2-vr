@@ -6,6 +6,7 @@
 #include "core/barrel_hold.h"
 #include "core/hand_curl.h"
 #include "core/ladder_hold.h"
+#include "core/magazine_fit.h"
 #include "core/throw_motion.h"
 #include "decima/gun_aim.h"
 #include "ds2/arm_retarget.h"
@@ -103,7 +104,9 @@ public:
     // each hand that can hold it.
     bool Observe(const decima::ArmPoseSample& pose, const ArmAnchor& anchor, std::array<bool, 2> holding, std::uint64_t now,
                  Equipment weapon = {}, ArmView view = ArmView::OnFoot, std::optional<Lever> lever = {},
-                 const std::array<std::optional<core::Pose>, 2>& handles = {});
+                 const std::array<std::optional<core::Pose>, 2>& handles = {},
+                 const std::optional<core::MagazineReading>& magazine = {});
+    bool carrying_magazine() const { return magazine_; }
     std::uint64_t id() const { return id_; }
     std::uint64_t until() const { return until_; }  // each sample moves it
     const ArmTrialReport& report() const { return report_; }
@@ -160,6 +163,7 @@ private:
     float on_bolt_ = 0;               // how far the drawn hand has come from its controller to the bolt
     float bolt_slide_ = 0;
     bool magazine_ = false;
+    core::MagazineFit magazine_fit_;
     std::optional<float> fore_end_;  // separation along the gun when the support closed
     std::optional<core::Vec3> support_line_;  // in the right hand's axes: the barrel, or where the hand closed on a handle beside it
     SupportHolds holds_;                    // of every long gun aimed so far, for as long as the mod runs

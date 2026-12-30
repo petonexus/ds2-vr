@@ -433,6 +433,51 @@ void FingersCloseRoundAMagazine() {
     Check(f.trial.report().current->curls[0].index < .05f, "the finger is his again after it");
 }
 
+void MountedMagazineMovesOnlyTheDrawnWrist() {
+    Fixture f;
+    const ds2::Equipment gun{1, decima::WeaponGrip::LongGun, false, 158, true};
+    const core::Pose room{core::FromAxes(f.anchor.right, f.anchor.up, f.anchor.back), f.anchor.eyes};
+    const core::Pose right{{.70710678f, 0, 0, .70710678f}, {.08f, -.2f, -.32f}};
+    f.input.grips[1] = right;
+    f.input.grips[0] = core::Pose{{}, {-.22f, -.65f, -.12f}};
+    f.Frame({}, gun);
+    f.input.magazine = true;
+    f.input.curls[0].grip = 1;
+    f.Frame({}, gun);
+    const auto hand = core::MagazineMotion::Contact{{}, true}.DrawGrip(true, right);
+    f.input.grips[0] = hand;
+    for (int i = 0; i < 30; ++i) f.Frame({}, gun);
+    const auto before = *f.trial.report().current;
+    Check(before.arms[0] && before.arms[1] && before.grips[0], "both wrists available to compare");
+    const auto spare = core::Placed(room, hand);
+    auto seat = spare;
+    seat.position.z += .06f;
+    for (int i = 0; i < 20; ++i) {
+        f.input.tick += 10;
+        Check(f.trial.Submit(f.input, f.input.tick) == ds2::ArmPacketReply::Accepted, "hold the same grip at the stop");
+        const core::MagazineReading reading{1, f.input.tick, seat, spare};
+        Check(f.trial.Observe(f.pose, f.anchor, {}, f.input.tick, gun, ds2::ArmView::OnFoot, {}, {}, reading), "solve the fitted grip");
+    }
+    const auto& after = *f.trial.report().current;
+    Check(after.arms[0] && after.arms[1] && after.arms[0]->ik.solved_wrist.z > before.arms[0]->ik.solved_wrist.z + .04f,
+          "the wrist carrying the spare follows the measured mount");
+    Check(after.grips[0] && f.trial.grips()[0] &&
+          core::Length(after.arms[1]->ik.solved_wrist - before.arms[1]->ik.solved_wrist) < .001f &&
+          core::Length(f.trial.grips()[0]->position - hand.position) == 0 &&
+          core::Length(*after.grips[0] - *before.grips[0]) < .001f, "the aiming wrist, input and gesture palm stay put");
+    f.input.grips[0].reset();
+    f.input.tick += 10;
+    Check(f.trial.Submit(f.input, f.input.tick) == ds2::ArmPacketReply::Accepted, "lost hand between evaluations");
+    f.input.grips[0] = hand;
+    f.input.tick += 10;
+    Check(f.trial.Submit(f.input, f.input.tick) == ds2::ArmPacketReply::Accepted, "hand returns still closed");
+    const core::MagazineReading fresh{1, f.input.tick, seat, spare};
+    Check(f.trial.Observe(f.pose, f.anchor, {}, f.input.tick, gun, ds2::ArmView::OnFoot, {}, {}, fresh), "observe the returning hand");
+    const auto& back = f.trial.report().current->arms[0];
+    Check(back && core::Length(back->ik.solved_wrist - before.arms[0]->ik.solved_wrist) < .001f,
+          "a single fresh reading cannot reapply a fit from before tracking loss");
+}
+
 void ALongGunTakesTheHandFartherAlongTheBarrel() {
     for (const auto kind : {decima::WeaponGrip::LongGun, decima::WeaponGrip::Pistol}) {
         const bool long_gun = kind == decima::WeaponGrip::LongGun;
@@ -648,6 +693,7 @@ int main(int argc, char** argv) {
     FingersCloseOnTheBoltWithTheGrip();
     AHeavyGunIsSteeredFromWhereHeHeldIt();
     FingersCloseRoundAMagazine();
+    MountedMagazineMovesOnlyTheDrawnWrist();
     ALongGunTakesTheHandFartherAlongTheBarrel();
     ALauncherWithoutAKnownPlaceLeavesTheHandAtItsController();
     BothHandsSteadyTheLauncher();

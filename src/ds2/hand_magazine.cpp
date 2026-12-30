@@ -69,6 +69,45 @@ std::uint64_t g_seen_at = 0;
 MagazineStep g_last = MagazineStep::None;
 std::array<unsigned, kSteps.size()> g_count{};
 
+core::Pose InFrame(const decima::BodyFrame& base, const decima::BodyFrame& part) {
+    return {core::FromAxes(base.Direction(part.right), base.Direction(part.forward), base.Direction(part.up)), base.Point(part.position)};
+}
+
+// Read only on the weapon update, while the game owns the validated pair of loose entities. Only the poses cross threads.
+struct MagazineMount {
+    std::uintptr_t weapon = 0, behavior = 0;
+    std::array<std::uintptr_t, 2> pieces{};
+    std::uint64_t cycle = 0;
+    core::Pose socket{};
+    std::optional<decima::BodyFrame> gun, spare;
+
+    void Observe(const decima::GunMagazine& read, MagazineStep step, bool held, std::uint64_t now) {
+        if (step == MagazineStep::Drop || weapon != read.weapon || behavior != read.behavior || pieces != read.loose) *this = {};
+        gun.reset();
+        spare.reset();
+        if (cycle && step == MagazineStep::Take) cycle = now;  // a spare put back at the hip can be taken again
+        const bool drop = step == MagazineStep::Drop;
+        if (!drop && (!cycle || !held || step != MagazineStep::None)) return;
+        const auto id = read.loose[drop ? 0 : 1];
+        const auto piece = decima::ReadLooseMagazine(id);
+        if (!piece || !piece->visible || piece->motion != 2) return;  // only while attached
+        const auto here = decima::ReadEntityFrame(reinterpret_cast<const void*>(read.weapon));
+        const auto part = decima::ReadEntityFrame(reinterpret_cast<const void*>(id));
+        if (!here || !part) return;
+        if (drop) {
+            socket = InFrame(*here, *part);
+            if (!(core::Length(socket.position) < 1.f)) return;
+            weapon = read.weapon;
+            behavior = read.behavior;
+            pieces = read.loose;
+            cycle = now;
+        } else {
+            gun = here;
+            spare = part;
+        }
+    }
+} g_mount;
+
 void Do(MagazineStep step, const decima::GunMagazine& gun, std::uintptr_t player) {
     // Before the call, a few times in a reload: a game that ends here says where.
     g_host->log((std::string("hand magazine: ") + kSteps[static_cast<std::size_t>(step)] + ", " + std::to_string(gun.loaded) + " loaded").c_str());
@@ -131,6 +170,9 @@ void OnGunUpdate(live::Original<decima::GunUpdate>& original, void* behaviour, f
         g_seen_at = now;
         g_by_hand = by_hand;
         held = g_magazine.place() == MagazinePlace::Hand;
+        if (gun->id == 158 && by_hand && here && read->loose[0] && read->loose[1])
+            g_mount.Observe(*read, step, held, now);
+        else if (g_mount.cycle) g_mount = {};
         if (step == MagazineStep::None && !held) return;
         if (step != MagazineStep::None) {
             g_last = step;
@@ -164,6 +206,12 @@ std::string Report() {
     json.Add("ok", true).Add("available", out && Available()).Add("checked", g_on.load()).Add("optics", g_optics.load())
         .Add("optics_back", g_optics_back.load());
     if (!out) return json.Text();
+    if (g_mount.gun && g_mount.spare) {
+        const auto held = InFrame(*g_mount.gun, *g_mount.spare);
+        const auto turn = core::Multiply(core::Conjugate(g_mount.socket.orientation), held.orientation);
+        json.Add("mount_error_mm", 1000.f * core::Length(held.position - g_mount.socket.position))
+            .Add("mount_rotation_cos", 2.f * turn.w * turn.w - 1.f);
+    }
     std::string pieces = "[";
     for (const auto entity : g_seen->loose) {
         if (pieces.size() > 1) pieces += ", ";
@@ -220,6 +268,7 @@ void StopHandMagazine() {
     g_on = false;
     const std::lock_guard lock(g_lock);
     g_magazine = {};
+    g_mount = {};
     g_hidden = {};
     g_heard = 0;
     g_heard_gun = 0;
@@ -246,6 +295,13 @@ bool DescribeHandMagazine(core::Json& reply, std::uintptr_t gun) {
 bool MagazineAway() {
     const std::lock_guard lock(g_lock);
     return Available() && g_magazine.place() != MagazinePlace::In;
+}
+
+std::optional<core::MagazineReading> MagazineInBody(std::uintptr_t gun, const decima::BodyFrame& body) {
+    const std::lock_guard lock(g_lock);
+    if (gun != g_mount.weapon || !g_mount.gun || !g_mount.spare || g_magazine.place() != MagazinePlace::Hand) return {};
+    return core::MagazineReading{g_mount.cycle, g_seen_at, core::Placed(InFrame(body, *g_mount.gun), g_mount.socket),
+                                 InFrame(body, *g_mount.spare)};
 }
 
 bool HandMagazineCommand(std::string_view request, char* answer, std::size_t size) {
