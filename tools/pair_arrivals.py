@@ -284,6 +284,7 @@ def summary(statuses, after=0):
     uncertain = []
     clocks, hitches, jumps = collections.defaultdict(list), [], []
     gaps = missing = 0
+    previous = None
     for (period_ns, rate), pairs, batch in stretches(statuses, after, uncertain):
         all_pairs.extend(pairs)
         missing += lost(pairs)
@@ -296,7 +297,14 @@ def summary(statuses, after=0):
         if durations and period_ns > 0:
             counts.update(round(us * 1000 / period_ns) for us in durations)
             if rate > 0:
+                # A new limit starts a new batch. Its first poll can still cover the time
+                # a panel was open. Carry the previous poll for gameplay_links only.
+                if previous is not None and session(previous) == session(batch[0]):
+                    last = (previous.get("pair_load") or {}).get("last_pair")
+                    if last is None or last < pairs[0].number:
+                        batch = [previous, *batch]
                 clocks[period_ns, rate].append((steps, batch))
+        previous = batch[-1]
     pace = []
     for (period_ns, rate), stretches_at_rate in clocks.items():
         # Use the active pair limit even at 72 Hz, where either 2 or 3 refreshes are normal.

@@ -81,6 +81,33 @@ class PairArrivals(unittest.TestCase):
         rows = [a, a | {"panel": True}, a, b]
         self.assertEqual(pair_arrivals.summary(rows)["pace"][0]["display_windows"]["complete"], 0)
 
+    def test_a_new_pair_limit_cannot_hide_a_panel_at_the_previous_poll(self):
+        before = self.displays([]) | {"pair_limit_hz": 0}
+        closed = self.displays([125000] * 16)
+        closed["pair_load"]["last_pair"] = 18
+        later = self.displays([125000] * 25)
+        for marker in ({"panel": True}, {"first_person": False}):
+            with self.subTest(marker=marker):
+                rows = [before | marker, closed]
+                pace, = pair_arrivals.summary(rows)["pace"]
+                self.assertEqual(pace["observed"], 16)  # the raw trace is still useful
+                self.assertEqual(pace["display_windows"]["complete"], 0)
+                windows = pair_arrivals.summary([*rows, later])["pace"][0]["display_windows"]
+                self.assertEqual((windows["complete"], windows["after_pair"]), (1, 18))
+        windows = pair_arrivals.summary([before, closed])["pace"][0]["display_windows"]
+        self.assertEqual(windows["two_seconds_at_most_8_each"], 1)
+
+    def test_a_panel_in_another_session_does_not_hide_a_real_slowdown(self):
+        before = self.displays([], panel=True) | {"pair_limit_hz": 0}
+        slow = self.displays([125000] * 16)
+        slow["pair_load"]["last_pair"] = 18
+        reopened = slow | {"pair_path": {"xr_session_generation": 2}}
+        restarted = self.displays([125000] * 16)
+        before_reset = self.displays([125000] * 20, panel=True) | {"pair_limit_hz": 0}
+        for rows in ([before, reopened], [before_reset, restarted]):
+            windows = pair_arrivals.summary(rows)["pace"][0]["display_windows"]
+            self.assertEqual(windows["two_seconds_at_most_8_each"], 1)
+
     def test_a_gap_can_follow_a_jump_by_two_intervals_while_the_game_keeps_presenting(self):
         # Three unseen pairs. The linked interval spans 120 ms on the game's clock. Each Present is 30 ms apart.
         rows = [[30000, 14000, 40000, seen] for seen in (90000, 0, 0, 0, -10000, -12000, 83000, 290000)]
