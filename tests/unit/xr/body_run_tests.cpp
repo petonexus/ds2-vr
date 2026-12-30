@@ -620,6 +620,72 @@ void Lost() {
     }
 }
 
+constexpr auto kPack = R"(, "hands": ["free", "free"], "bare": true, "backpack": true)";
+
+void BraceInStride() {
+    for (const unsigned ms : {8u, 11u, 33u}) for (const bool run : {false, true}) for (const float up : {-.28f, -.39f, -.24f}) {
+        const bool spread = up == -.28f;
+        Rig r(kPack);
+        r.ms = ms;
+        r.Walk(1);
+        r.swings = run;
+        r.For(1500);
+        Check(r.running == run && !r.body.arms_open() && Triggers(r.game) == std::pair{0, 0}, "ordinary strides need no brace");
+        r.Clear();
+        r.body.TakeTicks();
+        r.place = [spread, up](std::size_t side) {
+            const float sign = side ? 1.f : -1.f;
+            return spread ? core::Vec3{sign * .56f, up, -.05f} : core::Vec3{sign * .16f, up, -.03f};
+        };
+        if (!spread) {
+            r.hands.input.left.squeeze = 1;
+            r.Step();
+            const auto left = r.body.TakeTicks();
+            Check(left.left.Any() && !left.right.Any(), "only the glove that found the left strap clicks");
+            r.hands.input.right.squeeze = 1;
+            r.Step();
+            const auto right = r.body.TakeTicks();
+            Check(right.right.Any() && !right.left.Any(), "the other strap clicks independently");
+        } else {
+            r.For(70);
+            Check(!r.body.arms_open() && Triggers(r.game) == std::pair{0, 0}, "passing through on the way up does not brace");
+        }
+        r.For(120);
+        Check(r.body.arms_open() == spread, "only spread arms request support without grips");
+        r.game.firearm = R"(, "hands": ["strap", "strap"], "backpack": true)";
+        for (unsigned t = 0; t < 1600; t += ms) {
+            r.Step();
+            Check(Triggers(r.game) == std::pair{255, 255}, "both ways brace on every stride before any warning");
+        }
+        const auto kept = r.body.TakeTicks();
+        Check(!kept.left.Any() && !kept.right.Any(), "no pulsing while holding on");
+        Check(r.running == run && r.body.arms_run() == run && !r.all, "bracing neither toggles the run nor jumps, strikes or removes the pack");
+        r.game.nearby = "[true, false]";
+        r.Step();
+        Check(Triggers(r.game) == std::pair{0, 0}, "nearby cargo takes priority on that very frame");
+        r.hands.input.left.squeeze = r.hands.input.right.squeeze = 0;
+        r.place = {};
+        r.game.nearby = "[false, false]";
+        r.For(100);
+        Check(!r.body.arms_open() && Triggers(r.game) == std::pair{0, 0}, "lowering the hands releases the brace");
+    }
+}
+
+void LetGoOutOfSight() {
+    Rig r(kPack);
+    r.Walk(1);
+    r.swings = true;
+    r.For(1500);
+    r.place = [](std::size_t i) { return core::Vec3{i ? .16f : -.16f, -.39f, -.03f}; };
+    r.hands.input.left.squeeze = r.hands.input.right.squeeze = 1;
+    r.For(900);
+    Check(r.running && r.body.arms_run() && Triggers(r.game) == std::pair{255, 255}, "braced in a run");
+    r.lost[1] = true;
+    r.hands.input.right.squeeze = 0;
+    r.For(500);
+    Check(!r.running && Triggers(r.game) == std::pair{0, 0}, "an unseen hand letting go cannot keep the run or both triggers");
+}
+
 // His own run, jump and run again. The wind-up before the throw is no end of the run, and neither is the landing.
 void OverAJump() {
 #ifdef DS2VR_WITH_REPLAYS
@@ -628,7 +694,7 @@ void OverAJump() {
         // How long the game says nothing of a run once he is up, as in a jump off a ledge, and whether the left hand is out of sight
         // for a moment as it comes down.
         for (const auto& [silent, blind] : {std::pair{0u, false}, {600u, false}, {1200u, false}, {0u, true}}) {
-            Rig rig;
+            Rig rig(kPack);
             rig.ms = ms;
             const auto began = rig.now;
             std::size_t row = 0;
@@ -650,6 +716,7 @@ void OverAJump() {
                     jumped = rig.now;
                     Check(rig.running && rig.presses == 1, "he still runs as he leaves the ground, " + std::to_string(ms) + " ms a frame");
                 }
+                Check(!rig.body.arms_open(), "running, jumping and landing do not spread both arms for balance");
             }
             Check(jumped && rig.running && rig.presses == 1, "and runs on, by the one press that began it: " + std::to_string(rig.presses) + " after " + std::to_string(silent) + (blind ? " blind" : ""));
             rig.place = {};
@@ -710,6 +777,8 @@ void OverAJump() {
 }  // namespace
 
 int main() {
+    BraceInStride();
+    LetGoOutOfSight();
     Runs();
     OverAJump();
     OnlyWithTheStick();

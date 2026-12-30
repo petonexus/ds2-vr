@@ -44,6 +44,13 @@ public:
     unsigned holding() const { return holding_; }
 
 private:
+    // Lower on the chest a running hand is less precise. Keep the extra reach close to the body, clear of the
+    // fists that closed 36 cm down and 6 cm ahead, or 43 cm down and 4 cm ahead.
+    static bool LowGrip(const FromEyes& at, const HandCurl& curl) {
+        return curl.index < kOpen && at.out >= .06f && at.out <= .28f && at.up >= -.41f && at.up < -.35f &&
+               at.ahead >= -.10f && at.ahead <= .05f;
+    }
+
     struct Hand {
         bool open = false, on = false;
         std::uint64_t known = 0;  // when the game last had it empty or on the strap
@@ -53,11 +60,15 @@ private:
         constexpr float kFist = .6f, kStrikes = .08f;  // the last: how far from its place a closed fist strikes
         auto& hand = hands_[side];
         if (strap) hand.known = now;
-        if (taken || now > hand.known + kKeepMs) hand.on = false;
-        if (!sign.grip || !head || !axes_) return hand.on;  // out of sight, and nothing says that it let go
+        // The grip can report a release even out of sight. Only an opening in view arms the next catch.
+        if (taken || now > hand.known + kKeepMs || sign.curl.grip <= kOpen) hand.on = false;
+        if (!sign.grip || !head || !axes_) return hand.on;
         const auto at = PlaceOf(*head, *axes_, sign.grip->position, side);
-        if (sign.curl.grip <= kOpen) hand.open = true, hand.on = false;
-        else if (hand.open && sign.curl.grip >= kClosed) hand.open = false, hand.on = strap && !taken && There(at);
+        if (sign.curl.grip <= kOpen) hand.open = true;
+        else if (hand.open && sign.curl.grip >= kClosed) {
+            hand.open = false;
+            hand.on = strap && !taken && (There(at) || LowGrip(at, sign.curl));
+        }
         if (sign.curl.index >= kFist && !falls && !There(at, kStrikes)) hand.on = false;
         return hand.on;
     }

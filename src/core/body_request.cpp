@@ -417,6 +417,8 @@ static bool FreeForStraps(std::string_view reply) {
 
 bool StrapsClear(std::string_view reply) {
     if (ActionAnswer(reply, "\"backpack\": ") == false || !ClearForHands(reply)) return false;
+    const auto offered = CargoOffered(reply);
+    if (offered[0] || offered[1]) return false;  // the prompt may precede the hand coming near
     return reply.find("\"hands\": ") == reply.npos || FreeForStraps(reply);
 }
 

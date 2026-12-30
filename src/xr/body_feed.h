@@ -288,7 +288,7 @@ public:
     // What the game says of the turbo of the board under him, or nothing off the board.
     void SetBoardTurbo(std::optional<core::BoostWord> word) { turbo_word_ = word; }
     // Whether the player runs now because his arms do. A run by the click of the stick is not theirs.
-    bool arms_run() const { return run_pushed_ && (arm_run_.running() || run_carry_.on()) && run_word_ && run_word_->running; }  // whoever began it
+    bool arms_run() const { return run_pushed_ && (arm_run_.running() || run_carry_.on() || moves_.keeps_run) && run_word_ && run_word_->running; }
     // Keep the stronger pulse on each hand, including reload travel and catching the cab lever or the handlebar.
     PerHand<core::Tick> TakeTicks() {
         const auto [left, right] = ears_.TakeTicks();
@@ -328,6 +328,7 @@ private:
     void HoldMagazine(Step& s);
     void Run(Step& s);
     void Move(Step& s);
+    void PressRun(Step& s);
     void TouchWatchOffFoot(const Step& s, const std::optional<core::Pose>& head);
     void TouchWatchOnScreen(Step& s);
     void PressMoves(Step& s) const;

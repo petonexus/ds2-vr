@@ -113,20 +113,36 @@ void BodyFeed::Move(Step& s) {
     const bool shakes = m.shake.Shakes(s.located);
 
     // Gloves that hold the straps, but not those of hands that shake.
-    m.straps.Follow(s.located, head, axes, hands, {hand_uses_[0] == core::HandUse::Strap, hand_uses_[1] == core::HandUse::Strap},
+    const auto before = m.straps.holding();
+    m.straps.Follow(s.located, head, axes, hands, at_straps_,
                     backpack_ && !armed_ && !grenade_ && !breath && !s.guarding, m.pack.taking() || shakes, correction_ || s.previous_warning);
     // The game asks for the strap of one side by its own button, and the prompt names the grip of that hand (ds2/prompt_icons.cpp).
     m.steadies = (m.steadies | (s.previous_warning ? 3u : 0u)) & m.straps.holding();
-    s.moves |= m.steadies != 0;
 
-    // Both arms spread as on a tightrope hold both straps while he loses his balance. It never begins without the game's word on that.
-    // Taking the backpack off opens the arms as well: while that runs, this does not.
-    if (m.open_arms.Follow(s.located, head, axes, hands, correction_ || s.previous_warning || lean_.side(),
-                           backpack_ && light && !armed_ && !fights && !breath && !s.guarding && !m.pack.taking() && !shakes &&
-                               !m.hop.InAir(s.located) && !arm_jump_.InAir(s.located))) {
-        s.moves = true;
-        s.swinging = true;  // these hands strike nobody
+    // On the move either gesture holds both straps before the first warning. A fist pumping in a run does neither.
+    const bool moving = !Rests(s.sticks.left) || s.runs;
+    const bool balance = backpack_ && empty && !fights && !breath && !s.guarding && !m.pack.taking() && !shakes &&
+                         !m.hop.InAir(s.located) && !arm_jump_.InAir(s.located) && !by_cargo &&
+                         (hands[0].free || at_straps_[0]) && (hands[1].free || at_straps_[1]);
+    const bool spread = m.open_arms.Follow(s.located, head, axes, hands, correction_ || s.previous_warning || lean_.side(), moving, balance);
+    m.keeps_run = false;
+    if (balance) {
+        const auto grips = [&](std::size_t i) {
+            const auto& input = i ? s.controllers.input.right : s.controllers.input.left;
+            return (m.straps.holding() & (1u << i)) && input.active && !input.squeeze_inactive && !input.trigger_inactive &&
+                   hands[i].curl.index < core::StrapGloves::kOpen;
+        };
+        const unsigned caught = (grips(0) ? 1u : 0u) | (grips(1) ? 2u : 0u);
+        s.caught_straps = caught & ~before;
+        if (s.caught_straps) m.caught_at = s.located;
+        s.braced = spread || (moving && caught == 3);
+        // The first hand can stop swinging a little before the second. Neither gesture may start a run by itself.
+        const bool joining = caught && m.caught_at && s.located >= m.caught_at && s.located - m.caught_at <= 250;
+        m.keeps_run = run_pushed_ && run_press_.ours() && run_word_ && run_word_->running && !run_word_->crouched &&
+                      (m.open_arms.spreading() || s.braced || joining);
     }
+    s.moves |= s.braced || s.caught_straps || m.steadies;
+    s.swinging |= s.braced;  // these hands strike nobody
 
     // The care action, by both hands at the base of the pod. Asking makes the game offer it, so it is asked only while they hold
     // there, or while the game keeps both hands busy, which can be this action after a menu.
@@ -164,7 +180,9 @@ void BodyFeed::Move(Step& s) {
     if ((out & ~std::exchange(m.pressed, out)) || touched) walking_ticks_ = {core::Tick{.35f, 25}, core::Tick{.35f, 25}};
 
     // Collect, by an open hand that is held low and out while he walks. Only that hand feels it, so this is no part of `out`.
-    if (m.low.Follow(s.located, head, axes, hands, !Rests(s.sticks.left), collects_, gathers && !by_cargo)) s.pad.keys.buttons |= core::kPadY;
+    // A brace can dip into the first three centimetres of the collection zone. Count the hold only after release.
+    if (m.low.Follow(s.located, head, axes, hands, !Rests(s.sticks.left), collects_, gathers && !by_cargo && !s.braced))
+        s.pad.keys.buttons |= core::kPadY;
     if (const auto side = m.low.took()) walking_ticks_[*side] = {.35f, 25};
 }
 

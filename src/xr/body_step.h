@@ -53,6 +53,8 @@ struct BodyFeed::Step {
     bool against = false;      // the arms go against each other as in a run: only one that is stretched out strikes
     bool swinging = false;     // the hands do something else, so they do not strike
     bool runs = false;         // and the player runs with them
+    bool braced = false;       // both straps, by open arms or by the grips
+    unsigned caught_straps = 0;  // newly closed hands, for one tick each after the arms reply
     bool left_pressed = false, carrying = false, waits = false, seated = false, reload = false, reload_requested = false;
     bool awaiting_reload = false, reload_guard = false;
 

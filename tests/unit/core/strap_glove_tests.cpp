@@ -117,6 +117,20 @@ void OneHand() {
     Check(!p.Run(500), "until it opens");
 }
 
+void AtTheChest() {
+    for (const unsigned ms : {8u, 11u, 33u}) {
+        Player p;
+        p.ms = ms;
+        for (std::size_t side = 0; side < 2; ++side) p.Put(side, {16, -39, 3});
+        p.Close(kGrip);
+        Check(p.Run(ms) == 3, "the lower chest is in reach with a relaxed index finger");
+        Player low;
+        for (std::size_t side = 0; side < 2; ++side) low.Put(side, {16, -39, 3});
+        low.Close(kFist);
+        Check(!low.Run(100), "a running fist there is not a grip");
+    }
+}
+
 void WhatEndsIt() {
     Player off;
     off.Take(kHolds[0]);
@@ -141,6 +155,7 @@ void WhatEndsIt() {
 }  // namespace
 
 int main() {
+    AtTheChest();
     HisHolds();
     HisFights();
     OneHand();

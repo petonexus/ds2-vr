@@ -29,6 +29,8 @@ struct BodyMoves {
     core::StrapGloves straps;
     unsigned steadies = 0;  // hands that closed on a strap while he lost his balance, or had it then, until they open
     core::OpenArms open_arms;
+    std::uint64_t caught_at = 0;  // allow the second grip to join the first in a run
+    bool keeps_run = false;
     core::ShakeFree shake;
     bool clung = false;  // the last arms reply: something holds him
     core::CareHold care;

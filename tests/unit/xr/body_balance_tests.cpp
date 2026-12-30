@@ -1,0 +1,115 @@
+// The same hands take straps, remove the pack, fight and reach behind for cargo.
+#include "body_moves_fixture.h"
+
+namespace {
+
+void WidePull() {
+    Rig p;
+    p.c.input.left.stick_y = 1;
+    for (std::size_t i = 0; i < 2; ++i) {
+        p.Put(i, .15f, -.26f, .03f);
+        p.Close(i, 1);
+    }
+    p.Run(350);
+    Check(p.triggers == std::pair{255, 255} && !(p.all & core::kPadY), "holding both straps keeps the pack on");
+    for (int n = 1; n <= 22; ++n) {
+        for (std::size_t i = 0; i < 2; ++i) p.Put(i, .15f + .017f * static_cast<float>(n), -.32f, .03f);
+        p.Frame1();
+    }
+    p.Run(350);
+    Check(!p.feed.arms_open() && (p.all & core::kPadY) && p.triggers == std::pair{0, 0}, "a wide pull still takes the pack off");
+}
+
+void GiveWay() {
+    Rig p;
+    p.c.input.left.stick_y = 1;
+    for (std::size_t i = 0; i < 2; ++i) p.Put(i, .53f, -.3f, .03f);
+    p.Close(0, 1, 1);
+    p.Close(1, 1, 1);
+    p.Run(500);
+    Check(!p.feed.arms_open(), "outstretched fists are not open hands");
+    p.Close(0, 0);
+    p.Close(1, 0);
+    p.Run(200);
+    Check(p.feed.arms_open(), "the open hands brace");
+    p.Put(1, .39f, -.44f, -.22f);
+    p.Run(350);
+    Check(!p.feed.arms_open() && p.triggers == std::pair{0, 0}, "a reach behind for the cargo list ends the brace");
+    p.Put(1, .53f, -.3f, .03f);
+    p.Run(200);
+    Check(p.feed.arms_open(), "back out again");
+    p.game.armed = true;
+    p.Frame1();
+    Check(p.triggers == std::pair{0, 0}, "a fresh weapon reply must never receive the brace");
+}
+
+void CargoOffered() {
+    for (const bool spread : {false, true}) {
+        Rig p;
+        p.c.input.left.stick_y = 1;
+        for (std::size_t i = 0; i < 2; ++i) p.Put(i, spread ? .56f : .16f, -.26f, .03f);
+        p.Run(250);
+        if (spread) Check(p.feed.arms_open(), "already steady before a cargo offer");
+        else p.Close(0, 1), p.Close(1, 1);
+        p.feed.TakeTicks();
+        p.more += R"(, "offered": [false, true])";
+        p.Frame1();
+        const auto ticks = p.feed.TakeTicks();
+        Check(!ticks.left.Any() && !ticks.right.Any(), "no strap confirmation as cargo is offered");
+        Check(p.triggers == std::pair{0, 0}, "the prompt precedes proximity and takes priority on its first frame");
+        p.Run(300);
+        Check(!p.feed.arms_open() && p.triggers == std::pair{0, 0} && !p.all, "the hands stay free while the prompt is up");
+    }
+}
+
+void WaitForBoth() {
+    Rig p;
+    p.c.input.left.stick_y = 1;
+    for (std::size_t i = 0; i < 2; ++i) {
+        p.Put(i, .16f, -.39f, .03f);
+        p.Close(i, .65f);
+    }
+    p.Frame1();
+    const auto caught = p.feed.TakeTicks();
+    Check(caught.left.Any() && caught.right.Any(), "two catches at once");
+    // The game can mark the second hand busy trying to guard while it gives the first its strap.
+    p.uses = R"("strap", "busy")";
+    p.more += R"(, "guard": [false, true])";
+    p.Close(0, .5f);
+    p.Close(1, .5f);
+    for (int i = 0; i < 42; ++i) {
+        p.Frame1();
+        Check(p.triggers == std::pair{255, 255}, "a slight relaxation holds through the guard reply");
+    }
+    p.uses = R"("strap", "strap")";
+    p.Run(300);
+    const auto kept = p.feed.TakeTicks();
+    Check(!kept.left.Any() && !kept.right.Any(), "the game catching up does not repeat the confirmation");
+    p.Close(1, 0);
+    p.Frame1();
+    Check(p.triggers == std::pair{0, 0}, "one open hand ends preventive bilateral support");
+}
+
+void JumpThrough() {
+    Rig p;
+    p.c.input.left.stick_y = 1;
+    // A wide throw from the belt to over the eyes in 308 ms spends more than 120 ms in the spread zone.
+    for (int n = 0; n <= 28; ++n) {
+        for (std::size_t i = 0; i < 2; ++i) p.Put(i, .5f, -.70f + .035f * static_cast<float>(n), .05f);
+        p.feed.SetRun(core::RunWord{true, false, false});
+        p.Frame1();
+        Check(!p.feed.arms_open() && p.triggers == std::pair{0, 0}, "no strap pulse on the way up");
+    }
+    Check((p.all & core::kPadA) && !(p.all & (core::kPadB | core::kPadY)), "the wide throw still jumps");
+}
+
+}  // namespace
+
+int main() {
+    WidePull();
+    GiveWay();
+    CargoOffered();
+    WaitForBoth();
+    JumpThrough();
+    std::puts("body balance: ok");
+}

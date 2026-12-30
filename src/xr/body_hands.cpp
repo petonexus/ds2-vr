@@ -128,9 +128,14 @@ void BodyFeed::Swing(Step& s) {
 }
 
 void BodyFeed::PressStraps(Step& s) {
-    const unsigned steadies = moves_.open_arms.holding() ? 3u : moves_.steadies;
-    if (steadies & 1) s.pad.keys.left_trigger = 255;
-    if (steadies & 2) s.pad.keys.right_trigger = 255;
+    // The current reply can have a gun out or cargo near a hand that was free when the gesture began.
+    if ((s.braced || s.caught_straps || moves_.steadies) && (s.duplicate || core::StrapsClear(s.arms))) {
+        const unsigned steadies = s.braced ? 3u : moves_.steadies;
+        if (steadies & 1) s.pad.keys.left_trigger = 255;
+        if (steadies & 2) s.pad.keys.right_trigger = 255;
+        for (std::size_t i = 0; i < walking_ticks_.size(); ++i)
+            if (s.caught_straps & (1u << i)) walking_ticks_[i] = core::StrongerTick(walking_ticks_[i], core::Tick{.35f, 25});
+    } else s.braced = false;
     if (s.duplicate) return;
     backpack_ = core::BackpackOn(s.arms) && !on_ladder_ && !on_rope_ && !on_zipline_ && InWorld() && !held_;
     hand_uses_ = core::HandUses(s.arms);
@@ -193,7 +198,7 @@ void BodyFeed::FeelCrate(const Step& s) {
 }
 
 void BodyFeed::PressStrikes(Step& s) {
-    if (s.runs) OpenRunningHands(s);
+    if (s.runs && !s.braced) OpenRunningHands(s);
     const bool fist = fist_strike_.Apply(s.located, s.punch, core::BareHands(s.arms), unstable_, s.pad.keys);
     if (fist_strike_.Holds(s.located)) s.pad.sticks.left = {};
     s.cargo_requested = s.cargo_attack && core::StrikeCargo(s.arms) == strike_piece_;

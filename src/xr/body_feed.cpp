@@ -230,6 +230,7 @@ bool BodyFeed::Send(const StereoFrame& frame, const ControllerFrame& controllers
     HoldMagazine(s);
     Run(s);
     Move(s);
+    PressRun(s);
     TouchWatchOnScreen(s);
     Strike(s);
     NoteStrokes(s);
