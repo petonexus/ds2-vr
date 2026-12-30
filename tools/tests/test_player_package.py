@@ -72,12 +72,21 @@ class PlayerPackage(unittest.TestCase):
             self.assertIn(f"<strong>{package.RELEASE} · {alpha}</strong>", page)
             self.assertEqual([part.strip() for part in title.split("|")], ["DS2 VR", name.split("-")[2], "abc1234"])
 
-    def test_player_recognizes_both_upgrade_paths_described_in_the_guides(self):
+    def test_player_recognizes_the_upgrade_paths_described_in_the_guides(self):
         builds = (ROOT / "tools/player/previous_builds.h").read_text(encoding="utf-8")
-        for commit in ("ee74ae8", "35e6e73"):
+        for commit in ("ee74ae8", "35e6e73", "e9c15dd"):
             self.assertIn(f"({commit})", builds)
             for guide in ("README.txt", "LEIA-ME.txt"):
                 self.assertIn(commit, (ROOT / "docs/player" / guide).read_text(encoding="utf-8"))
+
+    def test_ladder_modes_in_both_player_guides(self):
+        for guide, terms in (
+            ("README.txt", ("Settings → Experimental → Ladder placement", "Immersive (default)", "Stabilized", "Head aiming")),
+            ("LEIA-ME.txt", ("Ajustes → Experimental → Posicionar escada", "Imersivo (padrão)", "Estabilizado", "Com a cabeça")),
+        ):
+            text = (ROOT / "docs/player" / guide).read_text(encoding="utf-8")
+            for term in terms:
+                self.assertIn(term, text)
 
     def test_return_from_the_external_layer_includes_saving_the_choice_before_restarting(self):
         files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")

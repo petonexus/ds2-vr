@@ -4,6 +4,8 @@
 
 **Alpha 2.4**　Mod de VR gratuito e não oficial para *Death Stranding 2: On the Beach* no Steam. Carregue caixas com as duas mãos, consulte o pulso e dirija em primeira pessoa.
 
+No visor, abra **Ajustes → Experimental → Posicionar escada** para experimentar **Estabilizado** ou **Com a cabeça**. O modo **Imersivo** continua como padrão. A opção afeta só o posicionamento da escada.
+
 O contador de FPS ficou menor e mais perto do centro. O mod reaproveita texturas e confere se há novas leituras de texto antes de reenquadrar as escolhas. As travadas perto dos enxames de EPs e nas estradas suspensas continuam em investigação.
 
 Se os controles VR vibrarem e o menu continuar sem responder depois de fechar o Guia com **B**, saia do jogo. No Player, acesse **Início → Visor e controles**, ative **Compatibilidade dos controles VR**, salve e reabra o jogo. A opção vem desligada.

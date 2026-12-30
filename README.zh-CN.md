@@ -4,6 +4,8 @@
 
 **Alpha 2.4**　这是 Steam 版《死亡搁浅 2：冥滩之上》的免费非官方 VR 模组。你可以用第一人称视角行走，双手搬运货物，用体感控制器驾驶载具。
 
+在头显中打开 **Settings → Experimental → Ladder placement**，可试用 **Stabilized** 或 **Head aiming**。默认仍为 **Immersive**。此设置仅影响梯子的放置方式。
+
 帧率计数器变小了，位置也更靠近视野中心。模组会复用纹理，并在自动调整对话选项的画面前检查是否有新的文字采样。我们仍在排查靠近 BT 群和经过高架路段时出现的卡顿。
 
 如果 VR 手柄会振动，但按 **B** 关闭指南后主菜单仍无响应，请退出游戏。在 Player 的 **Home → Headset and controllers** 中开启 **VR Controller Compatibility**，保存设置后重新启动游戏。此选项默认关闭。
