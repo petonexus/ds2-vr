@@ -289,11 +289,13 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
     buttons_.Controllers(BoundFaces(s.controllers), s.controllers.input.right.active);
     // Before the walk and the turn read the sticks: the right hand at its ear does not turn.
     auto ear_grips = s.grips.grips;
-    const auto& left_thumb = s.controllers.input.left;
-    if (!left_thumb.active || left_thumb.stick_inactive || !std::isfinite(left_thumb.stick_x) || !std::isfinite(left_thumb.stick_y))
-        ear_grips[0].reset();  // a neutral reported by a missing binding is not a physical release
+    const auto bound = [](const HandInput& hand) {
+        return hand.active && !hand.stick_inactive && std::isfinite(hand.stick_x) && std::isfinite(hand.stick_y);
+    };
+    if (!bound(s.controllers.input.left)) ear_grips[0].reset();
     ears_.Update(s.head.rotation && s.head.position ? std::optional(core::Pose{*s.head.rotation, *s.head.position}) : std::nullopt,
-                 ear_grips, s.pad, focused_ && !held_ ? menu_ : core::MenuStick::Analog, focused_ && !held_ && InWorld(), EarSqueeze(s));
+                 ear_grips, s.pad, focused_ && !held_ ? menu_ : core::MenuStick::Analog, focused_ && !held_ && InWorld(),
+                 EarSqueeze(s), ear_grips[1] && bound(s.controllers.input.right));
     if (ears_.has_squeeze()) {
         s.pad.keys.buttons &= static_cast<std::uint16_t>(~core::kPadLeftShoulder);
         s.grips.curls[0].grip = 0;

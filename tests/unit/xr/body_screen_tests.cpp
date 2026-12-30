@@ -61,9 +61,27 @@ struct Rig {
     }
 };
 
+void WatchAcrossPages() {
+    Rig r;
+    r.menu = core::MenuStick::TerminalMap;
+    r.Run(500);
+    r.Finger(.02f);
+    r.Run(165);
+    Check(r.held && r.presses == 1, "the map receives View while the finger rests on the watch");
+    r.feed.Hold(true);
+    r.Run(11);
+    Check(!r.held, "opening the VR panel cuts the unfinished View press");
+    r.menu = core::MenuStick::List;
+    r.feed.Hold(false);
+    r.Run(600);
+    Check(r.presses == 1 && !r.others, "the same contact cannot open list information after the panel closes");
+    Check(r.Touch() == 1 && !r.others, "a new touch opens list information once");
+}
+
 }  // namespace
 
 int main() {
+    WatchAcrossPages();
     Rig p;
     Check(p.Touch() == 1 && p.pulses == 1, "a finger on the watch presses View once in a menu, and he feels it");
     Check(!p.others, "and nothing else: never Start");

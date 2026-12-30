@@ -53,7 +53,7 @@ void EarPad::Squeeze(bool may, bool behind, std::optional<float> squeeze) {
 }
 
 void EarPad::Update(const std::optional<Pose>& head, const std::array<std::optional<Pose>, 2>& grips, PadSample& pad,
-                    MenuStick menu, bool world, std::optional<float> squeeze) {
+                    MenuStick menu, bool world, std::optional<float> squeeze, bool right_stick_available) {
     // Opening the wheel leaves the map's page stack unchanged. Only a fresh D-pad left on
     // that map can start it. A selection, a lost controller or a different page ends it.
     const bool available = head && grips[0] && !(pad.keys.buttons & (kPadA | kPadB | kPadStart));
@@ -104,7 +104,9 @@ void EarPad::Update(const std::optional<Pose>& head, const std::array<std::optio
         // the smaller dead zone, including when the hand leaves a map option at the ear.
         const bool analog = presses && !list && !wheel_ && !hand.pad;
         const bool rest = analog && (changed || had || hand.waiting || blocked) ? travel <= kPanRest : centred;
-        if (rest && (tracked || !presses || !left_needs_neutral_)) {
+        // The right grip can still request the scanner or scene text while its stick reports a synthetic zero.
+        if (!presses && !right_stick_available && (had || hand.pad || hand.waiting)) hand.waiting = true;
+        else if (rest && (tracked || !presses || !left_needs_neutral_)) {
             hand.waiting = false;
             if (presses) left_needs_neutral_ = false;
         }

@@ -160,6 +160,37 @@ void SceneEar() {
     }
 }
 
+void InterruptedChoice() {
+    for (int side : {0, 1}) {
+        Rig r(false, core::MenuStick::Other);
+        auto& hand = side ? r.hands.input.right : r.hands.input.left;
+        r.at[side] = {side ? .14f : -.14f, 1.66f, .07f};
+        r.Step();
+        hand.stick_y = 1;
+        r.Step();
+        Check(Buttons(r.game) == core::kPadUp, "the first push answers the scene");
+
+        // The pose survives a lost stick binding. Its synthetic zero is not a release.
+        hand.stick_inactive = true;
+        hand.stick_y = 0;
+        r.Run(3);
+        Check(r.Still(), "a missing stick stops the direction");
+        if (side) Check(r.feed.at_menu_ear(), "a lost right stick binding leaves the tracked reading gesture intact");
+        hand.stick_inactive = false;
+        hand.stick_y = 1;
+        for (int frame = 0; frame < 3; ++frame) {
+            r.Step();
+            Check(r.Still(), side ? "a held right stick cannot answer twice after reconnecting"
+                                  : "a held left stick cannot answer twice after reconnecting");
+        }
+        hand.stick_y = 0;
+        r.Step();
+        hand.stick_y = -1;
+        r.Step();
+        Check(Buttons(r.game) == core::kPadDown, "a new push after a tracked centre answers normally");
+    }
+}
+
 void Elsewhere() {
     for (const auto page : {core::MenuStick::List, core::MenuStick::Other}) {
         Rig r(true, page);
@@ -190,6 +221,7 @@ int main() {
     Keeps();
     Wheel();
     SceneEar();
+    InterruptedChoice();
     Elsewhere();
     std::puts("closed hands move the map on its page alone");
 }

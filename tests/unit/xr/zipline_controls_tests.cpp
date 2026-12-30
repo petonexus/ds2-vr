@@ -145,6 +145,28 @@ void Menu() {
     Check(r.Step(false) == core::kPadA, "the next deliberate menu confirmation still works");
 }
 
+void CancelIntoMenu() {
+    Ride r;
+    r.Step(true);
+    auto& left = r.hands.input.left;
+    auto& right = r.hands.input.right;
+    left.squeeze = right.squeeze = 1;
+    right.secondary = true;
+    r.game.ended = "head";
+    Check(r.Step(true) == core::kPadB, "cancel the ride while holding both grips");
+    r.feed.OnMenu(core::MenuStick::Other);
+    Check(!r.Step(false), "the same cancel cannot close the next page or turn its tabs");
+    right.secondary = false;
+    left.squeeze = 0;
+    Check(!r.Step(false), "releasing one grip leaves the other suppressed");
+    left.squeeze = 1;
+    Check(r.Step(false) == core::kPadLeftShoulder, "only the reopened hand can change tabs");
+    left.squeeze = right.squeeze = 0;
+    Check(!r.Step(false), "opening both hands releases the tab");
+    right.secondary = true;
+    Check(r.Step(false) == core::kPadB, "a fresh cancel closes the page");
+}
+
 }  // namespace
 
 int main() {
@@ -154,6 +176,7 @@ int main() {
     LostGrip();
     LostThumb();
     Menu();
+    CancelIntoMenu();
     constexpr auto line = R"({"ok": true, "near": [false, false], "weapon": false, "vehicle": false, "zipline": true, "bare": true})";
     Check(!core::StrapsClear(line) && !core::BareHands(line), "a zipline reserves both hands even against conflicting reports");
 }
