@@ -214,6 +214,28 @@ void RoomOffers() {
     Check(!offered(), "leftover marks outside the room are not offers");
     game.Begin(0);
     Check(offered(), "the bed at a waiting place");
+    const auto quiet = [&] {
+        const auto marks = decima::ReadRoomOffers(game.tables, 0, type);
+        return marks && marks->quiet;
+    };
+    Check(quiet(), "the caption can distinguish verified silence from a missing observation");
+    game.speech.Put(0x50, std::uint32_t{2});
+    Check(offered() && !quiet(), "a speech that leaves the marks up still counts as speech");
+    game.speech.Put(0x50, std::uint32_t{0});
+    game.list.Put(0x30, game.first.at());
+    game.first.Put(0x20, game.talk.at());
+    game.talk.Put(0x10, std::uint8_t{1});
+    Check(!offered(), "a running conversation still withdraws captions");
+    game.talk.Put(0x10, std::uint8_t{2});
+    Check(!quiet(), "an unknown conversation state is not silence");
+    game.talk.Put(0x10, std::uint8_t{0});
+    Check(quiet(), "the conversation ended");
+    game.first.Put(0x20, Address{8});
+    Check(offered() && !quiet(), "an unreadable conversation cannot authorize the extra row");
+    game.list.Put(0x30, Address{0});
+    game.speech_at = 8;
+    Check(offered() && !quiet(), "an unreadable speaker also vetoes the extra row");
+    game.speech_at = game.speech.at();
     game.speech.Put(0x50, std::uint32_t{1});
     Check(!offered(), "no hint while somebody speaks");
     game.speech.Put(0x50, std::uint32_t{0});

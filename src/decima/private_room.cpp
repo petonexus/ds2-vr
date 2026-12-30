@@ -126,21 +126,37 @@ std::optional<RoomMarks> ReadRoomOffers(const RoomTables& tables, std::uint8_t p
     if (!text_table || ReadRoomPlace(tables) != place) return {};
     const auto hold = ReadRoomHold(tables);
     if (hold.held() || hold.busy || hold.kept) return {};
-    const auto marks = ReadRoomMarks(tables, text_table);
+    auto marks = ReadRoomMarks(tables, text_table);
     if (!marks || !marks->named || ReadRoomPlace(tables) != place) return {};
+    marks->quiet = hold.quiet;
     return marks;
 }
 
 RoomHold ReadRoomHold(const RoomTables& tables) noexcept {
     RoomHold hold;
     Address speech = 0, talks = 0, list = 0, first = 0, talk = 0;
-    if (ReadMemory(tables.speech, speech) && speech && !ReadMemory(speech + 0x50, hold.speech)) hold.speech = 0;
+    const bool speaker_known = ReadMemory(tables.speech, speech) && (!speech || ReadMemory(speech + 0x50, hold.speech));
+    if (!speaker_known) hold.speech = 0;
     std::uint8_t runs = 0;
-    hold.talk = ReadMemory(tables.talks, talks) && talks && ReadMemory(talks, list) && list && ReadMemory(list + 0x30, first) && first &&
-                ReadMemory(first + 0x20, talk) && talk && ReadMemory(talk + 0x10, runs) && runs == 1;
+    // An empty list is quiet. Losing the list during a read still leaves the game in charge of its own marks.
+    const bool talk_known = [&] {
+        if (!ReadMemory(tables.talks, talks)) return false;
+        if (!talks) return true;
+        if (!ReadMemory(talks, list)) return false;
+        if (!list) return true;
+        if (!ReadMemory(list + 0x30, first)) return false;
+        if (!first) return true;
+        if (!ReadMemory(first + 0x20, talk)) return false;
+        return !talk || ReadMemory(talk + 0x10, runs);
+    }();
+    hold.talk = talk_known && runs == 1;
     std::array<std::uint8_t, 3> still{};
     const auto controller = MarksPart(tables);
-    if (controller && ReadMemory(controller + 0x730, still)) hold.busy = still[0] != 0, hold.kept = still[2] != 0;
+    if (controller && ReadMemory(controller + 0x730, still)) {
+        hold.busy = still[0] != 0;
+        hold.kept = still[2] != 0;
+        hold.quiet = speaker_known && !hold.speech && talk_known && !runs && !hold.busy && !hold.kept;
+    }
     return hold;
 }
 

@@ -768,11 +768,11 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
         const auto over = core::InterfaceOver(core::HeadFromEyes({xr::ToCore(poses[0]), xr::ToCore(poses[1])}),
                                               game ? std::optional(game->turn) : std::nullopt, half, 1, away);
         out.ShowPart(1, image, whole ? 1.f : 0.f, over.pose, over.width);
-        if (room && whole && own && own->tracked && game && game->caption && game->caption->place == RoomShown() && out.overlays[1].draw &&
-            available && out.panel_picture && !out.entry && !out.entry_line && !out.gear.open() && !scoped && !draws_prompt &&
-            !speech_light && !out.tip.shown && !out.tip.wheel.card() && !out.cargo_view.label() && !out.project_label && !out.edge_light) {
-            out.entry = game->caption->Plane(over.pose, away);
-            out.entry_kind = game->caption->guide;
+        if (room && whole && own && own->tracked && own->epoch == frame.view_epoch && game && game->caption && game->caption->place == RoomShown() &&
+            out.overlays[1].draw && !out.overlays[4].draw && available && out.panel_picture && !out.entry && !out.entry_line && !out.gear.open() &&
+            !scoped && !offered && !out.tip.shown && !out.tip.wheel.card() && !out.cargo_view.label() && !out.project_label && !out.edge_light) {
+            out.entry = game->caption->Place(out.overlays[1], away, speech_light > 0 || subtitles.holds == render::Holds::Text, frame, photo_slot);
+            if (out.entry) out.entry_kind = game->caption->guide;
         }
         if (out.overlays[1].draw) out.overlays[1].shown = [this, apart, places, listens] { ++(apart ? way_frames_ : places ? room_frames_ : listens ? ear_frames_ : word_frames_); };
         out.overlays[1].as_sent = true;  // drawn for this look only: on the way from the last one the markings would shake

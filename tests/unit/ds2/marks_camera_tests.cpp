@@ -124,6 +124,12 @@ int main() {
     room.caption->guide = RoomNight;
     frames.Note(50, 5320, room);
     Check(!frames.Of(49, 5320)->caption, "a change of focus retires the old time immediately");
+    room.caption->quiet_focus = true;
+    frames.Note(51, 5340, room);
+    room.caption->quiet_focus = false;
+    frames.Note(52, 5360, room);
+    Check(!frames.Of(51, 5370)->caption && frames.Of(52, 5370)->caption,
+          "ongoing speech or lost focus retires permission for the extra row even at the same time of day");
 
     // The mod's own frames show a pair a tenth of a second after the interface of a newer one has come. The markings go by their own head.
     struct Sent {
