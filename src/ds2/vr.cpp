@@ -205,6 +205,8 @@ void SampleVrContext() {
     const auto changes = TakeViewChanges();
     if (!changes.profile.empty()) g_host->log(changes.profile.c_str());
     if (changes.refused) g_host->log(changes.refused->Describe().c_str());
+    if (changes.first_retry_ms)
+        g_host->log(("VR: renewed first camera lease after " + std::to_string(*changes.first_retry_ms) + " ms").c_str());
     if (!on) {
         KeepBodyInSight(false);
         RestMirrors(false, false, false, PairHolds());

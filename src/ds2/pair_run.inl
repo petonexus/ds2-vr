@@ -25,6 +25,21 @@ bool CameraContextClear(const SceneSites& sites) {
 // The run of now is from the camera that the game holds. Under g_lock.
 bool SceneRuns() { return g_scene && g_dual.requested(); }
 
+StartupCamera g_startup_camera;
+
+bool AcceptMainView(const std::optional<decima::ViewFrustum>& native, std::uint64_t now) {
+    const MainViewSample sample{native.has_value(), g_route ? std::optional{now - g_route->seen_ms} : std::nullopt,
+                                g_head_route ? std::optional{GetCurrentThreadId() == g_head_route->frame.thread} : std::nullopt,
+                                g_producer.sample.producer_index, g_dual.requested() ? std::optional{g_dual.submitted()} : std::nullopt};
+    if (g_main_view.Accept(sample)) return true;
+    const bool first = g_dual_id == 1 && !g_scene && !g_head_board && g_route && g_head_route && native &&
+                       g_last_verified && g_route->frame.sequence == g_last_verified && g_route->frame.head == ViewHead::Tracked &&
+                       SameLens(*native, g_head_route->frustum) && g_dual_service == g_head.service() &&
+                       !AnotherCamera() && !CurrentBoardVisit() && CameraContextClear(g_scene_sites);
+    g_startup_camera.Reject(g_head, sample, g_dual, now, first);
+    return false;
+}
+
 // His own kind has been seen in first person, since the game's thread sampled it. A held camera has nothing to wait for.
 bool RunKnown() { return SceneRuns() || g_dual_service; }
 

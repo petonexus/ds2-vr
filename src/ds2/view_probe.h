@@ -65,10 +65,11 @@ struct SceneRun {
     SceneFrames frames{};
 };
 std::optional<SceneRun> LastSceneRun();
-// Drain both observations under the same lock. Only the poll turns the camera sample into a log line.
+// Drain the observations under the same lock. Only the poll turns a camera sample into a log line.
 struct ViewChanges {
     std::string profile;
     std::optional<MainViewSample> refused;
+    std::optional<std::uint64_t> first_retry_ms;
 };
 ViewChanges TakeViewChanges();
 // A pair is asked for, or the renderer's settings are still on their way back after one. From any thread.

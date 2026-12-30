@@ -3,10 +3,14 @@
 // This is only a hint to acquire a new lease, never a first-person request.
 LensCheck CameraRetry(std::uint64_t id, std::uint64_t now) {
     const auto service = g_head.RetryCamera(id, now);
-    if (!service || !g_route || !g_head_route || now < g_route->seen_ms ||
-        now - g_route->seen_ms > HeadPulse::kFreshnessMs || AnotherCamera() ||
+    if (!service || !g_route || !g_head_route || now < g_route->seen_ms || AnotherCamera() ||
         decima::ExplorationMenuClear(g_scene_sites.menu_ui, g_scene_sites.menu_update) != true ||
         !decima::CameraFlagStillEnabled(service)) return LensCheck::Lost;
+    if (g_startup_camera.Owns(id)) {
+        if (g_dual_id != 1 || CurrentBoardVisit() || !CameraContextClear(g_scene_sites)) return LensCheck::Lost;
+        return g_startup_camera.Check(*g_head_route, *g_route, g_last_verified, g_dual, now);
+    }
+    if (now - g_route->seen_ms > HeadPulse::kFreshnessMs) return LensCheck::Lost;
     const auto state = CheckLens(g_head_route->frame, g_route->frame, g_last_verified);
     if (!g_head_board || state == LensCheck::Lost) return state;
     if (CurrentBoardVisit() != g_head_board || g_route->frame.viewport != g_head_route->frame.viewport) return LensCheck::Lost;
@@ -16,12 +20,14 @@ LensCheck CameraRetry(std::uint64_t id, std::uint64_t now) {
 void CheckCamera(core::Json& reply, std::uint64_t id, std::uint64_t now) {
     const auto state = CameraRetry(id, now);
     if (g_head_board && state != LensCheck::Lost) reply.Add("board_camera", true);
+    if (g_startup_camera.Owns(id) && state != LensCheck::Lost) reply.Add("startup_camera", true);
     if (state == LensCheck::Ready) reply.Add("same_camera", true);
     if (state == LensCheck::Pending) reply.Add("camera_pending", true);
 }
 
 bool HeadCommand(const live::Host& host, std::string_view request, char* answer, std::size_t size) {
-    const bool scope = request.starts_with("head begin ") && CarriesScope();  // before the lock: it has one of its own
+    // Before the lock, since the weapon check has its own.
+    const bool scope = (request.starts_with("head begin ") || request.starts_with("head retry ")) && CarriesScope();
     const std::lock_guard lock(g_lock);
     const auto now = GetTickCount64();
     if (request.starts_with("head sample ")) {
@@ -54,8 +60,9 @@ bool HeadCommand(const live::Host& host, std::string_view request, char* answer,
         if (retry) {
             const auto end = arguments.find(' ');
             const auto id = ParseHeadId(arguments.substr(0, end));
-            if (end == std::string_view::npos || !id || !g_head_board || CameraRetry(*id, now) != LensCheck::Ready) {
-                std::snprintf(answer, size, "%s", R"({"ok": false, "why": "board camera changed"})");
+            if (end == std::string_view::npos || !id || (!g_head_board && !g_startup_camera.Owns(*id)) ||
+                CameraRetry(*id, now) != LensCheck::Ready) {
+                std::snprintf(answer, size, "%s", R"({"ok": false, "why": "camera changed"})");
                 return true;
             }
             arguments.remove_prefix(end + 1);
@@ -80,6 +87,7 @@ bool HeadCommand(const live::Host& host, std::string_view request, char* answer,
                 g_head_route = g_route;
                 g_head_board = 0;
                 g_applied = g_verified = g_last_verified = 0;
+                if (retry) g_startup_camera.Renewed(g_head.id(), now);
                 if (duration) g_head.Begin(*duration, now);
                 else g_head.Start(*pulse, now);
             }

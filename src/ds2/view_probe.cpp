@@ -37,6 +37,7 @@
 #include "ds2/scene_sites.h"
 #include "ds2/scene_stand.h"
 #include "ds2/scope_gate.h"
+#include "ds2/startup_camera.h"
 #include "ds2/steady_camera.h"
 #include "ds2/steering.h"
 #include "ds2/view_path.h"
@@ -346,10 +347,7 @@ std::optional<HeadInput> PrepareHead(const void* source, std::optional<decima::V
         const std::lock_guard lock(g_lock);
         const auto now = GetTickCount64();
         if (!g_head.Ready(now)) return {};
-        if (!g_main_view.Accept({native.has_value(), g_route ? std::optional{now - g_route->seen_ms} : std::nullopt,
-                                 g_head_route ? std::optional{GetCurrentThreadId() == g_head_route->frame.thread} : std::nullopt,
-                                 g_producer.sample.producer_index, g_dual.requested() ? std::optional{g_dual.submitted()} : std::nullopt}))
-            return g_head.Cancel("the main perspective view is unavailable"), std::nullopt;
+        if (!AcceptMainView(native, now)) return {};
         const auto first = g_head_route->frustum;
         const float ratio = g_scope_gate.Lens(native->right / first.right, now);
         if (!KeepLens(*native, first, use)) {
@@ -684,7 +682,7 @@ bool PairHolds() noexcept { return g_dual_activity; }
 
 ViewChanges TakeViewChanges() {
     const std::lock_guard lock(g_lock);
-    return {g_profile_watch.Take(), g_main_view.Take()};
+    return {g_profile_watch.Take(), g_main_view.Take(), g_startup_camera.Take()};
 }
 
 void SampleHeadContext() {
@@ -792,6 +790,7 @@ void StopViewProbe() {
     g_route_issue = "no renderer observation";
     g_head_route.reset();
     g_main_view = {};
+    g_startup_camera = {};
     g_head_board = 0;
     g_applied = g_verified = g_last_verified = 0;
 }
