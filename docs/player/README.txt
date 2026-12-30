@@ -390,14 +390,14 @@ To return to the Player, end the Dev session and wait for cleanup before install
 
 UPDATING
 This Player recognizes Alpha 2 (dbcf53d), 2.1 (cc4c1e4), 2.2 (28da782), 2.3 (ee74ae8),
-the Alpha 2 preview (35e6e73), the Alpha 2.4 candidate (e9c15dd) and Alpha 2.4 (4ba4ac5).
+the Alpha 2 preview (35e6e73), the Alpha 2.4 candidate (e9c15dd), Alpha 2.4 (4ba4ac5) and Alpha 2.5 (a565ff7).
 It also recognizes the local Alpha 3 candidate (d513745), stereo test (4d1b8f7), PICO diagnosis (67583c4),
 PICO recovery (1cfdf72) and arm calibration (36355c6).
 Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
 The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.
 You can stop after removal. The Player keeps your saves, backups and settings file.
-Alpha 2.4 only recorded VR Controller Compatibility when it was on. Alpha 3 turns it on by default
+Alpha 2.4/2.5 only recorded VR Controller Compatibility when it was on. Alpha 3 turns it on by default
 if that setting is missing. To keep it off, go to Home → Headset and controllers before playing,
 uncheck the option and click Save settings.
 If it shows Another DLL, stop. Leave the file in place and check which mod or build installed it.
