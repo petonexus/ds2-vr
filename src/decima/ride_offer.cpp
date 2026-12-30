@@ -294,10 +294,10 @@ std::optional<SelectedInput> ReadInput(Address player, Address pad, Address cont
     const auto owner = Field<Address>(record, 0xA8);
     const auto ticket = Field<unsigned>(record, 0x4C), key = Field<unsigned>(record, 8);
     Address table = 0, back = 0;
-    if (Field<unsigned>(record, 4) != function || !ticket || !key || !owner ||
-        !ButtonListed(controller, function, Field<std::uint8_t>(record, 1)) || !Selected(pad, function, record) ||
-        !ReadMemory(owner, table) || !table) return {};
-    if (!ReadMemory(at, stable) || record != stable || !Selected(pad, function, stable) ||
+    if (Field<unsigned>(record, 4) != function || !ticket || !key ||
+        !ButtonListed(controller, function, Field<std::uint8_t>(record, 1)) || !Selected(pad, function, record)) return {};
+    // A selected action still competes for its button when its owner cannot be read.
+    if (!owner || !ReadMemory(owner, table) || !table || !ReadMemory(at, stable) || record != stable || !Selected(pad, function, stable) ||
         !ButtonListed(controller, function, Field<std::uint8_t>(stable, 1))) {
         steady = false;
         return {};

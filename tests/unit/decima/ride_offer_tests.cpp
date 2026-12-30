@@ -395,6 +395,15 @@ void Crystals() {
         f.Publish(other, 10);
         Check(f.Collects() == (other == 192), "but not while the same button could do something else, and another button is no matter");
     }
+    {
+        Inputs f;
+        f.Publish(179, 9);
+        f.Publish(181, 10);
+        Put(f.pad, Inputs::Offer(181) + 0xA8, Address{0});
+        Check(!f.Collects(), "a selected handover with a missing owner still competes for Y");
+        Put(f.pad, Inputs::Chosen(181) + 0x4C, 11u);
+        Check(f.Collects(), "an unselected handover needs no owner");
+    }
     for (int bad = 0; bad < 5; ++bad) {
         Inputs f;
         f.Publish(179, 9);
@@ -430,6 +439,16 @@ void PickupOnARide() {
     Check(piece && piece->ticket == 9 && !piece->refused && piece->at.x == 120.5f && piece->at.y == -40.25f && piece->at.z == 7, "the piece and its place");
     const auto offers = f.Offers();
     Check(offers && decima::OnlyRidePickup(*offers, *piece), "the board's own pickup is the only short Y");
+    {
+        Riding overlap;
+        overlap.Publish(178, 10);
+        Block empty(8);
+        for (const auto owner : {Address{0}, Address{1}, At(empty)}) {
+            Put(overlap.pad, Inputs::Offer(178) + 0xA8, owner);
+            const auto conflict = overlap.Offers();
+            Check(!conflict || !decima::OnlyRidePickup(*conflict, *piece), "a selected pickup with an unknown owner still competes for Y");
+        }
+    }
     auto changed = *offers;
     changed.action = 1;
     Check(!decima::OnlyRidePickup(changed, *piece), "no old offer after dismounting");
