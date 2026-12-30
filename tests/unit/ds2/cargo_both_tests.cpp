@@ -418,6 +418,31 @@ struct Dressed : Scene {
 
 void StaysOnALimb() {
     constexpr Vec3 kLeftArm{-.38f, 0, 1.40f};
+    for (const bool forward : {false, true}) {
+        g_case = "a small case against the arm, palm behind the shoulder";
+        Dressed scene;
+        scene.session.game.Set(2, true);
+        scene.session.game.fits = [](std::uint8_t kind) { return kind != decima::kBackSlot; };
+        scene.session.shoulders[1] = Vec3{.19f, 0, 1.50f};
+        scene.Bring({-.38f, -.10f, 1.40f});
+        Check(scene.Has("\"rests\": \"left arm\"") &&
+              core::BehindTheShoulder(scene.hands[1].at, *scene.session.shoulders[1], {0, 1, 0}, {0, 0, 1}),
+              "both destinations are in reach: " + ds2::HandCargoReport());
+        Check(ds2::TakeCargoFeel()[1] == ds2::CargoFeel::None, "the arm cannot signal if opening will try a full backpack");
+        if (forward) {
+            scene.hands[1].at.y += .10f;
+            scene.session.Feel();  // same game tick, but no longer at rest
+            Check(ds2::TakeCargoFeel()[1] == ds2::CargoFeel::None, "a hand in motion cannot reuse the last pose's contact");
+            scene.Bring(kLeftArm);
+            Check(ds2::TakeCargoFeel()[1] == ds2::CargoFeel::WouldStay, "the arm can signal after the hand moves forward");
+            scene.Run(30);
+            Check(ds2::TakeCargoFeel()[1] == ds2::CargoFeel::None, "just once after the change of destination");
+        }
+        scene.hands[1].grip = 0;
+        scene.Run(5);
+        if (forward) Check(scene.Kind() == 5 && ds2::TakeCargoFeel()[1] == ds2::CargoFeel::Stowed, "the arm takes it in front");
+        else Check(scene.In(1) && ds2::TakeCargoFeel()[1] == ds2::CargoFeel::Blocked, "the backpack has priority behind");
+    }
     g_case = "left arm";
     {
         Dressed scene;

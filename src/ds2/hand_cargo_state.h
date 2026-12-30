@@ -56,6 +56,7 @@ struct Hand {
     std::uint64_t stow_checked = 0;
     std::uint64_t stow_requests = 0, stow_blocked = 0, stow_unconfirmed = 0;
     CargoFeel feel = CargoFeel::None;  // what the hand did since TakeCargoFeel last asked
+    bool hidden_rest = false;  // an arm or vehicle could take the case, but the backpack had priority
     std::uint64_t tries = 0, asked = 0, taken = 0, refused = 0, put_down = 0, stowed = 0, from_back = 0;
     std::uint64_t nearest_id = decima::kNoPiece, asked_id = decima::kNoPiece, taken_id = decima::kNoPiece;
     std::uint64_t held_id = decima::kNoPiece, from_back_id = decima::kNoPiece;
@@ -84,6 +85,12 @@ struct Hand {
     std::optional<core::HipPlace> closed_at;  // what else the hand was at as it closed, until it opens
     bool passed = false;                      // and this closing left the piece at the waist alone
     std::uint64_t left_on = 0;                // how many did
+
+    void ClearPlacementHints() {
+        stow_cue = {};
+        hidden_rest = false;
+        if (feel == CargoFeel::WouldStay) feel = CargoFeel::None;
+    }
 };
 
 void StowHeld(void* holding, std::uintptr_t player, int side, std::uint64_t id);

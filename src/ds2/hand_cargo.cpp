@@ -445,7 +445,7 @@ void OnHoldingUpdate(live::Original<decima::HoldingUpdate>& original, void* hold
                 id = decima::HeldPiece(holding);
                 if (hand.held_id != id) {
                     hand.held_at.reset();
-                    hand.stow_cue = {};
+                    hand.ClearPlacementHints();
                 }
                 hand.held_id = id;
                 hand.held_id_at = now;
@@ -550,7 +550,7 @@ void LoseCargoHands(bool left, bool right) {
         auto& hand = g_hands[side];
         hand.grab.Feel(0, 0, 0, false);
         hand.backpack.Feel(0, 0, 0, false);
-        hand.stow_cue = {};
+        hand.ClearPlacementHints();
         hand.toss.reset();
         hand.palm.reset();
         hand.glove.reset();
@@ -602,7 +602,7 @@ void FeelBothLocked(std::uint64_t now, const HandsNow& hands) {
 }
 
 // Whether the held piece rests against a part of the body whose slot takes it. The hand feels it once, and then knows.
-void FeelLimbsLocked(std::uint64_t now, const HandsNow& hands, std::size_t side) {
+bool FeelLimbsLocked(std::uint64_t now, const HandsNow& hands, std::size_t side) {
     constexpr std::uint64_t kOpensMs = 250;  // the fingers take a moment, and the hand moves with them
     auto& hand = g_hands[side];
     std::optional<core::Limb> touched;
@@ -615,7 +615,28 @@ void FeelLimbsLocked(std::uint64_t now, const HandsNow& hands, std::size_t side)
         if (hand.stays != rests) hand.feel = std::max(hand.feel, CargoFeel::WouldStay);
         hand.stays = rests;
         hand.stays_at = now;
-    } else if (!touched || now - hand.stays_at > kOpensMs) hand.stays.reset();
+        return true;
+    }
+    if (!touched || now - hand.stays_at > kOpensMs) hand.stays.reset();
+    return false;
+}
+
+// The arm and the bed can both be within reach behind a shoulder. Opening there
+// tries the backpack first, so only that destination may signal that it fits.
+void GuideRestLocked(std::size_t side, bool back, bool over, bool on_arm) {
+    auto& hand = g_hands[side];
+    if ((back || over) && hand.feel == CargoFeel::WouldStay) {
+        hand.feel = CargoFeel::None;
+        hand.hidden_rest = true;
+    }
+    if (!hand.hidden_rest) return;
+    const bool bed = LoadsLocked(side);
+    if (over || !hand.grab.closed() || (!bed && !hand.stays)) hand.hidden_rest = false;
+    else if (!back && (bed || on_arm)) {
+        // A new hint needs a current fit even during the grace period for opening on a limb.
+        hand.feel = std::max(hand.feel, CargoFeel::WouldStay);
+        hand.hidden_rest = false;
+    }
 }
 
 }  // namespace
@@ -680,13 +701,14 @@ void FeelHandCargo(std::uint64_t now, const HandsNow& hands) {
         auto &hand = g_hands[side], &other = g_hands[1 - side];
         const auto& input = hands.grip_input[side];
         const auto& swing = hands.swings[side];
-        FeelLimbsLocked(now, hands, side);
+        const bool on_arm = FeelLimbsLocked(now, hands, side);
         FeelBedLocked(now, hands, side);
         // Without the hands' slots the game's state is unknown, and the hand keeps what it has.
         const bool slapped = hand.palm && SlapStowsLocked(side);
         const bool back = slapped || (hand.palm && hands.shoulders[side] &&
                                       core::BehindTheShoulder(*hand.palm, *hands.shoulders[side], hands.forward, hands.up));
         const bool over = hand.held_id != decima::kNoPiece && other.also == hand.held_id;
+        GuideRestLocked(side, back, over, on_arm);
         const bool cue = back && !slapped && !over && g_holding[side] && hand.grab.closed() && !StowingLocked();
         constexpr float kMargin = .02f;  // reserve two centimetres for opening the hand, without changing the release area
         const bool inside = cue && core::BehindTheShoulder(*hand.palm, *hands.shoulders[side], hands.forward, hands.up, kMargin);
