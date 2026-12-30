@@ -2,5 +2,5 @@ from cargo_signs_trial import run_side
 
 
 def trial(stage):
-    """An open hand that reaches behind his right side, its fingers pointing back, opens the list of his cargo, and one that hangs there does not. Slope-2."""
+    """Open the cargo list from the right, including a short reach to 17 cm. A hanging hand or the short position alone must not open it. Slope-2."""
     run_side(stage)

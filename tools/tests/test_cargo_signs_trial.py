@@ -23,8 +23,9 @@ class CargoSigns(unittest.TestCase):
 
     def test_the_list_opens_from_the_right_side_for_a_hand_that_reaches_there(self):
         player = self.run_with("listside")
-        self.assertEqual((player.tally["opened"], player.ideas["idea.side"]), (2, 1))
-        self.fails("listside", ("narrow", "opens the list from his right side"), ("hangs", "only hangs beside"), ("always", "only the middle of the back"))
+        self.assertEqual((player.tally["opened"], player.ideas["idea.side"]), (3, 1))
+        self.fails("listside", ("narrow", "opens the list from his right side"), ("hangs", "only hangs beside"), ("always", "only the middle of the back"),
+                   ("deep_only", "short tracked reach"), ("position_only", "short position alone"))
 
     def test_the_label_is_there_at_arms_length_while_the_box_moves(self):
         for piece in "", "long":

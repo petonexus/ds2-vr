@@ -4,6 +4,7 @@ import os
 
 import scenes
 from gate_trial import comes
+from stage import REST
 from truck_measure import Truck
 from truck_way import TruckWay
 
@@ -144,10 +145,14 @@ class Gather:
         self.leg = float(os.environ.get("DS2VR_TRIAL_LEG", self.LEG))
 
     def offered(self):
-        """The functions that the game offers on Y now, without those that it refuses."""
-        rows = self.stage.ask("arms", "inputs").get("offers") or ()
+        """A competing Y row, even if disabled, vetoes the gesture in OnlyCollects."""
+        report = self.stage.ask("arms", "inputs")
+        if not report.get("ok") or report.get("action") != 1:
+            self.stage.unknown("cannot confirm the on-foot offers")
+        rows = report.get("offers") or ()
         self.seen |= {row["function"] for row in rows}
-        return {row["function"] for row in rows if row["function"] in (COLLECT, *OTHERS_ON_Y) and not row.get("disabled")}
+        return {row["function"] for row in rows if row["function"] in OTHERS_ON_Y or
+                (row["function"] == COLLECT and not row.get("disabled") and not row.get("hold_flag"))}
 
     def look_for(self):
         """Walks four ways and back with both hands high, until the game offers something to collect. The way he then looks."""
@@ -170,10 +175,26 @@ class Gather:
                 stage.pause(.3)
         return None
 
-    def low(self, heading, side):
-        """An open hand 65 cm under the eyes and 45 cm out, on that side of a head that looks this way."""
-        turn, out = math.radians(heading), .45 if side == "r" else -.45
-        self.stage.hands(**{"right" if side == "r" else "left": (math.cos(turn) * out, 1.05, -math.sin(turn) * out, heading, 0, 0)})
+    def low(self, heading, side, distance=.45):
+        """An open hand 65 cm under the eyes, out to that side of the head."""
+        turn, out = math.radians(heading), distance if side == "r" else -distance
+        c, s = math.cos(turn), math.sin(turn)
+        low = (c * out, 1.05, -s * out, heading, 0, 0)
+        # Turn the resting hand with the head. At 90 degrees its forward offset would otherwise look like a spread arm.
+        x, y, z, yaw, pitch, roll = REST["l" if side == "r" else "r"]
+        other = (c * x + s * z, y, -s * x + c * z, yaw + heading, pitch, roll)
+        left, right = (other, low) if side == "r" else (low, other)
+        self.stage.hands(left=left, right=right)
+
+    def reach(self, heading):
+        """Return inside the band, cross it with an open hand, then hold. The stick stays neutral throughout."""
+        for distance in (.22, .34, .45):
+            if self.offered() != {COLLECT}:
+                self.stage.unknown("the exclusive crystal offer changed before the reach was complete")
+            self.low(heading, "r", distance)
+            if distance < .45:
+                self.stage.pause(.10)
+        return watch(self.stage, Y, 1.2)
 
 
 def run_low(stage):
@@ -182,6 +203,8 @@ def run_low(stage):
     if (stage.ask("arms").get("held") or {}).get("action") != 1:
         stage.unknown("start on foot")
     stage.context["restore_private_scene"] = True
+    standing = os.environ.get("DS2VR_TRIAL_STANDING") == "1"
+    stage.note(collect_mode="reach" if standing else "walk")
     gather, began, first = Gather(stage), stage.clock(), offers(stage)
     try:
         heading = gather.look_for()
@@ -196,13 +219,18 @@ def run_low(stage):
         stage.picture("before-collecting", full=True)
         gather.low(heading, "r")
         still = watch(stage, Y, .8)
-        stage.expect(not still, "a low hand collects nothing while he stands")
+        stage.expect(not still, "a hand parked low without a reach collects nothing while he stands")
+        if gather.offered() != there:
+            stage.unknown("the offer changed while the hand was parked")
         stage.sim("haptics clear")
-        stage.stick(0, .5)
-        try:
-            spans = watch(stage, Y, 1.2)
-        finally:
-            stage.stick(0, 0)
+        if standing:
+            spans = gather.reach(heading)
+        else:
+            stage.stick(0, .5)
+            try:
+                spans = watch(stage, Y, 1.2)
+            finally:
+                stage.stick(0, 0)
         shaken = {side: stage.state()[f"haptic{side}"]["peak"] for side in "LR"}
         left = gather.offered()
         stage.picture("after-collecting", full=True)
@@ -210,7 +238,11 @@ def run_low(stage):
         if there != {COLLECT}:
             stage.expect(not spans, f"where Y could do something else as well, the low hand presses nothing ({sorted(there)})")
             stage.unknown(f"Y could do something else as well here, so the hand rightly kept still ({sorted(there)})")
-        stage.expect(spans and spans[0][1] is not None and spans[0][1] - spans[0][0] < .3, f"a low open hand taps Y while he walks ({spans})")
+        if not spans and left != there:
+            stage.unknown("the offer changed without a recorded Y tap")
+        action = "once from rest" if standing else "while he walks"
+        stage.expect(spans and (not standing or len(spans) == 1) and spans[0][1] is not None and spans[0][1] - spans[0][0] < .3,
+                     f"a low open hand taps Y {action} ({spans})")
         stage.expect(shaken["R"] > 0 and not shaken["L"], f"and only that hand feels it ({shaken})")
         if COLLECT in left:
             stage.unknown(f"the tap came, but the game still offers to collect here: {spans}, see the two pictures")

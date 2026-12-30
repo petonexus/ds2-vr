@@ -50,6 +50,17 @@ class OfferTrial(unittest.TestCase):
         self.fails("lowcollect", ("always", "never presses Y"), ("standing", "while he stands"), ("deaf", "taps Y while he walks"),
                    ("long", "taps Y while he walks"), ("both", "only that hand feels it"), ("greedy", "something else as well, the low hand"))
 
+    @mock.patch.dict("os.environ", DS2VR_TRIAL_STANDING="1")
+    def test_a_parked_hand_must_reach_to_collect_at_rest(self):
+        player = self.run_with("lowcollect")
+        self.assertFalse(player.there)
+        self.assertEqual(player.speed, 0)
+        self.assertTrue(player.stage.context["restore_private_scene"])
+        self.fails("lowcollect", ("standing", "without a reach"), ("walk_only", "once from rest"), ("long", "once from rest"),
+                   ("both", "only that hand feels it"))
+        with self.assertRaisesRegex(stages.Unknown, "exclusive crystal offer"):
+            self.run_with("lowcollect", "cargo")
+
     def test_a_longer_way_finds_what_lies_farther(self):
         with self.assertRaisesRegex(stages.Unknown, "offered nothing to collect"):
             self.run_with("lowcollect", "far")

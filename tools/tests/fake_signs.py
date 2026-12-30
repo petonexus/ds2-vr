@@ -21,6 +21,7 @@ class SignsPlayer(PackPlayer):
 
     def __init__(self, flaw="", large=()):
         self.ideas = {"idea.side": 1, "idea.slap": 1, "idea.raised": 1}
+        self.crossed = False
         self.reading, self.read_frames, self.slaps = False, 0.0, {"count": 0, "guns": 0, "drawn": 0}
         self.path, self.steps_out, self.tells, self.kept, self.had, self.ready_at = [], 0, False, None, (None, 0), 0
         super().__init__(flaw, large)
@@ -38,6 +39,12 @@ class SignsPlayer(PackPlayer):
         x, y, z, _, pitch, _ = (*self.hands[1], 0, 0, 0)[:6]
         aside = .14 < x <= .40 and z >= .20 and -.80 <= y - self.head_y <= -.33
         reaches = pitch <= -17 or self.flaw == "hangs"
+        if z < .05 or not reaches:
+            self.crossed = False
+        elif z < .16:
+            self.crossed = True
+        if .14 < x <= .40 and .16 <= z < .20 and self.flaw != "deep_only":
+            aside = self.crossed or self.flaw == "position_only"
         real = self.hands
         if aside and self.flaw != "narrow" and reaches and (self.ideas["idea.side"] or self.flaw == "always"):
             self.hands = real[0], (0, y, max(z, .2), 0, 0, 0)  # as good as the middle of the back
