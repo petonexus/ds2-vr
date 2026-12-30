@@ -496,6 +496,7 @@ Last LastSession(const fs::path& home, std::string_view started) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
         if (line.size() < 26 || line.front() != '[' || std::string_view(line).substr(24, 2) != "] ") continue;
         if (!started.empty() && std::string_view(line).substr(0, 26) < started) continue;
+        if (!input.eof()) last.stereo.Read(std::string_view(line).substr(26));  // ignore an unfinished live write
         const auto value = [&](std::string_view key, int minimum, int maximum, int& target) {
             auto text = std::string_view(line).substr(26);
             if (!text.starts_with(key)) return;

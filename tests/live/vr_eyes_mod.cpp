@@ -288,6 +288,8 @@ struct Camera {
     std::atomic<std::uint64_t> first_person = 0;      // since when, or 0
     std::atomic<std::int32_t> head = 0;               // the lease it gave, or 0
     std::atomic<bool> sampled = false, running = false;
+    std::atomic<bool> dynamic = false;
+    std::atomic<unsigned> sample_id = 0;
     std::atomic<bool> stale_projection = false, untracked = false;
     std::atomic<unsigned> room_samples = 0, room_releases = 0;
     std::atomic<unsigned> renewals = 0, reports = 0;
@@ -374,6 +376,7 @@ std::optional<std::string> Game(const std::string& request) {
             ++g_camera.route_resamples;
             g_camera.stale_route = false;
         }
+        ++g_camera.sample_id;
         g_camera.sampled = true;
         return Ok();
     }
@@ -396,6 +399,11 @@ std::optional<std::string> Game(const std::string& request) {
         if (g_camera.stale_projection) return Refuse("full-scale stereo needs the whole picture of the game");
         if (g_camera.untracked) return Refuse("waiting for the camera to take a tracked head");
         if (!g_camera.sampled) return Refuse("no valid sample for the original renderer profile");
+        if (g_camera.dynamic) {
+            return core::Json().Add("ok", false).Add("why", "no valid sample for the original renderer profile")
+                .Add("stereo_block", "dynamic").Add("sample", g_camera.sample_id.load()).Add("state", "ready")
+                .Add("requested", false).Add("restoring", false).Text();
+        }
         if (g_camera.stale_route) {
             ++g_camera.route_refusals;
             return Refuse("the sampled route changed");
@@ -619,6 +627,9 @@ bool Command(const char* request, char* answer, std::size_t size) {
         }
     } else if (text == "scene native screen") {
         g_camera.queued_halves = false;
+        reply = Ok();
+    } else if (text == "diagnosis dynamic" || text == "diagnosis clear") {
+        g_camera.dynamic = text == "diagnosis dynamic";
         reply = Ok();
     } else if (text == "leave world") {
         g_in_menu = true;

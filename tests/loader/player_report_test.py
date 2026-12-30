@@ -27,6 +27,9 @@ def check(folder: Path, mask: int) -> None:
         assert "exception 0xc0000005" in text and "version.dll+0x000001ab" in text
         assert "DS2.exe+0x00000987" in text and "22222222" not in text
         assert "display Hz 90" in text and "tracked controllers 2" in text
+        assert text.count("stereo issue start dynamic 4050") == 5 and text.count("stereo recovered") == 5
+        assert "stereo issue return profile" not in text
+        assert text.count("image issue shared_dlss") == 5 and "both eyes share" not in text
         assert "generated frames: pairs 123, made 246, plain 1" in text
         assert text.count("problem marked ") == 5 and "problem marked 2 " not in text
         assert text.index("problem marked 7 ") < text.index("problem marked 3 ")

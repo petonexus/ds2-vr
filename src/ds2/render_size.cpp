@@ -8,6 +8,8 @@
 
 #include "core/json.h"
 #include "decima/display_size.h"
+#include "decima/dlss.h"
+#include "decima/fsr_choice.h"
 #include "ds2/find.h"
 
 namespace ds2 {
@@ -50,6 +52,15 @@ void* Held(void* const* global) {
     return object;
 }
 
+// The VR resize and subsequent changes from the graphics menu come through here.
+// Only the game decides when to apply. A request alone never authorizes a bigger pair.
+std::uint8_t OnApplyGraphics(live::Original<decima::ApplyGraphics>& original, void* app) {
+    if (g_asked.load().width && decima::fsr::selection.ProtectedGeForce() &&
+        app == Held(g_app) && decima::ApplyPending(app))
+        decima::dlss::PrepareNativePico(GetModuleHandleW(nullptr), app);
+    return original(app);
+}
+
 // Tells the game to apply the display settings it holds, in its own tick, and waits for it to clear the flag. The computation
 // then sees the size that is asked now, which may be none.
 bool Apply(bool wait) {
@@ -72,6 +83,8 @@ void StartRenderSize(const live::Host& host) {
     g_swapchain = decima::GlobalOf(Find(host, decima::kSwapChainLoad));
     g_hooked = place && g_monitors && g_app && g_swapchain && live::Hook<OnSize>::Set(host, place);
     if (!g_hooked) host.log("render size: the game keeps the size of the desktop");
+    else if (auto* apply = Find(host, decima::kApplyGraphics); !apply || !live::Hook<OnApplyGraphics>::Set(host, apply))
+        host.log("render size: PICO keeps its own input size");
 }
 
 void StopRenderSize() {
@@ -88,6 +101,17 @@ bool AskRenderSize(core::PictureSize size) {
     if (Apply(true)) return true;
     g_asked = before;  // the game did not take it: the size it has is the size it keeps
     return false;
+}
+
+std::array<std::int32_t, 2> ConfirmedRenderSize() {
+    const auto asked = g_asked.load();
+    const auto* chain = Held(g_swapchain);
+    const auto* app = Held(g_app);
+    if (!g_hooked || !decima::PlausibleSize(asked) || !decima::ApplyIdle(app)) return {};
+    const auto sizes = decima::ReadSizes(chain);
+    if (!sizes || sizes->game != asked || sizes->swapchain != asked || chain != Held(g_swapchain) ||
+        asked != g_asked.load() || app != Held(g_app) || !decima::ApplyIdle(app)) return {};
+    return {asked.width, asked.height};
 }
 
 void GiveBackRenderSize(bool exiting) {

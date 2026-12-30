@@ -172,7 +172,9 @@ void PlayerCard() {
     const Support card{.vendor = 0x1002, .adapter = 42, .hardware = true, .game = true, .functions = true, .marker = true, .room = true};
     Selection ready;
     ready.PlayerGraphicsReady(true);
+    Check(!ready.ProtectedGeForce(), "a protected profile alone has no presenting adapter");
     Check(ready.Begin(card) && ready.Matches(42) && !ready.Matches(43), "only the presenting AMD adapter");
+    Check(!ready.ProtectedGeForce(), "never change the queued upscaler on Radeon");
     Check(ready.Begin(card), "ordinary headset restart on the original adapter");
     ready.Paired(70);
     Check(ready.PairReady(70) && !ready.PairReady(0) && !ready.PairReady(71), "publish only the successful stereo draw");
@@ -185,6 +187,11 @@ void PlayerCard() {
     Check(nvidia.Begin({0x10DE, 7, true}) && nvidia.route() == Route::Player && !nvidia.Matches(7) && !nvidia.Failure(),
           "NVIDIA takes the ordinary path even without FSR");
     Check(nvidia.PairReady(0), "normal presentation does not need FSR witnesses");
+    Check(!nvidia.ProtectedGeForce(), "native changes need the Player's desktop settings guard");
+    nvidia.PlayerGraphicsReady(true);
+    Check(nvidia.ProtectedGeForce(), "the protected GeForce session may request native input");
+    nvidia.PlayerGraphicsReady(false);
+    Check(!nvidia.ProtectedGeForce(), "loss of the guard closes the path again");
     Check(nvidia.CheckPresent(8) && !nvidia.Failure(), "the FSR adapter check leaves other routes alone");
     Selection headset, present;
     headset.PlayerGraphicsReady(true);

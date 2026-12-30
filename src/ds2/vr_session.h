@@ -47,6 +47,7 @@
 #include "ds2/pair_wake.h"
 #include "ds2/picture_form.h"
 #include "ds2/return_watch.h"
+#include "ds2/stereo_watch.h"
 #include "ds2/scene_press.h"
 #include "ds2/scene_show.h"
 #include "ds2/share_watch.h"
@@ -121,7 +122,7 @@ private:
     bool Frame(std::string& error);
     void Lead(std::uint64_t now);
     void NotePicture(Panel& panel, std::uint64_t now);  // vr_picture.cpp. Before the panel follows the hands
-    bool WatchReturn(ScreenHold hold, std::uint64_t now);  // vr_return.cpp. True when first person can be asked for again
+    bool WatchReturn(ScreenHold hold, std::uint64_t now, bool& stopped);  // true when first person can be asked for again
     std::uint64_t Pictures() const;  // that the game has handed over
     void SayFirstPerson(bool first, bool exploring);  // vr_return.cpp
     void SayAway(std::uint64_t now, bool menu);
@@ -204,6 +205,7 @@ private:
     std::atomic<FullScene> reading_shown_ = FullScene::No;
     std::atomic<std::uint64_t> reading_frames_ = 0;
     ReturnWatch back_;
+    StereoWatch stereo_watch_;  // observed on the session thread, including across a resize
     std::uint64_t interrupted_at_ = 0;  // first person was taken back in the world, and no menu has come yet
     PageWatch page_;
     AwayWatch away_;

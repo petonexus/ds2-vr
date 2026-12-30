@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 
+#include "core/stereo_issue.h"
 #include "loader/identify.h"
 #include "previous_builds.h"
 
@@ -27,6 +28,7 @@ struct Last {
     int hz = 0, controllers = -1;
     int eye_width = 0, eye_height = 0, drawn_width = 0, drawn_height = 0;
     bool recorded = false;
+    core::StereoSession stereo;
 };
 
 struct SteamInstall {

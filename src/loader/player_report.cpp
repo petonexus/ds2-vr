@@ -18,6 +18,7 @@
 #include <utility>
 
 #include "core/json_read.h"
+#include "core/stereo_issue.h"
 #include "loader/fault_files.h"
 #include "loader/report_zip.h"
 
@@ -266,6 +267,16 @@ std::string Events(const fs::path& path, SessionEvidence* session) {
         }
         if (session && line.starts_with("problem recording ")) session->mark.part = PartReceipt(line, session->mark);
         if (events.size() > 1'000'000) return;
+        if (line == core::StereoSession::kSharedDlss) {
+            events += std::string(stamp) + "image issue shared_dlss\r\n";
+            return;
+        }
+        if (line == core::StereoIssue::kRecovered || line.starts_with("stereo issue ")) {
+            if (line == core::StereoIssue::kRecovered) events += std::string(stamp) + std::string(line) + "\r\n";
+            else if (const auto issue = core::StereoIssue::Parse(line); !issue.reason.empty())
+                events += std::string(stamp) + issue.Line() + "\r\n";
+            return;
+        }
         for (std::string_view key : {"VR is off", "VR is waiting", "VR is screen", "VR is eyes", "VR is failed",
             "VR: panel opened", "VR: panel closed", "unknown build", "the mod faulted", "VR stays off", "ready:",
             "the second eye could not be prepared", "the mod's frames are on", "VR: a frame generator is loaded",

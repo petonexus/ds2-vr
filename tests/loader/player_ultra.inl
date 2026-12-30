@@ -38,14 +38,19 @@ void Ultra(player::Files files) {
 
     constexpr auto busy = R"({"action":"busy"})";
     const auto log = files.home / "ds2vr.log";
-    Save(log, "[2026-12-29 09:55:00.000] display Hz 72\n");
+    Save(log, "[2026-12-29 09:55:00.000] display Hz 72\n[2026-12-29 09:55:01.000] stereo issue start profile 4000\n");
     Require(Field(Ask(app, kState), "hz").number == 72, "show last reading while idle");
     observed_image = files.game / files.executable;
     playing = true;
+    Require(Field(Ask(app, busy), "stereo_issue").IsNull(), "never show a previous game's failure as live");
     Require(Field(Ask(app, busy), "hz").number == 0 && Field(Ask(app, kState), "hz").number == 0,
             "a newly detected game cannot inherit Hz from the previous log");
     Save(log, "[2026-12-29 10:01:00.000] display Hz 72\n");
     Require(Field(Ask(app, busy), "hz").number == 72, "poll the active session");
+    Save(log, Read(log) + "[2026-12-29 10:01:30.000] stereo issue start viewport 4000\n");
+    Require(Field(Field(Ask(app, busy), "stereo_issue"), "reason").text == "viewport", "poll stereo without a page reload");
+    Save(log, Read(log) + "[2026-12-29 10:01:31.000] stereo recovered\n");
+    Require(Field(Field(Ask(app, busy), "stereo_issue"), "recovered").yes, "update a live recovery");
     Save(log, Read(log) + "[2026-12-29 10:02:00.000] display Hz 90\n");
     Require(Field(Ask(app, busy), "hz").number == 90, "refresh rate changes without a process change");
     Save(log, Read(log) + "[2026-12-29 10:03:00.000] display Hz 0\n");

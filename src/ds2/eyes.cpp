@@ -28,6 +28,7 @@ struct PoseLens {
 };
 std::array<PoseLens, 64> g_pose_lenses{};  // same span as the XR head history
 std::atomic<float> g_scale = decima::kStandardEyeScale;
+std::atomic<bool> g_pico = false;
 std::uint64_t g_pair_lens = 0;  // for the render thread alone
 
 std::uint64_t LensFor(std::uint64_t serial) {
@@ -95,7 +96,10 @@ void SetEyeScale(float fraction) {
     if (!std::isnan(fraction)) g_scale = std::clamp(fraction, 0.5f, 1.0f);
 }
 
+void LimitForPico(bool active) { g_pico = active; }
+
 float EyeScale() {
+    if (g_pico) return (std::min)(g_scale.load(), decima::kStandardEyeScale);
     if (const float held = g_held_scale; held > 0) return held;
     if (const auto sample = core::MeasureEyeScale(GetTickCount64()); sample > 0) return sample;
     return one_eye::Alone() || one_eye::OneSize() ? one_eye::LoneSizeOf(g_alone_scale, g_scale).height : g_scale.load();
@@ -140,7 +144,7 @@ std::optional<decima::EyeRecords> MakeEyes(const void* source, decima::ViewFrust
 
 std::optional<decima::EyeRecords> MakeSceneEyes(const void* source, const decima::ViewFrustum& camera, const EyeLens& lens,
                                                 decima::EyeRecordBuilders builders, const decima::EyeRecords* last_frame, std::int32_t headset_width) {
-    one_eye::Begin(headset_width > 0);
+    one_eye::Begin(headset_width > 0 && !g_pico);
     g_pair_lens = 0;
     auto pair = ThroughLens(source, camera, lens, builders, last_frame, headset_width);
     if (!pair || !HasCameras(*pair)) return {};
@@ -157,7 +161,7 @@ std::optional<decima::FirstEye> FirstEyeOf(const decima::ViewFrustum& head, cons
 }
 
 std::optional<EyeLens> LensOfPair(std::uint64_t serial) {
-    g_pair_lens = one_eye::Begin() ? LensFor(serial) : 0;
+    g_pair_lens = one_eye::Begin(!g_pico) ? LensFor(serial) : 0;
     return CurrentEyeLens(g_pair_lens ? g_pair_lens : serial);
 }
 

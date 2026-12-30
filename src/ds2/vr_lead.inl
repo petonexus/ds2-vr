@@ -39,6 +39,7 @@ void VrSession::Lead(std::uint64_t now) {
     // A renewed, running pair needs no camera report. A refusal or interruption still takes the full recovery path.
     auto kept = exploring || !scene_.FellBack() ? ports_.ask("view pair keep") : std::string();
     bool refused = false, resample = false;
+    std::string block;
     if (exploring && out.body->head_taken()) {
         pair = Has(kept, "\"ok\": true") && Has(kept, "\"requested\": true") ? std::move(kept) : ports_.ask("view pair");
         if (!Has(pair, "\"requested\": true") && !Has(pair, "\"restoring\": true")) {
@@ -46,8 +47,12 @@ void VrSession::Lead(std::uint64_t now) {
                 const auto run = ports_.ask(soon_ || pairs_ ? "view pair run soon" : "view pair run");
                 resample = Has(run, "no valid sample") || Has(run, "sampled route changed");
                 refused = Has(run, "\"ok\": false") && !Has(run, "\"requested\": true") && !Has(run, "\"restoring\": true");
+                if (refused) block = core::JsonString(run, "stereo_block");
+                if (block == "viewport") resample = true;
                 pair = run;
             } else {
+                if (Has(pair, "\"state\": \"builder refused\"") || Has(pair, "\"state\": \"route lost\"") ||
+                    Has(pair, "\"state\": \"expired\"")) block = "sample";
                 ports_.ask("view pair sample");
             }
         }
@@ -84,7 +89,20 @@ void VrSession::Lead(std::uint64_t now) {
         pair_ = pair.empty() ? "waiting for exploration in first person" : core::JsonString(pair, "why");
         ended = pair_end_.Observe(pair);
     }
-    if (WatchReturn({out.shown.flat, {}, released, resting, exploring && first, out.panel->GivenAt()}, now) && !first) out.body->Return(now);
+    bool stopped = false;
+    if (WatchReturn({out.shown.flat, {}, released, resting, exploring && first, out.panel->GivenAt()}, now, stopped) && !first)
+        out.body->Return(now);
+    // Keep ordinary menus, slow loads, fades, the panel and a sleeping headset out of the diagnosis.
+    using View = StereoWatch::View;
+    auto view = View::Inactive;
+    if (out.exploring && first && out.session->running() && out.controllers.focused && !panel_open_ &&
+        out.shown.light == 1 && !Has(pair, "\"restoring\": true")) {
+        if (out.shown.flat && state_ == State::Screen) view = View::Flat;
+        if (!out.shown.flat && state_ == State::Eyes) view = View::Stereo;
+    }
+    const auto event = stereo_watch_.Follow(now, view, view == View::Flat ? Pictures() : 0, block,
+                                            block.empty() ? 0 : StereoWatch::Sample(pair), stopped);
+    if (!event.empty() && ports_.log) ports_.log(event);
     if (!ended.empty() && ports_.log) ports_.log("VR: pair ended: " + ended);
     if (changed) SayFirstPerson(first, exploring);
 }

@@ -17,6 +17,12 @@ struct RenderSettings {
 std::optional<RenderSettings> ReadRenderSettings(const void* renderer, const void* modes) noexcept;
 std::optional<RenderSettings> ObserveRenderSettings(const void* consumer_renderer) noexcept;
 constexpr RenderSettings kNativePico{5, false, 1.0f, {0, 3}};
+constexpr bool ScaledPico(RenderSettings settings) noexcept {
+    const float scale = settings.scale;
+    settings.scale = 1.0f;
+    // Quality is about two thirds, with small differences due to rounding.
+    return settings == kNativePico && scale >= 0.66f && scale <= 0.67f;
+}
 // The part of its size, in each direction, at which a pair is drawn before DLSS brings it to full size, until the player
 // chooses another.
 inline constexpr float kStandardEyeScale = 0.6f;

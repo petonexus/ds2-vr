@@ -300,6 +300,24 @@ Na chuva, se notar engasgos ou artefatos em Performance, volte para Balanced.
 Pare se sentir desconforto. Ao terminar, saia pelo menu do jogo e aguarde o fechamento.
 
 SE ALGO DER ERRADO
+Se a imagem continuar plana a pé, feche os menus e o painel de VR. Se estiver confortável, espere 15 segundos.
+Quando aparecer um aviso em Início, escolha Ver diagnóstico. Problemas mostra o motivo, se conhecido, e um teste.
+O Player distingue a primeira entrada de um retorno e avisa se o estéreo voltar.
+Isso funciona com a gravação detalhada desligada. Confira o texto antes de usar Copiar diagnóstico para IA.
+O botão copia uma mensagem curta para a área de transferência. Você decide se quer colar em um chat.
+
+Na GeForce com DLSS, mantenha a escala de VR desejada no Player, por exemplo 80%.
+Se o PICO Quality continuar ativo com a resolução dinâmica e a geração de quadros do jogo desligadas,
+o Player desliga o upscaling do PICO quando o jogo aplica a resolução de VR. O PICO pode continuar
+aparecendo como antisserrilhamento. Assim que o jogo renderiza em resolução nativa, o mod usa a
+escala escolhida para o DLSS. Se o jogo mantiver as texturas reduzidas do PICO e os tamanhos forem
+confirmados, o mod ainda pode desenhar os dois olhos a até 60%. Esse limite temporário preserva a escala salva.
+Se o Player avisar sobre o PICO, teste o antisserrilhamento nativo (100%) no jogo sem o mod e reabra em VR.
+Mantenha a escala de VR do Player como está.
+
+Se o Player pedir para conferir cada olho, o DLSS precisou processar os dois olhos juntos pelo menos uma vez.
+Pare de jogar se a imagem estiver distorcida ou cortada. O registro sozinho não confirma um defeito visível.
+
 No painel de VR, escolha Ajustes → Relatório → Marcar problema agora.
 O mod guarda um registro curto das cinco últimas sessões. A gravação detalhada vem desligada.
 No painel de VR, em Gravação detalhada, escolha Nesta sessão ou Sempre.
@@ -341,6 +359,8 @@ Para voltar ao Player, encerre a sessão Dev e aguarde a limpeza antes de instal
 ATUALIZAÇÃO
 Este Player reconhece a Alpha 2 (dbcf53d), a 2.1 (cc4c1e4), a 2.2 (28da782), a 2.3 (ee74ae8),
 a prévia da Alpha 2 (35e6e73), a candidata da Alpha 2.4 (e9c15dd) e a Alpha 2.4 (4ba4ac5).
+O Player também reconhece a candidata local da Alpha 3 (d513745), o teste de estéreo (4d1b8f7)
+e as versões com diagnóstico (67583c4) e recuperação do PICO (1cfdf72).
 Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
 Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.
 O novo Player confere o tamanho e o SHA-256 de novo antes de remover a DLL, mesmo em instalações manuais.

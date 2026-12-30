@@ -730,6 +730,7 @@ function render(data) {
     t('Controllers tracked last session · ','Controles rastreados na última sessão · ')+data.controllers+'/2';
   $('vr-controller-compatibility').checked=!!data.vr_controller_compatibility;
   $('fault').hidden=!data.fault;
+  stereoDiagnosis(data);
   $('record').value=recording(data);
   $('profile').hidden=!!data.revision;
   $('profile').textContent=explain(Error('profile'));
@@ -947,6 +948,111 @@ for (const group of ['forms','quality']) [...$(group).children].forEach((button,
 [...$('turn').children].forEach((button,index)=>{
   button.onclick=()=>{turning(index===1);edit();};
 });
+function stereoDiagnosis(data) {
+  const issue=data.stereo_issue;
+  // Only fixed labels and bounded numbers may reach the preview and clipboard.
+  const result=issue && (!(data.running || data.opening) || data.game_detected) && stereoSummary(issue,data);
+  const text=result ? result.text : '';
+  if (text===stereoText) return;
+  stereoText=text;
+  $('stereo-text').value=text;
+  $('stereo-result').textContent='';
+  $('stereo-home').hidden=$('stereo-details').hidden=!result;
+  if (!result) {
+    $('stereo-preview').open=false;
+    return;
+  }
+  $('stereo-home').className=issue.recovered?'recovered':'';
+  $('stereo-summary').textContent=$('stereo-status').textContent=result.summary;
+  $('stereo-code').textContent=result.code;
+  $('stereo-reason').textContent=result.reason;
+  $('stereo-test').hidden=issue.recovered;
+  $('stereo-test').textContent=issue.recovered?'':result.test;
+}
+function stereoSummary({phase,reason,ms,recovered},{game_detected,hz}) {
+  const imageIssue=reason==='shared_dlss';
+  if (imageIssue) {
+    if (phase!=='image' || ms!==0 || recovered!==false) return;
+  } else if (!['start','return'].includes(phase) || !Number.isInteger(ms) || ms<0 || ms>86400000 ||
+             typeof recovered!=='boolean' || typeof reason!=='string' ||
+             (ms===0 && !(reason==='second_eye' && phase==='start'))) return;
+  const help={
+    shared_dlss:[t('DLSS processed both eyes together at least once. The log cannot tell whether this affected the picture.',
+                   'O DLSS processou os dois olhos juntos pelo menos uma vez. O registro não mostra se isso afetou a imagem.'),
+      t('Stand still and look through one eye at a time. Check whether the scene looks distorted or cut off.',
+        'Fique parado e olhe com um olho de cada vez. Veja se a cena parece distorcida ou cortada.')],
+    dynamic:[t('Dynamic resolution blocked stereo when the mod checked the game.',
+               'A resolução dinâmica bloqueou o estéreo quando o mod verificou o jogo.'),
+      t('Turn off Dynamic Resolution Scaling in the regular game without the mod, then try VR again.',
+        'Desative a resolução dinâmica no jogo sem o mod e teste o VR de novo.')],
+    pico_scale:[t('PICO was running at a non-native resolution. The mod could not safely switch to stereo.',
+                  'O jogo usou PICO fora da resolução nativa. O mod não conseguiu fazer a troca para estéreo com segurança.'),
+      t('Try Native AA (100%) without the mod, then restart in VR. Leave the VR render scale in the Player unchanged.',
+        'Teste o antisserrilhamento nativo (100%) sem o mod e depois reabra em VR. Mantenha a escala de VR do Player como está.')],
+    profile:[t('The game used graphics settings that stereo could not accept.',
+               'O jogo usou um conjunto de opções gráficas incompatível com o estéreo.'),
+      t('Restart the game from the Player and try the same save without changing in-game graphics.',
+        'Reabra o jogo pelo Player e teste o mesmo save sem mudar os gráficos dentro do jogo.')],
+    viewport:[t('The game’s picture did not fill the expected area or its projection was unstable.',
+                'A imagem do jogo não ocupou a área esperada ou a projeção ficou instável.'),
+      t('Try the same save without changing the display mode as the game opens.',
+        'Teste o mesmo save sem mudar o modo de tela durante a abertura do jogo.')],
+    sample:[t('The mod could not get a stable view from the game.',
+              'O mod não conseguiu obter uma imagem estável do jogo.'),
+      t('Stand still in an open area for 15 seconds with the menus closed.',
+        'Fique parado em uma área aberta por 15 segundos com os menus fechados.')],
+    stalled:[t('New pictures stopped arriving from the game.',
+               'O mod deixou de receber imagens novas do jogo.'),
+      t('Check whether the picture on the monitor freezes at the same time.',
+        'Confira se a imagem no monitor congela ao mesmo tempo.')],
+    waiting:[t('The mod was waiting for a complete pair of images. The cause is unknown.',
+               'O mod aguardava um par de imagens completo. A causa ainda é desconhecida.'),
+      t('Wait 15 seconds on foot with the menus closed and check whether depth appears.',
+        'A pé, espere 15 segundos com os menus fechados e veja se a imagem ganha profundidade.')],
+    second_eye:[t('The mod could not prepare the second eye.',
+                  'O mod não conseguiu preparar a imagem do segundo olho.'),
+      t('Check the game version on Home against the version supported by this Player.',
+        'Confira em Início se a versão do jogo é compatível com este Player.')]
+  };
+  if (!Object.hasOwn(help,reason)) return;
+  const [detail,test]=help[reason];
+  const session=game_detected?t('Current session','Sessão atual'):t('Last session','Última sessão');
+  const event=imageIssue?t('Check the image in each eye.','Confira a imagem de cada olho.'):phase==='start'?
+    (recovered?t('Stereo started after a delay.','O estéreo iniciou com atraso.'):
+               t('Stereo did not start when expected.','O estéreo não iniciou quando esperado.')):
+    (recovered?t('Stereo returned after a delay.','O estéreo voltou com atraso.'):
+               t('Stereo did not return when expected.','O estéreo não voltou quando esperado.'));
+  const recovery=recovered?t('recovery confirmed','recuperação confirmada'):t('recovery unconfirmed','recuperação sem confirmação');
+  const summary=session+' · '+event;
+  const rate=Number.isInteger(hz) && hz>0 && hz<=250?t(' · Last OpenXR reading ',' · Última leitura OpenXR ')+hz+' Hz':'';
+  const time=imageIssue?'':ms?t(' · Detected after ',' · Detecção após ')+ms+' ms':t(' · At startup',' · Na abertura');
+  const code=phase+'/'+reason+time+rate+' · '+recovery;
+  const prompt=t('Explain this DS2 VR diagnosis using only the evidence below. Separate facts from guesses.',
+                 'Explique este diagnóstico do DS2 VR usando só as evidências abaixo. Separe fatos de hipóteses.');
+  const action=recovered?t('The picture recovered. Avoid unnecessary changes.','A imagem se recuperou. Evite mudanças desnecessárias.'):
+    t('Explain what to look for in the suggested test.','Explique o que observar no teste sugerido.');
+  const lines=[prompt+' '+action,summary,code,detail];
+  if (!recovered) lines.push(t('Suggested test · ','Teste sugerido · ')+test);
+  const text=lines.join('\n');
+  return {summary,code,reason:detail,test,text};
+}
+let stereoText='';
+$('stereo-see').onclick=()=>{tab('issues');$('stereo-title').focus();};
+$('stereo-copy').onclick=async()=>{
+  const text=stereoText;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    if (text===stereoText) $('stereo-result').textContent=t('Copied.','Copiado.');
+  } catch {
+    if (text!==stereoText) return;
+    $('stereo-preview').open=true;
+    $('stereo-result').textContent=t('Press Ctrl+C to copy the selected text.','Use Ctrl+C para copiar o texto selecionado.');
+    $('stereo-text').focus();
+    $('stereo-text').select();
+    $('stereo-text').scrollIntoView({block:'nearest'});
+  }
+};
 function clearReportConsent() {
   $('hands').checked=$('memory').checked=false;
 }
@@ -1058,6 +1164,7 @@ setInterval(async()=>{
   try {
     const r=await api('busy');
     if(stale()) return;
+    stereoDiagnosis(r);
     if (recording(r)!==recording(state)) {
       Object.assign(state,{record_unavailable:r.record_unavailable,record:r.record,always:r.always});
       $('record').value=recording(state);
@@ -1087,6 +1194,7 @@ setInterval(async()=>{
     }
   } catch(error) {
     if(stale()) return;
+    stereoDiagnosis({});
     clearReportConsent();
     if (state.running || state.opening) state.hz=0;
     ratePreview($('frames').value==='0');

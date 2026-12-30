@@ -35,6 +35,8 @@ void RecordEyeLens(std::uint64_t serial, const EyeLens& lens);
 // until the player chooses. From any thread. The pairs go on at another one: the game draws into a part of targets that stay as
 // large as the whole. A value that is not a number changes nothing.
 void SetEyeScale(float fraction);
+// Use both eyes within the smaller input textures, without editing the player's preference.
+void LimitForPico(bool active);
 // The one that goes with the newest pair. Pairs of which the game draws one eye (ds2/one_eye.h) cost far less than those with both, so they
 // have a part of their own that the card's room finds (ShareWatch), never below the player's. Most of that goes to the width of the eye alone, which
 // this does not tell (one_eye::LoneSizeOf).

@@ -29,6 +29,7 @@
 #include "ds2/pair_path.h"
 #include "ds2/profile_watch.h"
 #include "ds2/qpc.h"
+#include "ds2/render_size.h"
 #include "ds2/scene_eyes.h"
 #include "ds2/scene_lens.h"
 #include "ds2/scene_self.h"
@@ -195,6 +196,8 @@ void SamplePair(const void* renderer, const void* source, std::uint64_t sequence
         head = g_route->frustum;
     }
     trial.settings = decima::ObserveRenderSettings(renderer);
+    if (trial.settings && decima::ScaledPico(*trial.settings))
+        trial.route->frame.pico_output = ConfirmedRenderSize();
     trial.state = "builder refused";
     if (const auto pair = MakeEyes(source, head, trial.builders, trial.route->frame.viewport)) {
         trial.flags = pair->flags;
@@ -219,8 +222,7 @@ std::optional<decima::EyeRecords> PreparePair(void* renderer, const void* source
         } else if (RunKnown()) {
             if (!g_dual.leased()) {
                 g_last_profile = decima::ObserveRenderSettings(renderer);
-                if (g_last_profile != g_dual.original_profile()) g_dual.Cancel("the original renderer profile changed");
-                else AskForDlss();
+                BeginProfile();
             }
             bool ready = false;
             if (g_dual.Ready(GetTickCount64())) {
@@ -513,7 +515,7 @@ std::string PairCommand(const live::Host& host, std::string_view request) {
     std::optional<DualViewFrame> last_frame;
     std::optional<decima::RenderOutput> output;
     bool resumes = false;
-    std::string_view why;
+    std::string_view why, block;
     {
         const std::lock_guard lock(g_lock);
         const auto now = GetTickCount64();
@@ -521,12 +523,12 @@ std::string PairCommand(const live::Host& host, std::string_view request) {
         g_dual.WaitingForRestore(now);
         g_dual_activity = g_dual.requested() || g_dual.releasing();
         if (g_pair.state == "pending" && now >= g_pair.deadline) g_pair.state = "expired";
+        const bool route = g_armed && (g_build_generation & 1U) && g_route && now - g_route->seen_ms <= HeadPulse::kFreshnessMs;
         if (sample) {
             if (!builders.set_from_frustum || !builders.record_from_camera) why = "native eye builders unavailable";
             else if (g_dual_activity) why = "the render pulse is running or restoring";
             else if (g_pair.state == "pending" || g_pair.state == "building") why = "pair already requested";
-            else if (!g_armed || !(g_build_generation & 1U) || !g_route ||
-                     now - g_route->seen_ms > HeadPulse::kFreshnessMs) why = "no matching single-view route";
+            else if (!route) why = "no matching single-view route";
             else g_pair = {"pending", now + 500, ++g_trial_id, builders};
         }
         if (request == "view pair off") {
@@ -546,15 +548,16 @@ std::string PairCommand(const live::Host& host, std::string_view request) {
             else if (!host.stereo_frame) why = "the host cannot confirm a stereo frame";
             else if (!HasSceneSites(sites)) why = "the first-person or menu sites are unavailable";
             else if (tiles) why = tiles;
-            else if (!g_armed || !(g_build_generation & 1U) || !g_route ||
-                     now - g_route->seen_ms > HeadPulse::kFreshnessMs) why = "no matching single-view route";
-            else if (!PairSampleReady(scene)) why = "no valid sample for the original renderer profile";
-            else if (scene && CameraContextClear(sites)) why = "the picture is in the player's hands, so the game holds no camera";
+            else if (!route || !PairSampleReady(scene)) {
+                why = route ? "no valid sample for the original renderer profile" : "no matching single-view route";
+                block = "sample";
+            } else if (scene && CameraContextClear(sites)) why = "the picture is in the player's hands, so the game holds no camera";
             else if (shot && shot->kept && WantedScene() == SceneWay::Flat) why = kSceneOver;
             else {
                 const bool soon = request == "view pair run soon" || (shot && shot->kept && g_dual.submitted());
-                why = g_dual.Start(g_pair.route->frame, g_pair.settings, g_pair.route->unjittered && g_route->unjittered, now,
-                                   wanted->duration_ms, soon ? DualViewTrial::kResumeFrames : DualViewTrial::kWarmFrames, EyeScale(), run);
+                why = g_dual.Start(StartFrame(), g_pair.settings, g_pair.route->unjittered && g_route->unjittered, now,
+                                   wanted->duration_ms, soon ? DualViewTrial::kResumeFrames : DualViewTrial::kWarmFrames, EyeScale(), run, run ? &block : nullptr);
+                if (!block.empty() && now - g_pair.route->seen_ms > HeadPulse::kFreshnessMs) block = "sample";
                 if (why.empty()) {
                     g_dual_half_width = wanted->half_width;
                     g_run_until = shot && !shot->kept ? 0 : now + wanted->duration_ms;
@@ -575,13 +578,16 @@ std::string PairCommand(const live::Host& host, std::string_view request) {
         output = g_output;
         resumes = now < g_run_until;
     }
-    if (keep) return core::Json().Add("ok", why.empty()).Add("why", why).Add("requested", dual.requested()).Text();
+    core::Json reply;
+    reply.Add("ok", why.empty()).Add("why", why);
+    if (keep) return reply.Add("requested", dual.requested()).Text();
+    if (run) reply.Add("stereo_block", block);
     const auto ended = DescribeEnd(head_ended, dual.ended(), lens_gap);
     const auto pulse_status = core::Json().Add("state", dual.state()).Add("requested", dual.requested()).Raw("output", DescribeOutput(output))
         .Add("warm", dual.warm()).Add("full_scale_frames", dual.settled()).Add("submitted_pairs", dual.submitted()).Add("dlss", dual.dlss()).Add("scale", dual.eye_scale()).Add("rescaled", dual.rescaled())
         .Add("resumes", resumes).Add("restoring", dual.releasing() && !dual.requested()).Add("restored", dual.restored())
         .Raw("renderer", DescribeSettings(render_profile)).Raw("viewport", last_frame ? Numbers(last_frame->viewport) : "null").Text();
-    return core::Json().Add("ok", why.empty()).Add("why", why).Add("ended", ended)
+    return reply.Add("ended", ended)
         .Raw("wide_lens", core::Json().Add("samples_kept", wide_kept).Add("last_ratio", wide_ratio).Text()).Add("state", trial.state)
         .Raw("renderer", DescribeSettings(trial.settings)).Raw("pulse", pulse_status)
         .Add("sample", trial.sequence).Add("qpc_ticks", trial.tick).Add("flags", trial.flags)

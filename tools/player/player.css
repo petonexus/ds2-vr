@@ -42,6 +42,16 @@ button:not(.main,.tile):disabled{color:var(--dim);opacity:.75}
 #fault>span,#migration>span{flex:1 1 320px}
 #migration{border-color:var(--cyan);background:var(--deep)}
 #layer-warning{grid-column:1/-1;margin:0}
+#stereo-home,.stereo-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+#stereo-home{grid-column:1/-1;padding:8px 16px;background:#271f19;border-left:3px solid var(--warn)}
+#stereo-home.recovered{background:#0d2331;border-color:var(--cyan)}
+#stereo-summary{flex:1 1 300px;font-weight:500}
+#stereo-see:has(.glyph),#stereo-copy:has(.glyph){font-size:17px;padding:7px 12px}
+#stereo-details{grid-column:1/-1}
+#stereo-details p{margin:5px 0}
+#stereo-code{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stereo-actions{margin:12px 0 6px}
+#stereo-result:empty{display:none}
 .alpha-note,.menu-tip{border-left:3px solid var(--cyan);background:#0d2331;padding:10px 16px;line-height:1.3}
 .alpha-note{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:17px}
 .alpha-note strong{color:var(--cyan);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
@@ -295,8 +305,8 @@ footer .told > :not([hidden]):not(:empty) ~ #blocker:not(:empty){margin-top:6px}
   #calibration,#shaders{padding-block:10px}
   #frames{margin-top:4px;height:36px}
   #pixels{padding:6px 10px}
-  #issues>.panel:first-child{display:flex;flex-direction:column}
-  #issues>.panel:first-child>p:first-of-type{order:1;margin-bottom:0}
+  #record-panel{display:flex;flex-direction:column}
+  #record-panel>p:first-of-type{order:1;margin-bottom:0}
   #issues .line.tall{padding-block:4px}
   #record-help{margin:4px 0 0}
   footer{padding:8px 0}

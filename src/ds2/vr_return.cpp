@@ -27,8 +27,8 @@ std::uint64_t VrSession::Pictures() const {
     return ring ? ring->pushed() : 0;
 }
 
-bool VrSession::WatchReturn(ScreenHold hold, std::uint64_t now) {
-    const bool stopped = back_.Stopped(hold.head, hold.screen, Pictures(), now);
+bool VrSession::WatchReturn(ScreenHold hold, std::uint64_t now, bool& stopped) {
+    stopped = back_.Stopped(hold.head, hold.screen, Pictures(), now);
     const auto page = page_.Look(hold.head, now, [this] { return ports_.drawn && ports_.drawn(); });
     if (page != PageWatch::Say::Nothing && ports_.log)
         ports_.log((page == PageWatch::Say::Stays ? "VR: a page of the game's menus is still drawn behind first person. Menus: " :

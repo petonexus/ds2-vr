@@ -29,8 +29,12 @@ class Picture(unittest.TestCase):
             cloneNode() { return new Option(this.textContent,this.value); }
           }
           const $=id=>elements[id]??={value:'',checked:false,dataset:{},options:[],children:[],
+            focus(){this.focused=true;}, select(){this.selected=true;}, scrollIntoView(){this.scrolled=true;},
             add(o){this.options.push(o);}, replaceChildren(...nodes){this.options=nodes;},
             get selectedOptions(){return this.options.filter(o=>o.value===this.value);}};
+          let selected='home', copied='';
+          const tab=name=>selected=name;
+          Object.defineProperty(globalThis,'navigator',{value:{clipboard:{writeText:async text=>{copied=text;}}}});
           const levels=$('graphics-level');
           ['Low','Medium','High'].forEach((name,i)=>levels.add(new Option(name,String(i))));
           levels.add({disabled:true,textContent:'Custom',value:'custom'});
@@ -50,6 +54,7 @@ class Picture(unittest.TestCase):
             ("function blocked(", "function calibrationReason("),
             ("function changes()", "const operations ="),
             ("$('triple').onchange=", "$('rate-advanced').ontoggle="),
+            ("function stereoDiagnosis(", "function clearReportConsent("),
         ]:
             source += script[script.index(start):script.index(end)] + "\n"
         source += script[script.index("let issuedPoll="):]
@@ -200,4 +205,113 @@ class Picture(unittest.TestCase):
           assert.doesNotMatch($('rate-summary').textContent,/Hz/);
           assert.equal($('home-rate').textContent,'');
           assert.deepEqual(changes(),draft);
+        """)
+
+    def test_stereo_notice_opens_a_local_preview_and_copies_only_confirmed_details(self):
+        html = (PLAYER / "player.html").read_text(encoding="utf-8")
+        for label in ("Copiar diagnóstico para IA", "Copy diagnosis for AI"):
+            self.assertIn(label, html.split('id="issues"', 1)[1].split('id="about"', 1)[0])
+        self.page("""
+          const issue={phase:'start',reason:'dynamic',ms:4501,recovered:false,raw:'PRIVATE'};
+          Object.assign(state,{running:true,game_detected:true,hz:72,game:'PRIVATE'});
+          const draft=changes();
+          dirty=true;
+          reply={running:true,game_detected:true,hz:72,stereo_issue:issue};
+          await poll();
+          assert.equal($('stereo-home').hidden,false);
+          assert.match($('stereo-summary').textContent,/Current session/);
+          assert.match($('stereo-reason').textContent,/dynamic resolution/i);
+          assert.match($('stereo-test').textContent,/Dynamic Resolution Scaling/);
+          $('stereo-see').onclick();
+          assert.equal(selected,'issues');
+          assert.ok($('stereo-title').focused);
+          assert.equal(copied,'');
+          await $('stereo-copy').onclick();
+          assert.equal(copied,$('stereo-text').value);
+          for(const word of ['72 Hz','4501 ms','start','dynamic','recovery unconfirmed']) assert.ok(copied.includes(word),word);
+          assert.doesNotMatch(copied,/PRIVATE|FPS|PICO/);
+          assert.deepEqual(changes(),draft);
+          pt=true;
+          reply.stereo_issue={...issue,recovered:true};
+          await poll();
+          assert.match($('stereo-summary').textContent,/Sessão atual.*iniciou com atraso/);
+          assert.equal($('stereo-test').hidden,true);
+          assert.equal($('stereo-result').textContent,'');
+          await $('stereo-copy').onclick();
+          assert.match(copied,/recuperação confirmada/);
+          assert.doesNotMatch(copied,/Teste sugerido|Desative/);
+        """)
+
+    def test_shared_dlss_warns_about_the_image_without_claiming_stereo_failed(self):
+        self.page(r"""
+          const issue={phase:'image',reason:'shared_dlss',ms:0,recovered:false,raw:'PRIVATE'};
+          stereoDiagnosis({game_detected:true,hz:72,stereo_issue:issue});
+          assert.match($('stereo-summary').textContent,/Current session.*image/i);
+          assert.match($('stereo-test').textContent,/one eye/i);
+          await $('stereo-copy').onclick();
+          assert.match(copied,/image\/shared_dlss.*72 Hz/);
+          assert.match(copied,/both eyes/i);
+          assert.ok(copied.includes('Suggested test · '+$('stereo-test').textContent));
+          assert.doesNotMatch(copied,/PRIVATE|PICO|corrupt|did not start|startup|0 ms|second_eye/i);
+          pt=true;
+          stereoDiagnosis({stereo_issue:issue});
+          assert.match($('stereo-summary').textContent,/Última sessão.*imagem/i);
+          assert.match($('stereo-test').textContent,/um olho/i);
+          await $('stereo-copy').onclick();
+          assert.match(copied,/DLSS.*dois olhos/);
+          assert.ok(copied.includes('Teste sugerido · '+$('stereo-test').textContent));
+          assert.doesNotMatch(copied,/PRIVATE|PICO|corromp|não iniciou|abertura|segundo olho/i);
+          for (const bad of [{phase:'start'},{phase:'return',ms:4000},{reason:'waiting'},{ms:4000},{recovered:true}]) {
+            stereoDiagnosis({stereo_issue:{...issue,...bad}});
+            assert.ok($('stereo-home').hidden && $('stereo-details').hidden);
+            assert.equal($('stereo-text').value,'');
+          }
+        """)
+
+    def test_stereo_last_session_reasons_manual_copy_and_poll_reset(self):
+        self.page(r"""
+          pt=true;
+          const issue={phase:'return',reason:'waiting',ms:5250,recovered:false};
+          const last={hz:90,stereo_issue:issue};
+          stereoDiagnosis(last);
+          assert.match($('stereo-summary').textContent,/Última sessão.*não voltou/);
+          assert.match($('stereo-reason').textContent,/causa/i);
+          navigator.clipboard.writeText=async()=>{throw Error('PRIVATE');};
+          await $('stereo-copy').onclick();
+          assert.ok($('stereo-preview').open && $('stereo-text').selected && $('stereo-text').scrolled);
+          assert.match($('stereo-result').textContent,/Ctrl\+C/);
+          assert.doesNotMatch($('stereo-text').value,/PRIVATE|dinâmica/i);
+          stereoDiagnosis(last);
+          assert.match($('stereo-result').textContent,/Ctrl\+C/);
+          stereoDiagnosis({hz:0,stereo_issue:{...issue,phase:'start',reason:'second_eye',ms:0}});
+          assert.match($('stereo-text').value,/start\/second_eye/);
+          assert.doesNotMatch($('stereo-text').value,/Hz|0 ms/);
+          stereoDiagnosis({stereo_issue:{...issue,reason:'pico_scale'}});
+          assert.match($('stereo-text').value,/PICO/);
+          assert.match($('stereo-reason').textContent,/troca.*estéreo/i);
+          assert.doesNotMatch($('stereo-reason').textContent,/precisa.*100%/i);
+          assert.match($('stereo-text').value,/100%/);
+          assert.match($('stereo-test').textContent,/Player/);
+          assert.match($('stereo-test').textContent,/100%/);
+          assert.doesNotMatch($('stereo-text').value,/resolução dinâmica/i);
+          for (const reason of ['viewport','sample','profile','stalled']) {
+            stereoDiagnosis({hz:251,stereo_issue:{...issue,reason}});
+            assert.ok($('stereo-reason').textContent && $('stereo-test').textContent);
+            assert.ok($('stereo-text').value.includes(reason));
+            assert.doesNotMatch($('stereo-text').value,/Hz|dinâmica/i);
+          }
+          for (const bad of [{reason:'PRIVATE'},{reason:'constructor'},{phase:'PRIVATE'},{reason:['waiting']},
+                             {ms:-1},{ms:0},{ms:3.5},{ms:86400001},{recovered:1}]) {
+            stereoDiagnosis({...last,stereo_issue:{...issue,...bad}});
+            assert.ok($('stereo-home').hidden && $('stereo-details').hidden);
+            assert.equal($('stereo-text').value,'');
+          }
+          stereoDiagnosis(last);
+          stereoDiagnosis({...last,opening:true,game_detected:false});
+          assert.ok($('stereo-home').hidden);
+          stereoDiagnosis(last);
+          reply={stereo_issue:null};
+          await poll();
+          assert.equal($('stereo-text').value,'');
+          assert.ok($('stereo-home').hidden && $('stereo-details').hidden);
         """)

@@ -13,12 +13,15 @@ struct NativeDraw;
 
 // Hooks the game's DLSS. When that cannot be, the log says why and pairs are drawn at full size without it.
 void HookEyeDlss(const live::Host& host);
+// Only after HookEyeDlss. Read the game's options without taking them over.
+bool CanReplacePico();
 // Gives the game its own options back. The host has removed the hooks.
 void ForgetEyeDlss();
 
 // All on the render thread, before the game's view consumer.
 // Asks the host for a pair that is drawn smaller, for as long as RestEyeDlss does not take it back.
 void AskForDlss();
+bool ReplacePico();
 void RestEyeDlss();
 // Nothing leads from the pair before to the next one: its picture begins anew, and none is made between the two.
 void RestartEyeDlss();

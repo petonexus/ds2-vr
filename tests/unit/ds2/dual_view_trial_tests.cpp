@@ -1,5 +1,6 @@
 #include "ds2/dual_view_trial.h"
 #include "ds2/view_report.h"
+#include "core/eye_size.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -126,6 +127,114 @@ void Abort() {
               "every disruption cancels without an automatic restart and releases once");
         Check(trial.WaitingForRestore(999) && !trial.WaitingForRestore(1000) && !trial.restored(),
               "without an original frame, restoration remains unconfirmed after the bounded observation");
+    }
+}
+
+void StartDiagnostics() {
+    DualViewTrial trial;
+    std::string_view block = "stale";
+    auto start = [&](DualViewFrame frame, std::optional<decima::RenderSettings> profile) {
+        return trial.Start(frame, profile, false, 200, 1500, DualViewTrial::kWarmFrames, decima::kStandardEyeScale, true, &block);
+    };
+    auto pico = decima::kNativePico;
+    pico.dynamic_resolution = true;
+    auto head = kFull;
+    head.head = ds2::ViewHead::Tracked;
+    Check(!start(head, pico).empty() && block.empty(), "waiting for warmup cannot diagnose a stale renderer profile");
+    head = Warm(trial, head);
+    auto moved = head;
+    ++moved.thread;
+    Check(start(moved, pico) == "the sampled route changed" && block == "sample", "a different route needs a new sample");
+    Check(start(head, pico) == "no valid sample for the original renderer profile" && block == "dynamic" && !trial.requested(),
+          "dynamic resolution alone blocks native PICO and preserves the resampling signal");
+    Check(!start(head, {}).empty() && block == "sample", "an unreadable profile does not inherit a previous diagnosis");
+    pico.modes[1] = 1;
+    Check(!start(head, pico).empty() && block == "profile", "dynamic resolution is not the only blocker with incompatible view modes");
+    pico.modes[1] = 3;
+    pico.scale = 0.75f;
+    Check(!start(head, pico).empty() && block == "profile", "turning off dynamic resolution would not fix a scaled PICO profile");
+    pico.dynamic_resolution = false;
+    Check(!start(head, pico).empty() && block == "pico_scale", "scaled PICO needs native scale if the rest of the profile fits");
+    pico.modes[1] = 1;
+    Check(!start(head, pico).empty() && block == "profile", "other incompatible view modes rule out an isolated scale diagnosis");
+    Check(!start(head, decima::RenderSettings{0, false, 1.0f, {0, 3}}).empty() && block == "viewport",
+          "the jitter check is separate from renderer profile validation");
+    Check(start(head, decima::kNativePico).empty() && block.empty() && trial.requested(),
+          "native PICO with dynamic resolution off starts stereo without a stale refusal");
+
+    DualViewTrial narrow;
+    Warm(narrow);
+    const decima::RenderSettings quality{5, false, 0.666852653f, {0, 3}};
+    Check(narrow.Start(kFlat, quality, false, 200, 1500, DualViewTrial::kWarmFrames,
+                       decima::kStandardEyeScale, false, &block) == "no valid sample for the original renderer profile" &&
+          block == "pico_scale" && !narrow.requested(), "a reduced PICO viewport diagnoses scale before any native viewport check");
+    Check(narrow.Start(kFlat, decima::kNativePico, true, 200, 1500, DualViewTrial::kWarmFrames,
+                       decima::kStandardEyeScale, false, &block) == "full-scale stereo needs the whole picture of the game" &&
+          block == "viewport", "even native PICO needs a full-width viewport");
+}
+
+void ScaledPico() {
+    constexpr decima::RenderSettings pico{5, false, 0.666852653f, {0, 3}};
+    constexpr auto drawn = [](int pixels) { return decima::DrawnLength(pixels, 0.666852653f); };
+    DualViewTrial trial;
+    auto head = kFull;
+    head.head = ds2::ViewHead::Tracked;
+    head.viewport = {0, 0, drawn(3584), drawn(2016)};
+    head = Warm(trial, head);
+    std::string_view block;
+    const auto start = [&](bool headset) {
+        return trial.Start(head, pico, false, 200, 1500, DualViewTrial::kWarmFrames, .8f, headset, &block);
+    };
+    Check(!start(true).empty() && block == "pico_scale", "never infer full size from a scaled single view");
+    head.pico_output = {3584, 2000};
+    Check(!start(true).empty() && block == "pico_scale", "both dimensions must match the PICO sample");
+    head.pico_output = {3584, 2016};
+    Check(!start(false).empty(), "a scene or diagnostic pulse cannot opt into automatic PICO recovery");
+    Check(start(true).empty() && block.empty() && trial.original_profile() == pico, "verified PICO Quality starts a headset run");
+    const auto scale = decima::SnapEyeScale(.6f, 3584, 2016);
+    const decima::RenderSettings eyes{8, false, scale, {0, 1}};
+    auto frame = head;
+    ++frame.sequence;
+    Check(trial.eye_scale() == scale && trial.Check(frame, 210, .8f) && !trial.Confirm(frame, eyes, false, 210),
+          "wait for the native target to produce the requested eye scale");
+    frame.viewport = {0, 0, decima::DrawnLength(3584, scale), decima::DrawnLength(2016, scale)};
+    Check(frame.viewport == std::array{0, 0, 2144, 1208}, "stay inside the 2392 by 1352 PICO input");
+    for (int i = 0; i < 3; ++i) {
+        ++frame.sequence;
+        Check(trial.Check(frame, 220 + i, .8f) && trial.Confirm(frame, eyes, false, 220 + i) == (i == 2),
+              "settle two matching frames before drawing eyes from the verified full picture");
+    }
+    ++frame.sequence;
+    Check(trial.Check(frame, 230, 1.0f) && trial.eye_scale() == scale && !trial.rescaled(),
+          "a later request for full size cannot exceed the PICO limit");
+    trial.Cancel("menu");
+    Check(trial.TakeRelease(240), "release before returning to a menu");
+    trial.ConfirmRestore(frame, pico);
+    Check(!trial.restored(), "an eye viewport cannot prove restoration");
+    trial.ConfirmRestore(head, pico);
+    Check(trial.restored(), "restore the actual reduced viewport and PICO profile");
+}
+
+void PicoBuffers() {
+    for (unsigned n = core::kLeastBlocks; n <= core::kMostBlocks; ++n) {
+        const int width = 256 * n, height = 144 * n;
+        const auto quality = static_cast<float>(static_cast<int>(width * .667f)) / width;
+        const decima::RenderSettings pico{5, false, quality, {0, 3}};
+        for (const float wanted : {.5f, .55f, .6f, .8f, 1.f}) {
+            DualViewTrial trial;
+            auto frame = kFull;
+            frame.head = ds2::ViewHead::Tracked;
+            frame.viewport = {0, 0, decima::DrawnLength(width, quality), decima::DrawnLength(height, quality)};
+            frame.pico_output = {width, height};
+            frame = Warm(trial, frame);
+            Check(trial.Start(frame, pico, false, 200, 1500, DualViewTrial::kWarmFrames, wanted, true).empty(),
+                  "PICO Quality at a supported headset output");
+            const auto scale = trial.eye_scale();
+            const auto across = decima::DrawnLength(width, scale);
+            Check(scale == decima::SnapEyeScale(wanted < .6f ? wanted : .6f, width, height) &&
+                  across % 16 == 0 && across <= frame.viewport[2] && decima::DrawnLength(height, scale) <= frame.viewport[3],
+                  "both aligned eyes fit in the original PICO buffers, preserving lower preferences");
+        }
     }
 }
 
@@ -440,6 +549,9 @@ int main() {
     ReturnToHeadset();
     Abort();
     NativeFullScale();
+    StartDiagnostics();
+    ScaledPico();
+    PicoBuffers();
     NativePico();
     Smaller();
     ChosenScale();

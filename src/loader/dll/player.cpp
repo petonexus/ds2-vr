@@ -5,6 +5,7 @@
 
 #include "core/json.h"
 #include "core/json_read.h"
+#include "core/stereo_issue.h"
 #include "decima/render_stereo.h"
 #include "ds2/eye_fsr.h"
 #include "ds2/mod.h"
@@ -93,7 +94,7 @@ void RunMod(Host& host) {
     PlayerRecord record(host);
     PlayerWalk walk(host.folder());
     PlayerMeasure measure(host.folder());
-    if (!secondary_views_prepared) host.log().Line("the second eye could not be prepared: VR shows the game on a screen");
+    if (!secondary_views_prepared) host.log().Line(core::StereoIssue::kSecondEye);
     if (native_graphics_requested && !PrepareGraphics(why, options.ultra ? &options.graphics : nullptr))
         host.log().Line("the game's graphics options stay as they are: " + why);
     const bool own = options.frames == 0;

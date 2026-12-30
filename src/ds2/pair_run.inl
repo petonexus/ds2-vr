@@ -125,6 +125,23 @@ SceneView ViewOfShot(const SceneRequest& shot) {
             core::ScreenWidth(static_cast<float>(rect[2] - rect[0]) / static_cast<float>(rect[3] - rect[1])), shot.way, shot.kept};
 }
 
+// The first sample precedes HookEyeDlss. Check the backend only once it has been installed.
+DualViewFrame StartFrame() {
+    auto frame = g_pair.route->frame;
+    if (g_pair.settings && decima::ScaledPico(*g_pair.settings) && !CanReplacePico()) frame.pico_output = {};
+    return frame;
+}
+
+// Recheck the sample on the render thread before changing any graphics options.
+void BeginProfile() {
+    if (g_last_profile == g_dual.original_profile()) {
+        if (!decima::ScaledPico(*g_last_profile)) return AskForDlss();
+        if (g_pair.route->frame.pico_output == ConfirmedRenderSize() && ReplacePico()) return;
+    }
+    g_pair.state = "route lost";  // a new sample even if the camera stayed on the same route
+    g_dual.Cancel("the original renderer profile changed");
+}
+
 void BeginRun(const std::optional<SceneView>& scene = {}) {
     g_scene = scene;
     g_scene_frames = {};

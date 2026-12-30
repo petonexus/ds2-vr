@@ -177,8 +177,11 @@ void TestRead() {
 // The game applies its display settings when its flag is set, and clears it itself.
 void TestApply() {
     static std::array<char, decima::kPendingChangeAt + 8> app{};
-    Check(!decima::ApplyPending(app.data()), "nothing is pending in a game at rest");
+    Check(!decima::ApplyPending(app.data()) && decima::ApplyIdle(app.data()), "nothing is pending in a game at rest");
+    Check(!decima::ApplyIdle(nullptr) && !decima::ApplyIdle(reinterpret_cast<void*>(0x10)),
+          "a missing or unreadable display state does not confirm a stable size");
     Check(decima::AskForApply(app.data()) && decima::ApplyPending(app.data()), "asking sets the byte the game's tick looks at");
+    Check(!decima::ApplyIdle(app.data()), "no stereo handoff while applying a size");
     Check(app[decima::kPendingChangeAt] == 1 && app[decima::kPendingChangeAt - 1] == 0 && app[decima::kPendingChangeAt + 1] == 0,
           "and nothing around it");
     app[decima::kPendingChangeAt] = 0;

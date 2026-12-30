@@ -28,6 +28,10 @@
         <button type="button" id="menu-guide" aria-controls="guide"><svg class="glyph" aria-hidden="true"><use href="#i-guide"/></svg><span data-pt="Menus e escolhas">Menus and choices</span></button>
       </div>
       <p class="warn" id="layer-warning" role="status" hidden></p>
+      <div id="stereo-home" hidden>
+        <span id="stereo-summary" role="status"></span>
+        <button id="stereo-see" aria-controls="issues"><svg class="glyph" aria-hidden="true"><use href="#i-issues"/></svg><span data-pt="Ver diagnóstico">View diagnosis</span></button>
+      </div>
       <section class="panel" id="calibration" hidden aria-labelledby="calibration-title">
         <div>
           <div class="measure-summary">
@@ -401,7 +405,25 @@
       <div id="gestures"></div>
     </div>
     <div class="columns view" id="issues" hidden>
-      <section class="panel">
+      <section class="panel" id="stereo-details" aria-labelledby="stereo-title" hidden>
+        <div class="panel-title">
+          <h2 class="label" id="stereo-title" tabindex="-1"><svg class="glyph" aria-hidden="true"><use href="#i-picture"/></svg><span data-pt="Imagem estéreo">Stereo view</span></h2>
+          <span class="small" id="stereo-code"></span>
+        </div>
+        <p id="stereo-status" role="status"></p>
+        <p id="stereo-reason"></p>
+        <p id="stereo-test" class="highlight"></p>
+        <div class="stereo-actions">
+          <button id="stereo-copy" aria-describedby="stereo-help"><svg class="glyph" aria-hidden="true"><use href="#i-report"/></svg><span data-pt="Copiar diagnóstico para IA">Copy diagnosis for AI</span></button>
+          <span class="small" id="stereo-help" data-pt="O Player só copia o texto. Você escolhe onde colar.">The Player only copies the text. You choose where to paste it.</span>
+          <span id="stereo-result" class="highlight" role="status"></span>
+        </div>
+        <details id="stereo-preview">
+          <summary id="stereo-label" data-pt="Conferir texto para copiar">Review text to copy</summary>
+          <textarea id="stereo-text" aria-labelledby="stereo-label" rows="5" readonly spellcheck="false" autocomplete="off"></textarea>
+        </details>
+      </section>
+      <section class="panel" id="record-panel">
         <h2 class="label"><svg class="glyph" aria-hidden="true"><use href="#i-record"/></svg><span data-pt="Registro de problemas">Record a problem</span></h2>
         <p data-pt="O mod guarda registros breves das últimas 5 sessões. No visor, use Ajustes → Relatório → Marcar problema agora.">The mod keeps brief logs of the last 5 sessions. In VR, choose Settings → Report → Mark problem now.</p>
         <label class="line tall"><span data-pt="Gravação detalhada na próxima abertura">Detailed recording on next launch</span>
