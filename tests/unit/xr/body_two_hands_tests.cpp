@@ -18,7 +18,9 @@ struct Builder {
     int now = 1000;
     core::Vec3 left{-.05f, 1.2f, -.25f}, right{.05f, 1.0f, -.65f};
     core::Quat wrist{};
-    float head_yaw = 0;
+    float head_yaw = 0, pitch = 0;
+    core::Vec3 lean{};
+    unsigned epoch = 0;
     bool aim_tracked = true;
     int pressed = 0, presses = 0;  // frames with the right trigger down, and how often it went down
     bool down = false;
@@ -42,7 +44,17 @@ struct Builder {
             hands.pose.left.grip = {true, true, {{}, left}};
             hands.pose.right.grip = hands.pose.right.aim = {true, true, {wrist, right}};
             hands.pose.right.aim.tracked = aim_tracked;
-            feed.Send(Frame(now, head_yaw), hands);
+            auto frame = Frame(now, head_yaw);
+            frame.view_epoch = epoch;
+            const auto q = core::Multiply({0, head_yaw, 0, std::sqrt(1 - head_yaw * head_yaw)},
+                                          {std::sin(pitch / 2), 0, 0, std::cos(pitch / 2)});
+            for (auto& view : frame.views) {
+                view.pose.orientation = {q.x, q.y, q.z, q.w};
+                view.pose.position.x += lean.x;
+                view.pose.position.y += lean.y;
+                view.pose.position.z += lean.z;
+            }
+            feed.Send(frame, hands);
             const bool is = Triggers(game).second > 30;
             pressed += is, presses += is && !down;
             down = is;
@@ -65,6 +77,53 @@ struct Builder {
     }
     core::Vec3 Aim() const { return Ray().position; }
 };
+
+void LookUpFromBase() {
+    Builder head(107, R"(, "builder_accepts": true)", false);
+    head.feed.SetLadderPlacement(core::LadderPlacement::Head);
+    head.pitch = -.4f;
+    head.Run(5);
+    head.hands.input.left.trigger = 1;
+    head.Run(5);
+    const auto forward = [&] { return core::Rotate(head.Ray().orientation, {0, 0, -1}); };
+    const auto base = forward();
+    Check(head.feed.HeadLadderPreview() && std::abs(base.y - std::sin(-.4f)) < .001f, "choose the base before pressing the left trigger");
+    for (float pitch : {0.f, .5f, 1.2f, 1.5707963f}) {
+        head.pitch = pitch;
+        head.Run(3);
+        Check(core::Length(forward() - base) < .001f && core::Length(head.Aim()) < .001f,
+              "looking up the ladder keeps the same base ray");
+    }
+    head.pitch = .65f;
+    head.head_yaw = .25f;
+    head.lean = {.11f, -.04f, -.07f};
+    head.Run(5);
+    Check(forward().x < -.4f && std::abs(forward().y - base.y) < .001f && core::Length(head.Aim() - head.lean) < .002f,
+          "turning and leaning still move the aim without changing elevation");
+    head.hands.input.left.trigger = .09f;
+    head.Run(3);
+    Check(head.feed.HeadLadderPreview() && std::abs(forward().y - base.y) < .001f, "relaxing the trigger above release keeps the ray");
+    head.hands.input.left.trigger = 1;
+    ++head.epoch;
+    head.Run(5);
+    Check(!head.feed.HeadLadderPreview() && Triggers(head.game) == std::pair{0, 0}, "recentering cancels the old preview");
+    head.hands.input.left.trigger = 0;
+    head.Run(3);
+    head.hands.input.left.trigger = 1;
+    head.Run(4);
+    Check(head.feed.HeadLadderPreview() && std::abs(forward().y) < .001f && std::abs(forward().x) < .001f &&
+              core::Length(head.Aim()) < .002f, "starting above the horizon uses the new level heading and origin");
+    head.hands.input.left.trigger = 0;
+    head.pitch = -.2f;
+    head.Run(4);
+    head.hands.input.left.trigger = 1;
+    head.Run(4);
+    head.pitch = .8f;
+    head.hands.input.right.trigger = 1;
+    head.Run(3);
+    Check(head.presses == 1 && !head.feed.HeadLadderPreview() && std::abs(forward().y - std::sin(-.2f)) < .001f,
+          "a fresh pull sets a different slope and keeps it through confirmation");
+}
 
 void PlacementModes() {
     using enum core::LadderPlacement;
@@ -366,5 +425,6 @@ int main() {
     LeftAlone();
     OneHand();
     PlacementModes();
+    LookUpFromBase();
     std::puts("both hands lay the ladder");
 }
