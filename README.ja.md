@@ -30,7 +30,7 @@ VR コントローラーが振動しても、**B** でガイドを閉じたあ�
 | --- | --- |
 | <img src="docs/images/play.svg" width="24" height="24" align="center" alt="">&nbsp;**VR で遊ぶ** | [Player ガイド](https://github.com/petonexus/ds2-vr-releases/blob/main/README.ja.md#インストールと起動) · [リリース一覧](https://github.com/petonexus/ds2-vr-releases/releases) · [操作方法](docs/LIVE.md) |
 | <img src="docs/images/roadmap.svg" width="24" height="24" align="center" alt="">&nbsp;**開発状況** | [1.0 までのロードマップ](docs/ROADMAP.ja.md) · [既知の問題](https://github.com/petonexus/ds2-vr-releases/blob/main/README.ja.md#既知の問題) |
-| <img src="docs/images/test.svg" width="24" height="24" align="center" alt="">&nbsp;**動作報告** | [動作環境を報告](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) · 問題なく遊べた場合の報告も役立ちます。 |
+| <img src="docs/images/test.svg" width="24" height="24" align="center" alt="">&nbsp;**動作報告** | [Playtest DS2 VR](docs/TESTING.md) · [`$ds2-vr-test`](.agents/skills/ds2-vr-test/SKILL.md) · [動作環境を報告](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) · 問題なく遊べた場合の報告も役立ちます。 |
 | <img src="docs/images/feedback.svg" width="24" height="24" align="center" alt="">&nbsp;**意見を送る** | [既存の報告を検索](https://github.com/petonexus/ds2-vr/issues) · [不具合の報告](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md) · [機能の提案](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) |
 | <img src="docs/images/build.svg" width="24" height="24" align="center" alt="">&nbsp;**開発に参加** | [はじめに](docs/DEVELOPMENT.md) · [ビルドとテスト](#ビルドとテスト) · [スキル一覧](docs/DEVELOPMENT.md#optional-skills) |
 
