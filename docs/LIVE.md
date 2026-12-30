@@ -95,7 +95,7 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | Left stick | Walks where you look. Click to sprint or swing both arms | Main menu, lists and map. For the D-pad, center it and use it by your left ear |
 | Right stick | Turns you left or right. Click to jump. Push down or lower your head to crouch | Same as the right stick on a gamepad |
 | Right A | Pick up, collect or hand over an item | A |
-| Crystals | Keep walking with one hand open, low and out to the side | Nothing |
+| Crystals | When prompted, reach down and out to the side with an open hand. Pause briefly. Reach again or walk with your hand out | Nothing |
 | Left X | Talk, interact, ride or rest. Follow the on-screen prompt to tap or hold | X |
 | Door, vehicle or terminal | When X appears, reach out and slowly close one hand. Keep the other hand open | Nothing |
 | Like a structure or cargo | Near another player's item, hold Grip with your thumb off the buttons and give a thumbs-up. A small icon confirms the Like | Nothing |

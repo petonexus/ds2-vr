@@ -17,7 +17,7 @@ constexpr ControlTranslation kPortuguese[] = {
     {"Left stick", {"Analógico esquerdo", "Anda na direção do olhar. Clique para correr ou balance os dois braços.", "Menu principal, listas e mapa. Para o D-pad, solte e leve à orelha esquerda."}},
     {"Right stick", {"Analógico direito", "Gire para os lados. Clique para pular. Empurre para baixo ou abaixe a cabeça para agachar.", "Equivale ao analógico direito do controle."}},
     {"Right A", {"A da direita", "Pegue, colete ou entregue um item.", "A"}},
-    {"Crystals", {"Cristais", "Continue andando com uma mão aberta, abaixada e afastada do corpo.", "Nenhuma ação."}},
+    {"Crystals", {"Cristais", "Ao ver a opção de coletar, estenda a mão aberta para baixo e para o lado. Pare um instante. Repita o gesto ou caminhe com a mão estendida.", "Nenhuma ação."}},
     {"Left X", {"X da esquerda", "Converse, interaja, suba em um veículo ou descanse. Siga o aviso na tela para tocar ou segurar.", "X"}},
     {"Door, vehicle or terminal", {"Porta, veículo ou terminal", "Quando aparecer o X, estenda uma mão e feche devagar. Mantenha a outra aberta.", "Nenhuma ação."}},
     {"Like a structure or cargo", {"Curtir estrutura ou carga", "Perto de uma construção ou carga de outro jogador, segure o Grip, tire o polegar dos botões e faça um joinha. Um ícone confirma a curtida.", "Nenhuma ação."}},
