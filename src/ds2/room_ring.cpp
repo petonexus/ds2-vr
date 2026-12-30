@@ -51,19 +51,13 @@ bool RingHint::Touched(const xr::StereoFrame& frame, const xr::ControllerFrame& 
     card_ = looks ? core::CardOverRing(*head, ring->position, kAspect) : std::nullopt;
     g_shows = card_.has_value();
     if (touched && offered) ++g_touches;
-    if (RoomActing()) {
-        asks_ = false;
-        menu_down_ = menu;
-        g_let_until = 0;
-        return touched;
-    }
     // A short press is the game's there, and only its end tells it from a long one, which is the panel's. So the prompt is let through
     // from the first moment, and is out again as the panel opens. A press that closes the panel asks the game for nothing.
-    // A button closing the map, or still down after focus returns, belongs to the previous screen until released.
+    // A button held across a map, room action or loss of focus belongs to the previous screen until released.
     if (xr::MenuLost(controllers)) asks_ = false;
     else if (menu && !menu_down_) asks_ = true;
     menu_down_ = menu || xr::MenuLost(controllers);
-    if (!RoomShown() || panel_open || !controllers.focused) asks_ = false, g_let_until = 0;
+    if (!RoomShown() || RoomActing() || panel_open || !controllers.focused) asks_ = false, g_let_until = 0;
     else if (touched || (menu && asks_)) g_let_until = now + kPressMs;
     return touched;
 }

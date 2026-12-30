@@ -103,6 +103,20 @@ void AfterAnAction() {
     ds2::PublishRoom(std::uint8_t{1});
     rig.Step();
     Check(prompt(), "holding the button across an action cannot repeat a command");
+    for (bool lost_focus : {true, false}) {
+        ds2::PublishRoom(std::uint8_t{1}, true);
+        rig.Step();
+        rig.hands.focused = !lost_focus;
+        rig.hands.input.left.menu_inactive = !lost_focus;
+        button = false;  // a missing sample, not a release
+        rig.Step();
+        rig.hands.focused = true;
+        rig.hands.input.left.menu_inactive = false;
+        button = true;
+        ds2::PublishRoom(std::uint8_t{1});
+        rig.Step();
+        Check(prompt(), "restoring a held button as an action ends must not release the terminal prompt");
+    }
     button = false;
     rig.Step();
     button = true;
