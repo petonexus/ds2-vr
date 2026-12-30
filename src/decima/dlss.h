@@ -7,6 +7,7 @@
 #include <optional>
 
 #include "decima/eye_records.h"
+#include "decima/fsr_choice.h"
 #include "decima/signatures.h"
 
 namespace decima::dlss {
@@ -141,13 +142,12 @@ struct OptionChange {
 std::optional<OptionChange> SwapOptions(const void* game, Options next, std::optional<Options> expected = {}) noexcept;
 // Consume this change on the same callback. Never apply it to later settings or another app.
 bool RestoreOptions(const void* game, std::optional<OptionChange>& change) noexcept;
-// Whether they ask for kDlss on a card that has it. This is how a mod asks the host for a pair that is drawn smaller: one that
-// cannot send the eyes through DLSS never does, and gets its pair at full size.
+// A reduced pair needs the selected per-eye upscaler (DLSS or FSR) to be available.
 bool Asked(const void* game) noexcept;
 // The app still has PICO as its upscaler and can switch to DLSS for the eyes.
 bool CanReplacePico(const void* game) noexcept;
 // At the start of a native graphics apply on the game thread. Leave the active
 // profile alone so the game sees the method change and rebuilds its targets.
-bool PrepareNativePico(const void* game, void* applying) noexcept;
+bool PrepareNativePico(const void* game, void* applying, const fsr::Selection& player) noexcept;
 
 }  // namespace decima::dlss

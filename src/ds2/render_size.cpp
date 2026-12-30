@@ -55,9 +55,8 @@ void* Held(void* const* global) {
 // The VR resize and subsequent changes from the graphics menu come through here.
 // Only the game decides when to apply. A request alone never authorizes a bigger pair.
 std::uint8_t OnApplyGraphics(live::Original<decima::ApplyGraphics>& original, void* app) {
-    if (g_asked.load().width && decima::fsr::selection.ProtectedGeForce() &&
-        app == Held(g_app) && decima::ApplyPending(app))
-        decima::dlss::PrepareNativePico(GetModuleHandleW(nullptr), app);
+    if (g_asked.load().width && app == Held(g_app) && decima::ApplyPending(app))
+        decima::dlss::PrepareNativePico(GetModuleHandleW(nullptr), app, decima::fsr::selection);
     return original(app);
 }
 

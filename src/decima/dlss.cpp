@@ -362,16 +362,20 @@ bool CanReplacePico(const void* game) noexcept {
            Read(upscaler, kHasDlss, has) && has == 1;
 }
 
-bool PrepareNativePico(const void* game, void* applying) noexcept {
+bool PrepareNativePico(const void* game, void* applying, const fsr::Selection& player) noexcept {
     constexpr std::size_t queued = 0x910;
     std::byte* app = nullptr;
     const void* upscaler = nullptr;
     std::uint8_t pending = 0, has = 0;
     std::array<std::byte, kGraphicsOptionsBytes> options{};
-    if (!applying || !ReadOptions(game, app) || app != applying ||
-        !Read(app, kPendingChangeAt, pending) || pending != 1 ||
-        !Read(game, kUpscaler, upscaler) || !Read(upscaler, kHasDlss, has) || has != 1 ||
-        !Read(app, queued, options)) return false;
+    if (!applying || !player.ProtectedPlayer()) return false;
+    // FSR is selected only after the game has rebuilt native targets. At this
+    // point verify Radeon capabilities, not the FSR profile of a running pair.
+    if (player.route() == fsr::Route::Radeon) {
+        if (!RadeonReady(game)) return false;
+    } else if (!Read(game, kUpscaler, upscaler) || !Read(upscaler, kHasDlss, has) || has != 1) return false;
+    if (!ReadOptions(game, app) || app != applying || !Read(app, kPendingChangeAt, pending) ||
+        pending != 1 || !Read(app, queued, options)) return false;
     // The game has already validated this pending request. Keep PICO antialiasing,
     // the user's quality preset, and every other field of the same request.
     if (Get<std::int32_t>(options, 0x8C) != kPico.antialiasing || Get<std::int32_t>(options, 0xC4) != kPico.upscaler ||

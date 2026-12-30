@@ -152,7 +152,7 @@ O multiplicador não muda o perfil de imagem nem a resolução por olho.
 O limite por olho é um teto. O launcher mostra os tamanhos da última sessão quando disponíveis.
 No visor, em Ajustes → Desempenho, “Medição · 1 vista” indica a entrada da vista desenhada.
 “Estimativa” indica um valor calculado.
-Em uma Radeon, o FSR usa os dois olhos, escala fixa de 80% e até 1792 × 2016 por olho.
+Na Radeon, o único perfil é o FSR experimental em estéreo, com escala fixa de 80% e até 1792 × 2016 por olho.
 Ainda falta testar em uma placa Radeon.
 
 FPS DURANTE O JOGO
@@ -316,6 +316,11 @@ No visor, Imagem mostra o limite temporário do PICO. Desempenho mostra a escala
 Se a tela continuar plana e o Player avisar sobre o PICO sem indicar recuperação, teste o antisserrilhamento
 nativo (100%) no jogo sem o mod e reabra em VR.
 Mantenha a escala de VR do Player como está.
+
+Na Radeon, se o PICO Quality continuar ativo com a resolução dinâmica e a geração de quadros do jogo
+desligadas, o Player tenta desativar a ampliação do PICO ao aplicar a resolução de VR. Nesse caso,
+o mod só ativa o FSR experimental a 80% após confirmar que o jogo renderiza em resolução nativa.
+Se o jogo mantiver a resolução reduzida, a imagem fica plana. O limite de 60% só vale na GeForce.
 
 Se o Player pedir para conferir cada olho, o DLSS precisou processar os dois olhos juntos pelo menos uma vez.
 Pare de jogar se a imagem estiver distorcida ou cortada. O registro sozinho não confirma um defeito visível.
