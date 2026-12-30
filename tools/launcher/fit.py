@@ -123,7 +123,8 @@ def text(found, portuguese, kept):
     for index, one in enumerate(SETTINGS):
         if index < ALWAYS or found[one["key"]] != one["standard"]:
             out[one["key"]] = found[one["key"]]
-    for key, last in (("player_quality", 3), ("player_picture", 2), ("player_frames", 3), ("first_steps", 1), ("own_frames", 1)):
+    for key, last in (("player_quality", 3), ("player_picture", 2), ("player_frames", 3), ("first_steps", 1), ("own_frames", 1),
+                      ("vr_controller_compatibility", 1), ("wheel_tutorial", 3)):
         value = kept.get(key)
         if is_number(value) and 0 <= value <= last and value == int(value):
             out[key] = min(1, int(value)) if key == "player_frames" else int(value)

@@ -58,6 +58,20 @@ class TheModsOwnList(unittest.TestCase):
                 for word in words:
                     self.assertIn(word, text.lower())
 
+    def test_player_controller_and_wheel_settings_survive_a_development_edit(self):
+        for toggle in (0, 1):
+            for stage in range(4):
+                kept = {"version": 4, "player_frames": 0, "vr_controller_compatibility": toggle, "wheel_tutorial": stage,
+                        "arm_reach_cm": [60, 78], "aim_weight": 1, "player_scale_min": 50, "render_scale_percent": 55}
+                found = fit.values(kept)
+                found["turn_degrees"] = 60
+                updated = json.loads(fit.text(found, False, kept))
+                self.assertLessEqual(kept.items(), updated.items())
+                self.assertEqual(updated["turn_degrees"], 60)
+        for bad in (-1, 4, True, 0.5, "1"):
+            kept = {"vr_controller_compatibility": bad, "wheel_tutorial": bad}
+            self.assertFalse(kept.keys() & json.loads(fit.text(fit.values(kept), False, kept)).keys())
+
     def test_a_file_of_any_version_reads_as_the_mod_reads_it(self):
         """The cases of tests/unit/core/fit_tests.cpp."""
         for kept, expected in [
