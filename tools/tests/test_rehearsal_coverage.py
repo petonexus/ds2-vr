@@ -13,7 +13,8 @@ from launcher import rehearsals
 
 REQUIRED = {
     "alpha-interactions": (
-        "list-exit map-release case-cue case-return room-time board-start board-lean board-stick board-boost zipline",
+        "list-exit map-release case-cue case-return cargo-list-exit room-time ladder-head ladder-confirm "
+        "board-start board-lean board-stick board-boost zipline",
         set(),
     ),
     "alpha-field": (

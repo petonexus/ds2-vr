@@ -1,5 +1,5 @@
 {
-  "revision": 1,
+  "revision": 2,
   "ready": true,
   "scenes": [],
   "en": {
@@ -7,7 +7,7 @@
     "items": [
       {
         "id": "list-exit",
-        "text": "On a terminal list, hold the right controller by your ear. Press down with the right stick, then cancel. Keep the stick tilted briefly. Check that the next page stays still."
+        "text": "On a terminal list, hold the right controller by your right ear. Tilt the right stick down, then cancel. Keep it tilted briefly. Check that the next page stays still."
       },
       {
         "id": "map-release",
@@ -22,8 +22,20 @@
         "text": "Pause behind your shoulder again. Release Grip there after the short pulse. Check for two pulses and verify that the case reached the backpack once."
       },
       {
+        "id": "cargo-list-exit",
+        "text": "With the cargo list open, tilt the right stick down and bring your right hand forward to close it. Keep the stick tilted briefly. Sam should neither crouch nor turn before you center it."
+      },
+      {
         "id": "room-time",
         "text": "Focus each sleep time in turn. Look for a steady label in both eyes. If subtitles appear, check that you can still read them. Leave this blank if neither time is offered."
+      },
+      {
+        "id": "ladder-head",
+        "text": "In Head aiming, hold the left trigger to preview the ladder. Turn your head while holding it. Check that the aim turns sideways and keeps its tilt. Release the left trigger to cancel."
+      },
+      {
+        "id": "ladder-confirm",
+        "text": "Hold the right trigger first, then hold the left to preview again. Check that the ladder stays in preview. Keep holding the left trigger. Release and press the right to place it."
       },
       {
         "id": "board-start",
@@ -52,7 +64,7 @@
     "items": [
       {
         "id": "list-exit",
-        "text": "Numa lista do terminal, leve a mão direita à orelha. Aperte para baixo com o analógico direito e cancele. Mantenha a inclinação por um instante. A página seguinte deve ficar parada."
+        "text": "Numa lista do terminal, leve o controle direito à orelha direita. Incline o analógico direito para baixo e cancele. Mantenha-o inclinado por um instante. A página seguinte deve ficar parada."
       },
       {
         "id": "map-release",
@@ -67,8 +79,20 @@
         "text": "Pare de novo atrás do ombro. Solte o Grip ali depois da vibração curta. Confira se sentiu duas vibrações e se a caixa apareceu uma única vez na mochila."
       },
       {
+        "id": "cargo-list-exit",
+        "text": "Com a lista de carga aberta, incline o analógico direito para baixo e leve a mão direita à frente para fechar. Mantenha-o inclinado. Sam não deve agachar nem virar até voltar ao centro."
+      },
+      {
         "id": "room-time",
         "text": "Olhe para cada horário de sono. Confira se a indicação fica parada e legível nos dois olhos. Se aparecerem legendas, confira se continuam legíveis. Pule o teste se não houver horários."
+      },
+      {
+        "id": "ladder-head",
+        "text": "Em \"Com a cabeça\", segure o gatilho esquerdo para ver a prévia. Vire a cabeça. Confira se a mira acompanha o giro e mantém a inclinação. Solte o gatilho esquerdo para cancelar."
+      },
+      {
+        "id": "ladder-confirm",
+        "text": "Segure o gatilho direito e depois o esquerdo. Confira se a escada fica na prévia. Continue segurando o esquerdo. Solte e aperte de novo o gatilho direito para colocar a escada."
       },
       {
         "id": "board-start",
