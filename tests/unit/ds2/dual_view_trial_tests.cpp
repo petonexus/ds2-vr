@@ -220,7 +220,8 @@ void PicoBuffers() {
         const int width = 256 * n, height = 144 * n;
         const auto quality = static_cast<float>(static_cast<int>(width * .667f)) / width;
         const decima::RenderSettings pico{5, false, quality, {0, 3}};
-        for (const float wanted : {.5f, .55f, .6f, .8f, 1.f}) {
+        for (int percent = 50; percent <= 100; percent += 5) {
+            const auto wanted = static_cast<float>(percent) / 100;
             DualViewTrial trial;
             auto frame = kFull;
             frame.head = ds2::ViewHead::Tracked;

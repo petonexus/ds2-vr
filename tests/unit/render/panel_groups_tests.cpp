@@ -117,6 +117,21 @@ void Readings() {
     Check(b.ui.picture() != still, "one changed value reaches the picture");
 }
 
+// Frame stats begins with the FPS switch. The stick cannot scroll past it to the readings.
+void FrameStats() {
+    Bench b;
+    b.view.groups = {{"Frame stats", render::PanelSign::View}};
+    b.view.settings = {{"Show FPS in VR", "Two lines of help\nfor the counter", "", false, true, 0, -1, "Off", "On"}};
+    for (const char* value : {"36 · 72 Hz", "Native without Framegen", "Balanced", "2 views", "60 %"})
+        b.view.settings.push_back({"Render scale · PICO", "Per eye · Measured L 1072 / R 1064 x 1208", value, false, false, 0, -1, {}, {}, true});
+    b.Settle();
+    const auto first = b.ui.Rect("setting.0.more");
+    Check(first && b.ui.FullyVisible("setting.0.more") && (*first)[3] >= 70, "keep the full-sized FPS switch");
+    for (std::size_t i = 1; i <= 5; ++i)
+        Check(b.ui.FullyVisible("setting." + std::to_string(i) + ".value"), "frame stats must fit below the switch without scrolling");
+    Check(Is(b.Click("setting.0.more"), Kind::More, 0), "the FPS switch still works");
+}
+
 // The panel unfolds when it is opened, stays inside its picture meanwhile, and is then what it always was.
 void Unfolds() {
     Bench b;
@@ -148,6 +163,7 @@ void Unfolds() {
 int main() {
     Groups();
     Readings();
+    FrameStats();
     Reopens();
     Choices();
     Unfolds();

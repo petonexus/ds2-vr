@@ -213,10 +213,13 @@ void Settings(const PanelView& view) {
     for (std::size_t i = 0; i < view.settings.size(); ++i) {
         const PanelSetting& setting = view.settings[i];
         if (!view.groups.empty() && setting.group != group) continue;
-        const ImVec2 at = ImGui::GetCursorScreenPos(), end = at + ImVec2(width, kSettingRow);
+        // Readings have no focus target. Fit all five below the FPS switch without scrolling.
+        constexpr float reading = 96;
+        const float height = setting.read_only ? reading : kSettingRow;
+        const ImVec2 at = ImGui::GetCursorScreenPos(), end = at + ImVec2(width, height);
         if (!setting.read_only && InHand(at, end, i)) Lit(list, at + ImVec2(0, 3), end - ImVec2(0, 3));
         const float more_x = end.x - kStepWidth - kInset, less_x = more_x - kValueWidth - kStepWidth;
-        RowWords(list, at, less_x - 24 - (at.x + kInset), setting.label, setting.hint);
+        if (!setting.read_only) RowWords(list, at, less_x - 24 - (at.x + kInset), setting.label, setting.hint);
 
         const float top = at.y + (kSettingRow - kButtonHeight) / 2;
         const std::string name = "setting." + std::to_string(i);
@@ -224,7 +227,11 @@ void Settings(const PanelView& view) {
         if (setting.read_only) {
             const auto value = FitPlain(medium, kMediumSize, setting.value, end.x - kInset - less_x);
             const auto measured = Measure(medium, kMediumSize, value);
-            const ImVec2 start(end.x - kInset - measured.x, at.y + (kSettingRow - kMediumSize) / 2);
+            const ImVec2 start(end.x - kInset - measured.x, at.y + 12);
+            const float left = at.x + kInset;
+            Put(list, medium, kMediumSize, {left, start.y}, kText, FitPlain(medium, kMediumSize, setting.label, start.x - left - 24));
+            Put(list, light, kLightSize, {left, start.y + kMediumSize + 2}, kTextDim,
+                FitPlain(light, kLightSize, setting.hint, width - 2 * kInset));
             Put(list, medium, kMediumSize, start, kCyan, value);
             Record(name + ".value", start, start + measured);
             more = false;
@@ -252,7 +259,7 @@ void Settings(const PanelView& view) {
         if (more) actions.push_back({PanelAction::Kind::More, i, 0});
         Rule(list, at, width, end.y, kCyanFaint);
         ImGui::SetCursorScreenPos(at);
-        ImGui::Dummy(ImVec2(width, kSettingRow));
+        ImGui::Dummy(ImVec2(width, height));
     }
     if (!view.compare.forms.empty() && (view.groups.empty() || group == view.compare.group)) focused = std::max(focused, Forms(view, width));
     focused_row = focused;
