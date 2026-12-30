@@ -35,6 +35,36 @@ void VrSession::Output::Idle(bool may, const core::Pose& head, const xr::StereoF
 }
 
 // For each hand the one that goes first.
+core::Tick VrSession::Output::PointAtGoal(bool allowed, const core::Pose& head, std::uint64_t now) {
+    const auto& aim = controllers.pose.left.aim;
+    const auto& hand = controllers.input.left;
+    const auto offset = aim.pose.position - head.position;
+    const bool pointing_now = allowed && core::Ideas::On(core::Idea::GoalPulse) && controllers.focused &&
+        hand.active && !hand.squeeze_inactive && !hand.trigger_inactive && hand.lost_pressure <= .4f &&
+        hand.squeeze >= 0 && hand.squeeze < .20f && hand.trigger >= 0 && hand.trigger < .20f &&
+        aim.valid && aim.tracked && std::hypot(offset.x, offset.z) >= .40f && body->hand_free(0) &&
+        !body->unstable() && !body->arms_open() && !body->magazines().pickup && !body->shows_interface() &&
+        !RideCamera() && !CurrentBoardVisit();
+    const auto* player = pointing_now ? RestPlayer(now) : nullptr;
+    if (player != pointing_player || !player || now < pointing_read) {
+        pointing_player = player;
+        pointing = {};
+        direction_tick = {};
+        pointing_read = 0;
+    }
+    if (!player) return {};
+    if (!pointing_read || now - pointing_read >= 250) {
+        static const auto tables = decima::ResolveMissionOrderTables();
+        pointing_read = now;
+        pointing.mission = 0;
+        if (tables) {
+            const auto orders = decima::ReadMissionOrders(*tables, nullptr, &pointing.mission);
+            if (orders.empty() || !orders.front().current || RestPlayer(now) != player) pointing.mission = 0;
+        }
+    }
+    return direction_tick.Point(now, pointing.mission, pointing.Point(aim.pose, head, *body, now));
+}
+
 xr::PerHand<core::Tick> VrSession::Output::TakeTicks() {
     auto ticks = body->TakeTicks();
     const auto eyes = scope.TakeTicks(), idle = std::exchange(idle_ticks, {});

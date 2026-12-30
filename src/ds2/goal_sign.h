@@ -30,6 +30,12 @@ public:
     core::GoalArrow Follow(const core::Pose& screen, const core::Pose& head, const xr::BodyFeed& body, std::uint64_t now,
                            const RideView* ride = nullptr);
 
+    // Read against a pointing controller. No update to the wrist report and no stale camera fallback.
+    core::GoalArrow Point(const core::Pose& hand, const core::Pose& head, const xr::BodyFeed& body, std::uint64_t now) {
+        arrow_ = Look(hand, head, body, now, nullptr);
+        return drawn_at_ == now && agreed_ == read_at_ ? arrow_ : core::GoalArrow{};
+    }
+
 private:
     core::GoalArrow Look(const core::Pose& screen, const core::Pose& head, const xr::BodyFeed& body, std::uint64_t now,
                          const RideView* ride);
