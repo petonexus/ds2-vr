@@ -12,7 +12,7 @@ namespace {
 
 using Address = std::uintptr_t;
 constexpr std::size_t kParameters = 0x56C8, kController = 0x5658, kAction = 0x7548;
-constexpr std::size_t kOwner = 0x2C0, kLoad = 0x1340, kWorking = 0x04, kPublished = 0xC4;
+constexpr std::size_t kOwner = 0x2C0, kLoad = 0x1340, kWorking = 0, kPublished = 0xC0;
 constexpr std::size_t kProfileList = 0x38, kOrdinal = 0x70, kAllowance = 0x460;
 
 template <typename Value>
@@ -26,7 +26,7 @@ Address Pointer(Address address, std::size_t offset = 0) noexcept {
 }
 
 struct LoadFields {
-    float capacity, effective_weight, total_weight;
+    float warning_at, capacity, effective_weight, total_weight;
 };
 
 struct Profiles {
@@ -88,6 +88,12 @@ CargoLoad ReadCargoLoad(std::uintptr_t player, const CargoLoadTables& tables) no
     if (allowance && published.capacity > 0 && published.capacity == working.capacity && published.capacity == latest.capacity) {
         const auto capacity = published.capacity + *allowance;
         if (std::isfinite(capacity) && capacity > 0) result.capacity = capacity;
+        // The player HUD adds the same profile allowance to both bounds.
+        // A negative adjusted lower bound disables only the first warning.
+        if (result.capacity && published.warning_at == working.warning_at && published.warning_at == latest.warning_at) {
+            const auto warning = published.warning_at + *allowance;
+            if (std::isfinite(warning)) result.warning_at = warning;
+        }
     }
     return result;
 }

@@ -10,7 +10,7 @@ namespace ds2 {
 
 inline core::WristCargo WristCargoFrom(const std::array<std::optional<decima::SlotPieces>, 3>& slots,
                                        const decima::CargoLoad& load) {
-    core::WristCargo result{{}, load.weight, load.capacity};
+    core::WristCargo result{{}, load.weight, load.capacity, load.warning_at};
     for (std::size_t i = 0; i < slots.size(); ++i) {
         if (!slots[i]) continue;
         const auto& here = *slots[i];

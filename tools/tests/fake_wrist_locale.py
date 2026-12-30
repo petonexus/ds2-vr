@@ -93,5 +93,6 @@ class LocalePlayer(Player):
             last_details={"language": language, "orders_read_tick_ms": reading, "cargo_read_tick_ms": reading,
                           "submitted_tick_ms": clock, "actions": int(self.has_orders),
                           "destinations": int(self.has_orders), "goal": True,
-                          "backpack": 5, "capacity_kg": 120.5, "weight_kg": 45.2})
+                          "backpack": 5, "capacity_kg": 120.5, "weight_kg": 45.2,
+                          "warning_at_kg": 45.2, "weight_state": 1})
         return result
