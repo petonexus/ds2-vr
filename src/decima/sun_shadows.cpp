@@ -37,10 +37,10 @@ struct Selection {
     std::uintptr_t address;
     std::uint32_t frame;
     ViewFrustum centre;
-    float top, bottom;
+    SurfaceBounds extents;
 };
 
-constexpr std::size_t kFrustum = 0x20, kTop = kFrustum + 0x48, kBottom = kFrustum + 0x4C;
+constexpr std::size_t kFrustum = 0x20, kExtents = kFrustum + 0x48;
 constexpr std::size_t kMainCache = 0xA470 - 0x60;
 Selection g_selection{};
 
@@ -190,19 +190,15 @@ bool ReadJob(std::uintptr_t base, std::size_t eye, Job& job, Snapshot& snapshot)
 void Listen(bool enabled) noexcept { g_listening = enabled; }
 bool Listening() noexcept { return g_listening.load(); }
 
-void Track(const void* record, const ViewFrustum& centre, const std::array<core::Frustum, 2>& fields) noexcept {
+void Track(const void* record, const ViewFrustum& centre, const std::array<core::Frustum, 2>& fields,
+           float separation) noexcept {
     const auto address = reinterpret_cast<std::uintptr_t>(record);
-    Selection next{address, 0, centre, centre.top, centre.bottom};
-    bool valid = address && address <= UINTPTR_MAX - kMainCache && ValidPerspective(centre) &&
-                 centre.top > 0 && centre.bottom < 0;
-    for (const auto& f : fields) {
-        valid = valid && f.up > 0 && f.down < 0 && f.left < 0 && f.right > 0 &&
-                std::isfinite(f.right - f.left) && std::isfinite(f.up - f.down);
-        next.top = std::max(next.top, f.up * centre.near_plane);
-        next.bottom = std::min(next.bottom, f.down * centre.near_plane);
-    }
-    if (!valid || !std::isfinite(next.top - next.bottom) || (next.top == centre.top && next.bottom == centre.bottom) ||
-        !ReadMemory(address, next.frame)) next = {};
+    Selection next{};
+    const auto bounds = StereoSurfaceBounds(centre, fields, separation);
+    std::uint32_t frame{};
+    if (address && address <= UINTPTR_MAX - kMainCache && bounds &&
+        *bounds != SurfaceBounds{centre.top, centre.bottom, centre.left, centre.right} && ReadMemory(address, frame))
+        next = {address, frame, centre, *bounds};
     const std::lock_guard guard(g_lock);
     g_selection = next;
 }
@@ -225,8 +221,7 @@ const void* Select(const void* record, const void* frustum, const void* cache, E
         camera.frame != expected.frame || camera.frustum != expected.centre) return nullptr;
     // The selector rebuilds its own planes from this argument. Both rendered eyes
     // and the central camera retain their own lenses and poses.
-    std::memcpy(copy.bytes.data() + kTop, &expected.top, sizeof(float));
-    std::memcpy(copy.bytes.data() + kBottom, &expected.bottom, sizeof(float));
+    std::memcpy(copy.bytes.data() + kExtents, expected.extents.data(), sizeof expected.extents);
     return copy.bytes.data() + kFrustum;
 }
 

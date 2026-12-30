@@ -101,7 +101,7 @@ struct SunJob {
     }
 };
 
-void SunSelectionSeesTheVerticalOverlap() {
+void SunSelectionSeesBothEyes() {
     // Captured centre at pitch -10.05 degrees and near 20 cm, narrower than both eyes.
     // Pitch up by 25 degrees. A ground point 10 degrees below the horizon stays in both eyes.
     std::vector<std::byte> owner(0xA410 + 0xCB0);
@@ -131,7 +131,16 @@ void SunSelectionSeesTheVerticalOverlap() {
     auto expected = Get<decima::EyeRecord>(record, 0);
     Put(expected.bytes.data(), 0x68, centre.near_plane * fields[1].up);
     Put(expected.bytes.data(), 0x6C, centre.near_plane * fields[0].down);
-    Check(copy.bytes == expected.bytes, "only the two vertical extents change, covering both asymmetric eyes");
+    Put(expected.bytes.data(), 0x70, centre.near_plane * fields[0].left);
+    Put(expected.bytes.data(), 0x74, centre.near_plane * fields[1].right);
+    Check(copy.bytes == expected.bytes, "only the four extents change, covering both asymmetric eyes after yaw and pitch");
+    sun::Track(record, centre, fields, .063f);
+    Put(expected.bytes.data(), 0x70, centre.near_plane * fields[0].left - .0315f);
+    Put(expected.bytes.data(), 0x74, centre.near_plane * fields[1].right + .0315f);
+    Check(select() && copy.bytes == expected.bytes && owner == reference, "shadow coverage follows the outer eye origins");
+    sun::Track(record, centre, fields, .2f);
+    Check(!select(), "an invalid eye separation revokes the selection");
+    sun::Track(record, centre, fields, .063f);
     Check(!sun::Select(record, lens + 4, cache, copy) && !sun::Select(record, lens, cache + 16, copy),
           "no substitution in the other sun builder path");
     Put(record, 0x89C, 1);
@@ -169,7 +178,13 @@ void SunSelectionSeesTheVerticalOverlap() {
     bad[1].left = std::numeric_limits<float>::infinity();
     sun::Track(record, centre, bad);
     Check(!select(), "a corrupt lens cannot take part in shared sun selection");
-    const core::Frustum flat{-1, 1, -.27f, .28f};
+    const core::Frustum side{-1, 1, -.27f, .28f};
+    sun::Track(record, centre, {side, side});
+    const auto* horizontal = select();
+    Check(horizontal && Get<float>(horizontal, 0x48) == centre.top && Get<float>(horizontal, 0x4C) == centre.bottom &&
+          Get<float>(horizontal, 0x50) == -.2f && Get<float>(horizontal, 0x54) == .2f,
+          "a receiver 40 degrees from centre is still visible after turning sideways with a shallow lens");
+    const core::Frustum flat{-.5f, .5f, -.27f, .28f};
     sun::Track(record, centre, {flat, flat});
     Check(!select(), "never narrow a wider native view");
     sun::Track(record, centre, fields);
@@ -760,7 +775,7 @@ void FogKnowsTheWholeTarget() {
 }
 
 int main() {
-    SunSelectionSeesTheVerticalOverlap();
+    SunSelectionSeesBothEyes();
     OnlySharedCameraShadowsMove();
     UploadRejectsBeforeCopying();
     Interface();

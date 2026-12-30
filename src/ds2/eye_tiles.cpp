@@ -197,7 +197,7 @@ void OnBuildSun(live::Original<decima::sun::Build>& original, const void* record
         const DWORD error = GetLastError();
         if (const auto* selection = decima::sun::Select(record, frustum, cache, copy)) {
             frustum = selection;
-            if (!g_sun_selection.test_and_set()) g_host->log("sun selection covers both eyes vertically");
+            if (!g_sun_selection.test_and_set()) g_host->log("sun selection covers the stereo field");
         }
         SetLastError(error);
     }
@@ -356,7 +356,7 @@ void OnInterface(live::Original<InterfaceComposite>& original, void* renderer, v
 void TrackSurfaceSelectors(const void* record, const decima::ViewFrustum& head, const EyeLens& lens, const decima::EyeRecordBuilders& builders) {
     const auto moved = lens.from ? decima::TransformView(head, *lens.from) : std::nullopt;
     const auto& centre = moved ? *moved : head;
-    decima::sun::Track(record, centre, lens.fields);
+    decima::sun::Track(record, centre, lens.fields, lens.separation);
     water::Track(record, centre, lens.fields, lens.separation);
     if (const auto first = FirstEyeOf(head, lens)) grains::Track(record, *first, builders);
     else grains::Reset();

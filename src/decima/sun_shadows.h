@@ -26,7 +26,8 @@ void Listen(bool enabled) noexcept;
 bool Listening() noexcept;
 
 // This selection precedes the eye records. Accept only the exact tracked centre stamped by the main producer.
-void Track(const void* record, const ViewFrustum& centre, const std::array<core::Frustum, 2>& fields) noexcept;
+void Track(const void* record, const ViewFrustum& centre, const std::array<core::Frustum, 2>& fields,
+           float separation = 0) noexcept;
 const void* Select(const void* record, const void* frustum, const void* cache, EyeRecord& copy) noexcept;
 
 // Borrow a private input only for the synchronous calculation. Never patch the atlas or its owner.

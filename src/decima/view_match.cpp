@@ -1,5 +1,6 @@
 #include "decima/view_match.h"
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -53,6 +54,28 @@ bool SameProjectedView(const ProducedCamera& produced, const SourceView& source)
 
 bool ValidPerspective(const ViewFrustum& f) noexcept {
     return Perspective(f) && Finite(f.position) && Finite(f.axis_right) && Finite(f.axis_forward) && Finite(f.axis_up);
+}
+
+std::optional<SurfaceBounds> StereoSurfaceBounds(const ViewFrustum& centre,
+                                                const std::array<core::Frustum, 2>& fields, float separation) noexcept {
+    if (!ValidPerspective(centre) || !(centre.top > 0 && centre.bottom < 0 && centre.left < 0 && centre.right > 0) ||
+        !(separation >= 0 && separation < .2f)) return {};
+    SurfaceBounds bounds{centre.top, centre.bottom, centre.left, centre.right};
+    auto& [top, bottom, left, right] = bounds;
+    const float n = centre.near_plane;
+    // Include the outside eye's offset at the near plane and the other eye's limiting ray at infinity.
+    const float half = separation == 0 ? 0 : (std::max)(separation, 1.e-4f) / 2;
+    for (unsigned i = 0; i < fields.size(); ++i) {
+        const auto& f = fields[i];
+        if (!(f.left < 0 && f.right > 0 && f.down < 0 && f.up > 0) ||
+            !std::isfinite(f.right - f.left) || !std::isfinite(f.up - f.down)) return {};
+        top = (std::max)(top, n * f.up);
+        bottom = (std::min)(bottom, n * f.down);
+        left = (std::min)(left, n * f.left - (i == 0 ? half : 0));
+        right = (std::max)(right, n * f.right + (i == 1 ? half : 0));
+    }
+    if (!std::isfinite(top - bottom) || !std::isfinite(right - left)) return {};
+    return bounds;
 }
 
 bool ValidCamera(const CameraState& camera) noexcept {
