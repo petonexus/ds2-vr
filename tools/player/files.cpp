@@ -19,6 +19,7 @@
 #include <utility>
 #include <vector>
 
+#include "loader/player_fields.h"
 #include "loader/sha256.h"
 
 namespace player {
@@ -509,8 +510,10 @@ Last LastSession(const fs::path& home, std::string_view started) {
         value("tracked controllers ", 0, 2, last.controllers);
         auto pixels = std::string_view(line).substr(26);
         constexpr std::string_view label = "eye resolution ";
-        if (!pixels.starts_with(label)) continue;
+        if (input.eof() || !pixels.starts_with(label)) continue;
         pixels.remove_prefix(label.size());
+        const bool capped = pixels.ends_with(ds2vr::kPicoResolution);
+        if (capped) pixels.remove_suffix(ds2vr::kPicoResolution.size());
         const auto dimension = [&](int& target, bool final = false) {
             const auto end = pixels.data() + pixels.size();
             const auto parsed = std::from_chars(pixels.data(), end, target);
@@ -521,8 +524,11 @@ Last LastSession(const fs::path& home, std::string_view started) {
             return true;
         };
         Last next = last;
-        if (dimension(next.eye_width) && dimension(next.eye_height) &&
-            dimension(next.drawn_width) && dimension(next.drawn_height, true)) last = next;
+        if (!dimension(next.eye_width) || !dimension(next.eye_height) ||
+            !dimension(next.drawn_width) || !dimension(next.drawn_height, true)) continue;
+        if (capped && !ds2vr::FitsPicoLimit(next.eye_width, next.eye_height, next.drawn_width, next.drawn_height)) continue;
+        next.pico_limit = capped ? 60 : 0;
+        last = next;
     }
     return last;
 }

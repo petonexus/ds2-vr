@@ -328,6 +328,8 @@ Assim que o jogo prepara as imagens em tamanho nativo, o mod usa a escala escolh
 Se o jogo mantiver as texturas reduzidas do PICO, o mod confere os tamanhos. Se forem compatíveis,
 o mod ainda pode desenhar os dois olhos a até 60%. Esse limite temporário preserva a escala salva.
 No visor, Imagem mostra o limite temporário do PICO. Desempenho mostra a escala usada naquele momento.
+No Player, Imagem também mostra o limite se a última medição do quadro o confirmar.
+Escolher 60% manualmente não aciona esse aviso.
 Se a tela continuar plana e o Player avisar sobre o PICO sem indicar recuperação, teste o antisserrilhamento
 nativo (100%) no jogo sem o mod e reabra em VR.
 Mantenha a escala de VR do Player como está.

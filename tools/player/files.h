@@ -27,6 +27,7 @@ enum class LaunchPhase { Idle, Requested, Unavailable };
 struct Last {
     int hz = 0, controllers = -1;
     int eye_width = 0, eye_height = 0, drawn_width = 0, drawn_height = 0;
+    int pico_limit = 0;
     bool recorded = false;
     core::StereoSession stereo;
 };

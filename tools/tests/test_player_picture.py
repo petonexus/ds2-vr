@@ -69,6 +69,23 @@ class Picture(unittest.TestCase):
                                 capture_output=True, encoding="utf-8", timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_last_picture_distinguishes_the_pico_ceiling_from_manual_scale(self):
+        self.page("""
+          const pair={eye_width:1792,eye_height:2016,drawn_width:1072,drawn_height:1208};
+          const before=changes();
+          for(pt of [false,true]){
+            const line=lastResolution({...pair,last_pico_limit:60});
+            assert.match(line,/2144 × 1208/);
+            assert.match(line,/1792 × 2016/);
+            assert.ok(line.includes(pt?'Limite temporário do PICO':'Temporary PICO limit'));
+            assert.match(line,/60%/);
+            for(const value of [undefined,0,true,55,'60']) assert.doesNotMatch(lastResolution({...pair,last_pico_limit:value}),/PICO/);
+            assert.doesNotMatch(lastResolution({last_pico_limit:60}),/PICO/);
+          }
+          pt=false;
+          assert.deepEqual(changes(),before);
+        """)
+
     def test_menu_button_keeps_saved_guide_until_save_and_survives_picture_changes(self):
         self.page("""
           const menu=$('menu-button');

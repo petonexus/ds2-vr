@@ -110,4 +110,17 @@ void History(player::App& app, const fs::path& home) {
     Require(Field(measured, "eye_width").number == 1792 && Field(measured, "eye_height").number == 2016 &&
             Field(measured, "drawn_width").number == 1434 && Field(measured, "drawn_height").number == 1613,
             "the latest complete measurement keeps per-eye output and actual drawing size separate");
+    const auto ceiling = [&] { return Field(Ask(app, kState), "last_pico_limit").number; };
+    Require(ceiling() == 0, "old measurements give no evidence of a ceiling");
+    log("ds2vr.log", {"eye resolution 1792 2016 1072 1208", "eye resolution 1792 2016 1072 1208 PICO 60",
+        "eye resolution 1280 1440 768 864 PICO 60 extra", "eye resolution 1280 1440 768 864 PICO 55"});
+    const auto limited = Ask(app, kState);
+    Require(Field(limited, "last_pico_limit").number == 60 && Field(limited, "drawn_width").number == 1072,
+            "an explicit ceiling is tied to its complete measurement");
+    log("ds2vr.log", {"eye resolution 1792 2016 1072 1208 PICO 60", "eye resolution 1792 2016 1072 1208"});
+    Require(ceiling() == 0, "a manual 60 percent at the same size clears the previous ceiling");
+    log("ds2vr.log", {"eye resolution 1792 2016 1432 1616 PICO 60"});
+    Require(ceiling() == 0, "ignore a ceiling that conflicts with the dimensions");
+    Save(home / "ds2vr.log", std::string(stamp) + "eye resolution 1792 2016 1072 1208 PICO 60");
+    Require(ceiling() == 0, "do not consume an incomplete line from the live log");
 }

@@ -327,6 +327,8 @@ Once the game prepares full-size images, the mod uses your chosen scale for DLSS
 If the game keeps its smaller PICO buffers, the mod can still draw both eyes at up to 60% when
 their sizes are confirmed. This temporary limit does not change your saved scale.
 In VR, Picture shows the temporary PICO limit. Frame stats shows the current render scale.
+In the Player, Picture also shows the limit if the last measured frame confirms it.
+Choosing 60% yourself does not trigger this notice.
 If the picture stays flat and the Player reports a PICO issue without recovery, try Native AA (100%)
 in the game without the mod, then restart in VR.
 Leave the VR render scale in the Player unchanged.

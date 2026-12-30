@@ -530,6 +530,26 @@ void Measurements() {
     const auto current = ds2vr::MeasuredStatus(eyes, pair, true);
     Require(current.find("eye resolution 1792 2016 1432 1616") != current.npos,
             "resolution in the log is per eye, using the actual rect without rounding the configured scale");
+    const auto measured = [&](std::string fields, const std::string& viewport = R"({"pulse":{"viewport":[4,8,2148,1216]}})") {
+        return ds2vr::MeasuredStatus(eyes.substr(0, eyes.size() - 1) + "," + fields + "}", viewport, true);
+    };
+    const auto capped = R"("pico_limit_percent":60,"eye_percent":60.0000038)";
+    Require(measured(capped).find("eye resolution 1792 2016 1072 1208 PICO 60") != std::string::npos,
+            "keep the explicit temporary ceiling with the measured resolution even after float rounding");
+    Require(measured(R"("pico_limit_percent":60,"eye_percent":55)", R"({"pulse":{"viewport":[0,0,1968,1112]}})")
+                .find("eye resolution 1792 2016 984 1112 PICO 60") != std::string::npos,
+            "a lower setting can coexist with the ceiling");
+    for (const char* unknown : {R"("eye_percent":60)", R"("pico_limit_percent":0,"eye_percent":60)",
+                                R"("pico_limit_percent":60)", R"("pico_limit_percent":true,"eye_percent":60)",
+                                R"("pico_limit_percent":60,"eye_percent":80)", R"("pico_limit_percent":60,"eye_percent":49)",
+                                R"("pico_limit_percent":60,"eye_percent":55)", R"("pico_limit_percent":61,"eye_percent":60)"}) {
+        const auto manual = measured(unknown);
+        Require(manual.find("eye resolution 1792 2016 1072 1208") != manual.npos && manual.find("PICO") == manual.npos,
+                "neither a low resolution nor a contradictory status proves a PICO limit");
+    }
+    Require(measured(capped, pair).find("PICO") == std::string::npos &&
+            measured(capped, R"({"pulse":{"viewport":[0,0,2144,1616]}})").find("PICO") == std::string::npos,
+            "both viewport dimensions must still agree when the status and the view arrive separately");
     for (const char* missing : {"{}", R"({"state":"screen","eye_width":1792,"eye_height":2016})",
                                 R"({"state":"eyes","eye_width":0,"eye_height":2016})",
                                 R"({"state":"eyes","eye_width":1792.5,"eye_height":2016})"}) {

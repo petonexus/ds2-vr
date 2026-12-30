@@ -332,6 +332,15 @@ function ratePreview(own) {
       'Com base na última leitura. Mude a frequência no aplicativo do visor.') :
     t('Set the refresh rate in the headset app.','Escolha a frequência no aplicativo do visor.');
 }
+// The loader records half the viewport width, including for an asymmetric One Eye frame.
+function lastResolution(data) {
+  const {eye_width:w,eye_height:h,drawn_width:x,drawn_height:y}=data;
+  if (!(w && h && x && y)) return data.legacy_ofxr ? '' :
+    t('No per-eye measurement from the last session.','Sem medição por olho na última sessão.');
+  const limit=data.last_pico_limit===60 ? '\n'+t('Temporary PICO limit 60%','Limite temporário do PICO de 60%') : '';
+  return t('Last session · rendered frame ','Última sessão · quadro renderizado ')+(2*x)+' × '+y+
+    t(' · output per eye ',' · saída por olho ')+w+' × '+h+limit;
+}
 let scales;
 function image() {
   const own=$('frames').value==='0', amd=state.amd;
@@ -378,11 +387,7 @@ function image() {
   $('saved-profile').textContent=!amd && !state.legacy_ofxr && state.revision && state.revision!=='absent' ?
     t('Saved profile · ','Perfil salvo · ')+(state.frames===1 ? t('Native without Framegen','Nativo sem Framegen') :
       name(state.picture)) : '';
-  // The loader records half the viewport width, including for an asymmetric One Eye frame.
-  const {eye_width:w,eye_height:h,drawn_width:x,drawn_height:y}=state;
-  $('last-resolution').textContent=w && h && x && y ?
-    t('Last session · rendered frame ','Última sessão · quadro renderizado ')+(2*x)+' × '+y+t(' · output per eye ',' · saída por olho ')+w+' × '+h :
-    state.legacy_ofxr ? '' : t('No per-eye measurement from the last session.','Sem medição por olho na última sessão.');
+  $('last-resolution').textContent=lastResolution(state);
   $('size-note').textContent=amd ?
     t('AMD FSR uses a fixed 80% render scale. Maximum is capped at Detail.',
       'No AMD FSR, a escala é fixa em 80%. Máxima fica limitada a Detalhe.') :

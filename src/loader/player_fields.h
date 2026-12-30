@@ -11,6 +11,15 @@
 
 namespace ds2vr {
 
+// This suffix belongs to a single complete measurement. It is never inferred from a small viewport.
+inline constexpr std::string_view kPicoResolution = " PICO 60";
+
+inline bool FitsPicoLimit(unsigned w, unsigned h, unsigned x, unsigned y) {
+    // The game draws the two eyes in blocks of 16 pixels and rounds the proportional height up to eight.
+    return w && h && x && y && x % 8 == 0 && y % 8 == 0 && x >= w * .5 && x <= w * .6 + 8 &&
+           std::ceil(static_cast<double>(h) * x / (8.0 * w)) * 8 == y;
+}
+
 // The dimensions here are the two eyes together, as in the developer's card check.
 // Missing measurements must stay missing. An old or malformed viewport never proves a render scale.
 inline std::string MeasuredStatus(std::string status, std::string_view pair, bool clear) {
@@ -40,8 +49,14 @@ inline std::string MeasuredStatus(std::string status, std::string_view pair, boo
             const auto w = dimension("eye_width"), h = dimension("eye_height");
             const auto* state = vr ? vr->Find("state") : nullptr;
             if (w && h && !(width % 2) && state && state->IsString() && state->text == "eyes") {
-                fields.Add("measure_eye_resolution", "eye resolution " + std::to_string(w) + " " + std::to_string(h) + " " +
-                           std::to_string(width / 2) + " " + std::to_string(height));
+                auto line = "eye resolution " + std::to_string(w) + " " + std::to_string(h) + " " +
+                            std::to_string(width / 2) + " " + std::to_string(height);
+                // Status and the measured rectangle arrive separately. Suppress a stale or ambiguous label.
+                const auto* scale = vr->Find("eye_percent");
+                if (dimension("pico_limit_percent") == 60 && scale && scale->IsNumber() &&
+                    scale->number >= 50 && scale->number <= 60.0001 && std::abs(width / 2 - w * scale->number / 100) < 8 &&
+                    FitsPicoLimit(w, h, width / 2, height)) line += kPicoResolution;
+                fields.Add("measure_eye_resolution", line);
             }
         }
     }

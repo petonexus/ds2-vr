@@ -156,6 +156,7 @@ p:last-child{margin-bottom:0}
 #pixels dt{font-size:16px}
 #pixels dd{text-align:left;font-weight:500;font-size:24px;white-space:nowrap}
 #pixels .small+.small{margin-top:2px}
+#last-resolution{white-space:pre-line;text-wrap:pretty}
 #wide-note{color:var(--text)}
 #size-note,#mode,#native-rate .small,#bridge{margin:8px 0}
 #ofxr-guide summary{padding:9px 0;border-top:1px solid var(--rule);color:var(--cyan)}

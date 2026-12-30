@@ -334,6 +334,7 @@ std::string App::State(std::optional<SaveData> copied, bool confirm_install) {
         .Add("dlss", local && card_.nvidia ? Dlss(files_.game) : "").Add("hz", last.hz).Add("controllers", last.controllers)
         .Add("eye_width", last.eye_width).Add("eye_height", last.eye_height)
         .Add("drawn_width", last.drawn_width).Add("drawn_height", last.drawn_height)
+        .Add("last_pico_limit", last.pico_limit)
         .Add("session_recorded", last.recorded).Add("fault", notice)
         .Raw("stereo_issue", last.stereo.Json())
         .Add("fault_id", notice ? std::to_string(fault_revision_) : "")

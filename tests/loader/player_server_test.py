@@ -127,8 +127,10 @@ def picture_and_controls(page):
                  "Native without Framegen", "Nativo sem Framegen"):
         assert word in saved, word
     assert "dataset.value" not in saved, "a preview cannot replace the saved preference"
-    last = page.split("$('last-resolution').textContent=", 1)[1].split(';', 1)[0]
+    assert "$('last-resolution').textContent=lastResolution(state);" in page
+    last = page.split('function lastResolution(data) {', 1)[1].split('let scales;', 1)[0]
     assert "Last session" in last and "Última sessão" in last and "profile" not in last and "One Eye" not in last
+    assert "Temporary PICO limit" in last and "Limite temporário do PICO" in last and "last_pico_limit===60" in last
     assert 'experimental' not in profiles.split('data-pt="Performance"', 1)[0].lower()
     # Scaling belongs with the output limit, separately from frame generation.
     assert picture.index('id="native-rate"') < picture.index('id="pixels"') < picture.index('id="scale-row"')
