@@ -12,7 +12,7 @@ Try the [snap turn exercise](DEVELOPMENT.md#first-ten-minutes) with CMake and a 
 
 | Task | Start here |
 | --- | --- |
-| <img src="images/test.svg" width="22" height="22" alt="" align="center"> **Share feedback** | [Compatibility](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) · [Bug](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md) · [Feature idea](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) |
+| <img src="images/test.svg" width="22" height="22" alt="" align="center"> **Share feedback** | [Playtest guide](TESTING.md) · [Compatibility](https://github.com/petonexus/ds2-vr/issues/new?template=compatibility.md) · [Bug](https://github.com/petonexus/ds2-vr/issues/new?template=bug_report.md) · [Feature idea](https://github.com/petonexus/ds2-vr/issues/new?template=proposal.md) |
 | <img src="images/build.svg" width="22" height="22" alt="" align="center"> **Find the code** | [Source map](BUILD.md#source-map) · [Architecture](ARCHITECTURE.md) |
 | <img src="images/play.svg" width="22" height="22" alt="" align="center"> **Improve a gesture** | [Trace a controller input](ARCHITECTURE.md#follow-a-gesture) · [Check the controls](LIVE.md#control-table) |
 | <img src="images/feedback.svg" width="22" height="22" alt="" align="center"> **Edit text** | [Interface files](ARCHITECTURE.md#interface-text-and-settings) · [Player checklist](../.agents/skills/ds2-vr-player/SKILL.md) · [Docs checklist](DEVELOPMENT.md#documentation-changes) |

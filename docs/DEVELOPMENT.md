@@ -111,5 +111,6 @@ Read [AGENTS.md](../AGENTS.md) first. Select a skill by name in a compatible too
 | --- | --- |
 | [`$ds2-vr-issue`](../.agents/skills/ds2-vr-issue/SKILL.md) | Draft a bug report from these anonymized steps and propose one regression test. Keep the draft local. |
 | [`$ds2-vr-check`](../.agents/skills/ds2-vr-check/SKILL.md) | Run the portable suites for this snap-turn change and tell me what remains untested. |
+| [`$ds2-vr-test`](../.agents/skills/ds2-vr-test/SKILL.md) | Plan a [playtest](TESTING.md) for a turn after closing a menu. Run the offline checks and give me one short headset exercise. |
 | [`$ds2-vr-player`](../.agents/skills/ds2-vr-player/SKILL.md) | Check the new menu hint in English and Brazilian Portuguese using the launcher tests. |
 | [`$ds2-vr-bench`](../.agents/skills/ds2-vr-bench/SKILL.md) | Compare these two existing trials in my external lab. Keep the game closed. |

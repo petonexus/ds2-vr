@@ -1,0 +1,4 @@
+interface:
+  display_name: "DS2 VR Playtest"
+  short_description: "Plan a playtest and check what the evidence proves"
+  default_prompt: "Use $ds2-vr-test to check this change offline and prepare a short headset test for anything still uncertain."
