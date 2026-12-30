@@ -31,6 +31,35 @@ void VehicleBesideHim() {
     Check(!hint.Follow(&other, 1322, read), "and one player's offer is not another's");
 }
 
+void ZiplinePressBelongsToOneDestination() {
+    ds2::ZiplineHint hint;
+    const int player = 0, other = 1;
+    decima::ZiplineChoice choice{true, 2, 2, true, true, true, true, 2, 41};
+    int looks = 0;
+    const auto read = [&](const void*) { ++looks; return std::optional(choice); };
+    Check(hint.Follow(&player, 100, true, read) && hint.Follow(&player, 140, true, read),
+          "A or B held on arrival leaves the destination visible");
+    Check(hint.Follow(&player, 150, false, read) && !hint.Follow(&player, 160, true, read) && looks == 2,
+          "a fresh press dismisses the card even between native samples");
+    choice.selected = 1;
+    Check(!hint.Follow(&player, 180, true, read), "moving the same destination in the list keeps it dismissed");
+    choice.target_id = 42;
+    const auto next = hint.Follow(&player, 220, true, read);
+    Check(next && next->target_id == 42, "holding the press through a change cannot dismiss the next destination");
+    choice.target_id = 41;
+    Check(hint.Follow(&player, 260, false, read) && !hint.Follow(&player, 270, true, read),
+          "returning to the first destination offers it again");
+    choice.gate = false;
+    Check(!hint.Follow(&player, 300, true, read), "the native gate hides the dismissed choice");
+    choice.gate = true;
+    Check(hint.Follow(&player, 340, true, read) && hint.Follow(&player, 350, false, read),
+          "a reopened gate cannot inherit the press");
+    Check(hint.Follow(&other, 360, true, read) && hint.Follow(&other, 370, false, read),
+          "a new player gets a fresh choice");
+    Check(!hint.Follow(nullptr, 380, false, read) && hint.Follow(&other, 390, true, read),
+          "a menu or lost controller cannot dismiss the card on return");
+}
+
 // The truck of his headset session: the game had its prompt ready, and the mod drew its own X over it.
 void GamePromptComesFirst() {
     using enum decima::RideAction;
@@ -100,6 +129,7 @@ void AMissedLookLosesNoClosing() {
 
 int main() {
     VehicleBesideHim();
+    ZiplinePressBelongsToOneDestination();
     GamePromptComesFirst();
     AMissedLookLosesNoClosing();
     ds2::ZiplineHint line;

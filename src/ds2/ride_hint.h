@@ -155,26 +155,31 @@ public:
             *this = {};
             return {};
         }
-        if (player != player_ || now < sampled_ || now - sampled_ >= 40) {
-            if (player != player_ || now < sampled_) dismissed_.reset();
+        const bool reset = player != player_ || now < sampled_;
+        if (reset || now - sampled_ >= 40) {
+            const auto next = read(player);
+            if (reset || !choice_ || !next || next->target_id != choice_->target_id) press_ = Press::WaitForRelease;
             player_ = player;
             sampled_ = now;
-            choice_ = read(player);
+            choice_ = next;
         }
         if (!choice_ || !choice_->active || !choice_->source || !choice_->listed || !choice_->gate ||
             !choice_->target_id || !choice_->selected || choice_->selected > choice_->count) {
-            dismissed_.reset();
+            press_ = Press::WaitForRelease;
             return {};
         }
-        if (choose) dismissed_ = choice_->target_id;
-        return dismissed_ == choice_->target_id ? std::nullopt : choice_;
+        // These are the raw buttons. A press carried onto the line cannot confirm a destination.
+        if (!choose && press_ == Press::WaitForRelease) press_ = Press::Ready;
+        if (choose && press_ == Press::Ready) press_ = Press::Dismissed;
+        return press_ == Press::Dismissed ? std::nullopt : choice_;
     }
 
 private:
+    enum class Press { WaitForRelease, Ready, Dismissed };
     const void* player_ = nullptr;
     std::uint64_t sampled_ = 0;
     std::optional<decima::ZiplineChoice> choice_;
-    std::optional<std::uint64_t> dismissed_;
+    Press press_ = Press::WaitForRelease;
 };
 
 }  // namespace ds2
