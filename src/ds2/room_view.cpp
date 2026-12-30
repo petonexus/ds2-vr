@@ -1,6 +1,5 @@
 #include "ds2/room_view.h"
 
-#include <algorithm>
 #include <atomic>
 #include <bit>
 #include <cmath>
@@ -194,8 +193,11 @@ std::string RoomReport(bool interface_shown, std::uint64_t frames) {
     const auto fields = tables ? decima::ReadRoomFields(*tables) : std::nullopt;
     const auto hold = tables ? decima::ReadRoomHold(*tables) : decima::RoomHold{};
     std::string at = "[";
+    std::uint32_t sleep = 0, pack = 0;
     for (std::size_t i = 0; i < marks.shown; ++i) {
         const auto& [action, place_of] = marks.at[i];
+        if (marks.words[i] == decima::RoomWord::Sleep) sleep |= 1u << i;
+        if (marks.words[i] == decima::RoomWord::Pack) pack |= 1u << i;
         at += std::format("{}[{}, {:.3f}, {:.3f}, {:.3f}]", i ? ", " : "", action, place_of[0], place_of[1], place_of[2]);
     }
     const auto held = core::Json().Add("speech", hold.speech).Add("talk", hold.talk).Add("busy", hold.busy).Add("kept", hold.kept).Text();
@@ -204,8 +206,8 @@ std::string RoomReport(bool interface_shown, std::uint64_t frames) {
     return core::Json().Add("known", tables.has_value()).Raw("place", place ? std::to_string(*place) : "null")
         .Add("shown", RoomShown().has_value()).Add("interface", interface_shown).Add("marks", marks.shown).Add("marks_read", marked.has_value())
         .Add("looked_at", marks.looked_at).Add("action", marks.action).Raw("marks_at", at + "]")
-        .Add("named_marks", marks.named).Add("sleep_marks", std::ranges::count(marks.words, decima::RoomWord::Sleep))
-        .Add("pack_marks", std::ranges::count(marks.words, decima::RoomWord::Pack))
+        .Add("named_marks", marks.named).Add("sleep_marks", std::popcount(sleep)).Add("pack_marks", std::popcount(pack))
+        .Add("focus_mask", marks.focus).Add("sleep_mask", sleep).Add("pack_mask", pack)
         .Add("sleep_frames", g_sleep_frames.load()).Add("pack_frames", g_pack_frames.load())
         .Add("frames", frames).Add("flat", RoomFlat()).Raw("fields", raw).Add("losses", g_losses.load()).Raw("hold", held)
         .Raw("ring", RingReport()).Text();

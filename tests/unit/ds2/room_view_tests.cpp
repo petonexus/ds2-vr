@@ -211,6 +211,11 @@ void Elsewhere() {
     Check(ds2::FollowRoomWay(ds2::PlayerFit().On(core::FitKey::RoomEyes), {true, true}, 1000) && !*ds2::RoomFlat(), "a new player has the room in first person");
     Check(!ds2::FollowRoomWay(false, {true, true}, 1020) && !*ds2::RoomFlat(), "not wanted, the room is as it was before");
     Check(ds2::RoomReport(false, 0).find("\"known\": false, \"place\": null, \"shown\": false") != std::string::npos, "the report says so");
+    ds2::RoomCaptionShown(decima::RoomWord::Sleep);
+    ds2::RoomCaptionShown(decima::RoomWord::None);
+    const auto report = ds2::RoomReport(false, 0);
+    Check(report.find("\"focus_mask\": 0, \"sleep_mask\": 0, \"pack_mask\": 0") != std::string::npos &&
+          report.find("\"sleep_frames\": 1, \"pack_frames\": 0") != std::string::npos, "offers vanish, displayed frames remain counted");
     Check(ds2::TakeRoomLoss().empty() && ds2::RoomReport(false, 0).find("\"losses\": 0") != std::string::npos, "and nothing was lost there");
 }
 

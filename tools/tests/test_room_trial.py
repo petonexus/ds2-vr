@@ -12,6 +12,17 @@ import trial
 
 
 class RoomTrials(unittest.TestCase):
+    def test_caption_evidence_keeps_same_button_offers_apart(self):
+        room = {"shown": True, "interface": True, "action": 307, "marks": 2, "marks_at": [[307, 0, 1, 1], [307, 1, 1, 1]],
+                "focus_mask": 2, "sleep_mask": 1, "pack_mask": 2, "named_marks": 2, "sleep_frames": 4, "pack_frames": 0}
+        self.assertEqual(room_trial.caption_evidence(room), {"focus": [1], "sleep": [0], "pack": [1],
+                                                            "named_marks": 2, "sleep_frames": 4, "pack_frames": 0})
+        self.assertEqual(room_trial.caption_evidence(dict(room, focus_mask=3))["focus"], [0, 1])
+        self.assertEqual(room_trial.caption_evidence(dict(room, sleep_mask=0, pack_mask=0))["pack"], [])
+        self.assertEqual(room_trial.caption_evidence(dict(room, shown=False)), {})
+        self.assertEqual(room_trial.caption_evidence(dict(room, interface=False)), {})
+        self.assertEqual(room_trial.caption_evidence({"shown": True, "interface": True, "action": 307}), {})
+
     def test_marks_answer_to_the_look_over_a_body_that_fits(self):
         player = RoomPlayer()
         trial.load("room")(player.stage)
