@@ -242,7 +242,7 @@ void Goal(render::PanelUi& ui) {
     Way(ui, {true, true}, 4);  // Here, Aqui
 }
 
-// Inject explicit warnings. All three states use the same load and capacity.
+// Drive the HUD selection using independently changing thresholds and total weight.
 void LoadWarning(render::PanelUi& ui) {
     constexpr ImU32 blue = IM_COL32(0x5a, 0xd2, 0xf0, 255), yellow = IM_COL32(250, 208, 70, 255);
     const bool pt = ui.language() == core::UiLanguage::Portuguese;
@@ -261,24 +261,24 @@ void LoadWarning(render::PanelUi& ui) {
         return ui.picture();
     };
     draw(blue, 12);  // 61.1 / 120.0 kg, no state
-    cargo.gauge = core::WeightGaugeState::Normal;
+    cargo.warning_at = 70.f;
     const auto neutral = draw(blue, 12);
-    cargo.gauge = core::WeightGaugeState::Warning;
+    cargo.warning_at = 60.f;
     const auto caution = draw(yellow, 12 + 7);  // Caution / Atenção
     Check(caution != neutral && draw(yellow, 12 + 7) == caution, "only a change repaints the load");
-    cargo.gauge = core::WeightGaugeState::Over;
-    const unsigned critical = 12 + (pt ? 7u : 8u);  // Crítico / Critical
-    Check(draw(kSpent, critical) != caution, "a severity change alone refreshes the picture");
+    cargo.weight = 120.f;
+    const unsigned critical = 13 + (pt ? 7u : 8u);  // Crítico / Critical
+    Check(draw(kSpent, critical) != caution, "the upper limit turns the weight red");
     draw(kSpent, critical, false);
-    cargo.gauge = core::WeightGaugeState::Normal;
+    cargo.weight = 59.9f;
     draw(blue, 12);
-    cargo.gauge = core::WeightGaugeState::Warning;
+    cargo.weight = 60.f;
     draw(yellow, 12 + 7);
-    cargo.gauge.reset();
+    cargo.warning_at.reset();
     draw(blue, 12);
-    cargo.gauge = static_cast<core::WeightGaugeState>(255);
+    cargo.warning_at = std::numeric_limits<float>::infinity();
     draw(blue, 12);
-    cargo.gauge = core::WeightGaugeState::Over;
+    cargo.warning_at = 55.f;
     cargo.capacity.reset();
     draw(blue, 8);
     cargo.capacity = 0;
