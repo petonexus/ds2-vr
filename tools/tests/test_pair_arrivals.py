@@ -15,6 +15,72 @@ ROWS = [[0, 17000, 40000, 90000], [33333, 17000, 41000, 90000], [35000, 17000, 3
 
 
 class PairArrivals(unittest.TestCase):
+    @staticmethod
+    def displays(gaps, **kwargs):
+        rows = [[us, 14000, 22000, 60000] for us in [0, *gaps]]
+        return dict(status(len(rows), rows), pair_limit_hz=36, **kwargs)
+
+    def test_a_single_125_ms_interval_does_not_mean_eight_new_pairs_in_a_second(self):
+        trace = self.displays([125000] + [25000] * 35)
+        report = pair_arrivals.summary([trace])
+        self.assertEqual(report["first_shown_ms"]["max"], 125)
+        self.assertEqual(report["pace"][0]["display_windows"],
+                         dict(complete=1, fewest=36, after_pair=1, below_10=0, at_most_8=0, two_seconds_at_most_8_each=0))
+
+    def test_count_first_displays_over_two_adjacent_seconds_including_the_right_edge(self):
+        trace = self.displays([125000] * 16)
+        windows = pair_arrivals.summary([trace])["pace"][0]["display_windows"]
+        self.assertEqual(windows, dict(complete=9, fewest=8, after_pair=1, below_10=9, at_most_8=9,
+                                       two_seconds_at_most_8_each=1))
+        trace = self.displays([125000] * 8 + [100000] * 10)
+        windows = pair_arrivals.summary([trace])["pace"][0]["display_windows"]
+        self.assertEqual(windows["two_seconds_at_most_8_each"], 0)
+        # Starts at 0, 125, 250 and 375 ms each see eight more pairs before the rate catches up.
+        self.assertEqual((windows["at_most_8"], windows["below_10"]), (4, 8))
+
+    def test_clock_breaks_a_menu_and_recording_holes_do_not_supply_a_second(self):
+        a = self.displays([125000] * 5)
+        b = self.displays([125000] * 11)
+        for marker in ({"flat_or_fading": 1}, {"pair_path": {"xr_session_generation": 2}},
+                       {"panel": True}, {"first_person": False}):
+            with self.subTest(marker=marker):
+                report = pair_arrivals.summary([a, b | marker])
+                self.assertEqual(report["pace"][0]["display_windows"]["complete"], 0)
+        b["pair_load"]["display_links"] = {"7": 0}
+        windows = pair_arrivals.summary([b])["pace"][0]["display_windows"]
+        self.assertEqual(windows["complete"], 0)
+        self.assertIsNone(windows["fewest"])
+        a2 = self.displays([125000] * 5)
+        a2["pair_load"]["last_pair"] = 20
+        self.assertEqual(pair_arrivals.summary([a, a2])["pace"][0]["display_windows"]["complete"], 0)
+
+    def test_linked_skips_count_only_actual_first_displays_and_leave_a_partial_second_out(self):
+        trace = self.displays([62500] * 17)
+        for index in range(1, 18, 2):
+            trace["pair_load"]["last_pairs"][index][3] = 0
+        trace["pair_load"]["display_links"] = {str(i): i - 2 for i in range(3, 18, 2)}
+        windows = pair_arrivals.summary([trace])["pace"][0]["display_windows"]
+        self.assertEqual((windows["complete"], windows["fewest"]), (1, 8))
+        self.assertEqual(pair_arrivals.summary([trace], after=1)["pace"][0]["display_windows"]["complete"], 0)
+
+    def test_a_long_unbroken_pause_can_have_no_new_pairs_in_a_whole_second(self):
+        trace = self.displays([125000] * 2 + [1000001] + [125000] * 3)
+        windows = pair_arrivals.summary([trace])["pace"][0]["display_windows"]
+        self.assertEqual((windows["complete"], windows["fewest"], windows["after_pair"]), (3, 0, 3))
+        self.assertEqual(windows["two_seconds_at_most_8_each"], 0)
+
+    def test_a_new_session_or_menu_never_supplies_a_second_adjacent_to_an_earlier_one(self):
+        first = self.displays([125000] * 8)
+        second = self.displays([125000] * 17, pair_path={"xr_session_generation": 2})
+        for boundary in ([], [first | {"state": "screen"}]):
+            windows = pair_arrivals.summary([first, *boundary, second])["pace"][0]["display_windows"]
+            self.assertEqual((windows["complete"], windows["at_most_8"], windows["two_seconds_at_most_8_each"]), (2, 2, 0))
+
+    def test_the_panel_can_open_and_close_without_a_new_camera(self):
+        a, b = self.displays([125000] * 4), self.displays([125000] * 8)
+        rows = [a, a | {"panel": True}, a, b]
+        self.assertEqual(pair_arrivals.summary(rows)["pace"][0]["display_windows"]["complete"], 0)
+
     def test_a_gap_can_follow_a_jump_by_two_intervals_while_the_game_keeps_presenting(self):
         # Three unseen pairs. The linked interval spans 120 ms on the game's clock. Each Present is 30 ms apart.
         rows = [[30000, 14000, 40000, seen] for seen in (90000, 0, 0, 0, -10000, -12000, 83000, 290000)]

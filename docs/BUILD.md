@@ -107,6 +107,8 @@ Compare the active scale (`eye_percent`) with the measured input dimensions in D
 
 Run `python tools/pair_arrivals.py <run folder>` for the sequence of original pairs. A display jump requires an explicit link across unseen pairs. `worst_jumps` keeps up to 16 examples, ranked by the longest predicted display interval on the link or the next two uninterrupted pairs. `longest_present_ms` measures individual consecutive game Present calls through that peak, including intermediate pairs. The clocks describe different stages. A jump alone does not identify the cause.
 
+To investigate a report of 8 FPS, check `pace[].display_windows`. An isolated 125 ms interval can coexist with many new pairs in the same second. Each complete window counts first displays of distinct pairs in the second after a recorded display, including the right endpoint. `fewest` gives the lowest count and `after_pair` locates its first occurrence. `two_seconds_at_most_8_each` counts starts followed by two consecutive full seconds with at most eight new pairs in each. Starts overlap, so the count cannot be read as a duration. These are predicted OpenXR display times. Gaps in the links, clock changes, recorded menus and panel visits break the measurement.
+
 ## Player and Dev
 
 ### Package the Player
