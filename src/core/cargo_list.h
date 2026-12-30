@@ -103,11 +103,17 @@ public:
 private:
     // Only a tracked stroke earns the shorter reach. Check travel in the room too, so leaning over a hand or
     // turning the head cannot substitute for moving it back. Leave the old deep reach available out of sight.
+    static constexpr std::uint64_t kSpeedWindowMs = 20;
+    struct Pause {
+        std::uint64_t since;
+        float from, farthest;
+        bool moving = false;
+    };
     struct Path {
         std::uint64_t start;
         Vec3 hand, forward;
         bool crossed = false;
-        std::optional<std::uint64_t> rest;
+        std::optional<Pause> rest;
     };
     bool ShortReach(std::uint64_t now, const ListHand& hand, FromEyes at, const FloorAxes& axes, bool empty) {
         constexpr float kShort = .16f;  // clear of the holster, which ends at 14 cm
@@ -128,13 +134,25 @@ private:
             return false;
         }
         if (at.ahead > -kShort) path_->crossed = true;
+        const float back = Dot(path_->hand - *hand.at, path_->forward);
         if (!(speed_ < kStill) || !path_->crossed || !(at.ahead <= -kShort && at.out >= .10f && at.out <= kSide &&
-            at.up >= -.73f && at.up <= -.40f && Dot(path_->hand - *hand.at, path_->forward) >= .14f)) {
+            at.up >= -.73f && at.up <= -.40f && back >= .14f)) {
             path_->rest.reset();
             return false;
         }
-        if (!path_->rest) path_->rest = now;
-        return now - *path_->rest >= kPauseMs;
+        // A slow walking swing can stay below the speed limit while it rounds the back of its arc.
+        // Ignore the speed sample that brought the hand here. Count travel along the stroke only.
+        constexpr float kMoving = .08f, kSwing = .010f, kReturn = .003f;
+        if (!path_->rest) path_->rest = Pause{now, back, back};
+        auto& pause = *path_->rest;
+        const auto elapsed = now - pause.since;
+        pause.farthest = std::max(pause.farthest, back);
+        if (elapsed >= kSpeedWindowMs && speed_ > kMoving) pause.moving = true;
+        if (elapsed < kPauseMs) return false;
+        const float returning = pause.farthest - back;
+        if (!pause.moving || returning <= kReturn || pause.farthest - pause.from + returning <= kSwing) return true;
+        pause = {now, back, back};
+        return false;
     }
 
     // A closing asks once, and only while the cameras see the hand: the game gives nothing to one that it has lost.
@@ -153,12 +171,11 @@ private:
     }
     // Over a few frames, so that two poses close together do not make a speed out of the noise of one.
     void MeasureSpeed(std::uint64_t now, Vec3 from_head) {
-        constexpr std::uint64_t kSpanMs = 20;
         if (!mark_at_) {
             mark_ = from_head;
             mark_at_ = now;
             speed_ = kSpeed;
-        } else if (now - *mark_at_ >= kSpanMs) {
+        } else if (now - *mark_at_ >= kSpeedWindowMs) {
             speed_ = Length(from_head - mark_) * 1000 / static_cast<float>(now - *mark_at_);
             mark_ = from_head;
             mark_at_ = now;

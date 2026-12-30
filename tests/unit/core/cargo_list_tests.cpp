@@ -186,15 +186,41 @@ void ShortReach(unsigned ms) {
     bend.head.position.z = -.27f;
     bend.For(500);
     Check(!bend.opens, "leaning forward past a stationary hand is not a reach");
-    for (float period : {1000.f, 1600.f, 2000.f}) {
+    struct SwingPath {
+        float period, radius, middle;
+        float Ahead(unsigned t) const { return middle + radius * std::cos(static_cast<float>(t) * 2 * std::numbers::pi_v<float> / period); }
+    };
+    for (const auto arc : {SwingPath{1000, .18f, 0}, SwingPath{1600, .18f, 0}, SwingPath{2000, .18f, 0},
+                           SwingPath{1800, .10f, -.07f}, SwingPath{2500, .18f, 0}}) {
         Player walk(ms);
         walk.hand.fingers = back;
         for (unsigned t = 0; t < 8000; t += ms) {
-            walk.At(.28f, -.65f, .18f * std::cos(static_cast<float>(t) * 2 * std::numbers::pi_v<float> / period));
+            walk.At(.28f, -.65f, arc.Ahead(t));
             walk.For(ms);
         }
         Check(!walk.opens, "even fingers angled back during a slow walking swing do not open the list");
     }
+    // The same path can be intentional. Stop at its back instead of swinging forward.
+    for (const auto arc : {SwingPath{1800, .10f, -.07f}, SwingPath{2500, .18f, 0}, SwingPath{3000, .18f, 0}}) {
+        Player rest(ms);
+        rest.hand.fingers = back;
+        for (unsigned t = 0; t < arc.period / 2; t += ms) {
+            rest.At(.28f, -.65f, arc.Ahead(t));
+            rest.For(ms);
+        }
+        rest.At(.28f, -.65f, arc.middle - arc.radius);
+        rest.For(270);
+        Check(rest.opens == 1 && rest.list.open(), "a slow reach that stops behind the waist still opens the list");
+    }
+    Player sway(ms);
+    sway.hand.fingers = back;
+    ReachBack(sway);
+    const SwingPath small{410, .005f, -.17f};
+    for (unsigned t = 0; t < 270; t += ms) {
+        sway.At(.28f, -.53f, small.Ahead(t));
+        sway.For(ms);
+    }
+    Check(sway.opens == 1, "the hand can still move a few millimetres as it rests");
 }
 
 void NotOpened(unsigned ms) {
