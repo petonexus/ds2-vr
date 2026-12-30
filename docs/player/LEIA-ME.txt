@@ -110,7 +110,7 @@ ULTRA PERFORMANCE
 Com o jogo fechado, abra Imagem → Ultra Performance para reduzir o uso de VRAM.
 Sem perfil salvo, o Player seleciona Ultra Performance em placas compatíveis com até 12 GB de VRAM.
 Quem já tem ajustes salvos mantém as escolhas. Você pode ativar o perfil em qualquer placa compatível.
-O perfil começa em Leve (até 1280 × 1440 por olho), escala de 80%, Native Framegen e gráficos no Baixo.
+O preset Econômico começa em Leve (até 1280 × 1440 por olho), escala de 80%, Native Framegen e gráficos no Baixo.
 Usa Balanced na GeForce e FSR experimental na Radeon. Ainda falta confirmar a jogabilidade em placas de 12 GB.
 Em Avançado · gráficos do jogo em VR, escolha Nível geral → Baixo para os oito grupos.
 Clique em Salvar ajustes e teste um trecho conhecido. Caminhe e vire a cabeça para conferir a fluidez.
@@ -118,8 +118,18 @@ Se estiver confortável, feche o jogo e suba só Texturas e filtragem para Médi
 Salve, reabra o jogo e repita o mesmo percurso. Suba um grupo por vez enquanto a imagem continuar fluida.
 Se surgirem engasgos ou falhas visuais, desfaça a última mudança, salve e teste de novo.
 Nível geral muda todos os grupos para Baixo, Médio ou Alto de uma vez. Os gráficos no monitor ficam preservados.
-Restaurar Ultra Performance repõe os ajustes iniciais de VR e os oito grupos. Salve para manter a mudança.
+Econômico repõe os ajustes iniciais de VR e os oito grupos. Salve para manter a mudança.
 Ao desligar Ultra Performance, o Player guarda os níveis personalizados para a próxima vez.
+
+INTERMEDIÁRIO
+Com o jogo fechado, escolha Imagem → Intermediário. O preset ativa Ultra Performance e Native Framegen.
+Na GeForce, usa Balanced, Detalhe (até 1792 × 2016 por olho) e escala de 100%. A Radeon mantém FSR a 80%.
+A meta é de 30 pares reais/s a 90 Hz com geração 3×. Selecione 90 Hz também no aplicativo do visor.
+Alto · Texturas e filtragem, terreno e nível de detalhe.
+Médio · Nuvens e luz volumétrica, reflexos e translucência.
+Baixo · Sombras e oclusão de ambiente (desligada).
+Abra Avançado para ajustar cada grupo. Como os níveis são diferentes, o nível geral indica Personalizado.
+Clique em Salvar ajustes para confirmar ou em Descartar alterações para voltar aos valores salvos.
 
 IMAGEM
 Fora do Ultra Performance em uma GeForce, comece com Native Framegen, Balanced, 80% e 90 Hz.
@@ -133,7 +143,7 @@ Em Imagem → Avançado, escolha a frequência desejada e confira a meta de pare
 Selecione os mesmos Hz no aplicativo do visor. O mod segue a frequência que o OpenXR informar.
 A 72 Hz, o padrão pede 36 pares/s em 2×. Economia pede 24 em 3× e pode aumentar o atraso.
 A 80 Hz, o padrão pede cerca de 26,7 pares/s em 3×. Economia pede 20 em 4× e pode aumentar o atraso.
-Ultra Performance ativa as duas opções de Economia e sugere 72 Hz. Só vale a opção da frequência em uso.
+Econômico ativa as duas opções de Economia e sugere 72 Hz. Só vale a opção da frequência em uso.
 OpenXR agora mostra a leitura do jogo em execução. Última leitura do Player se refere à sessão anterior.
 A frequência em Hz e a escala de renderização em porcentagem são ajustes independentes.
 Se mudar Economia no visor, reabra o jogo para aplicar. Confira o conforto antes de jogar por mais tempo.
@@ -284,7 +294,7 @@ Para voltar ao Player, encerre a sessão Dev e aguarde a limpeza antes de instal
 
 ATUALIZAÇÃO
 Este Player reconhece a Alpha 2 (dbcf53d), a 2.1 (cc4c1e4), a 2.2 (28da782), a 2.3 (ee74ae8),
-a prévia da Alpha 2 (35e6e73) e a primeira candidata da Alpha 2.4 (e9c15dd).
+a prévia da Alpha 2 (35e6e73), a candidata da Alpha 2.4 (e9c15dd) e a Alpha 2.4 (4ba4ac5).
 Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
 Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.
 O novo Player confere o tamanho e o SHA-256 de novo antes de remover a DLL, mesmo em instalações manuais.

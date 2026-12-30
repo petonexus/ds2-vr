@@ -127,9 +127,21 @@
             <input id="ultra" type="checkbox" aria-controls="graphics-advanced" aria-describedby="ultra-note ultra-start">
           </label>
           <div>
-            <div id="ultra-note" data-pt="Para reduzir o uso de VRAM. Recomendado para placas de até 12 GB.">Reduce VRAM use. Recommended for cards with 12 GB or less.</div>
-            <div id="ultra-start" class="small"></div>
+            <div id="ultra-note" data-pt="Escolha um preset para ativar o Ultra Performance. Com até 12 GB de VRAM, comece pelo Econômico.">Choose a preset to enable Ultra Performance. With 12 GB of VRAM or less, start with Economy.</div>
+            <div id="ultra-start" class="small" data-pt="Os dois usam Native Framegen. Escolha a frequência no aplicativo do visor.">Both use Native Framegen. Set the refresh rate in the headset app.</div>
           </div>
+        </div>
+        <div class="tiles" id="picture-presets" role="group" aria-label="Picture presets / Presets de imagem">
+          <button class="tile" id="ultra-reset" type="button" aria-pressed="false">
+            <span data-pt="Econômico">Economy</span>
+            <span id="economy-settings"></span>
+            <span data-pt="Todos os grupos no Baixo">All groups on Low</span>
+          </button>
+          <button class="tile" id="intermediate" type="button" aria-pressed="false">
+            <span data-pt="Intermediário">Intermediate</span>
+            <span id="intermediate-settings"></span>
+            <span data-pt="Texturas, terreno e nível de detalhe no Alto">High textures, terrain and level of detail</span>
+          </button>
         </div>
         <details id="graphics-advanced" hidden>
           <summary><span data-pt="Avançado · gráficos do jogo em VR">Advanced · in-game VR graphics</span> · <span id="graphics-summary"></span></summary>
@@ -142,7 +154,6 @@
                 <option value="custom" disabled data-pt="Personalizado">Custom</option>
               </select>
             </label>
-            <button id="ultra-reset" type="button" aria-describedby="ultra-defaults"><svg class="glyph" aria-hidden="true"><use href="#i-rate"/></svg><span data-pt="Restaurar Ultra Performance">Restore Ultra Performance</span></button>
           </div>
           <div id="graphics-fields">
             <label><span data-pt="Texturas e filtragem">Textures and filtering</span><select data-graphic="textures"></select></label>
@@ -159,7 +170,6 @@
             </select></label>
           </div>
           <p id="graphics-hints" class="small" data-pt="Sombras inclui resolução e sombras em espaço de tela. O nível Baixo desliga reflexos e oclusão. O ray tracing fica desligado em todos os níveis.">Shadows includes resolution and screen-space shadows. Low disables reflections and ambient occlusion. Ray tracing stays off at all levels.</p>
-          <p id="ultra-defaults" class="small"></p>
         </details>
       </section>
       <section class="panel">

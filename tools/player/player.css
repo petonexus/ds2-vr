@@ -80,19 +80,24 @@ p:last-child{margin-bottom:0}
 .ultra-switch:has(:disabled){cursor:default}
 .ultra-switch input{margin-left:6px}
 #ultra-start{margin-top:3px}
+#picture-presets{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+#picture-presets .tile{padding:9px 14px 12px;text-align:left;line-height:1.25}
+#picture-presets .tile span:first-child{color:var(--text);font-size:21px}
+#picture-presets .on span:first-child{color:var(--cyan)}
+#picture-presets .tile span+span{font-size:17px;font-weight:400;margin-top:2px}
+#picture-presets .tile span:last-child{color:var(--dim);font-size:16px}
 #graphics-advanced{border-top:1px solid var(--rule);margin-top:10px}
 #graphics-advanced summary{padding-top:8px;font-size:18px}
 #graphics-summary{color:var(--text);font-weight:500}
-.graphics-bar{justify-content:space-between;margin:12px 0}
+.graphics-bar{margin:12px 0}
 .graphics-bar select{width:160px}
-#ultra-reset:has(.glyph){font-size:17px}
 #graphics-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:10px 16px}
 #graphics-fields label{min-width:0;font-size:17px}
 #graphics-fields select{margin-top:3px;height:40px}
 #graphics-fields select:disabled,.graphics-bar select:disabled{color:var(--dim);cursor:default}
-#ultra-defaults{margin-top:12px}
 @media(max-width:620px){
-  .ultra-switch,.graphics-bar label,#ultra-reset{width:100%}
+  #picture-presets{grid-template-columns:1fr}
+  .ultra-switch,.graphics-bar label{width:100%}
   .ultra-switch input,.graphics-bar select{margin-left:auto}
   .ultra-switch{font-size:20px;gap:6px}
   .graphics-bar label{flex-wrap:wrap}

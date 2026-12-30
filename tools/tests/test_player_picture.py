@@ -38,13 +38,14 @@ class Picture(unittest.TestCase):
           const rows=RATES.map(([hz,factor])=>({dataset:{hz,factor},children:[{},{}],classList:{toggle(){}}}));
           const document={documentElement:{lang:'en'},querySelectorAll:selector=>
             selector.startsWith('#graphics-fields')?fields:selector.startsWith('#rate-help')?rows:[]};
-          const edit=()=>dirty=true, image=()=>ratePreview($('frames').value==='0');
+          const closePreview=()=>{}, say=()=>{}, actions=()=>{}, image=()=>ratePreview($('frames').value==='0');
           const select=(id,value)=>$(id).dataset.value=String(value);
           const clearReportConsent=()=>{}, measurement=()=>{};
           let poll, reply;
           const setInterval=fn=>poll=fn, api=async action=>{assert.equal(action,'busy');return reply;};
         """.replace("FIELDS", json.dumps(fields)).replace("RATES", json.dumps(rates))
         for start, end in [
+            ("function edit()", "function select("),
             ("const scaleKey =", "function image()"),
             ("function blocked(", "function calibrationReason("),
             ("function changes()", "const operations ="),
@@ -55,8 +56,8 @@ class Picture(unittest.TestCase):
         source += """
           const change=(id,value)=>{ $(id).value=String(value); $(id).onchange(); };
           const ultra=on=>{ $('ultra').checked=on; $('ultra').onchange(); };
-          setVrChoices(state);
-          graphicsValues([0,1,2,1,1,0,0,1]);
+          state.graphics=[0,1,2,1,1,0,0,1];
+          pictureSettings(state);
           image();
         """
         result = subprocess.run([NODE], input=source + "\n(async()=>{\n" + steps + "\n})();",
@@ -105,6 +106,60 @@ class Picture(unittest.TestCase):
           assert.deepEqual(changes().graphics,Array(8).fill(0));
           assert.equal(changes().preferred_hz,72);
           assert.equal(changes().other_scale,65);
+        """)
+
+    def test_intermediate_drafts_the_full_picture_and_recognizes_saved_values(self):
+        self.page(r"""
+          $('vr-controller-compatibility').checked=true;
+          const before=changes(), initial=vrChoices(), selected=()=>$('picture-presets').dataset.value;
+          assert.match($('intermediate-settings').textContent,/Balanced · Detail · 100% · 90 Hz/);
+          const expected={...before,ultra:true,frames:0,picture:0,quality:2,own_scale:100,
+            preferred_hz:90,graphics:[2,1,2,0,2,1,0,1]};
+          $('intermediate').onclick();
+          assert.ok(dirty && !$('graphics-advanced').hidden);
+          assert.deepEqual(changes(),expected);
+          assert.equal(selected(),'1');
+          assert.match($('rate-summary').textContent,/90 Hz · 30 pairs\/s × 3/);
+          assert.equal(state.ultra,false);
+          ultra(false);
+          assert.deepEqual(vrChoices(),initial);
+          ultra(true);
+          $('intermediate').onclick();
+          assert.deepEqual(changes(),{...expected,triple:true,quad80:true});
+          // A matching fit from an older launcher has no stored preset identifier.
+          state={...state,...expected,quad80:true};
+          dirty=false;
+          pictureSettings(state);
+          assert.equal(selected(),'1');
+          assert.ok(!dirty);
+          change('reflections',2);
+          assert.equal(selected(),'-1');
+          change('reflections',1);
+          assert.equal(selected(),'1');
+          change('preferred-hz',120);
+          assert.equal(selected(),'-1');
+          $('intermediate').onclick();
+          assert.equal(selected(),'1');
+          $('ultra-reset').onclick();
+          assert.equal(selected(),'0');
+          assert.deepEqual(changes().graphics,Array(8).fill(0));
+          assert.equal(changes().own_scale,80);
+          assert.equal(changes().other_scale,65);
+        """)
+
+    def test_intermediate_respects_fixed_radeon_scale_and_hidden_preferences(self):
+        self.page("""
+          state.amd=true;
+          state.own_scale=70;
+          pt=true;
+          pictureSettings(state);
+          $('intermediate').onclick();
+          assert.equal(changes().picture,1);
+          assert.equal(changes().own_scale,70);
+          assert.equal(changes().quality,2);
+          assert.equal($('picture-presets').dataset.value,'1');
+          assert.match($('intermediate-settings').textContent,/AMD FSR · Detalhe · 80% · 90 Hz/);
+          assert.doesNotMatch($('intermediate-settings').textContent,/Balanced|100%/);
         """)
 
     def test_economy_at_80_is_independent_of_72(self):
