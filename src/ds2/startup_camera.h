@@ -43,10 +43,21 @@ public:
     }
     std::optional<std::uint64_t> Take() { return std::exchange(renewed_ms_, std::nullopt); }
 
+    // Only the renderer sees every view. The headset may miss both the first
+    // stable advance and a later resize that invalidates it between two polls.
+    void Observe(const views::Route* route, const DualViewTrial& trial, std::uint64_t now) {
+        if (!id_ || now < at_ || now - at_ > core::kFirstCameraCheckMs) return;
+        if (!route || !route->stable || !trial.restored() || trial.releasing()) {
+            advancing_ = 0;
+        } else if (route->stable == 1) {
+            advancing_ = now - at_ <= core::kLensCheckMs ? route->frame.sequence : 0;
+        }
+    }
+
     // The expired owner's service, menu and camera flag must also pass CameraRetry.
     // The XR request may arrive before the consumer has replaced the stale view.
     LensCheck Check(const views::Route& first, const views::Route& latest, std::uint64_t verified,
-                    const DualViewTrial& trial, std::uint64_t now) {
+                    const DualViewTrial& trial, std::uint64_t now) const {
         if (!id_ || now < at_ || now - at_ > core::kFirstCameraCheckMs || latest.seen_ms > now || latest.Left(first, true))
             return LensCheck::Lost;
         // At 25 fps the second stable advance can be at 120 ms. Allow only
@@ -57,7 +68,6 @@ public:
         const auto state = CheckLens(first.frame, latest.frame, verified);
         if (state != LensCheck::Ready) return state;
         if (latest.seen_ms < at_) return LensCheck::Lost;
-        if (!final && restored && latest.stable == 1) advancing_ = latest.frame.sequence;
         if (trial.releasing() || latest.changing()) return LensCheck::Pending;
         if (!restored || (final && latest.frame.sequence == advancing_)) return LensCheck::Lost;
         return LensCheck::Ready;

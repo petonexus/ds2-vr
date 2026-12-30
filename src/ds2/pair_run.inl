@@ -25,6 +25,7 @@ bool CameraContextClear(const SceneSites& sites) {
 // The run of now is from the camera that the game holds. Under g_lock.
 bool SceneRuns() { return g_scene && g_dual.requested(); }
 
+MainViewWatch g_main_view;
 StartupCamera g_startup_camera;
 
 bool AcceptMainView(const std::optional<decima::ViewFrustum>& native, std::uint64_t now) {

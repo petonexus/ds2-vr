@@ -13,7 +13,8 @@ using views::Route;
 constexpr std::uint64_t kService = 42, kSwap = 1000;
 enum Case { Fresh, Menu, OpenMenu, CloseMenu, Paused, Lens, Renderer, Thread, Stale, NoRestore,
             WrongSize, Late, Race, OtherCamera, Submitted, LostTracking, Recenter, LostFocus, BeforeConsumer,
-            MissingTag, DifferentLease, MidResize, NoService, Blank, AnotherProducer, NoRoute, Held, LateResize };
+            MissingTag, DifferentLease, MidResize, NoService, Blank, AnotherProducer, NoRoute, Held, LateResize,
+            MissedPoll, InterruptedAdvance };
 
 // Exercise the normal resumption requirements after the new camera has its own pose.
 void Resume(DualViewTrial& trial, DualViewFrame frame, std::uint64_t now) {
@@ -135,14 +136,19 @@ unsigned Start(unsigned gap, Case event = Fresh, unsigned render_ms = 20, unsign
             if (event == Renderer) route.frame.renderer = 9;
             if (event == Thread) route.frame.thread = 14;
             if (event == Lens) route.frustum.right = 2;
-            if (event == WrongSize || (event == MidResize && !ms) || (event == LateResize && ms > 100))
+            if (event == WrongSize || (event == MidResize && !ms) || (event == LateResize && ms > 100) ||
+                (event == InterruptedAdvance && ms == 80))
                 route.frame.viewport = {0, 0, 2864, 1616};
             else route.frame.viewport = first.frame.viewport;
             route.ObservePrevious(before);
+            startup.Observe(&route, trial, now);
             ++pictures;
             if (ms == delay) {
                 Check(!trial.Check(route.frame, now, .8f) && trial.TakeRelease(now), "the rejected pair must release normally");
-            } else if (event != NoRestore) trial.ConfirmRestore(route.frame, decima::kNativePico);
+            } else if (event != NoRestore && trial.WaitingForRestore(now)) {
+                trial.ConfirmRestore(route.frame, decima::kNativePico);
+                startup.Observe(&route, trial, now);
+            }
         }
         if (ms == 20 && (event == OpenMenu || event == CloseMenu)) menu = true;
         if (ms == 200 && event == CloseMenu) {
@@ -157,12 +163,14 @@ unsigned Start(unsigned gap, Case event = Fresh, unsigned render_ms = 20, unsign
         if (event == Recenter && ms >= 20) ++frame.view_epoch;
         controls.focused = !(event == LostFocus && ms == 20);
         feed.Hold(event == Held && ms == 20);
+        if ((event == MissedPoll && ms == 100) || (event == InterruptedAdvance && ms == 110)) continue;
         const bool tracked = feed.Send(frame, controls);
         if (!ms) {
             away.Begin(pictures, now);
             away.Answer(false);
         }
-        if (ms < 200 && event != Fresh && event != BeforeConsumer && event != MidResize) {
+        if (ms < 200 && event != Fresh && event != BeforeConsumer && event != MidResize &&
+            event != MissedPoll && event != InterruptedAdvance) {
             if (head.Requested()) std::fprintf(stderr, "unexpected camera lease in case %d at %u ms\n", int(event), ms);
             Check(!head.Requested(), "no fast lease on a broken camera or interrupted return");
         }
@@ -203,6 +211,12 @@ int main() {
     Check(Start(517, Race, 40, 40) == 2300, "a different owner during final confirmation must wait");
     Check(Start(517, LateResize, 40, 40) == 2300, "a new resize interrupts the last confirmation");
     Check(Start(517, NoRestore, 40, 40) == 9999, "only a fully restored profile earns the final check");
+    // The renderer and the headset do not sample the clock at the same instants.
+    const auto missed = Start(517, MissedPoll, 40, 60);
+    const auto broken = Start(517, InterruptedAdvance, 20, 40);
+    std::printf("headset missed 100 ms: %u ms, interrupted advance: %u ms\n", missed, broken);
+    Check(missed == 150, "restoration at 100 ms should count even when the next headset poll comes at 110 ms");
+    Check(broken == 2300, "a resize breaks the previous stable run before the last confirmation");
     bool quick = true;
     for (const auto gap : {501u, 517u, 622u}) {
         const auto elapsed = Start(gap);
