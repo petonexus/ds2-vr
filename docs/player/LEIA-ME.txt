@@ -241,10 +241,20 @@ Para abrir a lista de carga, comece com a mão direita vazia e aberta à frente.
 com os dedos apontados para trás e pare um instante. Escolha com o analógico direito e pegue com o
 Grip direito. Traga a mão à frente para fechar a lista.
 
+PESO NO PULSO
+Olhe para o pulso esquerdo e compare o peso com a capacidade abaixo da contagem de peças.
+Quando o jogo informa os limites, o pulso mostra Atenção em amarelo na faixa de aviso e Crítico
+em vermelho ao atingir a capacidade. A cor usa o peso antes do arredondamento.
+
+RECARGA MANUAL
+Com a recarga manual ativa, aperte B para ejetar antes de esvaziar. Segure o Grip esquerdo no quadril.
+Leve o novo carregador por baixo da arma. Se a ponta parar na borda, abaixe um pouco e alinhe a peça.
+Solte o Grip junto ao encaixe e puxe o ferrolho. Se afastar a peça com o Grip apertado, ela continua na mão.
+
 QUARTO PRIVADO
-Feche o terminal e o painel do mod para voltar à visão em profundidade. Selecione as ações no jogo.
-Quando houver uma única opção em foco para o botão, o mod pode mostrar o nome da ação junto à cama ou
-à mochila. Se várias opções dividirem o botão, use as indicações do próprio jogo.
+Feche o terminal e o painel do mod para voltar à visão em profundidade. Ao olhar para a cama,
+você pode ver os dois horários de sono juntos. Quando o jogo destaca uma ação, confira o nome
+junto à cama ou à mochila. Se mais de uma ação ficar em foco, siga as indicações do próprio jogo.
 
 POSICIONAMENTO DA ESCADA
 Em VR, abra Ajustes → Experimental → Posicionar escada. Você pode mudar de modo durante o jogo.

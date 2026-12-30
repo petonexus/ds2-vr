@@ -240,10 +240,20 @@ To open the cargo list, start with your right hand open and empty in front of yo
 waist with fingers pointing back and pause briefly. Choose with the right stick and take the item with
 right Grip. Bring your hand forward to close the list.
 
+WRIST WEIGHT
+Look at your left wrist for the weight and capacity below the item count. When limits are available,
+the wrist shows Caution in yellow in the warning range and Critical in red at capacity or above.
+The color uses your load before rounding.
+
+MANUAL RELOAD
+With manual reload on, press B to eject early. Hold left Grip at your hip. Bring the fresh magazine up
+under the gun. If the tip catches on the rim, lower it a little and line it up again. Release Grip at the
+opening and pull the bolt. Drawing the magazine back with Grip held keeps it in your hand.
+
 PRIVATE ROOM
-Close the terminal and the mod panel to return to stereo. Select actions in the game.
-When a button has one clear action in focus, the mod can show its name near the bed or backpack.
-When several actions share that button, use the game's own prompts.
+Close the terminal and the mod panel to return to stereo. Look at the bed to see the available
+sleep times together. When the game highlights a single action, check the label by the bed
+or backpack. If several actions are in focus, follow the game's own prompts.
 
 LADDER PLACEMENT
 In VR, open Settings → Experimental → Ladder placement. You can change modes during play.
