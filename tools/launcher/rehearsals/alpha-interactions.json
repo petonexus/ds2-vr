@@ -1,0 +1,95 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [],
+  "en": {
+    "title": "Alpha 3 · Map, cargo, room and rides",
+    "items": [
+      {
+        "id": "list-exit",
+        "text": "On a terminal list, hold the right controller by your ear. Press down with the right stick, then cancel. Keep the stick tilted briefly. Check that the next page stays still."
+      },
+      {
+        "id": "map-release",
+        "text": "Drag the terminal map with one Grip. Release it while moving. Check that the tab stays put. Squeeze and release without moving to change tabs once."
+      },
+      {
+        "id": "case-cue",
+        "text": "With room in the backpack, pause behind your shoulder with a case in one hand. Feel for one short pulse. Bring the case forward with Grip held. Check that the case stays in your hand."
+      },
+      {
+        "id": "case-return",
+        "text": "Pause behind your shoulder again. Release Grip there after the short pulse. Check for two pulses and verify that the case reached the backpack once."
+      },
+      {
+        "id": "room-time",
+        "text": "Focus each sleep time in turn. Look for a steady label in both eyes. If subtitles appear, check that you can still read them. Leave this blank if neither time is offered."
+      },
+      {
+        "id": "board-start",
+        "text": "Use Experimental to turn on Lean to steer the board. Face forward in a comfortable position as you mount. Ride slowly on a clear stretch. Look left and right without leaning and check for drift."
+      },
+      {
+        "id": "board-lean",
+        "text": "Keep the stick centered. Lean your torso and head gently to one side, then return to center. Try the other side. Check that each turn follows your lean and ends at center."
+      },
+      {
+        "id": "board-stick",
+        "text": "During a gentle turn, correct with the left stick. Release it before straightening up. Check that the lean takes over again only after both return to center and you lean again."
+      },
+      {
+        "id": "board-boost",
+        "text": "Check that crouching to boost and jumping do not steer the board. If you change from sitting to standing, stop and recenter. Restore the steering option you prefer."
+      },
+      {
+        "id": "zipline",
+        "text": "Arrive at a zipline with A or B held. Check that the destination stays visible. Release both buttons, change destination and confirm once. Get off and check for repeated input."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Alpha 3 · Mapa, carga, quarto e transporte",
+    "items": [
+      {
+        "id": "list-exit",
+        "text": "Numa lista do terminal, leve a mão direita à orelha. Aperte para baixo com o analógico direito e cancele. Mantenha a inclinação por um instante. A página seguinte deve ficar parada."
+      },
+      {
+        "id": "map-release",
+        "text": "Arraste o mapa do terminal com um Grip e solte em movimento. Confira se a aba continua igual. Aperte e solte o Grip sem mover a mão para trocar de aba uma vez."
+      },
+      {
+        "id": "case-cue",
+        "text": "Com espaço na mochila, pare a caixa atrás do ombro com uma mão. Sinta se há uma vibração curta. Sem soltar o Grip, traga a mão à frente. Confira se a caixa continua nela."
+      },
+      {
+        "id": "case-return",
+        "text": "Pare de novo atrás do ombro. Solte o Grip ali depois da vibração curta. Confira se sentiu duas vibrações e se a caixa apareceu uma única vez na mochila."
+      },
+      {
+        "id": "room-time",
+        "text": "Olhe para cada horário de sono. Confira se a indicação fica parada e legível nos dois olhos. Se aparecerem legendas, confira se continuam legíveis. Pule o teste se não houver horários."
+      },
+      {
+        "id": "board-start",
+        "text": "Em Experimental, ligue Inclinação na prancha. Ao subir, olhe para a frente em posição confortável. Vá devagar em área livre. Olhe para os lados sem se inclinar. Confira se segue em linha reta."
+      },
+      {
+        "id": "board-lean",
+        "text": "Deixe o analógico no centro. Incline o tronco e a cabeça juntos para um lado e volte ao centro. Repita do outro lado. A prancha deve virar para o lado da inclinação e parar de virar no centro."
+      },
+      {
+        "id": "board-stick",
+        "text": "Numa curva suave, corrija com o analógico esquerdo. Solte antes de endireitar o corpo. Confira se só volta a virar por inclinação depois de centralizar os dois e se inclinar de novo."
+      },
+      {
+        "id": "board-boost",
+        "text": "Confira se agachar para o turbo e pular mantêm a direção. Se mudar de sentado para em pé, pare e centralize de novo. No fim, deixe a opção de direção que preferir."
+      },
+      {
+        "id": "zipline",
+        "text": "Chegue à tirolesa com A ou B pressionado. Confira se o destino continua visível. Solte os dois botões, troque de destino e confirme uma vez. Desembarque e confira se algum comando se repetiu."
+      }
+    ]
+  }
+}

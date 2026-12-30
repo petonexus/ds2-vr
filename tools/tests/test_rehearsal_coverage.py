@@ -12,6 +12,10 @@ from launcher import rehearsals
 
 
 REQUIRED = {
+    "alpha-interactions": (
+        "list-exit map-release case-cue case-return room-time board-start board-lean board-stick board-boost zipline",
+        set(),
+    ),
     "alpha-field": (
         "pico stereo timing reach balance list crystal aim reload ladder wrist room scan",
         set(),
