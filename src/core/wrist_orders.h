@@ -17,9 +17,13 @@ struct WristOrder {
     bool operator==(const WristOrder&) const = default;
 };
 
+enum class CargoWarning : std::uint8_t { Caution, Critical };
+
 struct WristCargo {
     std::array<std::optional<std::uint16_t>, 3> pieces;
     std::optional<float> weight, capacity;
+    // An explicit warning from the same observation. Kilograms alone do not determine the native HUD state.
+    std::optional<CargoWarning> warning{};
     bool operator==(const WristCargo&) const = default;
 };
 

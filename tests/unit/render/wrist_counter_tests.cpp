@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <vector>
 
 namespace {
@@ -241,6 +242,44 @@ void Goal(render::PanelUi& ui) {
     Way(ui, {true, true}, 4);  // Here, Aqui
 }
 
+// Inject explicit warnings. All three states use the same load and capacity.
+void LoadWarning(render::PanelUi& ui) {
+    constexpr ImU32 blue = IM_COL32(0x5a, 0xd2, 0xf0, 255), yellow = IM_COL32(250, 208, 70, 255);
+    const bool pt = ui.language() == core::UiLanguage::Portuguese;
+    core::WristCargo cargo{{}, 61.1f, 120.f};
+    const auto draw = [&](ImU32 ink, unsigned count, bool shortcuts = true) {
+        ui.WristOrders("Check the next stop.", cargo, shortcuts, {true, false, 18, 12300});
+        unsigned glyphs = 0;
+        for (const auto& letter : Letters(ui)) {
+            if (letter.ink == yellow || letter.ink == kSpent)
+                Check(letter.top >= 139 && letter.bottom < 188 && letter.right < 520, "the warning clears the objective, arrow and controls");
+            if (letter.left >= 520 || letter.top < 139 || letter.bottom >= 188) continue;
+            Check(letter.ink == ink, "the whole load line uses the same colour");
+            ++glyphs;
+        }
+        Check(glyphs == count, "the full numbers, units and localized warning fit");
+        return ui.picture();
+    };
+    const auto neutral = draw(blue, 12);  // 61.1 / 120.0 kg
+    cargo.warning = core::CargoWarning::Caution;
+    const auto caution = draw(yellow, 12 + 7);  // Caution / Atenção
+    Check(caution != neutral && draw(yellow, 12 + 7) == caution, "only a change repaints the load");
+    cargo.warning = core::CargoWarning::Critical;
+    const unsigned critical = 12 + (pt ? 7u : 8u);  // Crítico / Critical
+    Check(draw(kSpent, critical) != caution, "a severity change alone refreshes the picture");
+    draw(kSpent, critical, false);
+    cargo.warning.reset();
+    draw(blue, 12);
+    cargo.warning = core::CargoWarning::Critical;
+    cargo.capacity.reset();
+    draw(blue, 8);
+    cargo.capacity = 0;
+    draw(blue, 10);
+    cargo.capacity = 120;
+    cargo.weight = std::numeric_limits<float>::quiet_NaN();
+    draw(blue, 9);
+}
+
 // #137: beside the flat screen, two lines that say what a finger does there.
 void Touch(render::PanelUi& ui) {
     ui.WristTouch();
@@ -280,6 +319,7 @@ int main() {
         Objective(ui);
         Touch(ui);
         Goal(ui);
+        LoadWarning(ui);
     }
     return 0;
 }

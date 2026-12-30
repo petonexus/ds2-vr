@@ -20,4 +20,6 @@ int main() {
           !missing.weight && missing.capacity == 121.3f, "physical counts, known empty, weight and capacity stay independent");
     const auto crossed = ds2::WristCargoFrom({left, std::nullopt, left}, {});
     Check(!crossed.pieces[0] && !crossed.pieces[1] && !crossed.pieces[2], "a missing slot cannot validate a duplicate in others");
+    for (float kg : {0.f, 61.1f, 120.f, 150.f})
+        Check(!ds2::WristCargoFrom({}, {kg, 120.f}).warning, "weight and capacity alone never imply a native warning");
 }
