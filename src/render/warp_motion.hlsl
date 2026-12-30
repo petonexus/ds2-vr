@@ -42,7 +42,14 @@ bool Strays(int2 t, float2 own, float2 still, float2 off)
     const float near = 1 + 0.1 * length(off);
     int along = 0;
     [unroll] for (int k = 0; k < 8; k++) along += length((Vector(t + kDir[k]) - own) * ext) < near;
+#if defined(MOTION_COMPUTE)
+    // FXC otherwise samples both pictures even when the neighbours settle the vote.
+    // The graphics path keeps its original code, which is faster on a still scene.
+    [branch] if (along < 2 || along >= 5 || !(f > 0)) return along < 5;
+    return !GoesItsWay(t, own, still);
+#else
     return along < 2 || (along < 5 && !(f > 0 && GoesItsWay(t, own, still)));
+#endif
 }
 // The game can leave the vectors of a move on a large thing that stands, all of them alike (SEEN 24 December: the underside of a round
 // building, shown a second time an eighth smaller, with a torn edge, in the made pictures only). What the pictures show on that thing around t
@@ -53,6 +60,10 @@ bool Stood(int2 t, float2 own)
 {
     int stood = 0, went = 0, direct = 0, wide = 0;
     [loop] for (int k = 0; k < 17; k++) {
+#if defined(MOTION_COMPUTE)
+        // Each remaining sample can add at most two votes for standing. A tie still means motion.
+        if (stood + direct + 2 * (17 - k) <= 3 * went) return false;
+#endif
         const int far = k < 8 ? 6 : 24;
         const int2 s = k == 16 ? t : t + far * kDir[k % 8];
         if (any(s < 0) || any(s >= int2(ext))) continue;
@@ -89,7 +100,12 @@ float2 Raw(int2 t, float2 beside, out bool ok)
         else [branch] if (z == 0 || !all(off < 2)) {
             int calm = 0;
             [branch] if (z == 0 && !all(off < 1)) for (int k = 0; k < 8; k++) calm += Depth(t + 3 * kDir[k]) == 0 && Still(t + 3 * kDir[k], 0, o, off) && all(off < 1);
+#if defined(MOTION_COMPUTE)
+            [branch] if (calm < 6) m = still;
+            else [branch] if (f > 0 && !GoesItsWay(t, m, still)) m = still;
+#else
             [branch] if (calm < 6 || (f > 0 && !GoesItsWay(t, m, still))) m = still;
+#endif
         }
     }
     else [branch] if (z * invZ1 < 1 / 1.5 && any(cam[2] != 0) && any(abs(m - beside) * ext > 3)) {  // (nearer: his own hands, load and vehicle)
