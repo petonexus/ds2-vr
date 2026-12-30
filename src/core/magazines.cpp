@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace core {
 namespace {
@@ -38,6 +39,7 @@ void MagazineMotion::Guide(bool long_gun, const Pose& left, const Pose& right) {
     const bool touching = contact.has_value();
     const bool flush = contact && contact->flush;
     contact.reset();
+    const auto from = std::exchange(approach, std::nullopt);
     if (!ready) return;
     const auto well = Well(long_gun, right), held = InHand(long_gun, left);
     const auto back = Conjugate(well.orientation);
@@ -46,7 +48,16 @@ void MagazineMotion::Guide(bool long_gun, const Pose& left, const Pose& right) {
     // Approximate the underside around the opening, using the half lengths of the rendered magazines.
     const float depth = Depth(long_gun);
     const float radial = std::hypot(delta.x, delta.z);
-    if (!(radial <= .085f && delta.y >= -depth - .010f) || (!touching && delta.y > .025f)) return;
+    constexpr float radius = .085f;
+    if (delta.y < -depth) approach = delta;
+    if (!(radial <= radius && delta.y >= -depth - .010f)) return;
+    if (!touching && delta.y > .025f) {
+        // A quick lift can pass the entire opening in one update. Only catch a spare that crossed
+        // the underside from below. Reaching in from above or the side must leave the hand free.
+        if (!from) return;
+        const auto entry = *from + (delta - *from) * ((-depth - from->y) / (delta.y - from->y));
+        if (!(std::hypot(entry.x, entry.z) <= radius)) return;
+    }
     // Cosine of the full relative rotation. A twist can leave the top pointing up while the feed faces backwards.
     const float facing = 2.f * turn.w * turn.w - 1.f;
     const float align = std::clamp((.055f - radial) / .030f, 0.f, 1.f) * std::clamp((facing - .4f) / .4f, 0.f, 1.f);
@@ -91,7 +102,8 @@ Magazines MagazineMotion::Sample(std::uint64_t now, bool long_gun, const Pose& l
         const float part = std::clamp(float(now - seat) / 85.f, 0.f, 1.f);
         const float t = part * part * (3 - 2 * part);
         // Preserve the original forgiving release. If the tip was blocked, centre it below the gun before sliding it in.
-        if (contact && std::hypot(contact->local.position.x, contact->local.position.z) > .008f) {
+        if (contact && (std::hypot(contact->local.position.x, contact->local.position.z) > .008f ||
+                        std::abs(contact->local.orientation.w) < .99999f)) {
             const auto delta = contact->local.position;
             const float side = std::max(0.f, 1 - 2 * t), down = std::min(1.f, 2 - 2 * t);
             show.fresh = Placed(well, {Between({}, contact->local.orientation, side), {delta.x * side, delta.y * down, delta.z * side}});

@@ -157,6 +157,15 @@ void TwistAtTheStop(bool rifle) {
         Check(!p.Send(crossed, 1, twist) && p.reload.motion().contact && !p.reload.motion().contact->flush,
               "the retention allowance cannot keep a twisted spare flush");
         Check(p.Send(crossed, 0, twist) && p.reload.Seated(p.hands.time), "the usual release assist is still available");
+        for (int i = 1; i <= 4; ++i) {
+            p.Send(p.hip, 0);
+            const auto shown = p.reload.Show(*p.hands.grips[0], p.right);
+            Check(shown.fresh.has_value(), "the turning spare remains visible during the release");
+            const auto offset = shown.fresh->position - p.Well();
+            const bool straight = std::abs(shown.fresh->orientation.w) > .99999f;
+            Check(straight || offset.y <= -core::MagazineMotion::Depth(rifle), "untwist below the opening before sliding in");
+            if (i == 4) Check(straight && core::Length(offset) < .002f, "assisted insertion finishes on time");
+        }
 
         // Turning both controllers together leaves the same fit, regardless of the world heading.
         const core::Pose turn{twist, {}};
@@ -166,6 +175,40 @@ void TwistAtTheStop(bool rifle) {
         motion.ready = true;
         motion.Guide(rifle, hand, gun);
         Check(motion.contact && motion.contact->flush, "a common rotation preserves alignment");
+    }
+}
+
+void FastInsertion(bool rifle) {
+    for (const float side : {0.f, .060f}) {
+        Lift p(rifle);
+        p.Hold({side, -.105f, 0});
+        p.hands.time += 30;
+        const auto at = p.Hold({side, .030f, 0});
+        const auto& contact = p.reload.motion().contact;
+        Check(contact && p.reload.TakeTick().Any(), "a fast lift cannot skip the opening between samples");
+        if (!side) Check(contact->flush && core::Length(at) < .001f, "an aligned push stops flush");
+        else Check(!contact->flush && at.y <= -core::MagazineMotion::Depth(rifle), "a fast offset push stays below the gun");
+        p.Hold({side, .032f, 0});
+        Check(!p.reload.TakeTick().Any(), "a sustained fast push does not repeat the contact pulse");
+        p.Hold({side, -.105f, 0});
+        Check(!p.reload.motion().contact, "the spare can still be withdrawn");
+    }
+    // The gun can move across the spare in the same interval. Test the actual crossing, not only the endpoint.
+    Lift beside(rifle);
+    beside.Hold({.13f, -.105f, 0});
+    beside.hands.time += 30;
+    Check(beside.Hold({.02f, .030f, 0}).y > .025f && !beside.reload.motion().contact,
+          "passing beside the opening from outside cannot pull the palm onto the gun");
+    for (const bool lost : {false, true}) {
+        Lift stale(rifle);
+        stale.Hold({0, -.105f, 0});
+        if (lost) {
+            stale.hands.grips[0].reset();
+            stale.hands.time += 20;
+            Check(stale.reload.Wait(stale.hands.time, stale.hands, true), "the closed grip survives a brief loss");
+        } else stale.hands.time += 70;
+        Check(stale.Hold({0, .030f, 0}).y > .025f && !stale.reload.motion().contact,
+              "no crossing inferred through missing tracking or a long frame");
     }
 }
 
@@ -229,6 +272,7 @@ void Glove(bool rifle) {
 int main() {
     for (const bool rifle : {false, true}) {
         Contact(rifle);
+        FastInsertion(rifle);
         TwistAtTheStop(rifle);
         LostContact(rifle);
         ReleaseBesideTheSlot(rifle);

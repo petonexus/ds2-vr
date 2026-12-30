@@ -70,6 +70,7 @@ bool ReloadMotion::Wait(std::uint64_t now, const GripSample& hands, bool grip_ac
         tick_ = {};
         props_.ready = false;
         props_.contact.reset();
+        props_.approach.reset();
         props_.last.reset();
     }
     aimed_since_.reset();
@@ -260,6 +261,7 @@ bool ReloadMotion::Press(std::uint64_t now, std::uint16_t weapon, const Pose& ey
         props_.ready = ready;
         if (!drum && left.grip > kOpened) {
             const bool touched = props_.contact.has_value(), flush = touched && props_.contact->flush;
+            if (!before || now - *before > kGapMs) props_.approach.reset();
             props_.Guide(long_gun, *hands.grips[0], fist);
             if (props_.contact && props_.contact->flush && !flush) tick_ = StrongerTick(tick_, {.60f, 28});
             else if (props_.contact && !touched) tick_ = StrongerTick(tick_, {.28f, 20});
