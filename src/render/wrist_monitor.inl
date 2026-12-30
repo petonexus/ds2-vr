@@ -285,11 +285,26 @@ bool PanelUi::WristOrders(std::string_view objective, const core::WristCargo& ca
         const auto language = state_->language;
         const std::string pieces = std::string(state_->T("Pack ", "Mochila ")) + piece(0) + "   " + state_->T("L ", "E ") + piece(1) +
                                    "   " + state_->T("R ", "D ") + piece(2);
-        const std::string weight = CargoMass(cargo.weight, language) + " / " + CargoMass(cargo.capacity, language) + " kg";
+        const auto mass = CargoMass(cargo.weight, language), limit = CargoMass(cargo.capacity, language);
+        ImU32 ink = kCyan;
+        std::string_view warning;
+        if (mass != kMissingValue && limit != kMissingValue) {
+            const auto gauge = cargo.Gauge();
+            if (gauge == core::WeightGaugeState::Warning) {
+                ink = kYellow;
+                warning = state_->T("Caution", "Atenção");
+            } else if (gauge == core::WeightGaugeState::Over) {
+                ink = kSpent;
+                warning = state_->T("Critical", "Crítico");
+            }
+        }
         Rule(list, {left, 0}, width, 92, kCyanLine);
         const float room = way.shown ? width - WayToGoal(list, medium, left + width, 139, way, language) : width;
         Put(list, regular, 34, {left, 98}, kText, FitPlain(regular, 34, pieces, room));
-        Put(list, medium, 34, {left, 140}, kCyan, FitPlain(medium, 34, weight, room));
+        const float reserve = warning.empty() ? 0.f : Measure(medium, 34, warning).x + 20;
+        const auto weight = FitPlain(medium, 34, mass + " / " + limit + " kg", room - reserve);
+        Put(list, medium, 34, {left, 140}, ink, weight);
+        if (!warning.empty()) Put(list, medium, 34, {left + Measure(medium, 34, weight).x + 20, 140}, ink, warning);
         if (shortcuts) {
             Rule(list, {left, 0}, width, 190, kCyanFaint);
             if (cue == core::WheelCue::Release) {

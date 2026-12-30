@@ -65,7 +65,13 @@ bool ReloadMotion::Wait(std::uint64_t now, const GripSample& hands, bool grip_ac
         refusal_ = why;
         return false;
     }
-    if (carry_) carry_->ready = 0;  // under the gun before the loss says nothing about now
+    if (carry_) {
+        carry_->ready = 0;  // under the gun before the loss says nothing about now
+        tick_ = {};
+        props_.ready = false;
+        props_.contact.reset();
+        props_.last.reset();
+    }
     aimed_since_.reset();
     return true;
 }
@@ -252,6 +258,12 @@ bool ReloadMotion::Press(std::uint64_t now, std::uint16_t weapon, const Pose& ey
             (Length(hand - slot) <= kNearWell || (gap.y >= .09f && gap.y <= .24f && std::hypot(gap.x, gap.z) <= .15f));
         if (ready && !props_.ready) tick_ = {.52f, 35};
         props_.ready = ready;
+        if (!drum && left.grip > kOpened) {
+            const bool touched = props_.contact.has_value(), flush = touched && props_.contact->flush;
+            props_.Guide(long_gun, *hands.grips[0], fist);
+            if (props_.contact && props_.contact->flush && !flush) tick_ = StrongerTick(tick_, {.60f, 28});
+            else if (props_.contact && !touched) tick_ = StrongerTick(tick_, {.28f, 20});
+        }
         if (ready) c.ready = now;
         // With nothing in the hand to let go of, the fist that arrives is enough. His four came within 9 to 17 cm of the gun.
         constexpr float kAtDrum = .18f;

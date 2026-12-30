@@ -56,6 +56,13 @@ int main() {
     Has(submitted, "\"left\": null");
     Has(submitted, "\"weight_kg\": 40.500000");
     Has(submitted, "\"capacity_kg\": 114.000000");
+    Has(submitted, "\"warning_at_kg\": null");
+    Has(submitted, "\"weight_state\": null");
+    trace.Submitted(ds2::WristDetailsSample{core::UiLanguage::Portuguese, 245, 233, 244, 2, 0, true,
+                                           {{3, std::nullopt, 1}, 40.5f, 114.f, 40.5f}});
+    const auto caution = trace.Json();
+    Has(caution, "\"warning_at_kg\": 40.500000");
+    Has(caution, "\"weight_state\": 1");
     trace.Reset();
     trace.Loupe(13);
     const auto after = trace.Json();

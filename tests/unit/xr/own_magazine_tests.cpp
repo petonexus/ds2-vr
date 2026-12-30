@@ -442,6 +442,30 @@ void NoneLeft() {
     Check(a.magazine.place() == Bolt && a.loaded == 10 && a.fallen == 1, "rounds found later load the gun");
 }
 
+void TrackingAtTheWell() {
+    for (bool pistol : {false, true}) {
+        Reloader a(0, 20, pistol);
+        // Level grips. At the end of Move the centre of the spare is 1 cm past the seating stop.
+        auto& gun = a.controls.pose.right.grip.pose;
+        gun.orientation = a.controls.pose.left.grip.pose.orientation = {.70710678f, 0, 0, .70710678f};
+        gun.position = pistol ? core::Vec3{.053f, 1.448f, -.428f} : core::Vec3{.066f, 1.452f, -.326f};
+        a.Go(0, 0, 200);
+        a.Go(0, 1, 100);
+        a.Glide(0, 1);
+        a.Go(1, 1, 100);
+        Check(a.magazine.place() == Hand && !a.loaded && a.reserve == 90, "physical contact alone transfers no rounds");
+        a.controls.pose.left.grip.tracked = false;
+        gun.position.x += .015f;
+        a.Go(1, 1, 120);
+        a.controls.pose.left.grip.tracked = true;
+        a.Go(1, 1, 180);
+        Check(a.magazine.place() == Hand && !a.loaded && a.reserve == 90 && !a.shots, "recovering a closed hand does not seat or fire");
+        a.Go(1, 0, 300);
+        Check(a.magazine.place() == (pistol ? In : Bolt) && a.loaded == 30 && a.reserve == 60 && !a.shots &&
+              std::ranges::count(a.wishes, "seat") == 1, "release after recovery seats exactly once and preserves the bolt rule");
+    }
+}
+
 void Interruptions() {
     {
         Reloader a(0);
@@ -513,5 +537,6 @@ int main() {
     TheBoltAnswersTheTrigger();
     AnotherFireModeFires();
     NoneLeft();
+    TrackingAtTheWell();
     Interruptions();
 }
