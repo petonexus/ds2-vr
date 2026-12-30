@@ -76,8 +76,13 @@ public:
         if (hand.tracked) seen_ = now;
         const auto place = PlaceOf(*head, *axes, *hand.at, 1);
         if (open_) {
-            if (const auto step = Close(now, hand); step != Step::None) return step;
-            if (closing_ || !hand.tracked || (place.ahead <= -kFront && !HipDraw::AtHip(*head, *hand.at))) return Step::None;
+            // A grip begun out of sight can still finish on return. A new grip at the
+            // holster belongs to the draw, even if it closes on the first frame there.
+            const bool at_hip = hand.tracked && HipDraw::AtHip(*head, *hand.at);
+            if (!at_hip || closing_) {
+                if (const auto step = Close(now, hand); step != Step::None) return step;
+                if (closing_ || !hand.tracked || (!at_hip && place.ahead <= -kFront)) return Step::None;
+            }
             open_ = false;
             return Step::Closes;
         }

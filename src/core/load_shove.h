@@ -9,7 +9,6 @@
 #include <cmath>
 #include <cstdint>
 #include <optional>
-#include <utility>
 
 #include "core/cargo_list.h"
 #include "core/hand_signs.h"
@@ -29,11 +28,11 @@ public:
     // Once per frame, on the clock of the headset's frames. True once for each shove. `open` is that the list is.
     bool Follow(std::uint64_t now, const std::optional<Pose>& head, const ListHand& hand, bool open) {
         const auto before = last_;
-        const bool seen = std::exchange(tracked_, hand.tracked) == hand.tracked;
         last_ = now;
         const auto axes = head ? FloorAxesOf(*head) : std::nullopt;
-        if (!open || !axes || !hand.at || !seen || now < before || now - before > kGapMs || hand.grip > CargoListHand::kOpen ||
-            hand.index > CargoListHand::kOpen) return Forget();
+        // The list tolerates a hand out of sight. Inferred motion must not rearrange a load.
+        if (!open || !axes || !hand.at || !hand.tracked || now < before || now - before > kGapMs ||
+            !(hand.grip <= CargoListHand::kOpen && hand.index <= CargoListHand::kOpen)) return Forget();
         const auto place = PlaceOf(*head, *axes, *hand.at, 1);
         if (place.ahead > -CargoListHand::kFront) return Forget();
         // Both from the room's floor and from his eyes, so that a crouch and getting up move neither the load nor this.
@@ -75,7 +74,6 @@ private:
     std::uint64_t last_ = 0;
     std::optional<Resting> rest_;
     Spot spot_{};
-    bool tracked_ = false;
 };
 
 }  // namespace core

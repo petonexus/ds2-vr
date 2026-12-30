@@ -328,6 +328,14 @@ void Neighbours(unsigned ms) {
     Check(core::HipDraw::AtHip(q.head, *q.hand.at), "its back part");
     q.For(ms);
     Check(!q.list.open() && q.closes == 1, "and one that goes there from the list closes it, so the grip draws");
+    Player draw(ms);
+    draw.Open();
+    draw.At(.28f, -.70f, -.15f);
+    draw.For(100);
+    draw.At(.28f, -.70f, -.13f);
+    draw.hand.grip = .8f;
+    draw.For(ms);
+    Check(!draw.takes && draw.closes == 1, "a fresh grip at the holster must not take a piece from the list");
     // Something else takes the hands, and the view, while it is open.
     Player r(ms);
     r.Open();

@@ -66,6 +66,13 @@ void NotOne(unsigned ms) {
     quiet("a closed hand", [](Player& p) { p.hand.grip = 1, p.For(500), p.For(330, .13f); });
     quiet("a finger on the trigger", [](Player& p) { p.hand.index = 1, p.For(500), p.For(330, .13f); });
     quiet("no list", [](Player& p) { p.open = false, p.For(500), p.For(330, .13f); });
+    quiet("a drifting hand never seen by the cameras", [](Player& p) { p.hand.tracked = false, p.For(500), p.For(330, .13f); });
+    quiet("finding the controller just before the rise", [](Player& p) {
+        p.hand.tracked = false;
+        p.For(500);
+        p.hand.tracked = true;
+        p.For(330, .13f);
+    });
     quiet("a hand in front of him", [](Player& p) { p.hand.at->z = -.3f, p.For(500), p.For(330, .13f); });
     quiet("a hand at the shoulder blade", [](Player& p) { p.hand.at->y = 1.35f, p.For(500), p.For(330, .13f); });
     quiet("getting up, when the hand comes along with the head", [](Player& p) { p.For(500), p.For(330, .25f, .25f); });
