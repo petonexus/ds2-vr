@@ -15,6 +15,7 @@
 #include "ds2/find.h"
 #include "ds2/dlss_frames.h"
 #include "ds2/eye_fsr.h"
+#include "ds2/fsr_start.h"
 #include "ds2/feet_height.h"
 #include "ds2/one_eye.h"
 #include "ds2/one_eye_dlss.h"
@@ -55,6 +56,7 @@ bool g_observed = false;
 std::atomic<bool> g_native_fsr = false;
 
 DlssFrames g_frames;
+FsrStart g_fsr_start;
 std::optional<decima::sky::Stereo> g_sky, g_prior, g_older;
 bool g_turn_cut = false, g_turn_told = false;  // the game cut to another view while the other eye was drawn
 bool g_active_sky = false, g_sky_follows = false, g_sky_warning = false, g_trails = false, g_trail_warning = false;
@@ -611,8 +613,9 @@ void OnNative(live::Original<Evaluate>& original, void* upscaler, const void* ar
     const auto whole = g_before && input.draw.id ? ReadArguments(arguments) : std::nullopt;
     if (!whole) {
         if (g_before && input.draw.id) fsr::RefusePlayer(core::FsrStop::kImages);
-        return original(upscaler, arguments, frame, viewport);
+        return g_fsr_start.Original([&] { original(upscaler, arguments, frame, viewport); });
     }
+    g_fsr_start.End(true, g_host->log);
     if (!std::exchange(g_observed, true)) fsr::Observe(*g_host, upscaler, *whole, input.drawn);
     NativeEvaluation trace{input.draw, input.constants_at};
     if (fsr::Try(*g_host, upscaler, *whole, input.drawn, trace)) {
@@ -682,6 +685,7 @@ void ForgetEyeDlss() {
     RestEyeDlss();
     ForgetReflex();
     g_frames = {};
+    g_fsr_start = {};
     g_active_sky = g_sky_follows = g_sky_warning = g_trails = g_trail_warning = false;
     g_sky_frame.reset();
     GamePairGuides().Forget();
@@ -734,12 +738,16 @@ void AskForDlss() {
         fsr::RefusePlayer(core::FsrStop::kProfile);
         g_host->log("FSR refused: unverified native profile");
         RestEyeDlss();
-    } else if (!player) g_host->log("FSR native: AA=5 method=0 Streamline=off DLSS_context=null");
+    } else {
+        g_fsr_start.Begin();
+        if (!player) g_host->log("FSR native: AA=5 method=0 Streamline=off DLSS_context=null");
+    }
 }
 
 void RestEyeDlss() {
     if (g_before && g_before->before == kPico) LimitForPico(false);
     one_eye::Rest();
+    if (g_native_fsr) g_fsr_start.End(false, g_host->log);
     if (g_native_fsr) fsr::Rest(*g_host, true);
     if (g_before && !RestoreOptions(GetModuleHandleW(nullptr), g_before)) {
         if (g_native_fsr) fsr::RefusePlayer(core::FsrStop::kRestore);
