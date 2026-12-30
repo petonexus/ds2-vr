@@ -30,10 +30,11 @@ def give(stage, model):
     stage.pause(1.2)
 
 
-def drawn(stage, wheel, model):
+def drawn(stage, wheel, model, *, slot=None):
     """Has the game make this gun and draws it. False if the game does not offer it afterwards."""
     give(stage, model)
-    return stage.weapon(True) and any(choice["model"] == model for choice in wheel.offered())
+    return stage.weapon(True) and any(choice["model"] == model and (slot is None or choice["slot"] == slot)
+                                      for choice in wheel.offered())
 
 
 def put_back(stage):

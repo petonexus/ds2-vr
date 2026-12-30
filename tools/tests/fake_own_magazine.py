@@ -236,6 +236,8 @@ class ModelPlayer(MagazinePlayer):
                 self.loaded, self.reserve = self.capacity, 3 if model and self.armed == model else 0
             return {"ok": True}
         reply = super().ask(*words)
+        if words == ("gun", "ammo"):
+            reply["feed"] = 1
         if 39 <= self.wheel[self.slot] <= 42:
             if words == ("gun", "slot"):
                 reply["kind"] = "pistol"

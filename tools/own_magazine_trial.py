@@ -27,6 +27,8 @@ def prove_models(stage, models):
 
     def arm(model):
         if stage.ask("set", "gun.reload_trial", str(model)).get("ok") is not True:
+            if not model:  # Retry a refused disarm before returning the gun, but still fail the trial.
+                stage.ask("set", "gun.reload_trial", "0")
             stage.broken(f"could not set gun.reload_trial to {model}")
 
     kept = stage.ask("panel")["fit"]
@@ -39,28 +41,36 @@ def prove_models(stage, models):
         cleanup.callback(stage.head)
         cleanup.callback(put_back, stage)
         cleanup.callback(arm, 0)
+        # The first trade refuses any gun already carried. Each later trade replaces that exact slot.
+        traded_slot = None
         for model in models:
             arm(model)
-            stage.expect(drawn(stage, wheel, model), f"{model}: newly created gun offered on the wheel")
+            stage.expect(drawn(stage, wheel, model, slot=traded_slot), f"{model}: newly created gun offered on the wheel")
             line = last_trade(stage)
             trade = TRADE.search(line)
             stage.expect(line != stage.context["trades"][-1] and trade and trade[1] == str(model)
-                         and trade[2] == "is carried now" and int(trade[3]) > 0, f"{model}: the game made a new gun")
+                         and trade[2] == "is carried now" and int(trade[3]) > 0
+                         and (not verified or int(trade[3]) == verified[-1]), f"{model}: the game made a new gun")
             kind = "pistol" if 39 <= model <= 42 else "long"
             slot = wheel.current()
             stage.expect(slot and slot.get("model") == model and slot.get("kind") == kind, f"{model}: selected as {kind}")
+            index = slot.get("slot")
+            stage.expect(type(index) is int and index > 0 and traded_slot in (None, index), f"{model}: the traded slot is selected")
+            traded_slot = index
             stage.hands(**HANDS)
             stage.pause(.55)
             mag, ammo = stage.ask("gun", "magazine"), stage.ask("gun", "ammo")
-            stocks.append({"model": model, "kind": kind, "ammo": ammo, "magazine": mag.get("available")})
+            stocks.append({"model": model, "kind": kind, "slot": index, "ammo": ammo, "magazine": mag.get("available")})
             stage.expect(mag.get("available") is True and mag.get("place") == "in" and not mag.get("drum"),
                          f"{model}: own removable magazine attached")
             capacity, loaded, reserve = (ammo.get(key) for key in ("capacity", "loaded", "reserve"))
+            if any(type(ammo.get(key)) is not int or ammo[key] <= 0 for key in ("instance", "feed")):
+                stage.unknown(f"{model}: missing instance or ammunition feed")
             if (ammo.get("available") is not True or ammo.get("model") != model or ammo.get("consumes_rounds") is not True
                     or ammo.get("consumes_reserve") is not True or any(type(n) is not int for n in (capacity, loaded, reserve))
                     or not 1 < capacity <= 1000 or loaded != capacity or reserve != 3):
                 stage.unknown(f"{model}: expected a full magazine and three finite spare rounds, got {loaded}/{capacity}, reserve {reserve}")
-            failure = prove(stage, model, kind, initial=ammo)
+            failure = prove(stage, model, kind, initial={**ammo, "slot": index})
             stage.expect(not failure, failure or f"{model}: fired again after B and dry reloads")
             verified.append(model)
 
@@ -75,6 +85,9 @@ def prove(stage, model, kind="long", *, initial=None):
         if initial is not None:
             stage.note(**{f"ammo_{model}": proof.ammo.evidence})
             aimed = proof.ammo.ready()
+            slot = stage.ask("gun", "slot")
+            stage.expect(slot.get("available") is True and slot.get("state") == 4 and slot.get("model") == model
+                         and slot.get("slot") == initial["slot"], f"{model}: the traded slot is still held on aim")
             stage.expect(all(aimed.get(key) == initial.get(key) for key in ("instance", "feed", "capacity", "loaded", "reserve", "shots")),
                          f"{model}: the same instance, feed and ammunition on aim")
         proof.by_button(f"m{model}")

@@ -133,6 +133,56 @@ class CreatedModels(unittest.TestCase):
             after = ammo["dry"]["after"]
             self.assertEqual((after["model"], after["loaded"], after["reserve"]), (model, 1, 0))
 
+    def test_the_trade_stays_in_its_slot_even_when_an_older_twin_is_offered_first(self):
+        gun = ModelPlayer()
+        gun.wheel = {4: 43, 13: 24, 12: 158}
+        self.run_models(gun, (10, 24))
+        self.assertEqual(gun.notes["verified_models"], [10, 24])
+        self.assertEqual([s["ammo"]["instance"] for s in gun.notes["model_stock"]], [12, 12])
+        self.assertEqual(gun.wheel, {4: 43, 13: 24, 12: 158})
+
+    def test_the_old_twin_cannot_stand_in_for_a_missing_traded_slot(self):
+        gun = ModelPlayer()
+        gun.wheel = {4: 43, 13: 24, 12: 158}
+        ask = gun.ask
+
+        def missing(*words):
+            reply = ask(*words)
+            if words == ("gun", "slot") and gun.slot == 12 and gun.wheel[12] == 24:
+                reply["model"] = 47
+            return reply
+
+        gun.ask = missing
+        with self.assertRaises(stages.Failed):
+            self.run_models(gun, (10, 24))
+        self.assertEqual(gun.notes["verified_models"], [10])
+        self.assertNotIn("ammo_24", gun.notes)
+
+    def test_incomplete_feed_is_rejected_before_firing(self):
+        gun = ModelPlayer()
+        ask = gun.ask
+
+        def incomplete(*words):
+            reply = ask(*words)
+            if words == ("gun", "ammo"):
+                reply.pop("feed", None)
+            return reply
+
+        gun.ask = incomplete
+        with self.assertRaises(stages.Unknown):
+            self.run_models(gun, (10,))
+        self.assertFalse(gun.shots)
+
+    def test_other_mount_variants_use_the_same_two_proofs(self):
+        gun = ModelPlayer()
+        trial.load("ownmagazine_variants")(gun)
+        self.assertEqual(gun.notes["verified_models"], [20, 26, 40, 42, 48])
+        for model in gun.notes["verified_models"]:
+            self.assertEqual(gun.notes[f"ammo_{model}"]["button"]["after"]["reserve"], 2)
+            self.assertEqual(gun.notes[f"ammo_{model}"]["dry"]["after"]["reserve"], 0)
+        self.assertFalse(gun.drawn or gun.trigger or gun.aim or gun.grip or gun.armed)
+        self.assertTrue(gun.context["restore_private_scene"])
+
     def test_no_requests_on_an_unverified_copy_or_invalid_batch(self):
         for change, models in (({"scene": "other"}, (10,)), ({"scene_sha256": ""}, (10,)),
                                ({"scene_sha256": "x" * 64}, (10,)), ({}, ()), ({}, (10, 10)), ({}, (10, 0))):
@@ -172,7 +222,7 @@ class CreatedModels(unittest.TestCase):
                 self.assertFalse(gun.shots)
 
     def test_repeated_trade_or_instance_switch_never_fires(self):
-        for fault in ("old trade", "new instance"):
+        for fault in ("old trade", "new instance", "other slot on aim"):
             with self.subTest(fault=fault):
                 gun = ModelPlayer()
                 ask = gun.ask
@@ -183,6 +233,8 @@ class CreatedModels(unittest.TestCase):
                         return {"lines": ["[1] gun.give: gun 10 is carried now, in the place of 158"]}
                     if fault == "new instance" and words == ("gun", "ammo") and gun.aim:
                         reply["instance"] += 1
+                    if fault == "other slot on aim" and words == ("gun", "slot") and gun.aim:
+                        reply["slot"] = 13
                     return reply
 
                 gun.ask = altered
@@ -199,10 +251,14 @@ class CreatedModels(unittest.TestCase):
     def check_refusal(self, value):
         gun = ModelPlayer()
         ask = gun.ask
+        rejected = False
 
         def refused(*words):
-            reply = ask(*words)
-            return {"ok": False} if words == ("set", "gun.reload_trial", value) else reply
+            nonlocal rejected
+            if not rejected and words == ("set", "gun.reload_trial", value):
+                rejected = True
+                return {"ok": False}
+            return ask(*words)
 
         gun.ask = refused
         with self.assertRaises(stages.Broken):
