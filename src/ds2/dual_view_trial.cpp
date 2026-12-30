@@ -118,6 +118,13 @@ std::string_view DualViewTrial::Start(const std::optional<DualViewFrame>& sample
             // The sampled viewport is already scaled. Only a new native frame can
             // tell us whether the full-size viewport will pass its own check.
             if (native == decima::kNativePico) return refuse("pico_scale", invalid);
+            // This is the game's input before the mod asks for a per-eye scale.
+            // The renderer alone cannot identify the menu option that produced it.
+            if (settings->scale < 1.0f && decima::UsesDlss(*settings)) {
+                auto half = *settings;
+                half.scale = 0.5f;
+                if (decima::StereoRenderSettings(half)) return refuse("input_scale", invalid);
+            }
         }
         return refuse("profile", invalid);
     }

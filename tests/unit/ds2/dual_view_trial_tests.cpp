@@ -157,6 +157,22 @@ void StartDiagnostics() {
     Check(!start(head, pico).empty() && block == "pico_scale", "scaled PICO needs native scale if the rest of the profile fits");
     pico.modes[1] = 1;
     Check(!start(head, pico).empty() && block == "profile", "other incompatible view modes rule out an isolated scale diagnosis");
+    auto reduced = decima::RenderSettings{8, false, 2.f / 3, {0, 3}};
+    for (float scale : {1.f / 3, .58f, 2.f / 3, .8f}) {
+        reduced.scale = scale;
+        Check(start(head, reduced) == "no valid sample for the original renderer profile" && block == "input_scale" &&
+              !trial.requested(), "an unsupported reduced input is distinct from the requested per-eye scale");
+    }
+    reduced.dynamic_resolution = true;
+    Check(!start(head, reduced).empty() && block == "profile", "a second blocker prevents an isolated scale diagnosis");
+    reduced.dynamic_resolution = false;
+    reduced.modes[1] = 1;
+    Check(!start(head, reduced).empty() && block == "profile", "do not diagnose a stereo profile as a desktop input");
+    reduced.modes[1] = 3;
+    for (float scale : {-1.f, 0.f, 1.f, 1.2f}) {
+        reduced.scale = scale;
+        Check(!start(head, reduced).empty() && block == "profile", "only a reduced picture identifies a reduced input");
+    }
     Check(!start(head, decima::RenderSettings{0, false, 1.0f, {0, 3}}).empty() && block == "viewport",
           "the jitter check is separate from renderer profile validation");
     Check(start(head, decima::kNativePico).empty() && block.empty() && trial.requested(),
