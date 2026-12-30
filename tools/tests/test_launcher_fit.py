@@ -72,6 +72,19 @@ class TheModsOwnList(unittest.TestCase):
             kept = {"vr_controller_compatibility": bad, "wheel_tutorial": bad}
             self.assertFalse(kept.keys() & json.loads(fit.text(fit.values(kept), False, kept)).keys())
 
+    def test_menu_binding_in_a_player_copy_survives_a_development_edit(self):
+        for value in (0, 1, 2, 3, -1, .5, True, "1", None):
+            kept = {"version": 4, "menu_button": value, "vr_controller_compatibility": 0, "arm_reach_cm": [67, 63],
+                    "wheel_tutorial": 2, "aim_weight": 1, "render_scale_percent": 55, "player_scale_min": 50, "player_frames": 0}
+            found = fit.values(kept)
+            found["turn_degrees"] = 60
+            written = json.loads(fit.text(found, True, kept))
+            if type(value) is not int or value not in (0, 1, 2):
+                self.assertNotIn("menu_button", written)
+                del kept["menu_button"]
+            self.assertLessEqual(kept.items(), written.items())
+            self.assertEqual(written["turn_degrees"], 60)
+
     def test_a_file_of_any_version_reads_as_the_mod_reads_it(self):
         """The cases of tests/unit/core/fit_tests.cpp."""
         for kept, expected in [

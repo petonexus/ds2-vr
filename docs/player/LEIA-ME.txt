@@ -379,8 +379,8 @@ Guarde a pasta %LOCALAPPDATA%\ds2vr. Ela contém suas cópias de saves, seus aju
 VOLTAR À ALPHA 2.4
 Feche o jogo, o VR e os dois Players. Se existir, guarde uma cópia de %LOCALAPPDATA%\ds2vr\fit.json.
 Remova a Alpha 3 pelo Player dessa versão e feche-o. Depois abra o Player da Alpha 2.4 e clique em Instalar.
-Ao salvar ajustes na 2.4, você pode perder a medida dos braços, a inércia da mira e a escolha de manter
-a compatibilidade dos controles desligada. Para recuperar os ajustes da Alpha 3 depois de reinstalá-la,
+Ao salvar ajustes na 2.4, você pode perder a medida dos braços, a inércia da mira, a escolha do botão Menu
+e a opção de manter a compatibilidade dos controles desligada. Depois de reinstalar a Alpha 3,
 feche o jogo e o Player, guarde o arquivo atual e reponha só o fit.json da Alpha 3.
 
 ALTERNAR ENTRE VERSÕES
