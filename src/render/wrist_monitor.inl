@@ -289,10 +289,10 @@ bool PanelUi::WristOrders(std::string_view objective, const core::WristCargo& ca
         ImU32 ink = kCyan;
         std::string_view warning;
         if (mass != kMissingValue && limit != kMissingValue && cargo.capacity.value_or(0) > 0) {
-            if (cargo.warning == core::CargoWarning::Caution) {
+            if (cargo.gauge == core::WeightGaugeState::Warning) {
                 ink = kYellow;
                 warning = state_->T("Caution", "Atenção");
-            } else if (cargo.warning == core::CargoWarning::Critical) {
+            } else if (cargo.gauge == core::WeightGaugeState::Over) {
                 ink = kSpent;
                 warning = state_->T("Critical", "Crítico");
             }

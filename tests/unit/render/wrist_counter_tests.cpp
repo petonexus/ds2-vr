@@ -260,17 +260,25 @@ void LoadWarning(render::PanelUi& ui) {
         Check(glyphs == count, "the full numbers, units and localized warning fit");
         return ui.picture();
     };
-    const auto neutral = draw(blue, 12);  // 61.1 / 120.0 kg
-    cargo.warning = core::CargoWarning::Caution;
+    draw(blue, 12);  // 61.1 / 120.0 kg, no state
+    cargo.gauge = core::WeightGaugeState::Normal;
+    const auto neutral = draw(blue, 12);
+    cargo.gauge = core::WeightGaugeState::Warning;
     const auto caution = draw(yellow, 12 + 7);  // Caution / Atenção
     Check(caution != neutral && draw(yellow, 12 + 7) == caution, "only a change repaints the load");
-    cargo.warning = core::CargoWarning::Critical;
+    cargo.gauge = core::WeightGaugeState::Over;
     const unsigned critical = 12 + (pt ? 7u : 8u);  // Crítico / Critical
     Check(draw(kSpent, critical) != caution, "a severity change alone refreshes the picture");
     draw(kSpent, critical, false);
-    cargo.warning.reset();
+    cargo.gauge = core::WeightGaugeState::Normal;
     draw(blue, 12);
-    cargo.warning = core::CargoWarning::Critical;
+    cargo.gauge = core::WeightGaugeState::Warning;
+    draw(yellow, 12 + 7);
+    cargo.gauge.reset();
+    draw(blue, 12);
+    cargo.gauge = static_cast<core::WeightGaugeState>(255);
+    draw(blue, 12);
+    cargo.gauge = core::WeightGaugeState::Over;
     cargo.capacity.reset();
     draw(blue, 8);
     cargo.capacity = 0;
