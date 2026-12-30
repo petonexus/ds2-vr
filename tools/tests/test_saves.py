@@ -189,18 +189,49 @@ class Saves(unittest.TestCase):
         self.write(target, "stranger.dat", b"extra")
         real, placed = saves.place, []
 
-        def power_cut(entry, folder, store):
+        def power_cut(entry, folder, store, previous):
             if len(placed) == 2:  # the third file is half written under its temporary name
                 (folder / (entry["path"] + saves.TEMP)).write_bytes(b"half")
                 raise RuntimeError("power cut")
             placed.append(entry["path"])
-            real(entry, folder, store)
+            real(entry, folder, store, previous)
 
         with mock.patch.object(saves, "place", power_cut), self.assertRaises(RuntimeError):
             saves.restore(name, target, self.store, CLOSED)
         self.assertNotEqual(snapshot(target), snapshot(self.source))
         saves.restore(name, target, self.store, CLOSED)
         self.assertEqual(snapshot(target), snapshot(self.source))
+
+    def test_restore_keeps_a_real_file_whose_name_looks_like_an_interrupted_copy(self):
+        other = "profile.dat" + saves.TEMP
+        self.write(self.source, other, b"also wanted")
+        name = self.backup()[0]
+        target = self.dir / "target"
+        self.write(target, other, b"also wanted")
+        saves.restore(name, target, self.store, CLOSED)
+        self.assertEqual(snapshot(target), snapshot(self.source))
+
+    def test_restore_keeps_empty_directories_when_moving_a_tree_aside(self):
+        name = self.backup()[0]
+        target = self.dir / "target"
+        (target / "old/empty").mkdir(parents=True)
+        saves.restore(name, target, self.store, CLOSED)
+        aside, = (self.store / "set_aside").iterdir()
+        self.assertTrue((aside / "old/empty").is_dir())
+
+    def test_restore_cannot_follow_a_change_of_working_directory(self):
+        name = self.backup()[0]
+        first, second = self.dir / "first", self.dir / "second"
+        for parent in (first, second):
+            (parent / "target").mkdir(parents=True)
+        cwd = Path.cwd()
+        try:
+            os.chdir(first)
+            saves.restore(name, "target", self.store, CLOSED, lambda plan: os.chdir(second))
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(snapshot(first / "target"), snapshot(self.source))
+        self.assertEqual(snapshot(second / "target"), ({}, set()))
 
     def test_prune_keeps_the_newest_and_the_marked_and_never_breaks_one(self):
         made = []
@@ -345,6 +376,91 @@ class Saves(unittest.TestCase):
         self.assertEqual((target / "copy.dat").read_bytes(), b"new progress")
         self.assertEqual(len(snapshot(target)[0]), 2)
 
+    def test_restore_requires_an_intact_safety_copy_on_disk(self):
+        name = self.backup()[0]
+        target = self.dir / "target"
+        self.write(target, "profile.dat", b"only copy of new progress")
+        original = snapshot(target)
+        publish = saves.write_atomic
+
+        def damaged(path, text):
+            publish(path, text)
+            saves.object_path(self.store, json.loads(text)["files"][0]["sha256"]).write_bytes(b"damaged")
+
+        with mock.patch.object(saves, "write_atomic", damaged), self.assertRaisesRegex(saves.Failed, "not intact"):
+            saves.restore(name, target, self.store, CLOSED)
+        self.assertEqual(snapshot(target), original)
+
+    def test_sync_at_the_process_check_is_not_overwritten(self):
+        name = self.backup()[0]
+        for existing, change_at in ((False, 2), (True, 3), (True, 4)):
+            with self.subTest(change_at=change_at):
+                target = self.dir / str(change_at)
+                target.mkdir()
+                if existing:
+                    self.write(target, "profile.dat", b"before")
+                checks = 0
+
+                def running():
+                    nonlocal checks
+                    checks += 1
+                    if checks == change_at:
+                        self.write(target, "profile.dat", b"after!")
+                    return []
+
+                with self.assertRaisesRegex(saves.Failed, "changed"):
+                    saves.restore(name, target, self.store, running)
+                self.assertEqual((target / "profile.dat").read_bytes(), b"after!")
+                if change_at < 4:
+                    self.assertEqual(len(snapshot(target)[0]), 1)
+
+    def test_replacement_during_the_last_file_check_is_preserved(self):
+        name = self.backup()[0]
+        target = self.dir / "target"
+        self.write(target, "profile.dat", b"before")
+        original, copy = saves.digest, saves.copy_hashed
+        staged = False
+
+        def stage(source, dest):
+            nonlocal staged
+            sha = copy(source, dest)
+            staged |= dest.parent == target
+            return sha
+
+        def synced(path):
+            sha = original(path)
+            if staged and path == target / "profile.dat":
+                self.write(self.dir, "sync.dat", b"after!")
+                os.replace(self.dir / "sync.dat", path)
+            return sha
+
+        with mock.patch.object(saves, "copy_hashed", stage), mock.patch.object(saves, "digest", synced):
+            with self.assertRaisesRegex(saves.Failed, "changed"):
+                saves.restore(name, target, self.store, CLOSED)
+        self.assertEqual((target / "profile.dat").read_bytes(), b"after!")
+
+    def test_sync_during_staging_does_not_lose_new_progress(self):
+        name, manifest, *_ = self.backup()
+        sha = next(e["sha256"] for e in manifest["files"] if e["path"] == "zero.bin")
+        source = saves.object_path(self.store, sha)
+        copy = saves.copy_hashed
+        for existing in (False, True):
+            with self.subTest(existing=existing):
+                target = self.dir / str(existing)
+                if existing:
+                    self.write(target, "zero.bin", b"before")
+
+                def while_copying(path, dest):
+                    value = copy(path, dest)
+                    if path == source:
+                        self.write(target, "zero.bin", b"after!")
+                    return value
+
+                with mock.patch.object(saves, "copy_hashed", while_copying), self.assertRaisesRegex(saves.Failed, "changed"):
+                    saves.restore(name, target, self.store, CLOSED)
+                self.assertEqual((target / "zero.bin").read_bytes(), b"after!")
+                self.assertFalse(list(target.rglob("*" + saves.TEMP)))
+
     def test_restore_preview_still_skips_hashing_extra_files_and_obvious_replacements(self):
         name = self.backup()[0]
         target = self.dir / "target"
@@ -435,7 +551,7 @@ class Saves(unittest.TestCase):
 
     def test_a_backup_refuses_a_changed_set_of_saves_before_committing_the_manifest(self):
         original_put = saves.put
-        for change in ("add", "rewrite", "remove", "folder"):
+        for change in ("add", "rewrite", "remove", "folder", "same size and time"):
             with self.subTest(change=change):
                 source = self.dir / change
                 shutil.copytree(self.source, source)
@@ -449,6 +565,9 @@ class Saves(unittest.TestCase):
                             self.write(source, "slot two/new.dat", b"another slot")
                         elif change == "rewrite":
                             copied[0].write_bytes(b"changed after the first file was checked")
+                        elif change == "same size and time":
+                            first = copied[0]
+                            self.write(source, first.name, b"!" * first.stat().st_size, first.stat().st_mtime_ns)
                         elif change == "remove":
                             copied[0].unlink()
                         else:
@@ -491,6 +610,17 @@ class Saves(unittest.TestCase):
             saves.restore(name, target, self.store, CLOSED)
         self.assertTrue((target / "stranger.dat").is_file())  # refused before anything moved
         self.assertEqual((elsewhere / "x.dat").read_bytes(), b"x")
+
+    def test_an_empty_manifest_cannot_clear_the_target(self):
+        name, manifest, *_ = self.backup()
+        path = self.store / "manifests" / f"{name}.json"
+        path.write_text(json.dumps(dict(manifest, files=[], dirs=[])), encoding="utf-8")
+        target = self.dir / "target"
+        self.write(target, "profile.dat", b"only copy")
+        before = snapshot(target)
+        with self.assertRaises(saves.Failed):
+            saves.restore(name, target, self.store, CLOSED)
+        self.assertEqual(before, snapshot(target))
 
     def test_a_manifest_that_names_a_path_outside_the_target_is_refused(self):
         name = self.backup()[0]

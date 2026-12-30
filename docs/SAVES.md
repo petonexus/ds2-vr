@@ -51,6 +51,8 @@ python tools/vrdev.py saves restore NAME 'C:\VR-builds\restore-preview' --dry-ru
 
 The preview lists proposed changes without writing them. Check the destination in your command. If you see replacements or files to set aside, the destination is not empty. Choose another location and preview again. Remove `--dry-run` only when ready to write the copy. Keep the original backup until you have verified the result.
 
-When you restore, the command prints a fresh plan and backs up existing files. It checks the destination against that plan and the safety backup, then checks again for a running game before changing the destination. These checks cannot prevent another program from writing during the restore. If the folder changed, wait for sync to finish and preview again using the original backup name. The safety backup may now be the newest entry.
+When you restore, the command prints a fresh plan and backs up existing files. It reads the safety backup back from disk, compares the destination with the plan and checks for a running game again. A new file cannot replace a file that arrived during the copy. For replacements, the command checks the previous file again before writing over it.
+
+These checks add disk reads and cannot lock out another writer. An interruption can leave a partially restored folder. If the folder changed, wait for sync to finish and preview again using the original backup name. The safety backup may now be the newest entry.
 
 The command rejects a parent of the configured save folder and any path inside it, even with `--to-game`. That flag applies only to the exact save folder. A restore there can replace progress for every profile.

@@ -13,6 +13,7 @@ import os
 import re
 import stat
 import sys
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -113,7 +114,7 @@ def load(store, name):
     try:
         manifest = json.loads((Path(store) / "manifests" / f"{name}.json").read_text(encoding="utf-8"))
         folders = [{"path": rel, "sha256": "0" * 64, "size": 0, "mtime_ns": 0} for rel in manifest["dirs"]]
-        if not all(sound(entry) for entry in manifest["files"] + folders):
+        if not manifest["files"] or not all(sound(entry) for entry in manifest["files"] + folders):
             raise ValueError("an entry has an unsafe path or a malformed field")
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         raise Failed(f"backup {name} cannot be read: {error}") from error
@@ -190,7 +191,10 @@ def backup(source, store, running):
     if not files:
         raise Failed(f"{source} holds no files; a backup of nothing is refused")
     results = [put(source / rel, rel, store) for rel in files]
-    if tree_changed(source, files, folders):
+    # Sync can replace an earlier file with different bytes and restore its timestamp.
+    entries = [entry for entry, _ in results]
+    if (tree_changed(source, files, folders) or
+            any(digest(source / e["path"]) != e["sha256"] for e in entries) or tree_changed(source, files, folders)):
         raise Failed("the save folder changed during backup; wait for sync to finish and try again")
     manifests = Path(store) / "manifests"
     manifests.mkdir(parents=True, exist_ok=True)
@@ -198,7 +202,7 @@ def backup(source, store, running):
     while (path := manifests / f"{when:%Y%m%dT%H%M%S.%f}Z.json").exists():
         when += dt.timedelta(microseconds=1)
     manifest = {"format": 1, "created": when.isoformat(timespec="seconds"), "source": str(source),
-                "dirs": sorted(folders), "files": [entry for entry, _ in results]}
+                "dirs": sorted(folders), "files": entries}
     write_atomic(path, json.dumps(manifest, indent=1))
     return path.name[:-5], manifest, sum(new for _, new in results), sum(e["size"] for e, new in results if new)
 
@@ -258,10 +262,17 @@ def changes(manifest, files, folders, checksum):
     return todo
 
 
+def unchanged(path, before):
+    after = path.lstat()
+    return (os.path.samestat(before, after) and before.st_size == after.st_size and
+            before.st_mtime_ns == after.st_mtime_ns)
+
+
 def set_aside(target, rel, destination):
     """Move a file or folder out of the target, keeping its path. A copy is checked before the original goes."""
     source = target / rel
     if source.is_dir():
+        (destination / rel).mkdir(parents=True, exist_ok=True)
         for child in sorted(os.listdir(source)):
             set_aside(target, f"{rel}/{child}", destination)
         os.rmdir(source)  # empty by now; rmdir refuses anything else
@@ -273,29 +284,52 @@ def set_aside(target, rel, destination):
     except OSError:  # another disk
         part = moved.with_name(moved.name + ".part")
         info = os.lstat(source)
-        if copy_hashed(source, part) != digest(part):
+        sha = copy_hashed(source, part)
+        if sha != digest(part) or sha != digest(source):
             raise Failed(f"the copy of {rel} in {destination} does not match; the original stays")
         os.utime(part, ns=(info.st_atime_ns, info.st_mtime_ns))
         os.replace(part, moved)
+        if not unchanged(source, info):
+            raise Failed(f"{rel} changed while moving it aside; the original stays")
         os.unlink(source)
 
 
-def place(entry, target, store):
-    """One file from the store into the target: written beside its place under a temporary name, then renamed over it."""
+def check_previous(path, previous):
+    """The old file must still be the one whose contents are in the safety backup."""
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & REPARSE or
+            info.st_size != previous["size"] or info.st_mtime_ns != previous["mtime_ns"] or
+            digest(path) != previous["sha256"] or not unchanged(path, info)):
+        raise Failed(f"{previous['path']} changed during restore. Wait for sync to finish and preview again")
+
+
+def place(entry, target, store, previous):
+    """Stage beside the destination. A new file must never replace a late arrival."""
     destination = target / entry["path"]
-    tmp = destination.with_name(destination.name + TEMP)
-    if copy_hashed(object_path(store, entry["sha256"]), tmp) != entry["sha256"]:
+    with tempfile.NamedTemporaryFile(dir=destination.parent, suffix=TEMP, delete=False) as file:
+        tmp = Path(file.name)
+    try:
+        if copy_hashed(object_path(store, entry["sha256"]), tmp) != entry["sha256"] or digest(tmp) != entry["sha256"]:
+            raise Failed(f"the copy of {entry['path']} is damaged; nothing else was changed after it")
+        os.utime(tmp, ns=(entry["mtime_ns"], entry["mtime_ns"]))
+        if previous is not None:
+            check_previous(destination, previous)
+            os.replace(tmp, destination)
+        elif os.name == "nt":
+            os.rename(tmp, destination)  # Windows refuses to overwrite an existing name.
+        else:
+            os.link(tmp, destination)  # POSIX rename would overwrite. Both files are in the same folder.
+    except FileExistsError as error:
+        raise Failed(f"{entry['path']} changed during restore. The new file was left in place") from error
+    finally:
         tmp.unlink(missing_ok=True)
-        raise Failed(f"the stored copy of {entry['path']} is damaged; nothing else was changed after it")
-    os.utime(tmp, ns=(entry["mtime_ns"], entry["mtime_ns"]))
-    os.replace(tmp, destination)
 
 
 def restore_target(name, target, store, running):
     """Verify the backup and destination for both a preview and a restore."""
+    target = Path(target).absolute()
     refuse_if_running(running)
     name, manifest = intact(store, name)  # before anything is touched
-    target = Path(target)
     if overlaps(target, store) or (target.exists() and not target.is_dir()):
         raise Failed(f"{target} cannot be restored to: it is a file or overlaps the backup store")
     return name, manifest, target
@@ -304,24 +338,31 @@ def restore_target(name, target, store, running):
 def restore(name, target, store, running, before=None):
     """Make target equal to a backup. before(plan) may return False to stop once the plan is known. Returns (plan, name of
     the backup made of the target first). If it fails halfway, run it again."""
+    store = Path(store).absolute()
     name, manifest, target = restore_target(name, target, store, running)
+    destination = target.resolve()
     # Remember the exact target behind the proposed actions. A second write can still look
     # like the same "replace", and a whole extra folder shares one "set aside" line.
     files, folders = scan(target) if target.is_dir() else ({}, set())
     hashes = {rel: digest(target / rel) for rel in files}
     todo = changes(manifest, files, folders, hashes.__getitem__)
-    if before and before({kind: paths.copy() for kind, paths in todo.items()}) is False:
+    if before is not None and before({kind: paths.copy() for kind, paths in todo.items()}) is False:
         return todo, None
     expected = {"dirs": sorted(folders), "files": [file_entry(rel, info, hashes[rel]) for rel, info in files.items()]}
     safety, saved = None, expected
     if files:
-        safety, saved, _, _ = backup(target, store, running)
+        safety, _, _, _ = backup(target, store, running)
+        _, saved = intact(store, safety)
     # Recheck even an initially empty destination. The backup and verification can take
     # time, so check the process again just before making the first change to the target.
-    if (saved["dirs"] != expected["dirs"] or saved["files"] != expected["files"] or
-            any(plan(saved, target).values()) or (files and tree_changed(target, files, folders))):
-        raise Failed(f"the restore target changed after the plan. Wait for sync to finish and preview {name} again")
     refuse_if_running(running)
+    if (target.resolve() != destination or saved["dirs"] != expected["dirs"] or saved["files"] != expected["files"] or
+            any(plan(saved, target).values())):
+        raise Failed(f"the restore target changed after the plan. Wait for sync to finish and preview {name} again")
+    if files:
+        refuse_if_running(running)
+    if target.resolve() != destination or ((files or folders or target.is_dir()) and tree_changed(target, files, folders)):
+        raise Failed(f"the restore target changed during verification. Wait for sync to finish and preview {name} again")
     if not any(todo.values()) and target.is_dir():
         return todo, safety
     aside = Path(store) / "set_aside" / f"{stamp():%Y%m%dT%H%M%S.%f}Z"
@@ -331,9 +372,11 @@ def restore(name, target, store, running, before=None):
     for rel in manifest["dirs"]:
         (target / rel).mkdir(parents=True, exist_ok=True)
     entries = {entry["path"]: entry for entry in manifest["files"]}
+    previous = {entry["path"]: entry for entry in expected["files"]}
     for rel in todo["add"] + todo["replace"]:
-        place(entries[rel], target, store)
+        place(entries[rel], target, store, previous.get(rel))
     for rel in todo["touch"]:
+        check_previous(target / rel, previous[rel])
         os.utime(target / rel, ns=(entries[rel]["mtime_ns"],) * 2)
     left = plan(manifest, target)
     if any(left.values()):
