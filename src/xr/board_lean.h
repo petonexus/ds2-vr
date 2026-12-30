@@ -32,7 +32,11 @@ public:
             return;
         }
         if (duplicate) return;  // a thumb correction between game ticks can cancel a lean but never start one
-        const Rest here{eyes.position, eyes.position.x - core::Stance::kEyeSetback * ahead.x,
+        // Rolling about a fixed neck can move the eyes more than 5 cm. Estimate a point below
+        // and behind them in head space, so a simultaneous sideways glance cancels there too.
+        const float neck = eyes.position.x - core::Stance::kEyeSetback * ahead.x;
+        constexpr float drop = .12f;
+        const Rest here{eyes.position, neck, neck - drop * core::Rotate(eyes.orientation, {0, 1, 0}).x,
                         -core::Rotate(eyes.orientation, {1, 0, 0}).y};
         if (!settled_) {
             // The same short, still start works at seat and standing height.
@@ -50,12 +54,14 @@ public:
             armed_ = std::abs(offset.x) <= .04f && std::abs(bank) <= .055f;
             return;
         }
-        // Count only displacement shared by the eyes and neck. Neither a glance nor a tilt in place steers.
-        const float neck = here.neck - centre_->neck;
-        const float way = offset.x * neck > 0 ? std::copysign(std::min(std::abs(offset.x), std::abs(neck)), neck) : 0.f;
+        // Use the lower point as a gate, not for gain. More roll must not weaken an intentional turn.
+        const float shift = here.neck - centre_->neck;
+        const float way = offset.x * shift > 0 ? std::copysign(std::min(std::abs(offset.x), std::abs(shift)), shift) : 0.f;
         constexpr SideWay curve{.05f, .18f, .35f};
         const int side = way < 0 ? -1 : 1;
-        if (std::abs(way) <= curve.rests || side * bank < (side == side_ ? .05f : .085f)) {
+        const bool continuing = side == side_;
+        if (std::abs(way) <= curve.rests || side * (here.lower - centre_->lower) < (continuing ? .025f : .035f) ||
+            side * bank < (continuing ? .05f : .085f)) {
             side_ = 0;
             return;
         }
@@ -71,7 +77,7 @@ public:
 private:
     struct Rest {
         core::Vec3 eyes;
-        float neck, bank;  // lateral position in metres and sine of the bank angle, both positive to the right
+        float neck, lower, bank;  // lateral positions in metres and sine of the bank angle, positive to the right
     };
     std::optional<Rest> centre_;
     std::uint64_t last_ = 0, since_ = 0;

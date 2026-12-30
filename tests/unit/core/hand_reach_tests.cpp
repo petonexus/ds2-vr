@@ -123,6 +123,23 @@ void Use() {
     }
 }
 
+void TrackingDuringClosing() {
+    for (const std::size_t side : {std::size_t{0}, std::size_t{1}}) {
+        Player p;
+        core::ReachUse use;
+        const auto follow = [&] { return use.Follow(p.now, p.head, p.Axes(), p.hands, core::UseOffer::Tap, true); };
+        p.Put(side, .15f, -.3f, .5f);
+        p.For(400, follow);
+        p.hands[side].curl = kFist;
+        p.For(55, follow);
+        p.hands[side].grip.reset();
+        p.For(50, follow);
+        p.Put(side, .15f, -.3f, .5f);
+        p.For(400, follow);
+        Check(!p.presses, "losing the closing hand before the tap cancels the reach");
+    }
+}
+
 // A touch of the grip is X once, and the grip kept closed is X kept down. The game takes no tap that is
 // longer than 0.22 s, so where it wants one a hand that stays closed may not keep the button down.
 void ShortAndLongGrip() {
@@ -313,6 +330,7 @@ void Pack() {
 int main() {
     OnlyACalmHand();
     Use();
+    TrackingDuringClosing();
     ShortAndLongGrip();
     WaitsForThePiece();
     Holster();

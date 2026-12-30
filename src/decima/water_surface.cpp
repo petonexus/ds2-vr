@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "decima/water_surface.h"
 
-#include <algorithm>
-#include <cmath>
 #include <cstring>
 #include <mutex>
 
@@ -21,11 +19,11 @@ struct Aperture {
     std::uintptr_t record{};
     std::uint32_t stamp{};
     ViewFrustum centre{};
-    std::array<float, 4> extents{};
+    SurfaceBounds extents{};
 };
 
 std::mutex g_lock;
-Aperture g_view;
+Aperture g_view, g_previous;
 thread_local Surface* g_current{};
 
 template<class T>
@@ -40,33 +38,21 @@ T Field(const EyeRecord& record, std::size_t at) noexcept {
 void Track(const void* record, const ViewFrustum& centre, const std::array<core::Frustum, 2>& fields,
            float separation) noexcept {
     const auto address = reinterpret_cast<std::uintptr_t>(record);
-    Aperture next{address, 0, centre, {centre.top, centre.bottom, centre.left, centre.right}};
-    const float n = centre.near_plane;
-    bool valid = address && address <= UINTPTR_MAX - kMainCache && ValidPerspective(centre) &&
-                 centre.top > 0 && centre.bottom < 0 &&
-                 centre.left < 0 && centre.right > 0 && separation >= 0 && separation < .2f;
-    // The lateral displacement subtends its greatest angle at the shared near plane.
-    // The other side must still include the limiting directions at infinity.
-    const float half = separation == 0 ? 0 : (std::max)(separation, 1.e-4f) / 2;
-    auto& [top, bottom, left, right] = next.extents;
-    for (unsigned i = 0; i < 2; ++i) {
-        const auto& f = fields[i];
-        valid = valid && f.left < 0 && f.right > 0 && f.down < 0 && f.up > 0 &&
-                std::isfinite(f.right - f.left) && std::isfinite(f.up - f.down);
-        top = (std::max)(top, n * f.up);
-        bottom = (std::min)(bottom, n * f.down);
-        left = (std::min)(left, n * f.left - (i == 0 ? half : 0));
-        right = (std::max)(right, n * f.right + (i == 1 ? half : 0));
-    }
-    if (!valid || !std::isfinite(top - bottom) || !std::isfinite(right - left) || !ReadMemory(address, next.stamp))
-        next = {};
+    Aperture next{};
+    const auto bounds = StereoSurfaceBounds(centre, fields, separation);
+    std::uint32_t stamp{};
+    if (address && address <= UINTPTR_MAX - kMainCache && bounds && ReadMemory(address, stamp))
+        next = {address, stamp, centre, *bounds};
     const std::lock_guard lock(g_lock);
+    // A water job can queue behind the next producer. Only keep a distinct, consecutive record.
+    g_previous = next.stamp && next.stamp == g_view.stamp + 1 && next.record != g_view.record ? g_view : Aperture{};
     g_view = next;
 }
 
 void Reset() noexcept {
     const std::lock_guard lock(g_lock);
     g_view = {};
+    g_previous = {};
 }
 
 Surface::Surface(const void* job) noexcept : previous_(g_current) {
@@ -76,10 +62,11 @@ Surface::Surface(const void* job) noexcept : previous_(g_current) {
         reason_ = Reason::Source;
         return;
     }
-    Aperture expected;
+    Aperture expected, prior;
     {
         const std::lock_guard lock(g_lock);
         expected = g_view;
+        prior = g_previous;
     }
     if (!expected.stamp) return;
     reason_ = Reason::Source;
@@ -90,7 +77,10 @@ Surface::Surface(const void* job) noexcept : previous_(g_current) {
         !ReadMemory(set, source) || source.count != 1 || source.size != 1 || source.flags != 1) return;
     reason_ = Reason::Record;
     const auto address = reinterpret_cast<std::uintptr_t>(source.records);
-    if (address != expected.record) return;
+    if (address != expected.record) {
+        if (!prior.stamp || address != prior.record) return;
+        expected = prior;
+    }
     EyeRecord copy;
     if (!ReadMemory(address, copy)) return;
     reason_ = Reason::Stamp;

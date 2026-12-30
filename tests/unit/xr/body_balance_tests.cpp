@@ -172,8 +172,9 @@ void ListAndCollect() {
 }
 
 void StationaryReach() {
-    for (std::size_t side = 0; side < 2; ++side) {
+    for (std::size_t side = 0; side < 2; ++side) for (const int end_cm : {32, 46}) for (const bool crouched : {false, true}) {
         Rig p;
+        p.game.crouched = crouched;
         p.feed.SetCollects(true);
         p.feed.TakeTicks();
         // The feed clears walking feedback when reading the next pair of hands.
@@ -185,8 +186,8 @@ void StationaryReach() {
             if (tick.right.Any()) ++pulses[1];
         };
         const auto reach = [&](bool both) {
-            for (int i = 0; i <= 26; ++i) {
-                const auto out = .2f + .01f * static_cast<float>(i);
+            for (int i = 20; i <= end_cm; ++i) {
+                const auto out = .01f * static_cast<float>(i);
                 p.Put(side, out, -.62f, .10f);
                 if (both) p.Put(1 - side, out, -.62f, .10f);
                 sample();

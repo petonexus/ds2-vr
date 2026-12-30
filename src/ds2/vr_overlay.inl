@@ -122,7 +122,7 @@ void VrSession::Output::PlaceEntry(bool eligible, bool line_visible, bool offere
     const auto action = ride.Follow(available ? RestPlayer(now) : nullptr, now, offered, [&](const void* player) {
         return decima::ReadRideOffer(reinterpret_cast<std::uintptr_t>(player), *rides);
     }, left.primary || body->uses_offer(), LastForcedView(now).prompts > 0);
-    body->SetUseOffer(UseOfferOf(ride.offered()));
+    body->SetUseOffer(UseOfferOf(ride.offered()), ride.truck_target());
     const auto& right = controllers.input.right;
     const bool controls = line_visible && panel_picture && right.active && !right.primary_inactive && !right.secondary_inactive;
     static const auto zipline = decima::ResolveZiplineTables();

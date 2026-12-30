@@ -40,7 +40,9 @@ public:
             const float soft = std::min(.22f * half_degree, .45f * direct);
             if (sine < direct) {
                 constexpr float kTimeMs = 27.f;
-                const float weight = std::min(1.f, (direct - sine) / (direct - soft));
+                // Fade the remaining angle from the soft limit to zero. Fading only the fraction
+                // of an ever larger turn can make the next frame overshoot the cutoff, then repeat.
+                const float weight = sine <= soft ? 1.f : (soft / sine) * ((direct - sine) / (direct - soft));
                 aim = Between(aim, pointed_, weight * std::exp(-ms / kTimeMs));
             }
         }

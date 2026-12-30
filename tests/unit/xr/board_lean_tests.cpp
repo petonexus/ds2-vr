@@ -94,6 +94,9 @@ void Turn() {
         r.height = height;
         r.step = step;
         r.Ready();
+        const auto shallow = r.Hold(.06f, 8);
+        Check(shallow > 0 && r.Hold(.06f, 16) == shallow, "banking farther during a shallow turn keeps it steady");
+        Check(!r.Hold(.049f, 16), "the centre dead zone still stops a banked turn");
         const auto gentle = r.Hold(.08f, 8);
         Check(gentle > 9100 && gentle < 17000, "a small lean clears the pad dead zone gently");
         const auto bend = r.Hold(.13f, 12);
@@ -137,6 +140,17 @@ void LookAndJump() {
         Check(!r.Hold(.16f * side, 0), "stepping sideways alone cannot turn");
         Check(!r.Hold(0, 12.f * side), "nor can rolling the head in place");
         Check(!r.Hold(.16f * side, -12.f * side), "a tilt against the movement cannot turn");
+        // Rolling the headset around a stationary neck moves the eyes as well as rotating them.
+        for (const float radius : {.10f, .14f}) for (const float yaw : {0.f, 25.f, -25.f}) {
+            const float turn = yaw * std::numbers::pi_v<float> / 180;
+            for (int i = 0; i < 50; ++i) {
+                const float roll = side * std::min(i, 22) * std::numbers::pi_v<float> / 180;
+                const float x = radius * std::sin(turn) + .16f * std::sin(roll) * std::cos(turn);
+                const float y = .16f * (std::cos(roll) - 1);
+                Check(!r.Send(x, float(side * std::min(i, 22)), y, yaw).x, "rolling about the neck alone cannot turn");
+            }
+            r.Hold();
+        }
         for (const float yaw : {25.f, 55.f, 90.f}) {
             const float arc = .14f * std::sin(yaw * std::numbers::pi_v<float> / 180) * side;
             for (int i = 0; i < 40; ++i)

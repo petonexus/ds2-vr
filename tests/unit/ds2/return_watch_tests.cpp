@@ -79,9 +79,10 @@ void StereoProblems() {
 void MovingRoomScreen() {
     ds2::RoomReturn watch;
     using Step = ds2::RoomReturn::Step;
+    using Attempt = ds2::RoomReturn::Attempt;
     constexpr auto delay = ds2::RoomReturn::kWaitMs;
     const auto check = [&](bool room, bool refused, unsigned pictures, unsigned pairs, unsigned now, Step expected) {
-        Check(watch.Follow(room, refused, pictures, pairs, now) == expected, "unexpected room recovery step");
+        Check(watch.Follow(room, refused ? Attempt::Refused : Attempt::Idle, pictures, pairs, now) == expected, "unexpected room recovery step");
     };
     check(false, true, 5, 9, 100, Step::Wait);
     check(false, true, 200, 9, 112000, Step::Wait);  // still in the terminal
@@ -90,7 +91,7 @@ void MovingRoomScreen() {
     check(true, true, 240, 10, 116000, Step::Wait);  // a new pair resets the clock
     check(true, true, 280, 10, 116000 + delay - 1, Step::Wait);
     check(true, true, 300, 10, 116000 + delay, Step::Sample);
-    check(true, false, 340, 10, 119000, Step::Wait);  // pending, restoring or panel up
+    check(true, false, 340, 10, 119000, Step::Wait);  // restoring or panel up
     check(true, true, 400, 10, 121000, Step::Wait);
     check(true, true, 440, 10, 121000 + delay, Step::Release);
     check(true, false, 450, 10, 124000, Step::Wait);
@@ -99,6 +100,27 @@ void MovingRoomScreen() {
     check(false, false, 600, 10, 141000, Step::Wait);
     check(true, true, 610, 10, 142000, Step::Wait);
     check(true, true, 650, 10, 142000 + delay, Step::Sample);
+
+    watch = {};
+    const auto poll = [&](Attempt attempt, unsigned now, unsigned pairs = 10) {
+        return watch.Follow(true, attempt, now / 20, pairs, now);
+    };
+    for (unsigned now = 1000; now < 2000; now += 100) {
+        Check(poll(Attempt::Refused, now) == Step::Wait && poll(Attempt::Sampling, now + 50) == Step::Wait,
+              "a pending replacement can carry the timer but cannot trigger recovery");
+    }
+    Check(poll(Attempt::Sampling, 2050) == Step::Wait && poll(Attempt::Refused, 2100) == Step::Sample,
+          "the next actual refusal triggers the first step");
+    Check(poll(Attempt::Refused, 2200) == Step::Wait && poll(Attempt::Sampling, 2250) == Step::Wait &&
+          poll(Attempt::Refused, 3500) == Step::Wait, "a sample past its deadline breaks the interval");
+    Check(poll(Attempt::Sampling, 3900, 11) == Step::Wait && poll(Attempt::Refused, 4000, 11) == Step::Wait &&
+          poll(Attempt::Refused, 4500, 11) == Step::Wait, "a new pair during sampling cancels the interval");
+    Check(poll(Attempt::Sampling, 4700, 11) == Step::Wait && poll(Attempt::Idle, 4800, 11) == Step::Wait &&
+          poll(Attempt::Refused, 5000, 11) == Step::Wait, "the panel or a restore clears a pending interval");
+    Check(poll(Attempt::Refused, 5500, 11) == Step::Wait && poll(Attempt::Sampling, 5800, 11) == Step::Wait &&
+          poll(Attempt::Refused, 6000, 11) == Step::Release, "a second sustained failure permits one camera release");
+    Check(poll(Attempt::Sampling, 6100, 11) == Step::Wait && poll(Attempt::Refused, 7500, 11) == Step::Wait,
+          "resampling cannot grant a second camera release");
 }
 
 // Steps of 50 ms from `now` until the watch reports a stop. Zero when it does not within `limit`.

@@ -256,6 +256,8 @@ At a delivery terminal, lower your hand and use the left stick for lists and con
 The map preview beside the orders stays still. In Final Preparations, tap up from the top row to highlight Exit.
 On the interactive map, the left stick pans the view. For D-pad options, raise your left hand to your ear
 and use the same stick. Lower your hand to pan again.
+At either truck door, wait for the entry prompt. Tap X or reach diagonally forward with the hand
+on that side and close it slowly. Keep the other hand open.
 On any vehicle, including the board and floating carrier, hold the left Grip by your left ear for the same
 compass, distances and markers as on foot. Look at a spot and tap X when marking is available.
 The triggers keep their usual functions. Before using X to get off, release Grip or lower your hand
@@ -281,6 +283,8 @@ holds down to 50% (at least 31 cm). Choose Measure to repeat or Default to retur
 Cancel keeps your previous measurement.
 To collect crystals, wait for the prompt. Even when standing still, reach down and out to one side with an
 open hand. Keep your other hand close to your body. Pause and repeat the reach to collect again.
+For a shorter reach, stop walking and finish slightly in front of you. Hold still for about a third
+of a second. While walking, extend your arm farther out to the side.
 To open the cargo list, start with your right hand open and empty in front of you. Move it behind your
 waist with fingers pointing back and pause briefly. Choose with the right stick and take the item with
 right Grip. Bring your hand forward to close the list.
@@ -293,7 +297,8 @@ If you feel no cue, bring the case forward and check for space before trying aga
 WRIST WEIGHT
 Look at your left wrist for the weight and capacity below the item count. When limits are available,
 the wrist shows Caution in yellow in the warning range and Critical in red at capacity or above.
-The color uses your load before rounding.
+The color uses your load before rounding. When space allows, a plus sign marks the excess in kg.
+At the exact limit the warning appears without an excess.
 
 STEERING THE BOARD
 Steer with the left stick. To try leaning, open Settings → Experimental → Lean to steer the board
@@ -326,7 +331,8 @@ In VR, open Settings → Experimental → Ladder placement. You can change modes
 Immersive (default) keeps the usual hand gestures and trigger controls.
 Stabilized uses your right controller and ignores sideways wrist roll.
 Head aiming lets you look up without pulling the base toward you. Look at the base before pressing
-the left trigger. The dot keeps that angle, up to the horizon. Turn your head to aim sideways.
+the left trigger. The dot keeps that angle, up to the horizon. As you turn sideways, the dot
+can lead your gaze by up to 10°. Aim close to your starting direction for fine adjustments.
 Release and pull again to change the angle.
 In the last two modes, hold the left trigger to preview and pull the right trigger to place.
 Release the left trigger to cancel. Press X during the preview to switch lengths when available.

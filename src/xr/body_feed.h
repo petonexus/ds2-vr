@@ -295,7 +295,7 @@ public:
     // He closed his hand on the canteen a moment ago, and it is empty.
     bool canteen_dry(std::uint64_t now) const { return moves_.dry_at && now >= moves_.dry_at && now - moves_.dry_at < 1500; }
     // What the game's button for using something would do now, for a hand that reaches out and closes, and whether one does.
-    void SetUseOffer(core::UseOffer offer) { use_offer_ = offer; }
+    void SetUseOffer(core::UseOffer offer, std::uint64_t truck = 0) { use_offer_ = offer; truck_target_ = truck; }
     // All that the game offers on X, Y and B, for a hand that picks one of them. Nothing leaves the hand with the X above.
     void SetPrompts(const std::optional<core::PromptList>& prompts) { prompts_ = prompts; }
     const core::PromptPick& prompt_pick() const { return moves_.pick; }
@@ -628,6 +628,7 @@ private:
     core::ScreenTouch screen_touch_;
     bool flat_screen_ = false;
     core::UseOffer use_offer_ = core::UseOffer::None;
+    std::uint64_t truck_target_ = 0;
     std::optional<core::PromptList> prompts_;
     bool collects_ = false, ride_piece_ = false;
     std::optional<core::RunWord> run_word_;

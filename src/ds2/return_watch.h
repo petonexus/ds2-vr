@@ -59,15 +59,21 @@ private:
 class RoomReturn {
 public:
     enum class Step { Wait, Sample, Release };
+    enum class Attempt { Idle, Sampling, Refused };
     static constexpr std::uint64_t kWaitMs = 1000;
 
-    Step Follow(bool room_screen, bool refused, std::uint64_t pictures, std::uint64_t pairs, std::uint64_t now) {
+    Step Follow(bool room_screen, Attempt attempt, std::uint64_t pictures, std::uint64_t pairs, std::uint64_t now) {
         if (!room_screen) *this = {};
-        if (!room_screen || !refused || last_ == Step::Release) {
+        if (!room_screen || attempt == Attempt::Idle || last_ == Step::Release) {
             since_ = 0;
             return Step::Wait;
         }
-        if (!since_ || pairs != pairs_ || pictures < pictures_) {
+        // A replacement sample can span several polls. Bridge only its 500 ms lifetime, and act only on a new refusal.
+        if (pairs != pairs_ || pictures < pictures_ || now < last_refused_ || (sampling_ && now - last_refused_ > 500)) since_ = 0;
+        sampling_ = attempt == Attempt::Sampling;
+        if (sampling_) return Step::Wait;
+        last_refused_ = now;
+        if (!since_) {
             since_ = now;
             pictures_ = pictures;
             pairs_ = pairs;
@@ -78,7 +84,8 @@ public:
     }
 
 private:
-    std::uint64_t since_ = 0, pictures_ = 0, pairs_ = 0;
+    std::uint64_t since_ = 0, pictures_ = 0, pairs_ = 0, last_refused_ = 0;
+    bool sampling_ = false;
     Step last_ = Step::Wait;
 };
 

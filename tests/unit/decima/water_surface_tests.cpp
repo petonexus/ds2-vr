@@ -98,6 +98,34 @@ void TwoSelectors() {
     water::Reset();
 }
 
+void DelayedWorker() {
+    Frame a, b, c;
+    Put(b.record, 0, 125573u);
+    Put(c.record, 0, 125574u);
+    b.fields[1].right = 1.6f;
+    a.Track();
+    b.Track();
+    {
+        Surface task(a.task.data());
+        Check(task.reason() == Reason::Matched && Bounds(Surface::Frustum(a.lens))[3] == .2f * a.fields[1].right + .0315f,
+              "a queued worker still covers its own eyes after the next camera starts");
+    }
+    c.Track();
+    Check(Surface(a.task.data()).reason() == Reason::Record, "an old camera expires even when the address stays live");
+    Put(b.record, 0, 125575u);
+    Check(Surface(b.task.data()).reason() == Reason::Stamp, "a reused record still needs its exact frame");
+    Put(b.record, 0, 125573u);
+    Put(a.record, 0, 125576u);
+    a.Track();
+    Check(Surface(c.task.data()).reason() == Reason::Record, "do not bridge a frame gap");
+    Put(c.record, 0, 125577u);
+    c.Track();
+    Check(Surface(a.task.data()).reason() == Reason::Matched, "the next consecutive camera is eligible again");
+    water::Reset();
+    Check(Surface(a.task.data()).reason() == Reason::Untracked, "the preceding camera is also forgotten");
+    Check(Surface(c.task.data()).reason() == Reason::Untracked, "no previous view survives a reset");
+}
+
 void Rejects() {
     Frame f;
     const auto check = [&](const void* owner, Reason expected) {
@@ -163,5 +191,6 @@ void Rejects() {
 
 int main() {
     TwoSelectors();
+    DelayedWorker();
     Rejects();
 }

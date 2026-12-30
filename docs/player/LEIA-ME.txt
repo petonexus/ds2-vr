@@ -257,6 +257,8 @@ Uma prévia do mapa ao lado dos pedidos fica parada. Em Preparações finais, v�
 uma vez para cima para destacar Sair.
 No mapa interativo, o analógico esquerdo move a vista. Para escolher opções com o direcional,
 leve a mão esquerda à orelha e use o mesmo analógico. Baixe a mão para voltar a mover o mapa.
+Ao lado de uma das portas do caminhão, espere aparecer a opção de entrar. Toque em X ou estenda a
+mão do lado da porta na diagonal para a frente e feche devagar. Deixe a outra mão aberta.
 Em qualquer veículo, inclusive na prancha e no transportador flutuante, segure o Grip esquerdo junto
 à orelha esquerda para ver a bússola, as distâncias e as marcações como a pé. Olhe para um ponto
 e toque em X quando puder marcar. Os gatilhos mantêm as funções de sempre.
@@ -282,6 +284,8 @@ de cada lado (mínimo de 36 cm) e se mantém até 50% (mínimo de 31 cm). Escolh
 ou Padrão para voltar a 45 cm por lado. Cancelar mantém a medida anterior.
 Para coletar cristais, espere aparecer a opção. Mesmo parado, estenda uma mão aberta para baixo e para
 o lado. Mantenha a outra junto ao corpo. Faça uma pausa e repita o gesto para coletar de novo.
+Se preferir um gesto mais curto, pare de andar. Deixe a mão um pouco à frente do corpo e segure
+a posição por cerca de um terço de segundo. Andando, estenda mais o braço para o lado.
 Para abrir a lista de carga, comece com a mão direita vazia e aberta à frente. Leve-a para trás da cintura
 com os dedos apontados para trás e pare um instante. Escolha com o analógico direito e pegue com o
 Grip direito. Traga a mão à frente para fechar a lista.
@@ -295,6 +299,8 @@ PESO NO PULSO
 Olhe para o pulso esquerdo e compare o peso com a capacidade abaixo da contagem de peças.
 Quando o jogo informa os limites, o pulso mostra Atenção em amarelo na faixa de aviso e Crítico
 em vermelho ao atingir a capacidade. A cor usa o peso antes do arredondamento.
+Se passar do limite, o sinal de + mostra o excesso em kg quando houver espaço. No limite exato,
+o aviso já aparece, sem o sinal de +.
 
 DIREÇÃO DA PRANCHA
 Use o analógico esquerdo para virar. No visor, abra Ajustes → Experimental → Inclinação na prancha
@@ -329,7 +335,8 @@ Imersivo (padrão) mantém os gestos e os gatilhos de sempre.
 Estabilizado usa o controle direito e ignora o giro lateral do pulso.
 Com a cabeça permite olhar para cima sem puxar a base. Olhe para a base antes de apertar o
 gatilho esquerdo. O ponto mantém a inclinação escolhida até o limite do horizonte. Vire a cabeça
-para mirar para os lados. Solte e aperte de novo para mudar a inclinação.
+para mirar para os lados. O ponto pode avançar até 10° além do olhar. Para ajustes finos, mire
+perto da direção inicial. Solte e aperte de novo para mudar a inclinação.
 Nos dois últimos modos, segure o gatilho esquerdo para ver a prévia e aperte o direito para colocar.
 Solte o gatilho esquerdo para cancelar. Na prévia, aperte X para mudar o tamanho quando disponível.
 Sua escolha fica salva e não altera a escalada nem a colocação de âncoras.

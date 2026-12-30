@@ -37,7 +37,7 @@ public:
     // Once per frame. True while the button is to be held: for a moment, or as long as the hand stays closed if the game asks
     // for that.
     bool Follow(std::uint64_t now, const std::optional<Pose>& head, const std::optional<FloorAxes>& axes, const SignHands& hands,
-                UseOffer offer, bool allowed) {
+                UseOffer offer, bool allowed, std::uint64_t truck = 0) {
         if (taken_ && now >= *taken_) {
             // The mod shows no offer while the button is down, so only the hand ends a hold, or its longest time.
             const bool held = hold_ && hands[side_].curl.grip >= .4f && now - *taken_ <= kLongestMs;
@@ -49,20 +49,29 @@ public:
             *this = {};
             return false;
         }
+        // The same truck must still be on offer when X goes down. Bridge brief missed reads
+        // while the game rebuilds its pad, but never transfer the closing to a different target.
+        if (truck_ && (now < seen_ || now - seen_ > kGapMs)) *this = {};
+        if (offer != UseOffer::None && truck_ != truck) *this = {};
         if (closed_) {  // on what? Cargo beside the hand, or in it, takes `allowed` away meanwhile
-            if (now < *closed_ || !hands[side_].free || !Takes(hands, side_) || Speed(now, *head, hands, side_) > kCalm) *this = {};
-            else if (now - *closed_ >= kSettleMs) taken_ = now;
+            if (now < *closed_ || !hands[side_].grip || !hands[side_].free || !Takes(hands, side_) || Speed(now, *head, hands, side_) > kCalm)
+                *this = {};
+            else if (!truck_ || offer == UseOffer::Tap) {
+                seen_ = now;
+                if (now - *closed_ >= kSettleMs) taken_ = now;
+            }
             return taken_.has_value();
         }
         if (offer != UseOffer::None) {
             if (!offered_ || now < *offered_) offered_ = now;
             last_ = offer;
+            truck_ = truck;
             seen_ = now;
         } else if (offered_ && (now < seen_ || now - seen_ > kGapMs)) offered_.reset();
         for (std::size_t side = 0; side < 2; ++side) {
             const auto& hand = hands[side];
             const float speed = Speed(now, *head, hands, side);
-            if (!hand.grip || !hand.free || !Out(PlaceOf(*head, *axes, hand.grip->position, side))) {
+            if (!hand.grip || !hand.free || !Out(PlaceOf(*head, *axes, hand.grip->position, side), offered_ && truck_)) {
                 open_[side].reset();
                 continue;
             }
@@ -82,7 +91,12 @@ public:
     }
 
     // Further out than the straps, the mouth and a fist before a blow.
-    static bool Out(const FromEyes& at) { return at.ahead >= .35f && at.up >= -.65f && at.up <= .15f; }
+    // A door can be diagonally ahead on either side. Require a long reach on the hand's
+    // own side, below eye level and clear of the chest, for this exception.
+    static bool Out(const FromEyes& at, bool truck = false) {
+        const bool door = truck && at.ahead >= .25f && at.out >= .35f && at.up >= -.50f && at.up <= -.10f;
+        return door || (at.ahead >= .35f && at.up >= -.65f && at.up <= .15f);
+    }
     bool closing() const { return closed_.has_value(); }  // a hand has closed, and the button waits for a moment
 
 private:
@@ -108,7 +122,7 @@ private:
     std::array<std::optional<std::uint64_t>, 2> open_{};
     std::optional<std::uint64_t> offered_, closed_, taken_;
     UseOffer last_ = UseOffer::None;
-    std::uint64_t seen_ = 0;
+    std::uint64_t seen_ = 0, truck_ = 0;
     std::size_t side_ = 0;
     bool hold_ = false;
 };

@@ -26,6 +26,8 @@ struct RoomCaption {
     bool quiet_focus = false;
     float focus_y = 0;  // the mark itself, before the caption is offset
     std::optional<std::array<float, 2>> other_time{};  // the other bed mark in the same tangents
+    enum class Rows { Single, Either, AboveOnly };
+    Rows rows = Rows::Single;  // space left by the native marks before checking each eye
     static constexpr float kWidth = .42f;
     core::PanelPlane Plane(core::Pose centre, float away) const noexcept;
     std::optional<core::PanelPlane> Place(const xr::Overlay& marks, float away, bool band, const xr::StereoFrame& frame,
