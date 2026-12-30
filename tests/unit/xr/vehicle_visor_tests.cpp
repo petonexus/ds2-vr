@@ -1,5 +1,6 @@
 // Physical X shares the dismount button. Only a fresh tap in the full visor may send a short marker press.
 #include "vehicle_player.h"
+#include "xr/menu_button.h"
 
 namespace {
 
@@ -18,6 +19,117 @@ void Raise(Player& p, const char* ride) {
     Check(p.feed.ride_visor() == Hidden, "the hand without Grip shows no visor");
     p.hands.input.left.squeeze = 1;
     for (int i = 0; i < 25; ++i) p.Send(ride);
+}
+
+bool offered = true;
+unsigned attempts = 0;
+bool Offer(bool first) {
+    if (first) ++attempts;
+    return offered;
+}
+
+void WalkingMark() {
+    Player p(walking);
+    p.feed.SetCompassMark(Offer);
+    Raise(p, walking);
+    Check(p.feed.shows_interface(), "the walking compass is visible");
+    auto& right = p.hands.input.right;
+    constexpr auto tap = "0 0 0 0 16384 0 0", up = "0 0 0 0";
+    right.trigger = .2f;
+    p.Step(walking, up);  // the first part of the pull does not press a strap
+    right.trigger = .8f;
+    for (int i = 0; i < 32; ++i) p.Step(walking, i * 16 < 150 ? tap : up);
+    Check(attempts == 1, "one marker for one pull");
+    right.trigger = 0;
+    p.Step(walking, up);
+    offered = false;
+    right.trigger = 1;
+    p.Step(walking, up);
+    offered = true;
+    p.Step(walking, up);
+    Check(attempts == 2, "a refused pull never retries itself");
+    right.trigger = 0;
+    p.Step(walking, up);
+    right.trigger = 1;
+    p.Step(walking, tap);
+    offered = false;
+    p.Step(walking, up);  // the offer changed while X was still high
+    offered = true;
+    p.hands.input.left.squeeze = 0;
+    p.feed.SetCompassMark(nullptr);
+    p.Step(walking, up);
+    p.feed.Hold(true);
+    right.trigger = 0;
+    p.Step(walking, up);  // frozen panel input is not a release
+    p.feed.Hold(false);
+    right.trigger = 1;
+    p.Step(walking, up);
+    right.trigger_inactive = true;
+    p.Step(walking, up);
+    right.trigger_inactive = false;
+    p.Step(walking, up);  // a missing binding cannot release the trigger
+    right.trigger = 0;
+    p.Step(walking, up);
+    right.trigger = 1;
+    p.Step(walking, "0 0 0 0 0 0 255");
+    Check(attempts == 3, "the next pull outside the visor is native");
+}
+
+void WalkingProtection() {
+    constexpr auto cargo = R"({"ok": true, "vehicle": false, "weapon": false, "hands": ["free", "cargo"], "near": [false, false]})";
+    constexpr auto tool = R"({"ok": true, "vehicle": false, "weapon": true, "builder": 5, "near": [false, false]})";
+    constexpr auto busy = R"({"ok": true, "vehicle": false, "weapon": false, "hands": ["free", "free"], "near": [false, false], "offered": [true, false]})";
+    const auto before = attempts;
+    for (const char* reply : {aiming, cargo, tool, busy, motorcycle, coffin, carrier, R"({"ok": false})"}) {
+        Player p(walking);
+        Raise(p, walking);
+        p.feed.SetCompassMark(Offer);
+        p.Send(walking);
+        p.hands.input.right.trigger = .8f;
+        p.Send(reply);
+        Check(attempts == before && p.pad.find(" 16384 ") == p.pad.npos, "this frame's weapon, ride or item wins");
+        if (reply == aiming || reply == cargo || reply == motorcycle)
+            Check(p.pad.ends_with(" 204"), "the game gets the original trigger");
+    }
+    for (int mode = 0; mode < 8; ++mode) {
+        Player p(walking);
+        Raise(p, walking);
+        p.feed.SetCompassMark(Offer);
+        p.Send(walking);
+        auto& right = p.hands.input.right;
+        if (mode == 0) p.feed.OnMenu(core::MenuStick::List);
+        if (mode == 1) p.feed.Hold(true);
+        if (mode == 2) p.feed.SetWheel(true, 0);
+        if (mode == 3) p.hands.pose.right.grip.tracked = false;
+        if (mode == 4) p.hands.input.left.trigger = 1;
+        if (mode == 5) right.squeeze = 1;
+        if (mode == 6) p.hands.input.left.squeeze = 0;
+        if (mode == 7) p.feed.SetCompassMark(nullptr);  // the scope or another overlay took the view
+        right.trigger = 1;
+        p.Send(walking);
+        Check(attempts == before, "menus, lost hands and other actions never mark");
+    }
+    Player down(walking);
+    down.hands.input.right.trigger = .8f;
+    down.feed.SetCompassMark(Offer);
+    Raise(down, walking);
+    down.Step(walking, "0 0 0 0 0 0 204");
+    Check(attempts == before, "a trigger already held cannot be taken by the compass");
+}
+
+void RemappedWalkingMark() {
+    for (int profile : {0, 1}) {
+        Player p(walking);
+        Raise(p, walking);
+        p.feed.SetCompassMark(Offer);
+        p.Send(walking);
+        core::ControlMap map{profile};
+        std::swap(map.sources[7], map.sources[8]);
+        std::swap(map.sources[3], map.sources[5]);
+        p.hands.input.left.trigger = .9f;
+        xr::BindControls(p.hands, map);
+        p.Step(walking, "0 0 0 0 16384 0 0");
+    }
 }
 
 void BothDisplays(const char* ride) {
@@ -167,6 +279,9 @@ void Changes() {
 }  // namespace
 
 int main() {
+    WalkingMark();
+    WalkingProtection();
+    RemappedWalkingMark();
     for (const auto ride : {coffin, motorcycle, truck, riding, unknown_ride}) BothDisplays(ride);
     Interruptions();
     Changes();

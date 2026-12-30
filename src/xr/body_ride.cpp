@@ -1,10 +1,42 @@
-// The truck, the motorcycle and the board: whose sticks, pedals and lever these are.
+// The compass on foot and on a ride, and the sticks, pedals and lever of each vehicle.
 #include "core/body_request.h"
 #include "core/far_mark.h"
 #include "core/ideas.h"
 #include "xr/body_step.h"
 
 namespace xr {
+
+// The walking compass is a second way to mark, independent of the wheel's Look far action. Wait for this
+// sample's hand report, so drawing an item on the same frame still gets the trigger. Never borrow a pedal.
+void BodyFeed::PressCompassMark(Step& s) {
+    auto& mark = compass_;
+    if (!mark.offer && !mark.holds) return;
+    const auto& right = s.thumb;
+    // Menus may supply a synthetic zero. Only a real release returns a taken trigger to the next action.
+    const bool tracked = InWorld() && !held_ && !wheel_open_ && !s.controllers.input.left.menu && s.pedal_tracked[1] &&
+                         !(s.grips.paused & 2) && right.trigger >= 0 && right.trigger <= 1;
+    const bool released = tracked && right.trigger <= .08f;
+    if (released) mark.holds = false;
+    const bool available = mark.offer && shows_interface() && ride_visor() == RideVisor::Hidden && !carrier_ &&
+        tracked && s.pedal_tracked[0] && !s.grips.paused && !s.centred && s.same_tracking &&
+        !s.duplicate && !s.pad.keys.buttons && !s.other_buttons && s.physical_keys.left_trigger <= 20 &&
+        !right.squeeze_inactive && right.squeeze <= .2f && !sight_ && !placement_.owns_triggers() && !s.guarding &&
+        !s.strap_in_use && !s.moves && !s.reload && !s.punch && !s.cargo_attack && core::BareHands(s.arms) &&
+        !core::Clung(s.arms) && !core::Hurt(s.arms) && core::CargoOffered(s.arms) == std::array{false, false};
+    if (!available) mark.armed = false, mark.press = {};
+    // Own even the initial travel, before it could take a strap. A refused pull cannot retry itself.
+    if (mark.armed && !released) mark.holds = true;
+    const bool first = mark.armed && right.trigger >= .55f;
+    if (first) {
+        mark.armed = false;
+        if (mark.offer(true)) mark.press.Begin(core::FarMark::kPress);
+    }
+    const auto tap = mark.press.Buttons(s.located);
+    if (released) mark.armed = available && !tap;
+    if (mark.holds) s.pad.keys.right_trigger = 0;
+    if (tap && !first && !mark.offer(false)) mark.press = {};
+    else s.pad.keys.buttons |= tap;
+}
 
 // X normally dismounts. Take it before the steering controls see an exit, including a hold that outlives the visor.
 // Require a fresh press while the native marker is available. A refused press must never turn into a later action.

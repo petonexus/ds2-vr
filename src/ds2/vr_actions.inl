@@ -13,6 +13,8 @@ void VrSession::Output::MapControls(const VrPorts& ports) {
 
 void VrSession::Output::Idle(bool may, const core::Pose& head, const xr::StereoFrame& frame, const VrPorts& ports) {
     const auto now = GetTickCount64();
+    const auto marker = CompassFeedback(now);
+    if (may) idle_ticks[1] = core::StrongerTick(idle_ticks[1], marker);
     const bool was = scope.looks_far();
     const bool free = may && body->hand_free(0) && body->hand_free(1) && core::Ideas::On(core::Idea::FarHands);
     const bool pushed = scope.HearPushes(free && xr::Tracked(frame, true), head, controllers, now);
@@ -63,6 +65,9 @@ void VrSession::Output::DoWheel(const VrPorts& ports) {
 
 void VrSession::Output::PrepareRide(bool eligible, bool full) {
     may_enter = eligible;
+    const bool walking = eligible && !scope.shown() && !gear.open() && !cargo_view.list_shown() &&
+                         body->shows_interface() && !body->sight() && CompassMarkOpen(GetTickCount64());
+    body->SetCompassMark(walking ? &TapCompassMark : nullptr);
     body->SetRideVisor(full, RideCamera() || CurrentBoardVisit(),
                        full && may_enter && body->shows_interface() && !scope.shown() && RideMarkReady(GetTickCount64()));
     const auto& left = controllers.input.left;
