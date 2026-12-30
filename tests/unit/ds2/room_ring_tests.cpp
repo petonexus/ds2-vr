@@ -120,6 +120,26 @@ void Lets() {
     rig.Step();
     Check(kept_out() && rig.Step(true) && !kept_out(2300), "a finger on the watch has it back for its press");
     ds2::PublishRoom(std::nullopt);
+    button = true;
+    rig.Step();
+    ds2::PublishRoom(std::uint8_t{0});
+    rig.Step();
+    Check(kept_out(), "the press that closes the map cannot carry its native prompt into the room");
+    button = false;
+    rig.Step();
+    button = true;
+    rig.Step();
+    Check(!kept_out(), "a new press after the return has the native prompt immediately");
+    rig.hands.focused = false;
+    button = false;
+    rig.Step();
+    rig.hands.focused = true;
+    button = true;
+    rig.Step();
+    Check(kept_out(), "losing focus cancels the prompt even with the menu button still down");
+    rig.hands.input.left.menu_inactive = true;
+    Check(rig.Step(true) && !kept_out(), "a watch touch still works with a reserved physical menu button");
+    ds2::PublishRoom(std::nullopt);
 }
 
 }  // namespace
