@@ -391,7 +391,7 @@ function bindGuide(profile,map) {
     {'right trigger':8,'B':4,'Menu':0,'right stick':12,'right Grip':10,'Y':6,'X':5,
       'left Grip':9,'left stick':11,'A on the right controller':3};
   const labels=new RegExp('\\b('+Object.keys(tokens).join('|')+')\\b','g');
-  for (const p of document.querySelectorAll('#guide .first-steps p[data-pt],#guide .menu-tip p[data-pt],#guide .guide-tips p[data-pt]')) {
+  for (const p of document.querySelectorAll('#guide .first-steps p[data-pt],#guide .menu-tip p[data-pt],#guide .guide-tips p[data-pt],#pod-guide p[data-pt]')) {
     const text=t(p.dataset.en,p.dataset.pt);
     const moved=map[11]!==11;
     if (p.previousElementSibling?.id==='guide-menu-button') {
@@ -1412,10 +1412,12 @@ const wheelRows=new Set(['Left wrist','Wheel of items','Left Y','Pulso esquerdo'
 function search() {
   const term=searchText($('search').value);
   const wheel=wheelTerms.has(term);
+  // In Portuguese a substring search for "pod" also matches "pode".
+  const pod=['pod','capsula','bb','bbpod'].includes(term);
   const titles=$('gestures').querySelectorAll('h3');
   $('gestures').querySelectorAll('article').forEach(x=>{
     const related=wheel && (x.dataset?.wheel || wheelRows.has(x.querySelector('strong').textContent));
-    x.hidden=!related && !searchText(x.textContent).includes(term);
+    x.hidden=pod ? !x.dataset.pod : !related && !searchText(x.textContent).includes(term);
   });
   $('no-match').hidden=!!$('gestures').querySelector('article:not([hidden])');
   for(const title of titles){
@@ -1433,15 +1435,27 @@ async function showGuide(){
       if (!row.text) {list.append(node('h3','label',row.title));continue;}
       const item=node('article'), pictures=node('div'), words=node('div');
       if (row.wheel) item.dataset.wheel='1';
-      for(const art of row.art) pictures.append(draw(art));
       words.append(node('strong','',row.title),node('p','',row.text));
       if(row.menu) words.append(node('p','small',t('In menus · ','Nos menus · ')+row.menu));
+      const icons=row.art.map(draw);
+      if(row.pod){
+        // Keep the gesture in the list and show the two mapped controls beside the grip instructions.
+        $('pod-inputs').replaceChildren(...icons.splice(1));
+        item.dataset.pod='1';
+        const open=node('button','pod-open',t('View hand position','Ver posição das mãos'));
+        open.type='button';
+        open.ariaHasPopup='dialog';
+        open.onclick=()=>$('pod-guide').showModal();
+        words.append(open);
+      }
+      pictures.append(...icons);
       item.append(pictures,words);list.append(item);
     }
     search();
   } catch(error) {say(explain(error),true);}
 }
 $('search').oninput=search;
+$('pod-close').onclick=()=>$('pod-guide').close();
 function tab(name) {
   selected=name;
   for(const link of document.querySelectorAll('[data-view]')){

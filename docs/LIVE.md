@@ -162,7 +162,7 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | Ladder in both hands | In Immersive, hold both Grips to preview. Line up one hand ahead of the other to aim. Release both Grips to place the ladder | Nothing |
 | Left hand on a ladder | In Immersive, grip the ladder with your left hand to preview. Aim with your right hand and release the left Grip to place it | Nothing |
 | Backpack | Grab both straps, spread your arms and hold them out to remove the backpack. You can also hold Y to take it off or put it back on | Nothing |
-| Pod on the chest | Close both hands around the base of the pod. Wait until it follows your hands, then rock it gently. Open both hands to put it back | Nothing |
+| Pod on the chest | With Grips released, reach for the base at belly button height. Squeeze both Grips and hold still for 1 s. Rock gently once the pod follows. Release both to put it back. | Nothing |
 | Hold the breath | Close an empty hand in front of your mouth. Open it to breathe again | Nothing |
 | Look far | Select this under Actions on the wheel and look around. The right trigger marks the center of your view. Any other button closes it | Nothing |
 | Watch buzzes | One light pulse on your left hand signals a message or call. Three strong pulses warn of danger. You can disable these alerts in the panel | Nothing |

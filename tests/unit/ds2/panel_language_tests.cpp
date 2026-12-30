@@ -71,6 +71,12 @@ void MappedInstructions(core::UiLanguage language) {
         if (original.control == "Left Y")
             Check(row.wheel && row.control == (pt ? "A direito" : "right A") && row.pictures.front() == "IndexRightA",
                   "the weapon button is still searchable as part of the wheel");
+        if (original.control == "Pod on the chest")
+            Check(row.pictures == std::vector<std::string_view>{"Pod", "LeftTrigger", "RightTrigger"} &&
+                      row.world.find(pt ? "umbigo" : "belly button") != row.world.npos &&
+                      row.world.find(pt ? "gatilho esquerdo" : "left trigger") != row.world.npos &&
+                      row.world.find(pt ? "gatilho direito" : "right trigger") != row.world.npos,
+                  "the pod guide gives the starting height and both remapped inputs");
         if (original.control == "Take a vehicle apart")
             Check(row.pictures.size() == 2 && row.pictures.front() == "IndexLeftA" && row.pictures.back() == "RightClick" &&
                       row.world.find(pt ? "A esquerdo" : "left A") != row.world.npos && row.world.find("R3") != row.world.npos,

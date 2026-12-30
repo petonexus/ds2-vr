@@ -466,6 +466,79 @@
       <label class="find"><span class="label"><svg class="glyph" aria-hidden="true"><use href="#i-search"/></svg><span data-pt="Localizar um gesto">Find a gesture</span></span><input id="search" type="search" autocomplete="off"></label>
       <p id="no-match" role="status" hidden data-pt="Nenhum gesto encontrado. Tente outra palavra.">No gestures found. Try another word.</p>
       <div id="gestures"></div>
+      <dialog id="pod-guide" aria-labelledby="pod-title" closedby="any">
+        <div class="pod-heading">
+          <span class="label" data-pt="DS2 VR · Como jogar">DS2 VR · How to play</span>
+          <button type="button" id="pod-close" autofocus><svg class="glyph" aria-hidden="true"><use href="#i-close"/></svg><span data-pt="Fechar">Close</span></button>
+        </div>
+        <div class="pod-body">
+          <svg class="pod-position" viewBox="0 0 460 420" role="img" aria-labelledby="pod-position-title" stroke-linejoin="round" stroke-linecap="round">
+            <title id="pod-position-title" data-pt="As duas mãos na base da cápsula, na altura do umbigo, a cerca de 15 cm uma da outra.">Both hands at the base of the pod, level with your belly button, about 6 inches (15 cm) apart.</title>
+            <defs>
+              <g id="pod-arm">
+                <path d="M110 122Q78 122 73 153L56 239Q53 256 69 265L125 292 137 265 95 239 112 179" fill="#213c50" stroke="#a6bfcd" stroke-width="3"/>
+                <path d="M96 240Q74 231 63 247M107 256L95 276" fill="none" stroke="#658a9e" stroke-width="3"/>
+                <path d="M105 280L116 254 131 261 119 287Z" fill="#d6e4ed" stroke="#081119" stroke-width="3"/>
+              </g>
+              <g id="pod-hand" fill="#ffb75b" stroke="#081119" stroke-width="3">
+                <path d="M118 278L123 263 139 248Q148 242 149 252L145 261H158Q164 261 162 269L158 287Q156 295 148 295H136Q125 295 118 284Z"/>
+                <path d="M162 270H144M160 278H143M158 286H142" fill="none"/>
+              </g>
+            </defs>
+            <!-- The visor and belt are landmarks. Only the two hands use the controller highlight. -->
+            <g stroke="#a6bfcd" stroke-width="3" fill="#213c50">
+              <path d="M152 93V108L103 123 87 158 111 231 107 317H249L245 231 269 158 253 123 204 108V93"/>
+              <path d="M108 308L101 343H255L248 308Z" fill="#162b3b"/>
+              <path d="M152 109L178 130 204 109M178 131V186M115 128L126 186M241 128L230 186" fill="none" stroke="#658a9e"/>
+              <path d="M108 308H248V322H108Z" fill="#0b1923"/>
+              <rect x="164" y="305" width="28" height="20" rx="3"/>
+            </g>
+            <rect x="141" y="22" width="74" height="85" rx="36" fill="#d6e4ed"/>
+            <rect x="132" y="43" width="92" height="42" rx="12" fill="#081119" stroke="#d6e4ed" stroke-width="4"/>
+            <path d="M151 61H205" stroke="#5ad2f0" stroke-width="5"/>
+            <use href="#pod-arm"/><use href="#pod-arm" transform="translate(356 0) scale(-1 1)"/>
+            <g stroke="#5ad2f0" fill="#103345" stroke-width="3">
+              <path d="M158 185H198L219 213V266L200 283H156L137 266V213Z"/>
+              <path d="M156 197H200L208 217V245L198 255H158L148 245V217Z" fill="#24647b"/>
+              <path d="M168 267H188M170 274H186"/>
+            </g>
+            <g stroke-width="2" fill="none">
+              <path d="M176 159H312" stroke="#92afc2" stroke-dasharray="4 6"/>
+              <circle cx="178" cy="159" r="4" fill="#a6bfcd"/>
+              <path d="M220 225H312" stroke="#5ad2f0"/>
+              <circle cx="220" cy="225" r="4" fill="#5ad2f0"/>
+              <path d="M29 278H120M236 278H312" stroke="#ffb75b" stroke-dasharray="5 6"/>
+              <path d="M139 305V370M217 305V370" stroke="#658a9e" stroke-dasharray="4 5"/>
+              <path d="M139 364H217M148 358L139 364 148 370M208 358L217 364 208 370" stroke="#ffb75b"/>
+            </g>
+            <use href="#pod-hand"/><use href="#pod-hand" transform="translate(356 0) scale(-1 1)"/>
+            <g font-size="22" font-weight="500">
+              <text x="323" y="166" fill="#a6bfcd" data-pt="Peito">Chest</text>
+              <text x="323" y="232" fill="#5ad2f0" data-pt="Cápsula">Pod</text>
+              <text x="323" y="285" fill="#ffb75b" data-pt="Umbigo">Belly button</text>
+              <text x="178" y="399" text-anchor="middle" fill="#ffb75b" data-pt="Cerca de 15 cm">About 6 in (15 cm)</text>
+            </g>
+          </svg>
+          <div>
+            <h2 id="pod-title" data-pt="Como pegar a cápsula">How to grab the pod</h2>
+            <ol>
+              <li>
+                <strong data-pt="Mãos na altura do umbigo">Hands at belly button height</strong>
+                <p data-pt="Fique parado com as mãos livres. Sem apertar nada, coloque uma mão de cada lado da base da cápsula.">Stand still with empty hands. Without squeezing, place one hand on each side of the pod’s base.</p>
+              </li>
+              <li>
+                <span id="pod-inputs" aria-hidden="true"></span>
+                <strong data-pt="Mãos paradas por 1 segundo">Hold still for 1 second</strong>
+                <p data-pt="Só nessa posição, aperte e segure o Grip esquerdo e o Grip direito.">Now squeeze and hold the left Grip and the right Grip. Keep your hands still.</p>
+              </li>
+              <li>
+                <strong data-pt="Embale devagar">Rock gently</strong>
+                <p data-pt="Quando a cápsula acompanhar as mãos, embale sem soltar. Solte os dois botões para devolvê-la.">Once the pod follows your hands, rock it gently. Release both controls to put it back.</p>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </dialog>
     </div>
     <div class="columns view" id="issues" hidden>
       <section class="panel" id="stereo-details" aria-labelledby="stereo-title" hidden>

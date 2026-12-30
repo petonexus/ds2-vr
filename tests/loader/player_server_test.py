@@ -330,6 +330,10 @@ def exercise(server):
     page = request(url.path).decode()
     assert f'<meta name="token" content="{key}">' in page and "DS2 VR Player</title>" in page
     branding(page, request(url.path + "visor.ico"))
+    pod = page.split('<dialog id="pod-guide"', 1)[1].split("</dialog>", 1)[0]
+    assert '<svg class="pod-position"' in pod and "<img " not in pod
+    assert 'id="pod-inputs"' in pod and "Belly button" in pod and "Umbigo" in pod
+    assert "View hand position" in page and "Ver posição das mãos" in page
     navigation_and_actions(page)
     picture_and_controls(page)
     report_guidance(page)
@@ -417,7 +421,10 @@ def exercise(server):
     assert auto["vr_controller_compatibility"] is False
     assert auto["menu_button"] == 1
     assert auto["control_map"] == [1, 0] + identity[2:]
-    assert any(row["title"] == "L3, toque curto" and row["art"] for row in action("controls")["controls"])
+    rows = action("controls")["controls"]
+    assert any(row["title"] == "L3, toque curto" and row["art"] for row in rows)
+    pod_row, = [row for row in rows if row.get("pod")]
+    assert pod_row["title"] == "Cápsula no peito" and "umbigo" in pod_row["text"] and len(pod_row["art"]) == 3
     assert visor(auto)["label"] == "Visor completo no veículo" and visor(action("state"))["value"] == 0
     assert counter(auto)["label"] == "Mostrar FPS em VR" and counter(action("state"))["value"] == 1
     off = action("save", frames=1, revision=auto["revision"], **fields)

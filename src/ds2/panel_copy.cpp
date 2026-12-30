@@ -33,7 +33,7 @@ constexpr ControlTranslation kPortuguese[] = {
     {"Ladder in both hands", {"Escada com as duas mãos", "No modo Imersivo, segure os dois Grips para ver a prévia. Alinhe uma mão à frente da outra para mirar. Solte os dois Grips para colocar.", "Nenhuma ação."}},
     {"Left hand on a ladder", {"Mão esquerda na escada", "No modo Imersivo, segure a escada com a esquerda para ver a prévia. Mire com a direita e solte o Grip esquerdo para colocar.", "Nenhuma ação."}},
     {"Backpack", {"Mochila", "Segure as alças e mantenha os braços afastados para tirar a mochila. Você também pode segurar Y para tirar ou colocar a mochila.", "Nenhuma ação."}},
-    {"Pod on the chest", {"Cápsula no peito", "Segure a base da cápsula com as duas mãos. Espere até que ela acompanhe o movimento e embale devagar. Abra as mãos para devolver a cápsula.", "Nenhuma ação."}},
+    {"Pod on the chest", {"Cápsula no peito", "Leve as mãos abertas à base, na altura do umbigo. Aperte os dois Grips e fique parado por 1 s. Quando a cápsula acompanhar as mãos, embale devagar. Solte os dois para devolvê-la.", "Nenhuma ação."}},
     {"Hold the breath", {"Prender a respiração", "Feche uma mão vazia diante da boca. Abra a mão para voltar a respirar.", "Nenhuma ação."}},
     {"Look far", {"Ver longe", "Na roda, selecione a opção em Ações e olhe em volta. O gatilho direito marca o centro da visão. Qualquer outro botão fecha.", "Nenhuma ação."}},
     {"Watch buzzes", {"Relógio vibra", "Uma vibração leve na mão esquerda indica mensagem ou chamada. Três vibrações fortes indicam perigo. Desative os alertas no painel se preferir.", "Nenhuma ação."}},
@@ -394,6 +394,11 @@ void CustomCopy(ControlEntry& row, std::string_view key, const Captions& c) {
     } else if (key == "Backpack") {
         row.world = pt ? "Segure as alças e afaste os braços, ou segure " + c(Weapon) + " para tirar ou recolocar a mochila." :
                          "Grab the straps and spread your arms, or hold " + c(Weapon) + " to take off or put on the backpack.";
+    } else if (key == "Pod on the chest") {
+        row.world = pt ? "Leve as mãos abertas à base, na altura do umbigo. Segure " + c(GripLeft) + " e " + c(GripRight) +
+                             " sem mover as mãos por 1 s. Quando a cápsula acompanhar as mãos, embale devagar. Solte os dois para devolvê-la." :
+                         "Start with open hands at belly button height. Squeeze " + c(GripLeft) + " and " + c(GripRight) +
+                             ". Hold still for 1 s. Rock gently once the pod follows. Release both to put it back.";
     } else if (key == "Look far") {
         row.world = pt ? "Selecione em Ações na roda. Marque o centro da visão com " + c(Fire) + ". Outro botão fecha." :
                          "Choose this under Actions on the wheel. Mark the center with " + c(Fire) + ". Any other button closes it.";
