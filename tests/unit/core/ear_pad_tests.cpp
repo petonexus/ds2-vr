@@ -360,10 +360,34 @@ void ListThumbs() {
     const auto free = rig.Step(0, 1, .4f, .7f);
     Check(free.keys.buttons == core::kPadUp && free.sticks.right == core::PadStick{Axis(.4f), Axis(.7f)},
           "the ordinary right stick stays analog while navigating");
+
+    rig.hands[1] = Grip(kRightEar);
+    rig.hands[0].reset();
+    rig.Step(0, 0, 0, 0);
+    Check(rig.Pressed(0, 0, 0, 1) == core::kPadUp, "the right ear works even if the left hand is missing");
+    core::PadSample changing{rig.now++, {{}, {0, Axis(1)}}, {}};
+    rig.ears.Update(rig.head, rig.hands, changing, core::MenuStick::Changing, false);
+    Check(!Bits(changing) && changing.sticks.right == core::PadStick{}, "a page transition ends the right arrow");
+    Check(!rig.Pressed(0, 0, 0, 1), "the next list needs a fresh push at the ear");
 }
 
 void ListEdges() {
     for (const auto action : {core::kPadA, core::kPadB, core::kPadStart}) {
+        Rig right;
+        right.list = true;
+        right.hands[1] = Grip(kRightEar);
+        right.Step(0, 0, 0, 0);
+        Check(right.Pressed(0, 0, 0, -1) == core::kPadDown, "the right ear moves down the list");
+        right.keys = {action, 47, 75};
+        Check(right.Step(0, 0, 0, -1).keys == right.keys, "confirm or cancel ends the right arrow too");
+        right.keys = {};
+        Check(!right.Pressed(0, 0, 0, -1), "the stale list cannot repeat the right arrow");
+        right.list = false;
+        right.map = true;
+        Check(!right.Pressed(0, 0, -1, 0) && !right.ears.on_wheel(), "the held thumb cannot open the map wheel");
+        right.Step(0, 0, 0, 0);
+        Check(right.Pressed(0, 0, -1, 0) == core::kPadLeft && right.ears.on_wheel(), "a new press can open the wheel");
+
         Rig rig;
         rig.list = true;
         rig.Step(0, 0, 0, 0);
