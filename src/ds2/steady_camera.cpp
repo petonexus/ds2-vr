@@ -326,9 +326,10 @@ decima::ViewFrustum SteadyCamera::Follow(decima::ViewFrustum camera, const std::
 
     if (!at_place) room_body_.reset();
     else if (steered && body) room_body_ = body;
-    if (!at_place || passed >= kGap) room_eyes_.Reset();
+    const bool acting = at_place && RoomActing();
+    if (!at_place || (passed >= kGap && !acting)) room_eyes_.Reset();
     const auto shoulders = at_place && body ? RoomShoulders() : std::nullopt;
-    const auto room_eyes = at_place ? room_eyes_.Follow(camera, passed, shoulders ? std::optional(body->position[2] + *shoulders) : std::nullopt)
+    const auto room_eyes = at_place ? room_eyes_.Follow(camera, passed, shoulders ? std::optional(body->position[2] + *shoulders) : std::nullopt, acting)
                                     : camera.position;
     const bool floater = posture == CameraPosture::Floater;
     const bool tracked = stream && steered && (posture == CameraPosture::OnFoot || ladder || floater);

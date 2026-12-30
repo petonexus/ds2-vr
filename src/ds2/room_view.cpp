@@ -12,15 +12,18 @@
 #include "core/subtitles.h"
 #include "decima/piece_facts.h"
 #include "ds2/forced_view.h"
+#include "ds2/room_action.h"
 #include "ds2/room_ring.h"
 #include "ds2/room_way.h"
+#include "ds2/steering.h"
 #include "render/panel_ui.h"
 #include "xr/convert.h"
 
 namespace ds2 {
 namespace {
 
-constexpr std::uint16_t kThere = 0x100;
+constexpr std::uint16_t kThere = 0x100, kActing = 0x200;
+std::atomic<std::uint64_t> g_action_frames = 0;
 std::atomic<std::uint16_t> g_shown = 0;  // the place in the low byte, under `kThere`
 std::atomic<const char*> g_flat = "";
 constexpr float kNone = std::numeric_limits<float>::quiet_NaN();
@@ -248,15 +251,22 @@ RoomNow RoomStay::Look(bool drawing, bool clear, std::optional<std::uint8_t> pla
 
 bool FollowRoomWay(bool wanted, decima::InRoom room, std::uint64_t now) noexcept {
     static RoomWay way;
+    static RoomAction action;
     const auto view = LastForcedView(now);
     const auto& tables = Tables();
-    const auto place = wanted && room.there && tables ? decima::ReadRoomPlace(*tables) : std::nullopt;
-    const auto marks = place ? decima::ReadRoomMarks(*tables) : std::nullopt;
-    const auto hold = place ? decima::ReadRoomHold(*tables) : decima::RoomHold{};
+    const auto fields = wanted && room.there && tables ? decima::ReadRoomFields(*tables) : std::nullopt;
+    const auto current = fields && room.free && !AnotherCamera() ? RoomShown() : std::nullopt;
+    const auto* player = current ? PlayerEntity() : nullptr;
+    const auto acting = action.Follow(fields, current, player, player ? decima::ReadEntityFrame(player) : std::nullopt, now);
+    const auto place = fields ? fields->Place(acting) : std::nullopt;
+    const auto marks = place && !acting ? decima::ReadRoomMarks(*tables) : std::nullopt;
+    const auto hold = place && !acting ? decima::ReadRoomHold(*tables) : decima::RoomHold{};
     const bool shown = place && RoomShown() == place;
     const bool open = way.Follow({.wanted = wanted, .in_room = room.there, .free = room.free, .place = place, .shown = shown,
                                   .covered = view.forced && !view.room && shown,
-                                  .marks = marks ? std::optional(marks->shown) : std::nullopt, .held = hold.held(), .now = now});
+                                  .marks = marks ? std::optional(marks->shown) : std::nullopt, .held = hold.held(),
+                                  .acting = acting.has_value(), .now = now});
+    decima::AllowRoomAction(open ? acting : std::nullopt);
     if (place && way.losses() > g_losses) g_loss = Loss{*place, hold, view.room};
     g_losses = way.losses();
     g_flat = room.free ? way.flat() : "";
@@ -275,12 +285,19 @@ const char* RoomFlat() noexcept { return g_flat; }
 
 RoomNow SampleRoom(bool drawing, bool clear, std::uint64_t now) noexcept {
     static RoomStay stay;
-    return stay.Look(drawing, clear, drawing && clear ? decima::RoomPlace() : std::nullopt, now);
+    bool acting = false;
+    auto room = stay.Look(drawing, clear, drawing && clear ? decima::RoomPlace(&acting) : std::nullopt, now);
+    room.acting = acting && room.shown;
+    return room;
 }
 
-void PublishRoom(std::optional<std::uint8_t> shown) noexcept {
-    g_shown = static_cast<std::uint16_t>(shown ? kThere | *shown : 0);
-    AskForRoom(shown.has_value());
+void PublishRoom(std::optional<std::uint8_t> shown, bool acting) noexcept {
+    g_shown = static_cast<std::uint16_t>(shown ? kThere | *shown | (acting ? kActing : 0) : 0);
+    AskForRoom(shown && !acting);
+    if (shown && acting) {
+        RetireRoomPrompt();
+        ++g_action_frames;
+    }
     if (!shown) g_shoulders = kNone;
 }
 
@@ -296,8 +313,10 @@ std::optional<std::uint8_t> RoomShown() noexcept {
     return shown ? std::optional(static_cast<std::uint8_t>(shown)) : std::nullopt;
 }
 
+bool RoomActing() noexcept { return (g_shown.load() & kActing) != 0; }
+
 std::array<bool, 2> RoomHands(std::array<bool, 2> taken) noexcept {
-    return RoomShown() == decima::kPodPlace ? std::array{true, true} : taken;
+    return RoomActing() || RoomShown() == decima::kPodPlace ? std::array{true, true} : taken;
 }
 
 bool RoomTurnsThing() noexcept { return RoomShown() == decima::kTurnPlace; }
@@ -332,6 +351,7 @@ std::string RoomReport(bool interface_shown, std::uint64_t frames) {
         .Add("sleep_frames", g_sleep_frames.load()).Add("pack_frames", g_pack_frames.load())
         .Add("morning_frames", g_morning_frames.load()).Add("night_frames", g_night_frames.load()).Add("paired_frames", g_paired_frames.load())
         .Add("frames", frames).Add("flat", RoomFlat()).Raw("fields", raw).Add("losses", g_losses.load()).Raw("hold", held)
+        .Add("acting", RoomActing()).Add("action_frames", g_action_frames.load())
         .Raw("ring", RingReport()).Text();
 }
 

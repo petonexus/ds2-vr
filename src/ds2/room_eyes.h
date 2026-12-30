@@ -24,7 +24,13 @@ public:
     // followed slowly. They are only read while the game looks about level: it moves its camera ahead and down with the look, which
     // the player's own neck already does in a headset.
     // `shoulders` is how high their joints are in the world, once that is known.
-    std::array<double, 3> Follow(const decima::ViewFrustum& camera, double seconds, std::optional<double> shoulders = {}) {
+    std::array<double, 3> Follow(const decima::ViewFrustum& camera, double seconds, std::optional<double> shoulders = {}, bool acting = false) {
+        // A cut to a prop or the actor bending over it must not move the viewer. Tracking still
+        // applies to the last seated origin in exactly the same way as before the choice.
+        if (acting && at_) {
+            returning_ = .35;  // the last animation frames can outlive the chosen offer
+            return Placed();
+        }
         constexpr double kLevel = 0.12, kGetsUp = 0.35, kSlow = 0.3;  // of the look, metres, seconds
         const auto& ahead = camera.axis_forward;
         const double level = std::hypot(ahead[0], ahead[1]);
@@ -37,6 +43,8 @@ public:
             eyes[2] += 0.21 * down;
         }
         const bool moved = at_ && Apart(*at_, camera.position, eyes) > kGetsUp;
+        if (moved && returning_ > 0 && seconds >= 0 && (returning_ -= seconds) > 0) return Placed();
+        returning_ = 0;
         const double part = seconds > 0 ? -std::expm1(-seconds / kSlow) : 0;
         if (!at_ || moved) at_ = eyes;
         else if (std::abs(ahead[2]) < kLevel) {
@@ -46,13 +54,16 @@ public:
             const double wanted = std::clamp((*at_)[2] - *shoulders - kOverShoulders, 0., kMostDown);
             lower_ = lower_ && !moved ? *lower_ + part * (wanted - *lower_) : wanted;
         }
+        return Placed();
+    }
+    void Reset() { at_.reset(), lower_.reset(), returning_ = 0; }
+
+private:
+    std::array<double, 3> Placed() const {
         auto placed = *at_;
         placed[2] -= lower_.value_or(0);
         return placed;
     }
-    void Reset() { at_.reset(), lower_.reset(); }
-
-private:
     static constexpr double kOverShoulders = kShouldersUnderEyes + .03, kMostDown = .20;  // metres
     // From the eyes that are kept to the nearest place that a camera with some of that travel, all or none has them. Beside a wall
     // or in a bed the game's camera cannot always go ahead, and that is no body that got up.
@@ -69,6 +80,7 @@ private:
 
     std::optional<std::array<double, 3>> at_;
     std::optional<double> lower_;  // how far the eyes are under that
+    double returning_ = 0;
 };
 
 }  // namespace ds2

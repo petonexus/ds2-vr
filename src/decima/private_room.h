@@ -23,13 +23,17 @@ std::optional<RoomTables> ResolveRoomTables() noexcept;
 // The place where the player is, while the game waits there for a choice. Empty outside the room, from the moment that something is
 // chosen until the next place begins, and at the two places that only play a scene.
 std::optional<std::uint8_t> ReadRoomPlace(const RoomTables& tables) noexcept;
-std::optional<std::uint8_t> RoomPlace() noexcept;  // the same, of the running game
+// Only the camera may stay during a choice, and only while the caller confirms a stationary body
+// at the same place. Interaction readers above and below still require fresh, unchosen offers.
+void AllowRoomAction(std::optional<std::uint8_t> place) noexcept;
+std::optional<std::uint8_t> RoomPlace(bool* acting = nullptr) noexcept;
 
 // The fields that decide it, as they are, for the report. Empty when there is no place at all.
 struct RoomFields {
     std::uint8_t state = 0, waiting = 0;
     std::int32_t offers = 0;
     bool first = false, chosen = false;
+    std::optional<std::uint8_t> Place(std::optional<std::uint8_t> action = {}) const noexcept;
 };
 std::optional<RoomFields> ReadRoomFields(const RoomTables& tables) noexcept;
 
