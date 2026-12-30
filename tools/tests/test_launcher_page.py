@@ -526,8 +526,7 @@ class Script(unittest.TestCase):
         self.assertEqual(said["comfort"], [["Altura da câmera", "8 cm"], ["Ângulo do giro", "45°"], ["Altura de agachamento", "25 cm"],
                                            ["Giro contínuo", "Giro em passos"], ["Banco do caminhão", "0 cm"], ["Altura na prancha", "0 cm"],
                                            ["Banco da moto", "-9 cm"], ["Quarto em primeira pessoa", "Ligado"], *([["Cenas", "1"]] if fit.SCENES_IN_DEPTH else []),
-                                           ["Tutorial", "1"], ["Tamanho das dicas", "1"], ["Inclinação na prancha", "Desligado"],
-                                           ["Visor completo no veículo", "Ligado"]])
+                                           ["Tutorial", "1"], ["Tamanho das dicas", "1"], ["Inclinação na prancha", "Desligado"], ["Visor completo no veículo", "Ligado"]])
         self.assertEqual((said["same"], said["dragged"], said["undisturbed"]), (True, "30°", "30"), "a status answer takes nothing out of his hand")
         self.assertEqual(said["hands"], [["Vibração", "100 %"], ["Pulso sempre visível", "Ligado"], ["Só luvas", "Desligado"], ["Duas mãos nas bordas", "Desligado"], ["Cordas e escadas com as mãos", "Ligado"], ["Mostrar o lado que puxa", "Desligado"],
                                          ["Mãos adiantadas", "Desligado"], ["Relógio vibra", "Ligado"], ["Soco no B também", "Desligado"], ["Ombros mais baixos", "0 cm"],
