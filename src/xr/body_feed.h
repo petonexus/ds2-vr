@@ -168,8 +168,11 @@ public:
     void SetClimbWithBoth(bool both) { climbs_with_both_ = both; }  // hands on an edge, before the pull that climbs it
     void SetImmersiveClimbing(bool on) { hands_climb_ = on; }  // no stick on a ladder but off its top, and only its way down on a rope that he hangs from
     void SetLadderPlacement(core::LadderPlacement mode);
-    bool HeadLadderPreview() const {
-        return ladder_mode_ == core::LadderPlacement::Head && placement_.ladder() && placement_.previewing() && InWorld() && !held_ && focused_;
+    // The dot is drawn in tracking space. Its direction can differ from the current gaze.
+    std::optional<core::Quat> HeadLadderPreview() const {
+        if (!ladder_sight_ || !placement_.ladder() || !placement_.previewing() || !InWorld() || held_ || !focused_ ||
+            !head_center_.reference()) return {};
+        return core::Multiply(head_center_.reference()->orientation, ladder_sight_->Orientation());
     }
     // The panel holds the game's controls while it is open, so a head that bends its knees does not press the crouch button.
     // The head is followed all the same, and what it did meanwhile is answered once this is false again, as after a menu.
@@ -433,6 +436,7 @@ private:
     bool immersive_grenades_ = false;  // the player's choice: throw with the arm, not with the game's arc
     PlacementTriggers placement_;
     core::LadderPlacement ladder_mode_ = core::LadderPlacement::Immersive;
+    std::optional<core::LadderSight> ladder_sight_;
     core::PlantStrike plant_;
     std::uint64_t plant_landed_ = 0, plant_pressed_ = 0;  // when its stroke ended, and when the trigger went down for it
     bool plant_accepted_ = false;                          // the last word of the game on the spot

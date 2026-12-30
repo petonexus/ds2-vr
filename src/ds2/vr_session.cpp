@@ -223,7 +223,7 @@ struct VrSession::Output {
     std::optional<decima::ZiplineChoice> entry_line;
     core::PromptView entry_place; std::optional<core::PanelPlane> entry;
     std::optional<std::pair<PreviewLabel, core::PanelPlane>> project_label; std::optional<core::EdgeStrip> edge_light;
-    bool ladder_dot = false;
+    std::optional<core::Quat> ladder_dot;
     core::LeanPull lean_light;  // the side to show, if the player wants to see it
     render::Interaction entry_kind{};
     std::array<core::Tick, 2> idle_ticks{};

@@ -93,6 +93,8 @@ void LookUpFromBase() {
         head.Run(3);
         Check(core::Length(forward() - base) < .001f && core::Length(head.Aim()) < .001f,
               "looking up the ladder keeps the same base ray");
+        const auto dot = head.feed.HeadLadderPreview();
+        Check(dot && core::Length(core::Rotate(*dot, {0, 0, -1}) - base) < .001f, "the binocular dot stays on the placement ray");
     }
     head.pitch = .65f;
     head.head_yaw = .25f;
@@ -113,6 +115,7 @@ void LookUpFromBase() {
     head.Run(4);
     Check(head.feed.HeadLadderPreview() && std::abs(forward().y) < .001f && std::abs(forward().x) < .001f &&
               core::Length(head.Aim()) < .002f, "starting above the horizon uses the new level heading and origin");
+    Check(core::Rotate(*head.feed.HeadLadderPreview(), {0, 0, -1}).x < -.45f, "the dot uses the new tracking reference");
     head.hands.input.left.trigger = 0;
     head.pitch = -.2f;
     head.Run(4);

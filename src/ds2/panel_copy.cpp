@@ -140,8 +140,8 @@ void LadderWords(const core::Fit& fit, std::string& value, std::string& hint) {
         break;
     case core::LadderPlacement::Head:
         value = tr("Head aiming", "Com a cabeça");
-        hint = tr("Hold the left trigger, aim the dot with your head and pull the right trigger to place.",
-                  "Segure o gatilho esquerdo, mire o ponto com a cabeça e confirme com o direito.");
+        hint = tr("Look at the base. Hold the left trigger to lock the slope. Pull the right to place.",
+                  "Olhe para a base. Segure o gatilho esquerdo para fixar o ângulo. Confirme com o direito.");
         break;
     }
 }

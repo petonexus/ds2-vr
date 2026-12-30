@@ -11,6 +11,7 @@ namespace xr {
 void BodyFeed::SetLadderPlacement(core::LadderPlacement mode) {
     if (ladder_mode_ == mode) return;
     ladder_mode_ = mode;
+    ladder_sight_.reset();
     if (!placement_.ladder()) return;
     placement_.Interrupt();  // require fresh trigger presses, even if a menu click was still held
     ForgetPlant();
@@ -26,8 +27,12 @@ void BodyFeed::AimLadder(Step& s) {
     auto& ray = s.grips.aim_right;
     if (ladder_mode_ == core::LadderPlacement::Head) {
         ray.reset();
-        if (s.aiming_hand && focused_ && s.head.rotation && s.head.position && s.physical_keys.left_trigger > PlacementTriggers::kPressed)
-            ray = core::Pose{*s.head.rotation, *s.head.position};
+        if (!s.aiming_hand || !focused_ || !s.head.rotation || !s.head.position || !placement_.preparing(s.physical_keys.left_trigger))
+            return ladder_sight_.reset();
+        if (!placement_.holding_preview() || !ladder_sight_) ladder_sight_.emplace(*s.head.rotation);
+        else ladder_sight_->Turn(*s.head.rotation);
+        ray = core::Pose{ladder_sight_->Orientation(), *s.head.position};
+        return;
     }
     if (ray) ray = core::LevelLadderAim(*ray);
 }

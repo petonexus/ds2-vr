@@ -10,9 +10,9 @@
 
 namespace core {
 
-// One binocular target on the headset ray. Its depth is fixed, not a claim about the surface hit.
-inline PanelPlane LadderAimDot(const Pose& head) {
-    return {{head.orientation, head.position + Rotate(head.orientation, {0, 0, -2})}, .04f, .04f};
+// One binocular target on the placement ray. Its depth does not indicate the surface hit.
+inline PanelPlane LadderAimDot(const Pose& ray) {
+    return {{ray.orientation, ray.position + Rotate(ray.orientation, {0, 0, -2})}, .04f, .04f};
 }
 
 inline constexpr float kMarkAspect = 0.5f;  // width over height of its picture
