@@ -488,17 +488,14 @@ class Script(unittest.TestCase):
             return {name: name.textContent, input, value: value?.textContent};
           });
           const words = () => rows().map(row => [row.name, row.value ?? row.input.value]);
-          const comfort = words();
-          const before = rows()[1].input;
+          const comfort = words(), before = rows()[1].input;
           state.fit.settings = state.fit.settings.map(one => ({...one}));
           await refresh();
           const same = rows()[1].input === before;
-          before.value = '30';
-          before.oninput();
+          before.value = '30'; before.oninput();
           const dragged = rows()[1].value;
           await refresh();
-          const undisturbed = before.value;
-          const answer = fetch;
+          const undisturbed = before.value, answer = fetch;
           let busy = 0, together = 0;
           global.fetch = async (path, options) => {
             if (path !== '/api/fit') return answer(path, options);
@@ -513,15 +510,16 @@ class Script(unittest.TestCase):
           state.fit.settings[1].value = 60;
           await Promise.all(waits);
           element('groups').children[1].onclick();
-          const hands = words();
+          const hands = words(), ladder = rows().find(row => row.name === 'Posicionar escada').input;
+          const modes = ladder.children.map(option => [option.value, option.textContent]);
+          ladder.value = '2'; await ladder.onchange();
           const buzz = rows().find(row => row.name === 'Relógio vibra').input;
-          buzz.checked = false;
-          await buzz.onchange();
+          buzz.checked = false; await buzz.onchange();
           element('groups').children[3].onclick();
           const picture = words();
           state.fit.locked = true;
           await refresh();
-          console.log(JSON.stringify({comfort, same, dragged, undisturbed, hands, picture, together,
+          console.log(JSON.stringify({comfort, same, dragged, undisturbed, hands, modes, picture, together,
             locked: rows().every(row => row.input.disabled), note: element('fitnote').textContent,
             kept: calls.filter(call => call.path === '/api/fit').map(call => JSON.parse(call.options.body))}));""",
                              setup=f"state.fit = {{locked: false, settings: {settings}}}; state.language = 'pt-BR';")
@@ -531,10 +529,12 @@ class Script(unittest.TestCase):
         self.assertEqual((said["same"], said["dragged"], said["undisturbed"]), (True, "30°", "30"), "a status answer takes nothing out of his hand")
         self.assertEqual(said["hands"], [["Vibração", "100 %"], ["Pulso sempre visível", "Ligado"], ["Só luvas", "Desligado"], ["Duas mãos nas bordas", "Desligado"], ["Cordas e escadas com as mãos", "Ligado"], ["Mostrar o lado que puxa", "Desligado"],
                                          ["Mãos adiantadas", "Desligado"], ["Relógio vibra", "Ligado"], ["Soco no B também", "Desligado"], ["Ombros mais baixos", "0 cm"],
-                                         ["Correr com os braços", "20 %"]])
+                                         ["Correr com os braços", "20 %"], ["Posicionar escada", "0"]])
+        self.assertEqual(said["modes"], [["0", "Imersivo"], ["1", "Estabilizado"], ["2", "Com a cabeça"]])
         self.assertEqual(said["picture"][0], ["Distância das legendas", "1,75 m"])
         self.assertEqual(said["picture"][-1], ["Idioma", "1"])
-        self.assertEqual(said["kept"], [{"key": "turn_degrees", "value": 30}, {"key": "turn_degrees", "value": 60}, {"key": "watch_buzz", "value": 0}])
+        self.assertEqual(said["kept"], [{"key": "turn_degrees", "value": 30}, {"key": "turn_degrees", "value": 60},
+                                       {"key": "ladder_placement", "value": 2}, {"key": "watch_buzz", "value": 0}])
         self.assertEqual(said["together"], 1, "a change waits for the one before it")
         self.assertEqual((said["locked"], said["note"]), (True, "Com o jogo aberto, mude isso no menu de VR."))
 
