@@ -75,6 +75,46 @@ void WalkingMark() {
     Check(attempts == 3, "the next pull outside the visor is native");
 }
 
+void RepeatedCompassTick() {
+    constexpr auto stale = R"({"ok": false, "stale": true})";
+    constexpr auto tap = "0 0 0 0 16384 0 0", up = "0 0 0 0";
+    const auto before = attempts;
+    Player p(walking);
+    Raise(p, walking);
+    p.feed.SetCompassMark(Offer);
+    p.Step(walking, up);
+    p.hands.input.right.trigger = .8f;
+    p.tick -= 16;
+    p.Step(stale, up);
+    Check(attempts == before, "the duplicate does not mark or start a native pull");
+    p.Step(walking, tap);
+    Check(attempts == before + 1, "the next fresh walking report can take the same pull");
+    p.tick -= 16;
+    p.Send(stale);
+    p.Step(walking, tap);
+    for (int i = 0; i < 16; ++i) p.Send(walking);
+    Check(attempts == before + 1 && p.pad.ends_with(" 0 0 0 0"), "a duplicate neither cancels nor repeats the tap");
+
+    for (int stop = 0; stop < 4; ++stop) {
+        Player q(walking);
+        Raise(q, walking);
+        q.feed.SetCompassMark(Offer);
+        q.Step(walking, up);
+        q.hands.input.right.trigger = .8f;
+        if (stop == 0) q.hands.input.left.menu = true;
+        if (stop == 1) q.hands.pose.right.grip.tracked = false;
+        if (stop == 2) q.feed.Hold(true);
+        q.tick -= 16;
+        q.Send(stale);
+        q.hands.input.left.menu = false;
+        q.hands.pose.right.grip.tracked = true;
+        q.feed.Hold(false);
+        q.Send(stop == 3 ? aiming : walking);
+        Check(attempts == before + 1 && q.pad.find(" 16384 ") == q.pad.npos, "interrupted or occupied hands cannot defer a mark");
+        if (stop == 3) Check(q.pad.ends_with(" 204"), "a weapon on the next accepted frame gets its trigger");
+    }
+}
+
 void WalkingProtection() {
     constexpr auto cargo = R"({"ok": true, "vehicle": false, "weapon": false, "hands": ["free", "cargo"], "near": [false, false]})";
     constexpr auto tool = R"({"ok": true, "vehicle": false, "weapon": true, "builder": 5, "near": [false, false]})";
@@ -282,6 +322,7 @@ int main() {
     WalkingMark();
     WalkingProtection();
     RemappedWalkingMark();
+    RepeatedCompassTick();
     for (const auto ride : {coffin, motorcycle, truck, riding, unknown_ride}) BothDisplays(ride);
     Interruptions();
     Changes();

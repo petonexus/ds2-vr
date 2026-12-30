@@ -18,12 +18,19 @@ void BodyFeed::PressCompassMark(Step& s) {
     const bool tracked = InWorld() && !held_ && !wheel_open_ && !s.controllers.input.left.menu && s.pedal_tracked[1] &&
                          !(s.grips.paused & 2) && right.trigger >= 0 && right.trigger <= 1;
     const bool released = tracked && right.trigger <= .08f;
-    if (released) mark.holds = false;
-    const bool available = mark.offer && shows_interface() && ride_visor() == RideVisor::Hidden && !carrier_ &&
+    const bool ready = mark.offer && shows_interface() && ride_visor() == RideVisor::Hidden && !carrier_ &&
         tracked && s.pedal_tracked[0] && !s.grips.paused && !s.centred && s.same_tracking &&
-        !s.duplicate && !s.pad.keys.buttons && !s.other_buttons && s.physical_keys.left_trigger <= 20 &&
+        !s.pad.keys.buttons && !s.other_buttons && s.physical_keys.left_trigger <= 20 &&
         !right.squeeze_inactive && right.squeeze <= .2f && !sight_ && !placement_.owns_triggers() && !s.guarding &&
-        !s.strap_in_use && !s.moves && !s.reload && !s.punch && !s.cargo_attack && core::BareHands(s.arms) &&
+        !s.strap_in_use && !s.moves && !s.reload && !s.punch && !s.cargo_attack;
+    // A second XR sample in this game tick carries no new hand report. Keep the existing tap or opening, but
+    // leave the decision to the next accepted sample. A menu, lost hand or competing control still cancels it.
+    if (ready && s.duplicate) {
+        if (mark.armed || mark.holds) s.pad.keys.right_trigger = 0;
+        return;
+    }
+    if (released) mark.holds = false;
+    const bool available = ready && core::BareHands(s.arms) &&
         !core::Clung(s.arms) && !core::Hurt(s.arms) && core::CargoOffered(s.arms) == std::array{false, false};
     if (!available) mark.armed = false, mark.press = {};
     // Own even the initial travel, before it could take a strap. A refused pull cannot retry itself.
