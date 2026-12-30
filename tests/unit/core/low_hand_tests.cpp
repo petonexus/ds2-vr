@@ -114,6 +114,17 @@ void FromRest() {
         p.For(400);
         Check(p.presses == 2, "bring the hand in and reach again for the next crystal");
 
+        Walker down(ms);
+        down.walks = false;
+        down.Put(side, .43f, -.40f, .1f);
+        down.For(100);
+        for (int i = 1; i <= 10; ++i) {
+            down.Put(side, .43f, -.40f - .025f * static_cast<float>(i), .1f);
+            down.For(ms);
+        }
+        down.For(700);
+        Check(down.presses == 1 && down.ticks[side] == 1, "lowering a hand already out to the side is also a reach");
+
         Walker q(ms);
         q.walks = false;
         q.offered = false;
@@ -162,9 +173,10 @@ void Balance() {
     }
     Walker lean(11);
     lean.walks = false;
+    lean.Put(1, .22f, -.65f, .1f);
     lean.For(100);
-    for (int step = 1; step <= 20; ++step) {
-        lean.head.position.x = -.012f * static_cast<float>(step);
+    for (int step = 1; step <= 10; ++step) {
+        lean.head.position.x = -.023f * static_cast<float>(step);
         lean.For(11);
     }
     lean.For(700);
