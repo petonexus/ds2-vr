@@ -83,6 +83,8 @@ COM O LAUNCHER
 3. Conecte o visor, abra o aplicativo dele e selecione o OpenXR no Windows.
 4. Desative a geração externa de quadros para o primeiro teste, inclusive o OFXR. Veja IMAGEM abaixo.
 5. Clique uma vez em Jogar agora. Aguarde os shaders. Use Continuar com um save existente em área aberta.
+   Mesmo após a preparação inicial, pode haver uma pausa breve ao passar por uma área pela primeira vez.
+   Se a taxa de quadros continuar baixa, anote o local e as taxas do contador ao repetir o trajeto.
 
 O launcher copia e confere os saves locais antes de instalar e a cada abertura feita por ele.
 As cópias ficam em %LOCALAPPDATA%\ds2vr\backups. Uma pasta .partial indica uma cópia incompleta.
@@ -238,6 +240,11 @@ o lado. Mantenha a outra junto ao corpo. Faça uma pausa e repita o gesto para c
 Para abrir a lista de carga, comece com a mão direita vazia e aberta à frente. Leve-a para trás da cintura
 com os dedos apontados para trás e pare um instante. Escolha com o analógico direito e pegue com o
 Grip direito. Traga a mão à frente para fechar a lista.
+
+QUARTO PRIVADO
+Feche o terminal e o painel do mod para voltar à visão em profundidade. Selecione as ações no jogo.
+Quando houver uma única opção em foco para o botão, o mod pode mostrar o nome da ação junto à cama ou
+à mochila. Se várias opções dividirem o botão, use as indicações do próprio jogo.
 
 POSICIONAMENTO DA ESCADA
 Em VR, abra Ajustes → Experimental → Posicionar escada. Você pode mudar de modo durante o jogo.

@@ -83,6 +83,8 @@ WITH THE LAUNCHER
 3. Connect the headset, open its app and select its OpenXR runtime in Windows.
 4. Disable external frame generation, including OFXR, for the first test. See PICTURE below.
 5. Click Play now once. Let shaders finish. Choose Continue with an existing save in an open area.
+   You may still notice a brief pause the first time you enter an area after shader preparation.
+   If the frame rate stays low, note the location and the FPS readings on a second pass.
 
 The launcher copies and verifies local saves before installation and every time you launch the game with it.
 Backups are in %LOCALAPPDATA%\ds2vr\backups. A .partial folder indicates an incomplete copy.
@@ -237,6 +239,11 @@ open hand. Keep your other hand close to your body. Pause and repeat the reach t
 To open the cargo list, start with your right hand open and empty in front of you. Move it behind your
 waist with fingers pointing back and pause briefly. Choose with the right stick and take the item with
 right Grip. Bring your hand forward to close the list.
+
+PRIVATE ROOM
+Close the terminal and the mod panel to return to stereo. Select actions in the game.
+When a button has one clear action in focus, the mod can show its name near the bed or backpack.
+When several actions share that button, use the game's own prompts.
 
 LADDER PLACEMENT
 In VR, open Settings → Experimental → Ladder placement. You can change modes during play.
