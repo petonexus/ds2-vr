@@ -13,11 +13,13 @@
 #include "decima/private_room.h"
 #include "decima/view_source.h"
 
+namespace render { enum class Interaction; }
+
 namespace ds2 {
 
 // Centre and width on the same plane as the room marks, in tangents of the game's view.
 struct RoomCaption {
-    decima::RoomWord word;
+    render::Interaction guide;
     float x, y;
     std::uint8_t place;
     static constexpr float kWidth = .42f;
@@ -25,7 +27,7 @@ struct RoomCaption {
 };
 std::optional<RoomCaption> FindRoomCaption(const decima::RoomMarks& marks, const decima::ViewFrustum& lens) noexcept;
 std::optional<RoomCaption> ReadRoomCaption(const decima::ViewFrustum& lens) noexcept;
-void RoomCaptionShown(decima::RoomWord word) noexcept;
+void RoomCaptionShown(render::Interaction guide) noexcept;
 
 struct RoomNow {
     std::optional<std::uint8_t> shown;

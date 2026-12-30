@@ -12,6 +12,7 @@
 #include "ds2/player_fit.h"
 #include "ds2/room_ring.h"
 #include "ds2/steady_camera.h"
+#include "render/panel_ui.h"
 
 namespace {
 
@@ -33,7 +34,7 @@ void RoomCaptions() {
     Check(!read(), "no offer means no caption");
     marks.shown = 1;
     const auto bed = read();
-    Check(bed && bed->word == Word::Sleep && bed->y < 0 && bed->y > -.32f, "a low bed is readable from ahead");
+    Check(bed && bed->guide == render::Interaction::RoomSleep && bed->y < 0 && bed->y > -.32f, "a low bed is readable from ahead");
     const auto plane = bed->Plane({{}, {1, 2, -8}}, 8);
     Check(plane.pose.position.z == -8 && plane.pose.position.x == 1 && plane.pose.position.y < 2 && plane.width > 3,
           "the name sits on the marks' plane and stays below the eye line");
@@ -49,7 +50,7 @@ void RoomCaptions() {
     Check(!read(), "the wall requires native focus");
     marks.focus = 1;
     const auto pack = read();
-    Check(pack && pack->word == Word::Pack && pack->x > 0 && pack->x < .25f, "the label stays on the backpack side");
+    Check(pack && pack->guide == render::Interaction::RoomPack && pack->x > 0 && pack->x < .25f, "the label stays on the backpack side");
     marks.shown = 2;
     marks.at[1] = {307, {100.2, 51, 1. + pack->y}};
     const auto moved = read();
@@ -73,7 +74,7 @@ void RoomCaptions() {
     Check(!read(), "an unknown focused neighbour is just as ambiguous");
     marks.words[1] = Word::Sleep;
     marks.focus = 1;
-    Check(read() && read()->word == Word::Pack, "focus takes priority over a second offer");
+    Check(read() && read()->guide == render::Interaction::RoomPack, "focus takes priority over a second offer");
     marks.shown = 1;
     marks.at[0].action = -1;
     Check(!read(), "a visible label without an action is not an offer");
@@ -82,6 +83,69 @@ void RoomCaptions() {
     Check(!read(), "another choice on the same button is not the backpack");
     marks.shown = 33;
     Check(!read(), "an invalid offer count does not index the marks");
+}
+
+void BedTimes() {
+    using Word = decima::RoomWord;
+    using enum render::Interaction;
+    decima::RoomMarks marks{};
+    decima::ViewFrustum lens{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}, .2f, 1000, .1f, -.1f, -.19f, .19f, 0};
+    const auto read = [&] { return ds2::FindRoomCaption(marks, lens); };
+    marks.shown = 2;
+    marks.at[0] = {310, {-.04, 1, -.28}};
+    marks.at[1] = {308, {.04, 1, 0}};
+    marks.words[0] = Word::SleepNight;
+    marks.words[1] = Word::SleepMorning;
+    marks.named = 2;
+    const auto both = read();
+    Check(both && both->guide == RoomMorningNight && std::abs(both->x) < .001f && both->y > 0,
+          "two times share one caption above both marks, in the same vertical order");
+    std::swap(marks.words[0], marks.words[1]);
+    Check(read() && read()->guide == RoomNightMorning, "the order comes from the marks, independent of buttons and slots");
+    std::swap(marks.words[0], marks.words[1]);
+    marks.focus = 1;
+    Check(read() && read()->guide == RoomNight, "native focus on night");
+    marks.focus = 2;
+    Check(read() && read()->guide == RoomMorning, "native focus on morning");
+    marks.focus = 3;
+    Check(!read(), "two focused labels stay native");
+    marks.focus = 0;
+    marks.at[0].place[2] = -.03;
+    marks.at[1].place[2] = .25;
+    Check(read() && read()->y < 0 && read()->guide == RoomMorningNight, "looking lower leaves the row below the bed clear");
+    marks.shown = 3;
+    marks.at[2] = {308, {0, 1, -.22}};
+    Check(!read(), "two occupied rows leave both choices native");
+    marks.at[2].place[2] = 0;
+    marks.focus = 4;
+    Check(!read(), "an unrelated focused mark sharing a button blocks the bed");
+    marks.words[2] = Word::Pack;
+    Check(read() && read()->guide == RoomPack, "backpack focus still takes priority");
+    marks.focus = 0;
+    marks.words[2] = Word::SleepMorning;
+    Check(!read(), "a third bed offer is ambiguous");
+    marks.shown = 2;
+    marks.words[1] = Word::SleepNight;
+    Check(!read(), "duplicates do not imply two different times");
+    marks.words[1] = Word::Sleep;
+    Check(!read(), "a generic offer cannot supply the other time");
+    marks.words[1] = Word::None;
+    marks.named = 1;
+    Check(!read(), "a lost title cannot turn a pair into one apparent choice");
+    marks.words[1] = Word::SleepMorning;
+    marks.named = 2;
+    marks.at[1].action = 0;
+    Check(!read(), "do not present a pair if a timed mark lacks an action");
+    marks.at[1].action = 308;
+    marks.at[1].place[0] = .5;
+    Check(!read(), "a second time outside the centre cannot turn the first into a selection");
+    marks.at[1].place = {.04, 1, -.03};
+    Check(!read(), "coincident rows have no reliable order");
+    marks.shown = 1;
+    marks.named = 1;
+    Check(read() && read()->guide == RoomNight, "a single offer keeps its original time");
+    marks.shown = 0;
+    Check(!read(), "withdrawn offers disappear");
 }
 
 void Stay() {
@@ -211,11 +275,18 @@ void Elsewhere() {
     Check(ds2::FollowRoomWay(ds2::PlayerFit().On(core::FitKey::RoomEyes), {true, true}, 1000) && !*ds2::RoomFlat(), "a new player has the room in first person");
     Check(!ds2::FollowRoomWay(false, {true, true}, 1020) && !*ds2::RoomFlat(), "not wanted, the room is as it was before");
     Check(ds2::RoomReport(false, 0).find("\"known\": false, \"place\": null, \"shown\": false") != std::string::npos, "the report says so");
-    ds2::RoomCaptionShown(decima::RoomWord::Sleep);
-    ds2::RoomCaptionShown(decima::RoomWord::None);
+    using enum render::Interaction;
+    ds2::RoomCaptionShown(RoomSleep);
+    ds2::RoomCaptionShown(RoomMorningNight);
+    ds2::RoomCaptionShown(RoomNightMorning);
+    ds2::RoomCaptionShown(RoomMorning);
+    ds2::RoomCaptionShown(RoomNight);
+    ds2::RoomCaptionShown(Truck);
     const auto report = ds2::RoomReport(false, 0);
     Check(report.find("\"focus_mask\": 0, \"sleep_mask\": 0, \"pack_mask\": 0") != std::string::npos &&
-          report.find("\"sleep_frames\": 1, \"pack_frames\": 0") != std::string::npos, "offers vanish, displayed frames remain counted");
+          report.find("\"sleep_frames\": 5, \"pack_frames\": 0") != std::string::npos &&
+          report.find("\"morning_frames\": 1, \"night_frames\": 1, \"paired_frames\": 2") != std::string::npos,
+          "each displayed card counts once, with separate evidence for the pair and each single time");
     Check(ds2::TakeRoomLoss().empty() && ds2::RoomReport(false, 0).find("\"losses\": 0") != std::string::npos, "and nothing was lost there");
 }
 
@@ -233,6 +304,7 @@ void Published() {
 
 int main() {
     RoomCaptions();
+    BedTimes();
     Stay();
     SessionEnds();
     EyesOfTheBody();

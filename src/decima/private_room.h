@@ -33,7 +33,7 @@ struct RoomFields {
 };
 std::optional<RoomFields> ReadRoomFields(const RoomTables& tables) noexcept;
 
-enum class RoomWord : std::uint8_t { None, Sleep, Pack };
+enum class RoomWord : std::uint8_t { None, Sleep, Pack, SleepMorning, SleepNight };
 
 // The marks of the place: how many the game shows, how many the player looks at, and what the first of those does (EDSFunction).
 // `at` has the places in the world of the first `shown` of them, with their actions.

@@ -142,14 +142,25 @@ void PanelUi::FrameCounter(const core::FpsReading& sample, unsigned hz, unsigned
 
 void PanelUi::InteractionGuide(Interaction action) {
     using enum Interaction;
-    if (action == RoomSleep || action == RoomPack) {
-        const auto text = action == RoomSleep ? state_->T("Sleep", "Dormir") : state_->T("Customize backpack", "Personalizar a mochila");
+    if (IsRoomGuide(action)) {
+        const auto morning = state_->T("Sleep until morning", "Dormir até de manhã");
+        const auto night = state_->T("Sleep until night", "Dormir até de noite");
+        const auto first = action == RoomSleep ? state_->T("Sleep", "Dormir") :
+                           action == RoomPack ? state_->T("Customize backpack", "Personalizar a mochila") :
+                           action == RoomMorning || action == RoomMorningNight ? morning : night;
+        const auto second = action == RoomMorningNight ? night : action == RoomNightMorning ? morning : nullptr;
         state_->Passive([&](ImDrawList* list) {
             Card(list, {kRideWidth, kRideHeight}, kCyan);
-            const float width = Measure(state_->medium, kMediumSize, text).x;
-            const float size = kMediumSize * std::min(1.f, (kRideWidth - 28.f) / width);
-            const auto span = Measure(state_->medium, size, text);
-            Put(list, state_->medium, size, {(kRideWidth - span.x) * .5f, (kRideHeight - span.y) * .5f}, kText, text);
+            // Equal weight for both offers. Only the game can put one of them in focus.
+            const float width = std::max(Measure(state_->medium, kMediumSize, first).x,
+                                         second ? Measure(state_->medium, kMediumSize, second).x : 0.f);
+            const float size = std::min(second ? 34.f : kMediumSize, kMediumSize * (kRideWidth - 28.f) / width);
+            const auto line = [&](const char* text, float centre) {
+                const auto span = Measure(state_->medium, size, text);
+                Put(list, state_->medium, size, {(kRideWidth - span.x) * .5f, centre - span.y * .5f}, kText, text);
+            };
+            line(first, second ? 22.f : kRideHeight * .5f);
+            if (second) line(second, 60.f);
         }, {State::StaticView::Ride, static_cast<unsigned>(action)});
         return;
     }

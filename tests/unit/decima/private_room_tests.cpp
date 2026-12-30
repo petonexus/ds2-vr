@@ -173,6 +173,11 @@ void RoomWords() {
         return read->words[0];
     };
     Check(see("Dormir") == Word::Sleep && see("SLEEP") == Word::Sleep, "bed in Portuguese and English");
+    Check(see("Dormir até de Manhã") == Word::SleepMorning && see("Dormir até de Noite") == Word::SleepNight,
+          "the two times offered at the same bed are distinct");
+    for (const auto* title : {"Examinar Mesa", "Dormir até", "Dormir até de Manhã depois", "Não Dormir até de Noite",
+                              "Dormir até de Tarde", "Dormir hasta la mañana", "Sleep until morning"})
+        Check(see(title) == Word::None, "only the complete observed resource identifies a time of day");
     Check(see(" <b>Dormir</b> ") == Word::Sleep, "layout is not part of a name");
     Check(!decima::ReadRoomMarks(game.tables)->named, "the normal room follow does not sample text");
     Check(see("Personalizar a mochila") == Word::Pack && see("Customize Backpack") == Word::Pack, "equipment wall in both languages");
