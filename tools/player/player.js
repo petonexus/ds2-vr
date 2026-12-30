@@ -1214,8 +1214,10 @@ for (const group of ['forms','quality']) [...$(group).children].forEach((button,
 });
 function stereoDiagnosis(data) {
   const issue=data.stereo_issue;
+  const showSession=!(data.running || data.opening) || data.game_detected;
+  $('native-input').hidden=!showSession || data.last_native_input!==true;
   // Only fixed labels and bounded numbers may reach the preview and clipboard.
-  const result=issue && (!(data.running || data.opening) || data.game_detected) && stereoSummary(issue,data);
+  const result=issue && showSession && stereoSummary(issue,data);
   const text=result ? result.text : '';
   if (text===stereoText) return;
   stereoText=text;
@@ -1285,8 +1287,8 @@ function stereoSummary({phase,reason,ms,recovered},{game_detected,hz}) {
         'Fique parado e olhe com um olho de cada vez. Veja se a cena parece distorcida ou cortada.')],
     dynamic:[t('Dynamic resolution blocked stereo when the mod checked the game.',
                'A resolução dinâmica bloqueou o estéreo quando o mod verificou o jogo.'),
-      t('Turn off Dynamic Resolution Scaling in the regular game without the mod, then try VR again.',
-        'Desative a resolução dinâmica no jogo sem o mod e teste o VR de novo.')],
+      t('Restart from the Player without changing graphics settings. If this happens again, turn off Dynamic Resolution Scaling in the game without the mod.',
+        'Reabra o jogo pelo Player sem mudar os gráficos. Se o problema voltar, desative a resolução dinâmica no jogo sem o mod.')],
     pico_scale:[t('PICO was running at a non-native resolution. The mod could not safely switch to stereo.',
                   'O jogo usou PICO fora da resolução nativa. O mod não conseguiu fazer a troca para estéreo com segurança.'),
       t('Try Native AA (100%) without the mod, then restart in VR. Leave the VR render scale in the Player unchanged.',

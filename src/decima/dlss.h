@@ -149,8 +149,19 @@ bool Asked(const void* game) noexcept;
 bool CanReplacePico(const void* game, const void* expected_app = nullptr, Options expected = kPico) noexcept;
 // Verify what the fallback actually took before enabling the limit or sending a pair.
 bool PicoHeld(const OptionChange& loan) noexcept;
-// At the start of a native graphics apply on the game thread. Leave the active
-// profile alone so the game sees the method change and rebuilds its targets.
-bool PrepareNativePico(const void* game, void* applying, const fsr::Selection& player) noexcept;
+// Only the pending request is ours. The game must see the old active profile
+// when it compares the two, or it can keep the previous, smaller textures.
+class NativeInput {
+public:
+    enum class Change { None, Native, PicoQuality };
+    Change Prepare(const void* game, void* applying, const fsr::Selection& player) noexcept;
+    bool changed() const noexcept { return owner_ != nullptr; }
+    bool Applied(const void* game, const void* app) const noexcept;
+    bool Restore(const void* game, void* applying) noexcept;
+
+private:
+    std::byte* owner_ = nullptr;
+    std::array<std::int32_t, 5> original_{}, normalized_{};
+};
 
 }  // namespace decima::dlss

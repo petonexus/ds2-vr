@@ -26,6 +26,7 @@ unsigned SessionBlocks(bool generation);
 bool AskRenderSize(core::PictureSize size);
 // Full dimensions only while the game and both swapchain buffers agree with the VR request.
 std::array<std::int32_t, 2> ConfirmedRenderSize();
+bool FitsNativeInput(const std::array<std::int32_t, 4>& view, float scale);
 std::optional<PicoInput> SamplePicoInput();
 std::optional<decima::dlss::OptionChange> BorrowPicoInput(const PicoInput& sample);
 bool ConfirmPicoInput(const PicoInput& sample, const decima::dlss::OptionChange& loan);

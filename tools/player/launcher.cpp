@@ -336,7 +336,7 @@ std::string App::State(std::optional<SaveData> copied, bool confirm_install) {
         .Add("dlss", local && card_.nvidia ? Dlss(files_.game) : "").Add("hz", last.hz).Add("controllers", last.controllers)
         .Add("eye_width", last.eye_width).Add("eye_height", last.eye_height)
         .Add("drawn_width", last.drawn_width).Add("drawn_height", last.drawn_height)
-        .Add("last_pico_limit", last.pico_limit)
+        .Add("last_pico_limit", last.pico_limit).Add("last_native_input", last.native_input)
         .Add("session_recorded", last.recorded).Add("fault", notice)
         .Raw("stereo_issue", last.stereo.Json())
         .Add("fault_id", notice ? std::to_string(fault_revision_) : "")
@@ -376,7 +376,7 @@ std::string App::Action(std::string_view body, const Progress& progress) try {
         bool unavailable = false;
         const auto recording = ds2vr::RecordMode(home, false, &unavailable);
         return core::Json().Add("ok", true).Add("running", activity.running).Add("game_detected", activity.detected)
-            .Add("hz", last.hz).Raw("stereo_issue", last.stereo.Json())
+            .Add("hz", last.hz).Raw("stereo_issue", last.stereo.Json()).Add("last_native_input", last.native_input)
             .Add("opening", activity.opening).Add("launch_unavailable", activity.unavailable)
             .Add("launch_timeout", activity.timeout).Add("launch_ended", activity.ended)
             .Add("record_unavailable", unavailable).Add("record", recording != 0).Add("always", recording == 2)

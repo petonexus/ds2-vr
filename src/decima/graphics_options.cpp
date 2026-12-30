@@ -51,9 +51,11 @@ std::optional<GraphicsOptions> ApplyGraphicsOff(std::span<std::byte> options, st
         Read(options, kAntialiasing), Read(options, kUpscaleMethod), Read(options, kFrameGeneration),
         std::bit_cast<float>(Read(options, kMotionBlur)),
         std::to_integer<std::uint8_t>(options[kLensFlares]),
+        Read(options, kDynamicTarget),
     };
     if (previous.antialiasing > 6 || previous.upscale_method > 4 || previous.frame_generation > 3 ||
-        !(previous.motion_blur >= 0 && previous.motion_blur <= 100)) return {};
+        !KnownDynamicTarget(previous.dynamic_target) || !(previous.motion_blur >= 0 && previous.motion_blur <= 100)) return {};
+    Disable(options, kDynamicTarget);
     Disable(options, kAntialiasing);
     Disable(options, kUpscaleMethod);
     Disable(options, kFrameGeneration);

@@ -29,6 +29,9 @@ inline constexpr GraphicsOptionsSites kGraphicsOptionsSites{0xCFF620, 0xCFF7F0};
 inline constexpr std::uint32_t kGraphicsServiceTable = 0x32205B8;
 inline constexpr std::uint8_t kDesktopGraphicsProfile = 0;
 inline constexpr std::size_t kGraphicsOptionsBytes = 0x108;
+inline constexpr std::size_t kDynamicTarget = 0x50;
+// DS2 builds the list from the selected monitor's refresh rate.
+constexpr bool KnownDynamicTarget(std::uint32_t hz) { return !hz || (hz >= 25 && hz <= 500); }
 
 std::optional<GraphicsOptionsSites> LocateGraphicsOptions(std::span<const std::uint8_t> mapped_image,
                                                           std::string& problem);
@@ -37,10 +40,11 @@ struct GraphicsOptions {
     std::uint32_t antialiasing, upscale_method, frame_generation;
     float motion_blur;
     std::uint8_t lens_flares;
+    std::uint32_t dynamic_target = 0;
     bool operator==(const GraphicsOptions&) const = default;
 };
 
-// After a successful private load, before native startup. Returns the five original override fields.
+// After a successful private load, before native startup. Returns the original override fields.
 // The default caps shadow, object, cloud, occlusion and reflection costs while saving is suppressed.
 // Ultra Performance sets each recognised group to its selected level, even above a lower desktop setting.
 std::optional<GraphicsOptions> ApplyGraphicsOff(std::span<std::byte> options, std::uint8_t profile,

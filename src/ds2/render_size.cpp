@@ -62,7 +62,11 @@ PicoTarget RequestedPicoTarget() {
 // The VR resize and subsequent changes from the graphics menu come through here.
 // Only the game decides when to apply. A request alone never authorizes a bigger pair.
 std::uint8_t OnApplyGraphics(live::Original<decima::ApplyGraphics>& original, void* app) {
-    if (!g_asked.load().width || app != Held(g_app) || !decima::ApplyPending(app)) return original(app);
+    if (app != Held(g_app) || !decima::ApplyPending(app)) return original(app);
+    if (!g_asked.load().width) {
+        g_pico_inputs.ReturnInput(GetModuleHandleW(nullptr), app);
+        return original(app);
+    }
     const auto target = RequestedPicoTarget();
     const auto game = GetModuleHandleW(nullptr);
     const auto id = target.app == app && target.output[0] ? g_pico_inputs.Begin(game, target) : 0;
@@ -94,7 +98,7 @@ void StartRenderSize(const live::Host& host) {
     g_hooked = place && g_monitors && g_app && g_swapchain && live::Hook<OnSize>::Set(host, place);
     if (!g_hooked) host.log("render size: the game keeps the size of the desktop");
     else if (auto* apply = Find(host, decima::kApplyGraphics); !apply || !live::Hook<OnApplyGraphics>::Set(host, apply))
-        host.log("render size: PICO keeps its own input size");
+        host.log("render size: the game keeps its own upscaling and dynamic resolution on apply");
 }
 
 void StopRenderSize() {
@@ -126,6 +130,11 @@ std::array<std::int32_t, 2> ConfirmedRenderSize() {
 }
 
 void ForgetPicoInput(const PicoInput* canceled) { g_pico_inputs.Forget(canceled); }
+
+bool FitsNativeInput(const std::array<std::int32_t, 4>& view, float scale) {
+    const PicoTarget current{Held(g_app), Held(g_swapchain), ConfirmedRenderSize()};
+    return g_pico_inputs.Fits(GetModuleHandleW(nullptr), current, view, scale);
+}
 
 std::optional<PicoInput> SamplePicoInput() {
     const PicoTarget current{Held(g_app), Held(g_swapchain), ConfirmedRenderSize()};

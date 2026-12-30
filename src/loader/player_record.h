@@ -27,7 +27,7 @@ private:
     bool persistent_ = false;
     std::string module_hash_;
     unsigned marks_ = 0, hz_ = 0;
-    std::string resolution_;
+    std::string resolution_, source_;
     int controllers_ = -1;
 };
 

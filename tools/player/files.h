@@ -28,7 +28,7 @@ struct Last {
     int hz = 0, controllers = -1, control_inputs = -1;
     int eye_width = 0, eye_height = 0, drawn_width = 0, drawn_height = 0;
     int pico_limit = 0;
-    bool recorded = false;
+    bool recorded = false, native_input = false;
     core::StereoSession stereo;
 };
 

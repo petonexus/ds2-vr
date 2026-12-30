@@ -388,25 +388,88 @@ bool PicoHeld(const OptionChange& loan) noexcept {
     return loan.app && loan.active == kDlss && PicoProfile(loan.game, loan.app, loan.before, true);
 }
 
-bool PrepareNativePico(const void* game, void* applying, const fsr::Selection& player) noexcept {
-    constexpr std::size_t queued = 0x910;
+namespace {
+// Order matters only for conditional writes. Quality is observed, never changed.
+constexpr std::size_t kQueued = 0x910, kActive = 0x808;
+constexpr std::array<std::size_t, 5> kInputFields{0x8C, 0xC4, kDynamicTarget, 0x100, 0xC8};
+using Input = std::array<std::int32_t, kInputFields.size()>;
+
+std::optional<Input> ReadInput(const void* app, std::size_t at) noexcept {
+    std::array<std::byte, kGraphicsOptionsBytes> bytes{};
+    if (!Read(app, at, bytes)) return {};
+    Input input{};
+    for (std::size_t i = 0; i < input.size(); ++i) input[i] = Get<std::int32_t>(bytes, kInputFields[i]);
+    return input;
+}
+
+bool SameRequest(const void* game, std::byte* owner, const Input& expected) noexcept {
+    std::byte* app = nullptr;
+    std::uint8_t pending = 0;
+    return ReadOptions(game, app) && app == owner && Read(app, kPendingChangeAt, pending) && pending == 1 &&
+           ReadInput(app, kQueued) == expected;
+}
+
+// The menu may have queued a later request. Do not replace its entire block.
+// Roll back only our own completed writes, on the same application.
+bool ChangeRequest(const void* game, std::byte* app, const Input& from, const Input& to) noexcept {
+    Input expected = from;
+    for (std::size_t i = 0; i < from.size(); ++i) {
+        if (from[i] == to[i]) continue;
+        if (!SameRequest(game, app, expected) || !ReplaceOption(app, kQueued + kInputFields[i], from[i], to[i])) break;
+        expected[i] = to[i];
+    }
+    if (expected == to && SameRequest(game, app, to)) return true;
+    for (auto i = from.size(); i-- > 0;) {
+        if (expected[i] == from[i]) continue;
+        if (!SameRequest(game, app, expected) || !ReplaceOption(app, kQueued + kInputFields[i], expected[i], from[i])) break;
+        expected[i] = from[i];
+    }
+    return false;
+}
+}  // namespace
+
+NativeInput::Change NativeInput::Prepare(const void* game, void* applying, const fsr::Selection& player) noexcept {
     std::byte* app = nullptr;
     const void* upscaler = nullptr;
-    std::uint8_t pending = 0, has = 0;
-    std::array<std::byte, kGraphicsOptionsBytes> options{};
-    if (!applying || !player.ProtectedPlayer()) return false;
-    // FSR is selected only after the game has rebuilt native targets. At this
-    // point verify Radeon capabilities, not the FSR profile of a running pair.
+    std::uint8_t has = 0;
+    if (!applying || !player.ProtectedPlayer() || !ReadOptions(game, app) || app != applying) {
+        owner_ = nullptr;
+        return Change::None;
+    }
     if (player.route() == fsr::Route::Radeon) {
-        if (!RadeonReady(game)) return false;
-    } else if (!Read(game, kUpscaler, upscaler) || !Read(upscaler, kHasDlss, has) || has != 1) return false;
-    if (!ReadOptions(game, app) || app != applying || !Read(app, kPendingChangeAt, pending) ||
-        pending != 1 || !Read(app, queued, options)) return false;
-    // The game has already validated this pending request. Keep PICO antialiasing,
-    // the user's quality preset, and every other field of the same request.
-    if (Get<std::int32_t>(options, 0x8C) != kPico.antialiasing || Get<std::int32_t>(options, 0xC4) != kPico.upscaler ||
-        Get<std::uint32_t>(options, 0xC8) != 3 || Get<std::uint32_t>(options, 0x50) || Get<std::uint32_t>(options, 0x100)) return false;
-    return ReplaceOption(app, queued + 0xC4, kPico.upscaler, 0);
+        if (!RadeonReady(game)) return Change::None;
+    } else if (!Read(game, kUpscaler, upscaler) || !Read(upscaler, kHasDlss, has) || has != 1) return Change::None;
+    const auto request = ReadInput(app, kQueued);
+    if (!request || !SameRequest(game, app, *request)) return Change::None;
+    if (owner_ && (app != owner_ || *request != normalized_)) owner_ = nullptr;
+    const auto [aa, method, dynamic, generation, quality] = *request;
+    if (aa < 0 || aa > 6 || method < 0 || method > 4 || generation < 0 || generation > 3 ||
+        !KnownDynamicTarget(dynamic) || quality < 0 || quality > 6 || (method && aa != method + 2)) return Change::None;
+    if ((method == 1 || method == 2) && quality != 6 && (quality > 3 || (method == 1 && quality == 0)))
+        return Change::None;
+    // Preserve native Off or PICO AA. Method off with DLAA/FSR/XeAA still
+    // produces a temporal profile that cannot be used to start the pair.
+    const Input native{aa == 0 && !method ? 0 : kPicoAa.antialiasing, 0, 0, 0, quality};
+    if (native == *request || !ChangeRequest(game, app, *request, native)) return Change::None;
+    owner_ = app;
+    original_ = *request;
+    normalized_ = native;
+    return aa == kPico.antialiasing && method == kPico.upscaler && quality == 3 && !dynamic && !generation
+        ? Change::PicoQuality : Change::Native;
+}
+
+bool NativeInput::Applied(const void* game, const void* app) const noexcept {
+    std::byte* current = nullptr;
+    return owner_ && app == owner_ && ReadOptions(game, current) && current == app && ApplyIdle(app) &&
+           ReadInput(app, kActive) == normalized_ && ReadInput(app, kQueued) == normalized_ && ApplyIdle(app);
+}
+
+bool NativeInput::Restore(const void* game, void* applying) noexcept {
+    // A different app, a new request or an outstanding eye loan ends our right
+    // to undo these fields. Never schedule a write against a later menu edit.
+    auto* app = std::exchange(owner_, nullptr);
+    return app && app == applying && ReadInput(app, kActive) == normalized_ &&
+           ChangeRequest(game, app, normalized_, original_);
 }
 
 bool Asked(const void* game) noexcept {

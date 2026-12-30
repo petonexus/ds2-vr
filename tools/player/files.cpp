@@ -510,6 +510,8 @@ Last LastSession(const fs::path& home, std::string_view started) {
         value("tracked controllers ", 0, 2, last.controllers);
         value("VR: controller inputs ", 0, 65535, last.control_inputs);
         auto pixels = std::string_view(line).substr(26);
+        if (!input.eof() && pixels == "VR: stereo input native") last.native_input = true;
+        if (!input.eof() && pixels == "VR: stereo input reduced") last.native_input = false;
         constexpr std::string_view label = "eye resolution ";
         if (input.eof() || !pixels.starts_with(label)) continue;
         pixels.remove_prefix(label.size());

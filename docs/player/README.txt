@@ -354,13 +354,14 @@ The Player distinguishes first startup from a later return and reports when ster
 This works with detailed recording off. Review the text before using Copy diagnosis for AI.
 The button copies a short prompt to the clipboard. You decide whether to paste it into a chat.
 
-The game menu may still list PICO for antialiasing when the game's upscaling is off.
+Start from the Player with your usual desktop settings. In VR the mod requests a fixed input
+size and turns off the game's dynamic resolution, upscaling and frame generation. The game
+may still list PICO for antialiasing. Picture reports when stereo started from native input.
 When the mod renders both eyes with DLSS or FSR, that method replaces PICO.
 Your saved graphics settings for playing outside VR stay intact.
 
 On GeForce with DLSS, leave your VR scale in the Player at the value you want, for example 80%.
-If PICO Quality is still active with dynamic resolution and the game's frame generation off,
-the Player asks the game to turn off PICO upscaling when it applies the VR resolution.
+The mod checks the graphics request again when the game applies the VR resolution.
 Once the game prepares full-size images, the mod uses your chosen scale for DLSS.
 If the game keeps its smaller PICO buffers, the mod can still draw both eyes at up to 60% when
 their sizes are confirmed. This temporary limit does not change your saved scale.
@@ -371,9 +372,7 @@ If the picture stays flat and the Player reports a PICO issue without recovery, 
 in the game without the mod, then restart in VR.
 Leave the VR render scale in the Player unchanged.
 
-On Radeon, if PICO Quality stays active with dynamic resolution and the game's frame generation off,
-the Player tries to turn off PICO upscaling when applying the VR resolution. In this case, the mod
-starts experimental FSR at 80% only after confirming that the game renders at native resolution.
+On Radeon, experimental FSR at 80% requires the game to render at native resolution first.
 If the game keeps rendering below native resolution, the picture stays flat. The 60% limit applies only to GeForce.
 If Home says “VR stopped (AMD FSR)”, VR cannot resume in that session. Close the game completely
 and follow the check in Problems before trying VR again. A brief pause alone does not trigger this alert.
