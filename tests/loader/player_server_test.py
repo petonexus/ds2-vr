@@ -166,13 +166,17 @@ def picture_and_controls(page):
     home = page.split('id="home"', 1)[1].split('id="picture"', 1)[0]
     for item in ("R48 · Alpha 3", "Local test build", "Teste local", "Back up your saves", "cópia dos saves", "choice text", "texto das escolhas",
                  "Picture → Show FPS in VR", "Imagem → Mostrar FPS em VR",
-                 'id="menu-guide"', "launches the game in VR", "abre o jogo em VR"):
+                 'id="menu-guide"'):
         assert item in home, item
+    shaders = home.split('id="shaders"', 1)[1].split("</section>", 1)[0]
+    for hint in ('id="prepare"', "opens the game in VR", "O jogo abre em VR", "driver update", "atualização do driver",
+                 "brief pause the first time", "primeira passagem por uma área"):
+        assert hint in shaders, hint
     controller_help = home.split('id="controllers"', 1)[1].split('id="headset-help"', 1)[0]
     toggle = re.search(r'<input [^>]*id="vr-controller-compatibility"[^>]*>', controller_help)
     assert toggle and 'type="checkbox"' in toggle[0] and 'checked' in toggle[0]
     for hint in ('VR Controller Compatibility', 'Compatibilidade dos controles VR', 'On by default', 'Ativada por padrão',
-                 'restart the game', 'reabra o jogo'):
+                 'off in Alpha 2.4', 'desligada na Alpha 2.4', 'restart the game', 'reabra o jogo'):
         assert hint in controller_help, hint
     menu_help = page.split('id="menu-tip"', 1)[1].split("</div>", 1)[0]
     for hint in ("flat picture", "imagem plana", "stick centered", "analógico centralizado", "without Grip", "sem apertar o Grip"):
