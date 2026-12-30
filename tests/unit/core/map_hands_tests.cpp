@@ -37,7 +37,8 @@ struct Rig {
         if (grip[0] && *grip[0] > .6f) pad.keys.buttons |= core::kPadLeftShoulder;
         if (grip[1] && *grip[1] > .6f) pad.keys.buttons |= core::kPadRightShoulder;
         if (thumb) pad.sticks.left = {0, 20000};
-        hands.Follow(head, {MapHands::Hand{at[0], grip[0]}, MapHands::Hand{at[1], grip[1]}}, map, thumb, pad, both);
+        const auto context = map ? MapHands::Context::Map : MapHands::Context::Menu;
+        hands.Follow(head, {MapHands::Hand{at[0], grip[0]}, MapHands::Hand{at[1], grip[1]}}, context, thumb, pad, both);
         now += 10;
         return pad;
     }

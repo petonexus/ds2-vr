@@ -20,8 +20,10 @@ void BodyFeed::GrabMap(Step& s) {
     // A new centre moves the hands without a movement of theirs.
     const bool map = core::Ideas::On(core::Idea::Map) && menu_ == core::MenuStick::TerminalMap && focused_ && !held_ && !ears_.on_wheel() && head_center_.centred() == centred_;
     const bool both = core::Ideas::On(core::Idea::MapBoth);
+    using Context = core::MapHands::Context;
+    const auto context = map ? Context::Map : menu_ == core::MenuStick::Analog ? Context::World : Context::Menu;
     map_hands_.Follow(s.head.rotation && s.head.position ? std::optional(core::Pose{*s.head.rotation, *s.head.position}) : std::nullopt,
-                      {hand(0), hand(1)}, map, thumb, s.pad, both);
+                      {hand(0), hand(1)}, context, thumb, s.pad, both);
     map_two_ = map && both;
 }
 

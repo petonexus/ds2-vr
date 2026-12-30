@@ -214,6 +214,34 @@ void LostMapGrip() {
     }
 }
 
+void InterruptedTabs() {
+    for (const auto page : {core::MenuStick::List, core::MenuStick::Other, core::MenuStick::RouteMap}) {
+        for (bool left : {true, false}) {
+            Rig r(false, page);
+            auto& hand = left ? r.hands.input.left : r.hands.input.right;
+            const auto key = left ? core::kPadLeftShoulder : core::kPadRightShoulder;
+            hand.squeeze = 1;
+            r.Step();
+            Check(Buttons(r.game) == key, "a grip changes tabs on an ordinary page");
+            hand.squeeze = 0;
+            hand.squeeze_inactive = true;
+            r.Step();
+            Check(r.Still(), "lost pressure ends the press");
+            hand.squeeze_inactive = false;
+            for (float pressure : {1.f, .5f, 1.f}) {
+                hand.squeeze = pressure;
+                r.Step();
+                Check(r.Still(), "a reconnect or partial release cannot repeat the tab");
+            }
+            hand.squeeze = 0;
+            r.Step();
+            hand.squeeze = 1;
+            r.Step();
+            Check(Buttons(r.game) == key, "a real release rearms the tab");
+        }
+    }
+}
+
 void Elsewhere() {
     for (const auto page : {core::MenuStick::List, core::MenuStick::Other}) {
         Rig r(true, page);
@@ -246,6 +274,7 @@ int main() {
     SceneEar();
     InterruptedChoice();
     LostMapGrip();
+    InterruptedTabs();
     Elsewhere();
     std::puts("closed hands move the map on its page alone");
 }
