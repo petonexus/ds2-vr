@@ -206,3 +206,45 @@ class MagazinePlayer:
                   {"visible": self.place == "hand", "motion": 2, "x": self.hand[0], "y": self.hand[2], "z": self.hand[1]}]
         return {"ok": True, "available": model not in self.no_magazine and not self.fit["auto_reload"], "place": self.place, "loaded": self.loaded,
                 "reserve": self.reserve, "steps": dict(self.steps), "pieces": pieces if out else [None, None]}
+
+
+class ModelPlayer(MagazinePlayer):
+    """Trades the first long gun on a named copy and supplies three spare rounds to the selected trial model."""
+
+    def __init__(self):
+        super().__init__()
+        self.context["scene_sha256"] = "a" * 64
+        self.requests, self.lines = [], []
+        self.armed = 0
+        self.missing = self.already = None
+
+    def ask(self, *words):
+        if words == ("log", "300"):
+            return {"lines": self.lines.copy()}
+        if words[:1] == ("set",):
+            _, key, value = words
+            model = int(value)
+            self.requests.append((key, model))
+            if key == "gun.reload_trial":
+                self.armed = model
+                return {"ok": True}
+            assert key == "gun.give" and (not model or not self.drawn)
+            if model != self.missing:
+                was, self.wheel[12] = self.wheel[12], model or 158
+                state = "already" if model == self.already else "now"
+                self.lines.append(f"[{self.time}] gun.give: gun {model or 158} is carried {state}, in the place of {was}")
+                self.loaded, self.reserve = self.capacity, 3 if model and self.armed == model else 0
+            return {"ok": True}
+        reply = super().ask(*words)
+        if 39 <= self.wheel[self.slot] <= 42:
+            if words == ("gun", "slot"):
+                reply["kind"] = "pistol"
+            elif words == ("gun",):
+                reply["gun"]["kind"] = "pistol"
+        return reply
+
+    def squeeze(self, closed):
+        before = self.place
+        super().squeeze(closed)
+        if before == "hand" and self.place == "bolt" and 39 <= self.wheel[self.slot] <= 42:
+            self.place = "in"

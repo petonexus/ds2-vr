@@ -1,6 +1,11 @@
 """The hands reload a long gun with its own magazine: one falls, one goes in, the bolt is pulled, and every round is counted."""
 
+import re
+from contextlib import ExitStack
+
 from ammo_trial import AmmoTrial
+from given_gun import TRADE, drawn, last_trade, put_back, wheel_of
+from perf_measure import fit
 from stage import AimedShots, Broken, Failed
 
 HANDS = {"left": (-0.24, 1.02, -0.1, 0, 0, 0), "right": (0.1, 1.5, -0.42, 0, 90, 0)}
@@ -9,12 +14,69 @@ HIP, UNDER_THE_GUN = (-0.24, 1.02, -0.1), (0.04, 1.34, -0.42)
 BOLT, BOLT_BACK = (0.04, 1.5, -0.55), (0.04, 1.5, -0.41)  # beside the receiver, the barrel ahead
 
 
-def prove(stage, model, kind="long"):
+def prove_models(stage, models):
+    """Trade one long gun on a private copy, then restore the whole scene even if the trade back succeeds."""
+    models = tuple(models)
+    digest = stage.context.get("scene_sha256")
+    if stage.context.get("scene") != "slope-2" or not isinstance(digest, str) or not re.fullmatch("[a-fA-F0-9]{64}", digest):
+        stage.broken("the model trial requires a named slope-2 copy with a scene digest")
+    if not models or any(type(m) is not int or not 1 <= m <= 65535 for m in models) or len(set(models)) != len(models):
+        stage.broken("choose distinct nonzero weapon IDs")
+    wheel, verified, stocks = wheel_of(stage), [], []
+    stage.note(requested_models=models, verified_models=verified, model_stock=stocks)
+
+    def arm(model):
+        if stage.ask("set", "gun.reload_trial", str(model)).get("ok") is not True:
+            stage.broken(f"could not set gun.reload_trial to {model}")
+
+    kept = stage.ask("panel")["fit"]
+    with ExitStack() as cleanup:
+        for key in ("auto_reload", "magazine_on_b", "physical_reload"):
+            if kept[key]:
+                cleanup.callback(fit, stage, key, kept[key])
+                fit(stage, key, 0)
+        cleanup.callback(stage.sim, "input clear")
+        cleanup.callback(stage.head)
+        cleanup.callback(put_back, stage)
+        cleanup.callback(arm, 0)
+        for model in models:
+            arm(model)
+            stage.expect(drawn(stage, wheel, model), f"{model}: newly created gun offered on the wheel")
+            line = last_trade(stage)
+            trade = TRADE.search(line)
+            stage.expect(line != stage.context["trades"][-1] and trade and trade[1] == str(model)
+                         and trade[2] == "is carried now" and int(trade[3]) > 0, f"{model}: the game made a new gun")
+            kind = "pistol" if 39 <= model <= 42 else "long"
+            slot = wheel.current()
+            stage.expect(slot and slot.get("model") == model and slot.get("kind") == kind, f"{model}: selected as {kind}")
+            stage.hands(**HANDS)
+            stage.pause(.55)
+            mag, ammo = stage.ask("gun", "magazine"), stage.ask("gun", "ammo")
+            stocks.append({"model": model, "kind": kind, "ammo": ammo, "magazine": mag.get("available")})
+            stage.expect(mag.get("available") is True and mag.get("place") == "in" and not mag.get("drum"),
+                         f"{model}: own removable magazine attached")
+            capacity, loaded, reserve = (ammo.get(key) for key in ("capacity", "loaded", "reserve"))
+            if (ammo.get("available") is not True or ammo.get("model") != model or ammo.get("consumes_rounds") is not True
+                    or ammo.get("consumes_reserve") is not True or any(type(n) is not int for n in (capacity, loaded, reserve))
+                    or not 1 < capacity <= 1000 or loaded != capacity or reserve != 3):
+                stage.unknown(f"{model}: expected a full magazine and three finite spare rounds, got {loaded}/{capacity}, reserve {reserve}")
+            failure = prove(stage, model, kind, initial=ammo)
+            stage.expect(not failure, failure or f"{model}: fired again after B and dry reloads")
+            verified.append(model)
+
+
+def prove(stage, model, kind="long", *, initial=None):
     """Both reloads of the gun in the hand. Returns what failed, so that one gun does not hide the next."""
     failed = None
     stage.head(pitch=-38)
     try:
         proof = OwnMagazine(stage, str(model), kind)
+        stage.expect(proof.gun.weapon == model, f"{model}: the requested gun is still in hand on aim")
+        if initial is not None:
+            stage.note(**{f"ammo_{model}": proof.ammo.evidence})
+            aimed = proof.ammo.ready()
+            stage.expect(all(aimed.get(key) == initial.get(key) for key in ("instance", "feed", "capacity", "loaded", "reserve", "shots")),
+                         f"{model}: the same instance, feed and ammunition on aim")
         proof.by_button(f"m{model}")
         proof.by_running_dry(f"m{model}")
     except Failed as why:

@@ -5,7 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fake_own_magazine import MagazinePlayer
+from fake_own_magazine import MagazinePlayer, ModelPlayer
+import own_magazine_trial
 import stage as stages
 import trial
 
@@ -99,6 +100,115 @@ class OwnMagazineTrial(unittest.TestCase):
                 with self.assertRaisesRegex(stages.Broken, "stopped answering"):
                     trial.load("ownmagazine_vroff")(gun)
                 self.assertIn(f"the trigger held: {why}", "".join(gun.notes["timeline"][-6:]))
+
+
+class CreatedModels(unittest.TestCase):
+    def run_models(self, gun, models=None):
+        original = gun.fit.copy()
+        try:
+            if models is None:
+                trial.load("ownmagazine_models")(gun)
+            else:
+                own_magazine_trial.prove_models(gun, models)
+        finally:
+            self.assertEqual(gun.fit, original)
+            self.assertFalse(gun.drawn or gun.trigger or gun.aim or gun.grip or gun.armed)
+            self.assertEqual(gun.wheel[12], 158)
+            if gun.requests:
+                self.assertEqual(gun.requests[-2:], [("gun.reload_trial", 0), ("gun.give", 0)])
+                self.assertTrue(gun.context["restore_private_scene"])
+
+    def test_each_new_model_consumes_the_trial_stock_in_two_reloads(self):
+        gun = ModelPlayer()
+        self.run_models(gun)
+        models = [10, 24, 28, 39, 44]
+        self.assertEqual(gun.notes["verified_models"], models)
+        self.assertEqual(gun.requests[:-2], [(key, m) for m in models for key in ("gun.reload_trial", "gun.give")])
+        for model in models:
+            for action in ("button", "dry"):
+                steps = gun.notes[f"steps_{model}_{action}"]
+                self.assertEqual((steps["seat"], steps["rack"]), (1, int(model != 39)))
+            ammo = gun.notes[f"ammo_{model}"]
+            self.assertEqual(ammo["button"]["before"]["reserve"], 2)
+            after = ammo["dry"]["after"]
+            self.assertEqual((after["model"], after["loaded"], after["reserve"]), (model, 1, 0))
+
+    def test_no_requests_on_an_unverified_copy_or_invalid_batch(self):
+        for change, models in (({"scene": "other"}, (10,)), ({"scene_sha256": ""}, (10,)),
+                               ({"scene_sha256": "x" * 64}, (10,)), ({}, ()), ({}, (10, 10)), ({}, (10, 0))):
+            with self.subTest(change=change, models=models):
+                gun = ModelPlayer()
+                gun.context.update(change)
+                with self.assertRaises(stages.Broken):
+                    self.run_models(gun, models)
+                self.assertFalse(gun.requests)
+
+    def test_only_a_newly_created_model_with_its_own_magazine_counts(self):
+        for change in ({"missing": 28}, {"already": 28}, {"no_magazine": {28}}, {"takes_reserve": False}):
+            with self.subTest(change=change):
+                gun = ModelPlayer()
+                vars(gun).update(change)
+                with self.assertRaises((stages.Failed, stages.Unknown)):
+                    self.run_models(gun, (10, 28))
+                self.assertEqual(gun.notes["verified_models"], [] if "takes_reserve" in change else [10])
+
+    def test_wrong_type_or_ammunition_never_starts_the_first_shot(self):
+        for change in (dict(kind="long"), dict(model=42), dict(available=False), dict(consumes_reserve=False),
+                       dict(consumes_rounds=False), dict(reserve=0), dict(reserve=4), dict(reserve=3.0),
+                       dict(loaded=4), dict(capacity=1, loaded=1), dict(capacity=None)):
+            with self.subTest(change=change):
+                gun = ModelPlayer()
+                ask = gun.ask
+
+                def altered(*words):
+                    reply = ask(*words)
+                    if words == ("gun", "slot" if "kind" in change else "ammo") and gun.wheel[gun.slot] == 39:
+                        reply.update(change)
+                    return reply
+
+                gun.ask = altered
+                with self.assertRaises(stages.Unknown if "reserve" in change else (stages.Unknown, stages.Failed)):
+                    self.run_models(gun, (39,))
+                self.assertFalse(gun.shots)
+
+    def test_repeated_trade_or_instance_switch_never_fires(self):
+        for fault in ("old trade", "new instance"):
+            with self.subTest(fault=fault):
+                gun = ModelPlayer()
+                ask = gun.ask
+
+                def altered(*words):
+                    reply = ask(*words)
+                    if fault == "old trade" and words == ("log", "300"):
+                        return {"lines": ["[1] gun.give: gun 10 is carried now, in the place of 158"]}
+                    if fault == "new instance" and words == ("gun", "ammo") and gun.aim:
+                        reply["instance"] += 1
+                    return reply
+
+                gun.ask = altered
+                with self.assertRaises(stages.Failed):
+                    self.run_models(gun, (10,))
+                self.assertFalse(gun.shots)
+                self.assertFalse(gun.notes["verified_models"])
+
+    def test_arming_or_disarming_refused_still_runs_cleanup(self):
+        for value in ("24", "0"):
+            with self.subTest(value=value):
+                self.check_refusal(value)
+
+    def check_refusal(self, value):
+        gun = ModelPlayer()
+        ask = gun.ask
+
+        def refused(*words):
+            reply = ask(*words)
+            return {"ok": False} if words == ("set", "gun.reload_trial", value) else reply
+
+        gun.ask = refused
+        with self.assertRaises(stages.Broken):
+            self.run_models(gun, (24,))
+        if value == "24":
+            self.assertNotIn(("gun.give", 24), gun.requests)
 
 
 if __name__ == "__main__":
