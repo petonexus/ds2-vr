@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <numbers>
 #include <optional>
 
@@ -325,7 +326,7 @@ void Stick() {
     std::uint64_t now = 1000;
     const auto hold = [&](float x, float y, bool open, unsigned ms) {
         int rows = 0;
-        for (unsigned t = 0; t < ms; t += 11) rows += stick.Follow(now += 11, x, y, open);
+        for (unsigned t = 0; t < ms; t += 11) rows += stick.Follow(now += 11, x, y, open, true);
         return rows;
     };
     Check(!hold(0, -1, false, 500) && !stick.owns(), "without the list the stick is the game's");
@@ -347,6 +348,25 @@ void Stick() {
     Check(core::ListRow(9, 0, 3) == 2 && core::ListRow(3, 1, 0) == 0, "and follows a list that has become shorter");
 }
 
+void InterruptedStick() {
+    struct Sample { float x, y; bool available; };
+    for (const auto lost : {Sample{0, 0, false}, Sample{0, -1, false}, Sample{std::numeric_limits<float>::quiet_NaN(), 0, true},
+                            Sample{0, std::numeric_limits<float>::infinity(), true}}) {
+        core::ListStick stick;
+        Check(!stick.Follow(90, lost.x, lost.y, false, lost.available) && !stick.owns(), "a closed list takes no stick");
+        stick.Follow(100, 0, 0, true, true);
+        Check(stick.Follow(110, 0, -1, true, true) == 1, "the right stick goes down one row");
+        Check(!stick.Follow(120, lost.x, lost.y, false, lost.available) && stick.owns(), "a lost stick is not centred");
+        Check(!stick.Follow(130, 0, -1, false, true) && stick.owns(), "the last direction cannot become a crouch on return");
+        Check(!stick.Follow(140, .2f, 0, false, true) && !stick.owns(), "a valid resting stick goes back to the world");
+        stick.Follow(200, 0, 0, true, true);
+        Check(!stick.Follow(210, lost.x, lost.y, true, lost.available) && !stick.Follow(220, 0, -1, true, true),
+              "a lost direction cannot move the selection on recovery");
+        stick.Follow(230, 0, 0, true, true);
+        Check(stick.Follow(240, 0, -1, true, true) == 1, "a fresh push still selects the next row");
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -361,5 +381,6 @@ int main() {
         Neighbours(ms);
     }
     Stick();
+    InterruptedStick();
     return 0;
 }
