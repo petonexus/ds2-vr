@@ -11,6 +11,7 @@
 #include "decima/memory.h"
 #include "decima/prompt_icon.h"
 #include "ds2/find.h"
+#include "ds2/player_fit.h"
 #include "ds2/prompt_choice.h"
 #include "ds2/prompt_pictures.h"
 #include "ds2/room_ring.h"
@@ -51,12 +52,16 @@ struct Look {
     bool world = false;
     int own = 0;  // of `prompts.own`, and 0 without the controllers of the headset
     PictureStyle style;
-    int Mark() const { return int{world} | own << 1 | (own && !style.hands) << 3 | (own && style.by_place) << 4; }
+    int Mark() const {
+        return int{world} | own << 1 | (own && !style.hands) << 3 | (own && style.by_place) << 4 |
+               static_cast<int>(style.menu_button) << 5;
+    }
 };
 Look LookNow(std::uint64_t now) {
     Look look{.world = World(now)};
     if (Fresh(g_controls_at, now)) look.own = std::clamp(Number(g_own, 1), 0, 2);
     look.style = {.hands = Number(g_hands, 1) != 0, .by_place = Number(g_places, 0) != 0};
+    if (look.own) look.style.menu_button = PlayerMenuBinding();
     return look;
 }
 

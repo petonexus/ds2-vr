@@ -221,6 +221,12 @@ function vrChoices() {
   return {frames:+$('frames').value,picture:+$('forms').dataset.value,quality:+$('quality').dataset.value,
     ...scales,preferred_hz:+$('preferred-hz').value,triple:$('triple').checked,quad80:$('quad80').checked};
 }
+function setControllerChoices(data) {
+  $('vr-controller-compatibility').checked=!!data.vr_controller_compatibility;
+  const menu=$('menu-button');
+  menu.value=String(data.menu_button??0);
+  $('guide-menu-button').textContent=t('Menu button · ','Botão Menu · ')+menu.selectedOptions[0].textContent;
+}
 function setVrChoices(data) {
   $('frames').value=String(data.frames);
   scales={own_scale:data.own_scale,other_scale:data.other_scale};
@@ -518,7 +524,7 @@ function actions(data) {
   $('blocker').classList.toggle('warn',needsCheck || !!data.launch_ended || (!data.game_detected && (data.running || !data.opening)));
   $('recheck').hidden=dirty || (!needsCheck && !reason && !data.frame_warning);
   $('language').disabled=wait || dirty || !data.revision;
-  $('vr-controller-compatibility').disabled=wait || !data.revision;
+  $('vr-controller-compatibility').disabled=$('menu-button').disabled=wait || !data.revision;
   $('save').hidden=!dirty;
   $('save').disabled=wait || !data.revision;
   $('discard').hidden=!dirty;
@@ -712,7 +718,7 @@ function render(data) {
   $('runtime').textContent=data.runtime?t('OpenXR configured','OpenXR configurado'):t('Set up OpenXR','Configure o OpenXR');
   $('controllers').textContent=data.controllers<0?t('Check controller tracking in VR.','Confira o rastreio dos controles em VR.'):
     t('Controllers tracked last session · ','Controles rastreados na última sessão · ')+data.controllers+'/2';
-  $('vr-controller-compatibility').checked=!!data.vr_controller_compatibility;
+  setControllerChoices(data);
   $('fault').hidden=!data.fault;
   $('record').value=recording(data);
   $('profile').hidden=!!data.revision;
@@ -729,6 +735,7 @@ function render(data) {
 function changes() {
   const data={pt:$('language').value==='pt-BR',...vrChoices(),revision:state.revision,
     vr_controller_compatibility:$('vr-controller-compatibility').checked,
+    menu_button:+$('menu-button').value,
     ultra:$('ultra').checked,graphics:graphicsFields.map(field=>+field.value)};
   document.querySelectorAll('[data-field]').forEach(x=>data[x.dataset.field]=x.type==='checkbox'?+x.checked:+x.value);
   if ($('turn').dataset.value==='0') data.smooth_turn_dps=0;
@@ -916,7 +923,7 @@ $('language').onchange=({target})=>{
 };
 $('scale').oninput=()=>{scales[scaleKey()]=+$('scale').value;image();edit();};
 $('triple').onchange=$('quad80').onchange=$('preferred-hz').onchange=()=>{image();edit();};
-$('vr-controller-compatibility').onchange=edit;
+$('vr-controller-compatibility').onchange=$('menu-button').onchange=edit;
 $('multiplier').onchange=()=>{
   const multiplier=$('multiplier');
   if (multiplier.disabled) return;

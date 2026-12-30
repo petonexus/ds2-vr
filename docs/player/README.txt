@@ -1,13 +1,11 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2.4 · Ladder placement and VR rendering   |   A free, unofficial mod for Death Stranding 2 on Steam
+Alpha 2.5 · Menu button remapping   |   A free, unofficial mod for Death Stranding 2 on Steam
 Instruções em português no arquivo LEIA-ME.txt
 
-WHAT CHANGED IN ALPHA 2.4
-In VR, try Settings → Experimental → Ladder placement. Immersive controls remain the default.
-The mod reuses textures and releases old image views gradually, keeping your resolution and effects.
-The FPS counter is smaller and sits closer to the center of each eye, clear of the aiming point.
-Repeating a frame during a stall can no longer trigger or prolong automatic choice framing on its own.
-Stutters around BT swarms and on elevated roads remain under investigation.
+WHAT CHANGED IN ALPHA 2.5
+In Player, open Home → Headset and controllers → Menu button. Keep the left Menu button or swap it
+with the left (L3) or right (R3) stick click. Save and restart the game. The control guide and icons
+follow your selection. See MENU BUTTON for the actions that change.
 
 VRAM IN ALPHA 2
 16 GB or more   Recommended for the best experience. Flicker, visual glitches and stuttering can still occur.
@@ -192,6 +190,15 @@ Comfort uses windowed scenes, keeps the wrist visible, enables watch vibration a
 It turns off Ropes and ladders by hand so you can climb with the stick.
 Uncheck anything you want to keep, then choose Save selected changes. Cancel preview leaves all settings intact.
 
+MENU BUTTON
+In Player, open Home → Headset and controllers → Menu button. Choose Menu on the left controller (default),
+left stick click (L3) or right stick click (R3). Save and restart the game.
+In %LOCALAPPDATA%\ds2vr\fit.json, "menu_button" is 0 for Menu, 1 for L3 or 2 for R3.
+If your controller doesn't report a stick click, switch back to the default in Player.
+The original Menu button takes over the selected click. Tilting either stick still works as before.
+If your headset reserves Menu, you lose the old click action and the shortcut to take vehicles apart.
+You can still swing both arms to sprint and raise them to jump.
+
 IN THE GAME
 VR starts automatically. Use Touch controllers.
 The Guide opens in the headset the first time you play. Sit or stand as you will play and look straight ahead.
@@ -199,7 +206,7 @@ Point with your right hand and use the right trigger to choose Settings → Rece
 Wait for Recentered, then press B to close. If you change position or recentering fails, keep both controllers
 in view of the headset and reopen the panel to try again.
 To adjust your height on foot, open Settings → Comfort → Camera height.
-While walking, tap Menu on the left controller for the VR panel. Hold it for the game's menu.
+While walking, tap your chosen Menu button for the VR panel. Hold it for the game's menu.
 In the game's menus or while interacting in your room, hold Menu for a second to open the VR panel.
 During an active cutscene, the game handles Menu. Wait until the cutscene ends to open the panel.
 In menus, either stick can act as the D-pad when held beside the ear on the same side.
@@ -281,7 +288,7 @@ To use the Dev launcher, close the game and click Remove in a Player that recogn
 To return to the Player, end the Dev session and wait for cleanup before installing. Keep your settings.
 
 UPDATING
-This Player recognizes Alpha 2 (dbcf53d), 2.1 (cc4c1e4), 2.2 (28da782), 2.3 (ee74ae8),
+This Player recognizes Alpha 2 (dbcf53d), 2.1 (cc4c1e4), 2.2 (28da782), 2.3 (ee74ae8), 2.4 (4ba4ac5),
 the Alpha 2 preview (35e6e73) and the earlier Alpha 2.4 candidate (e9c15dd).
 Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.

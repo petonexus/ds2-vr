@@ -10,6 +10,7 @@
 namespace ds2 {
 
 core::Fit PlayerFit();  // the standard fit until the panel has set one
+core::MenuButton PlayerMenuBinding() noexcept;  // also read when the game lays out a button prompt
 void SetPlayerFit(const core::Fit& fit);
 // The render scale is kept twice: the mod's own frames have one of their own. A session says which it draws at before it makes the
 // panel, so another kind of frames, or none after a failure, brings back the usual one.

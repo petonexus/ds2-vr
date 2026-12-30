@@ -43,7 +43,7 @@ Card DisplayCard();
 std::string Dlss(const fs::path& game);
 std::string_view Asset(int id);
 std::string Page(std::string_view key, core::UiLanguage language = core::UiLanguage::English);
-std::string Controls(core::UiLanguage language);
+std::string Controls(const core::Fit& fit);
 
 class App {
 public:

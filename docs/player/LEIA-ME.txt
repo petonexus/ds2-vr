@@ -1,14 +1,11 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2.4 · Escadas e renderização em VR   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
+Alpha 2.5 · Remapeamento do botão Menu   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
 English instructions in README.txt
 
-NOVIDADES DA ALPHA 2.4
-No visor, experimente Ajustes → Experimental → Posicionar escada. O modo Imersivo continua como padrão.
-O mod reaproveita texturas e libera aos poucos os recursos de imagens antigas.
-A resolução e os efeitos escolhidos permanecem iguais.
-O contador de FPS ficou menor e mais perto do centro da imagem de cada olho, sem cobrir a mira.
-Repetir um quadro durante uma travada já não basta para iniciar ou prolongar o reenquadramento das escolhas.
-As travadas perto dos enxames de EPs e em estradas suspensas continuam em investigação.
+NOVIDADES DA ALPHA 2.5
+No Player, abra Início → Visor e controles → Botão Menu. Mantenha o Menu esquerdo ou troque sua
+função com o clique do analógico esquerdo (L3) ou direito (R3). Salve e reabra o jogo. O guia e os
+ícones acompanham sua escolha. Veja quais ações mudam na seção BOTÃO MENU.
 
 VRAM NA ALPHA 2
 16 GB ou mais   Faixa recomendada. Mesmo assim, o jogo pode engasgar e a imagem pode piscar ou apresentar falhas.
@@ -193,6 +190,15 @@ Conforto inclui cenas em janela, pulso visível, vibração do relógio e tutori
 Também desativa Cordas e escadas com as mãos para você subir com o analógico.
 Desmarque o que quiser manter e escolha Salvar mudanças marcadas. Cancelar prévia conserva todos os ajustes.
 
+BOTÃO MENU
+No Player, abra Início → Visor e controles → Botão Menu. Escolha Menu no controle esquerdo (padrão),
+clique no analógico esquerdo (L3) ou clique no analógico direito (R3). Salve e reabra o jogo.
+Em %LOCALAPPDATA%\ds2vr\fit.json, "menu_button" vale 0 para Menu, 1 para L3 ou 2 para R3.
+Se o controle não reconhecer o clique do analógico, volte à opção padrão no Player.
+O botão Menu original assume a função do clique escolhido. Os movimentos dos analógicos continuam iguais.
+Se o visor reservar o botão Menu, você perde a função anterior do clique e o atalho para desmontar veículos.
+Você ainda pode balançar os dois braços para correr e levantá-los para pular.
+
 NO JOGO
 O VR liga sozinho. Use controles Touch.
 O Guia abre no visor na primeira partida. Sente-se ou fique de pé como vai jogar e olhe em frente.
@@ -200,7 +206,7 @@ Aponte com a mão direita e use o gatilho direito para escolher Ajustes → Cent
 Aguarde Centralizado e feche com B. Se mudar de posição ou se a centralização falhar, mantenha os dois
 controles à vista do visor, reabra o painel e tente de novo.
 Para ajustar a altura a pé, abra Ajustes → Conforto → Altura da câmera.
-Enquanto anda, toque em Menu no controle esquerdo para abrir o painel. Segure para abrir o menu do jogo.
+Enquanto anda, toque no botão Menu escolhido para abrir o painel. Segure para abrir o menu do jogo.
 Nos menus do jogo ou ao interagir no quarto, segure Menu por um segundo para abrir o painel do mod.
 Durante uma cena ativa, o próprio jogo recebe o botão. Espere a cena terminar para abrir o painel.
 Nos menus, o analógico junto à orelha vira o direcional. Use a mão e o ouvido do mesmo lado.
@@ -283,7 +289,7 @@ Para usar a versão Dev, feche o jogo e clique em Remover em um Player que recon
 Para voltar ao Player, encerre a sessão Dev e aguarde a limpeza antes de instalar. Guarde seus ajustes.
 
 ATUALIZAÇÃO
-Este Player reconhece a Alpha 2 (dbcf53d), a 2.1 (cc4c1e4), a 2.2 (28da782), a 2.3 (ee74ae8),
+Este Player reconhece a Alpha 2 (dbcf53d), a 2.1 (cc4c1e4), a 2.2 (28da782), a 2.3 (ee74ae8), a 2.4 (4ba4ac5),
 a prévia da Alpha 2 (35e6e73) e a primeira candidata da Alpha 2.4 (e9c15dd).
 Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
 Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.

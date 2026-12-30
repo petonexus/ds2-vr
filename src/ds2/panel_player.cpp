@@ -244,7 +244,7 @@ void Panel::PlayerRows() {
     view_.groups = {{tr("Picture", "Imagem"), render::PanelSign::Picture}, {tr("Comfort", "Conforto"), render::PanelSign::View},
                     {tr("Advanced", "Avançado"), render::PanelSign::Gear}, {tr("Report", "Relatório"), render::PanelSign::New},
                     {tr("Frame stats", "Desempenho"), render::PanelSign::Compare}, {"Experimental", render::PanelSign::Flask}};
-    for (const auto& row : GuideWords(language))
+    for (const auto& row : GuideWords(language, fit_.MenuBinding()))
         view_.guide.push_back({std::string(row.control), std::string(row.world), std::string(row.menu)});
     const auto& options = fit_.Player();
     auto& rows = view_.settings;

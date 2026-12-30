@@ -5,6 +5,7 @@
 #include <optional>
 
 #include "core/control_art.h"
+#include "core/fit.h"
 
 namespace ds2 {
 
@@ -17,6 +18,7 @@ struct AskedButton {
 struct PictureStyle {
     bool hands = true;      // the gesture beside the button, where there is one
     bool by_place = false;  // a button by its place on the controller, not by its letter
+    core::MenuButton menu_button = core::MenuButton::LeftMenu;
 };
 
 // Nothing for a button that this does not know: the game's own picture stays.

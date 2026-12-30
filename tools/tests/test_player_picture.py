@@ -63,6 +63,26 @@ class Picture(unittest.TestCase):
                                 capture_output=True, encoding="utf-8", timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_menu_button_keeps_saved_guide_until_save_and_survives_picture_changes(self):
+        self.page("""
+          const menu=$('menu-button');
+          ['Left Menu','L3','R3'].forEach((name,index)=>menu.add(new Option(name,String(index))));
+          setControllerChoices({...state,menu_button:2});
+          assert.equal(changes().menu_button,2);
+          assert.match($('guide-menu-button').textContent,/R3/);
+          change('menu-button',1);
+          assert.ok(dirty);
+          ultra(true);
+          $('ultra-reset').onclick();
+          assert.equal(changes().menu_button,1);
+          assert.match($('guide-menu-button').textContent,/R3/);
+          setControllerChoices({...state,menu_button:1});
+          assert.match($('guide-menu-button').textContent,/L3/);
+          setControllerChoices(state);
+          assert.equal(changes().menu_button,0);
+          assert.match($('guide-menu-button').textContent,/Left Menu/);
+        """)
+
     def test_controller_compatibility_survives_picture_changes(self):
         self.page("""
           const toggle=$('vr-controller-compatibility'), before=changes();

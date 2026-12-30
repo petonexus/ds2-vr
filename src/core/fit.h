@@ -37,6 +37,9 @@ inline constexpr bool kScenesInDepth = true;
 const FitRange& RangeOf(FitKey key);
 bool IsChoice(FitKey key);  // on or off, with no number to show
 
+// Persisted in fit.json. A stick choice exchanges that click with the left controller's Menu button.
+enum class MenuButton { LeftMenu = 0, LeftStick = 1, RightStick = 2 };
+
 // Only a player profile carries these choices. Indices follow the menu, independently of the developer commands.
 struct PlayerOptions {
     int quality = 2;    // Light, Medium, Detail, Maximum
@@ -49,6 +52,7 @@ struct PlayerOptions {
     bool quad80 = false;
     bool ultra = false;
     bool vr_controller_compatibility = false;
+    MenuButton menu_button = MenuButton::LeftMenu;
     // Texture, clouds, terrain, shadows, objects, reflections, occlusion, translucency.
     std::array<int, 8> graphics{};  // 0 low, 1 medium, 2 high. Kept when Ultra is off.
     std::string GraphicsJson() const;
@@ -75,6 +79,7 @@ public:
     UiLanguage language() const { return language_; }
     void SetLanguage(UiLanguage language) { language_ = language; }
     PlayerOptions& Player();
+    MenuButton MenuBinding() const { return player_ ? player_->menu_button : MenuButton::LeftMenu; }
     int WheelTutorial() const { return player_ ? player_->wheel_tutorial : core::WheelTutorial::kDone; }
     bool GuideClosed() const { return player_ && player_->guided; }
     // As the panel shows it: the number with its decimals, then the unit, such as "45°", "1.75 m" and "100 %", or a word.

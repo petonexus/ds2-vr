@@ -4,6 +4,7 @@
 
 #include "core/hand_grab.h"
 #include "panel_bench.h"
+#include "xr/pad_sample.h"
 
 namespace {
 
@@ -131,6 +132,48 @@ void Through() {
     }
 }
 
+void StickMenu() {
+    for (const auto binding : {core::MenuButton::LeftStick, core::MenuButton::RightStick}) {
+        const bool left = binding == core::MenuButton::LeftStick;
+        for (const bool world : {true, false}) {
+            Bench bench(false);
+            Write(bench.folder / "fit.json", left ? R"({"menu_button":1})" : R"({"menu_button":2})");
+            bench.Start();
+            bench.world = world;
+            auto& hand = bench.hands.input[left ? xr::Hand::Left : xr::Hand::Right];
+            // The runtime may not offer Menu at all. R3 also works with the left controller asleep.
+            bench.hands.input.left.menu_inactive = true;
+            bench.hands.input.left.active = left;
+            bool start = false;
+            bench.each = [&] {
+                const auto buttons = xr::PadKeysFromFrame(bench.game).buttons;
+                Check(!(buttons & (core::kPadLeftStick | core::kPadRightStick)), "Menu never also presses a stick");
+                start |= (buttons & core::kPadStart) != 0;
+            };
+            const auto press = [&](bool hold) {
+                hand.stick_click = true;
+                bench.Frames(hold ? 105 : 8);
+                hand.stick_click = false;
+                bench.Frames(4);
+            };
+            hand.stick_click = true;
+            bench.Frames(5);
+            hand.stick_click = false;
+            hand.click_inactive = true;
+            bench.Frames(15);
+            hand.click_inactive = false;
+            press(true);  // the device returned with the old click still down
+            Check(!bench.open && !start, "losing a held click cannot turn it into a tap or a new hold");
+            press(!world);
+            Check(bench.open && !start, "tap on foot or hold in a game menu opens only the panel");
+            press(false);
+            Check(!bench.open && !start, "the same stick closes the panel without leaking an action");
+            press(world);
+            Check(!bench.open && start, "hold on foot or tap in a game menu gives the game Start");
+        }
+    }
+}
+
 // Another window of the headset takes the controllers, or one of them goes, with the menu button held: nobody let it go.
 void Lost() {
     for (const bool focus : {true, false}) {
@@ -158,6 +201,7 @@ int main() {
     ByTrigger();
     Keeping();
     Through();
+    StickMenu();
     Lost();
     std::puts("panel_trigger: all passed");
 }

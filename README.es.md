@@ -2,7 +2,9 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · **Español** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Alpha 2.4**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
+**Alpha 2.5**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
+
+En el Player, abre **Home → Headset and controllers → Menu button** para intercambiar la función de Menu con la pulsación del stick izquierdo (L3) o derecho (R3). Guarda y reinicia el juego. El botón Menu del mando izquierdo sigue siendo la opción predeterminada.
 
 En el visor, abre **Settings → Experimental → Ladder placement** para probar **Stabilized** o **Head aiming**. **Immersive** sigue siendo el modo predeterminado. Esta opción solo cambia la colocación de las escaleras.
 

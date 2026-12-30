@@ -1,5 +1,6 @@
 #pragma once
 
+#include <span>
 #include <string>
 #include <vector>
 
@@ -13,13 +14,14 @@ namespace ds2 {
 struct FitCopy { std::string_view label, hint; };
 FitCopy FitWords(core::FitKey key, core::UiLanguage language);
 void LadderWords(const core::Fit& fit, std::string& value, std::string& hint);
-std::vector<core::ControlRow> GuideWords(core::UiLanguage language);
+std::vector<core::ControlRow> GuideWords(core::UiLanguage language, core::MenuButton binding = core::MenuButton::LeftMenu);
 FitCopy FormWords(PictureForm form, core::UiLanguage language);
 constexpr const char* EyeBuildWarning(core::UiLanguage language) {
     return core::UiText(language, "One Eye failed. 2 views raise GPU load.", "One Eye falhou. 2 vistas exigem mais da GPU.");
 }
 std::string RenderSize(const PictureNow& now, core::UiLanguage language);
 FitCopy IdeaWords(core::Idea idea, core::UiLanguage language);
-core::ControlRow ControlWords(const core::ControlRow& row, core::UiLanguage language);
+core::ControlRow ControlWords(const core::ControlRow& row, core::UiLanguage language, core::MenuButton binding = core::MenuButton::LeftMenu);
+std::span<const std::string_view> ControlPictures(std::string_view control, core::MenuButton binding);
 
 }  // namespace ds2
