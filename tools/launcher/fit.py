@@ -31,7 +31,7 @@ SETTINGS = [dict(zip(("key", "group", "least", "most", "step", "standard", "deci
     ("smooth_turn_dps", COMFORT, 0, 180, 15, 0, 0, "°/s", "Smooth turn", "Speed at full tilt. Set to zero for snap turns."),
     ("truck_seat_cm", COMFORT, -30, 30, 1, -11, 0, "cm", "Truck seat", "Adjust your eye height in the truck"),
     ("board_height_cm", COMFORT, -20, 20, 1, 0, 0, "cm", "Board height", "Adjust your eye height on the board"),
-    ("auto_reload", GEAR, 0, 1, 1, 0, 0, "", "Automatic reload", "When off, load a magazine from your hip and pull the bolt."),
+    ("auto_reload", GEAR, 0, 1, 1, 0, 0, "", "Automatic reload", "When off, take a magazine from your hip and insert it. Pull the bolt on the rifle."),
     ("immersive_grenades", GEAR, 0, 1, 1, 0, 0, "", "Immersive grenades",
      "Grip to aim, trigger to throw. When on, swing and release Grip."),
     ("wrist_always", HANDS, 0, 1, 1, 1, 0, "", "Wrist always shown", "When off, look at your wrist to see the display."),
