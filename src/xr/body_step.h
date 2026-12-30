@@ -62,6 +62,7 @@ struct BodyFeed::Step {
     int leaving = 0;
     bool defer = false, triggers = false, changed_stick = false, raw_vehicle_stick = false;
     bool cab_hand = false, cab_controls = false, bar_hands = false, bar_controls = false, aiming_hand = false;
+    bool board_controls = false;
 
     // The reply of the arms.
     std::string arms{};

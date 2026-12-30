@@ -261,6 +261,7 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
     spare_ = {};
     reload_confirmed_ = bolt_answer_ = {};
     if (std::exchange(skip_calibration_frame_, false)) {
+        board_lean_.Interrupt();
         requests_ = 0;
         return false;
     }
@@ -327,6 +328,8 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
     s.before = stance_.degrees();
     s.repeated = s.now == last_;
     s.centred = head_center_.centred() != centred_;
+    if (s.centred) board_lean_ = {};
+    s.board_controls = allow_turn && bound(s.controllers.input.left) && s.physical[0] && !s.grips.paused;
     s.bound = s.thumb.active && s.grips.grips[1] && !s.thumb.stick_inactive && !s.thumb.stick_click &&
               std::isfinite(s.thumb.stick_x) && std::isfinite(s.thumb.stick_y) && !s.controllers.input.left.menu;
     if (focused_ && s.bound) {
@@ -579,6 +582,7 @@ void BodyFeed::End() {
     throttle_ = {};
     truck_ = motorcycle_ = board_ = false;
     board_jump_ = {}; board_boost_ = {}; turbo_word_.reset();
+    board_lean_ = {};
     ears_ = {}; chord_ = {}; map_hands_ = {};
     moves_ = {}; deeds_ = {}; b_at_.reset(); carried_ = {}; use_offer_ = core::UseOffer::None; collects_ = ride_piece_ = false; prompts_.reset();
     screen_touch_ = {}; flat_screen_ = false;

@@ -56,6 +56,13 @@ void BodyFeed::JumpBoard(Step& s) {
     if (board_boost_.Follow(s.located, eyes ? std::optional(eyes->y) : std::nullopt, s.pad.keys.right_trigger > 30,
                             (s.physical_keys.buttons & core::kPadLeftStick) != 0, turbo_word_, rides, his))
         s.pad.keys.buttons |= core::kPadLeftStick, Did(core::Taken::Board, "Turbo");
+    if (!lean_enabled_) return;
+    const auto& rotation = s.eyes_before_turn.rotation;
+    if (s.reported_vehicle && !board_) board_lean_ = {};
+    // A missing action can keep the ride alive for turbo. Only a current board report can add steering.
+    else if (!rides || !his || (!s.reported_vehicle && !s.duplicate) || !s.board_controls || !eyes || !rotation || pad_.id.empty() ||
+             board_boost_.crouches() || (s.pad.keys.buttons & core::kPadA)) board_lean_.Interrupt();
+    else board_lean_.Drive(s.located, {*rotation, *eyes}, s.pad.sticks.left, s.duplicate);
 }
 
 void BodyFeed::PressRide(Step& s) {
