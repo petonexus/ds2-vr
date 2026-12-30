@@ -9,13 +9,14 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import ntpath
 import os
 import re
 import stat
 import sys
 import tempfile
 import uuid
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 CHUNK = 1 << 20
 REPARSE = 0x400  # FILE_ATTRIBUTE_REPARSE_POINT: symbolic links, junctions, cloud placeholders
@@ -104,18 +105,46 @@ def resolve(store, name):
     return name
 
 
+def sound_path(rel):
+    for part in rel.split("/"):
+        reserved = ntpath.isreserved(part) if hasattr(ntpath, "isreserved") else PureWindowsPath(part).is_reserved()
+        if not part or reserved or part.endswith((".", " ")) or any(c in '\\:*?"<>|' or ord(c) < 32 for c in part):
+            return False
+    return True
+
+
 def sound(entry):
-    parts = entry["path"].split("/")
-    return (all(part not in ("", ".", "..") and not set(part) & set('\\:*?"<>|') for part in parts)
-            and SHA.fullmatch(entry["sha256"]) and type(entry["size"]) is int and type(entry["mtime_ns"]) is int)
+    return (sound_path(entry["path"]) and SHA.fullmatch(entry["sha256"]) and
+            type(entry["size"]) is int and entry["size"] >= 0 and type(entry["mtime_ns"]) is int)
+
+
+def check_manifest(manifest):
+    """Require a single restorable tree before trusting a plan or moving any files."""
+    files, dirs = manifest["files"], manifest["dirs"]
+    if type(manifest["format"]) is not int or manifest["format"] != 1:
+        raise ValueError("unknown backup format")
+    if not isinstance(files, list) or not files or not isinstance(dirs, list):
+        raise ValueError("expected a nonempty file list and a directory list")
+    if not all(map(sound_path, dirs)) or not all(map(sound, files)):
+        raise ValueError("an entry has an invalid name or a malformed field")
+    folders, seen, sizes = set(dirs), set(), {}
+    for rel in [*dirs, *(entry["path"] for entry in files)]:
+        if "/" in rel and rel.rpartition("/")[0] not in folders:
+            raise ValueError(f"missing parent: {rel!r}")
+        key = os.path.normcase(rel)
+        if key in seen:
+            raise ValueError(f"duplicate path: {rel!r}")
+        seen.add(key)
+    for entry in files:
+        sha, size = entry["sha256"], entry["size"]
+        if sizes.setdefault(sha, size) != size:
+            raise ValueError(f"conflicting sizes: {entry['path']!r}")
 
 
 def load(store, name):
     try:
         manifest = json.loads((Path(store) / "manifests" / f"{name}.json").read_text(encoding="utf-8"))
-        folders = [{"path": rel, "sha256": "0" * 64, "size": 0, "mtime_ns": 0} for rel in manifest["dirs"]]
-        if not manifest["files"] or not all(sound(entry) for entry in manifest["files"] + folders):
-            raise ValueError("an entry has an unsafe path or a malformed field")
+        check_manifest(manifest)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         raise Failed(f"backup {name} cannot be read: {error}") from error
     return manifest
@@ -203,6 +232,10 @@ def backup(source, store, running):
         when += dt.timedelta(microseconds=1)
     manifest = {"format": 1, "created": when.isoformat(timespec="seconds"), "source": str(source),
                 "dirs": sorted(folders), "files": entries}
+    try:
+        check_manifest(manifest)
+    except ValueError as error:
+        raise Failed(f"cannot record a restorable backup: {error}") from error
     write_atomic(path, json.dumps(manifest, indent=1))
     return path.name[:-5], manifest, sum(new for _, new in results), sum(e["size"] for e, new in results if new)
 

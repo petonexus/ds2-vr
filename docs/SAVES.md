@@ -39,7 +39,7 @@ python tools/vrdev.py saves list
 python tools/vrdev.py saves verify
 ```
 
-`verify` checks the latest backup by default. Use `python tools/vrdev.py saves verify NAME` to check a specific entry from `saves list`. Verification compares stored file sizes and hashes against the manifest. You still need to check that you chose the right profile and date.
+`verify` checks the latest backup by default. Use `python tools/vrdev.py saves verify NAME` to check a specific entry from `saves list`. Verification compares stored file sizes and hashes against the manifest. Both verification and restore reject empty file lists, missing parent folders, duplicate paths and conflicting sizes for the same stored file. You still need to check that you chose the right profile and date.
 
 ## Restoring into a separate folder
 

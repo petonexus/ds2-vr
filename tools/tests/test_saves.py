@@ -622,6 +622,35 @@ class Saves(unittest.TestCase):
             saves.restore(name, target, self.store, CLOSED)
         self.assertEqual(before, snapshot(target))
 
+    def test_an_inconsistent_manifest_stops_before_the_destination_changes(self):
+        name, manifest, *_ = self.backup()
+        path = self.store / "manifests" / f"{name}.json"
+        files, dirs = manifest["files"], manifest["dirs"]
+        # profile.dat and copy.dat share a single object. Both declarations must agree with it.
+        wrong = [dict(e, size=e["size"] + 1) if e["path"] == "profile.dat" else e for e in files]
+        for label, change in (
+            ("unknown format", dict(format=2)),
+            ("directory string", dict(dirs="")),
+            ("missing parent", dict(dirs=[d for d in dirs if d != "slot one"])),
+            ("duplicate path", dict(files=files + [files[0]])),
+            ("duplicate folder", dict(dirs=dirs + [dirs[0]])),
+            ("file and folder", dict(dirs=dirs + ["copy.dat"])),
+            ("conflicting sizes", dict(files=wrong)),
+            ("invalid name", dict(dirs=dirs + ["slot one/invalid\0folder"])),
+            ("reserved name", dict(dirs=dirs + ["COM1"])),
+            ("trailing spaces", dict(dirs=dirs + ["slot one "])),
+            ("trailing dots", dict(dirs=dirs + ["slot one."])),
+        ):
+            with self.subTest(label=label):
+                target = self.dir / label
+                self.write(target, "precious.dat", b"latest")
+                expected = snapshot(target)
+                path.write_text(json.dumps(dict(manifest, **change)), encoding="utf-8")
+                self.assertEqual(self.cli("verify", name)[0], 1)
+                self.assertEqual(self.cli("restore", name, str(target))[0], 1)
+                self.assertEqual(snapshot(target), expected)
+                self.assertEqual(saves.names(self.store), [name])
+
     def test_a_manifest_that_names_a_path_outside_the_target_is_refused(self):
         name = self.backup()[0]
         path = self.store / "manifests" / f"{name}.json"
