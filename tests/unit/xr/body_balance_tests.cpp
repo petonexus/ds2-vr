@@ -43,10 +43,30 @@ void GiveWay() {
     Check(p.triggers == std::pair{0, 0}, "a fresh weapon reply must never receive the brace");
 }
 
+void CargoOffered() {
+    for (const bool spread : {false, true}) {
+        Rig p;
+        p.c.input.left.stick_y = 1;
+        for (std::size_t i = 0; i < 2; ++i) p.Put(i, spread ? .56f : .16f, -.26f, .03f);
+        p.Run(250);
+        if (spread) Check(p.feed.arms_open(), "already steady before a cargo offer");
+        else p.Close(0, 1), p.Close(1, 1);
+        p.feed.TakeTicks();
+        p.more += R"(, "offered": [false, true])";
+        p.Frame1();
+        const auto ticks = p.feed.TakeTicks();
+        Check(!ticks.left.Any() && !ticks.right.Any(), "no strap confirmation as cargo is offered");
+        Check(p.triggers == std::pair{0, 0}, "the prompt precedes proximity and takes priority on its first frame");
+        p.Run(300);
+        Check(!p.feed.arms_open() && p.triggers == std::pair{0, 0} && !p.all, "the hands stay free while the prompt is up");
+    }
+}
+
 }  // namespace
 
 int main() {
     WidePull();
     GiveWay();
+    CargoOffered();
     std::puts("body balance: ok");
 }

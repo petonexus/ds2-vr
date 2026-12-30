@@ -652,13 +652,14 @@ void BraceInStride() {
         }
         r.For(120);
         Check(r.body.arms_open() == spread, "only spread arms request support without grips");
+        r.game.firearm = R"(, "hands": ["strap", "strap"], "backpack": true)";
         for (unsigned t = 0; t < 1600; t += ms) {
             r.Step();
             Check(Triggers(r.game) == std::pair{255, 255}, "both ways brace on every stride before any warning");
         }
         const auto kept = r.body.TakeTicks();
         Check(!kept.left.Any() && !kept.right.Any(), "no pulsing while holding on");
-        Check(r.running == run && !r.all, "bracing neither toggles the run nor jumps, strikes or removes the pack");
+        Check(r.running == run && r.body.arms_run() == run && !r.all, "bracing neither toggles the run nor jumps, strikes or removes the pack");
         r.game.nearby = "[true, false]";
         r.Step();
         Check(Triggers(r.game) == std::pair{0, 0}, "nearby cargo takes priority on that very frame");
@@ -668,6 +669,21 @@ void BraceInStride() {
         r.For(100);
         Check(!r.body.arms_open() && Triggers(r.game) == std::pair{0, 0}, "lowering the hands releases the brace");
     }
+}
+
+void LetGoOutOfSight() {
+    Rig r(kPack);
+    r.Walk(1);
+    r.swings = true;
+    r.For(1500);
+    r.place = [](std::size_t i) { return core::Vec3{i ? .16f : -.16f, -.39f, -.03f}; };
+    r.hands.input.left.squeeze = r.hands.input.right.squeeze = 1;
+    r.For(900);
+    Check(r.running && r.body.arms_run() && Triggers(r.game) == std::pair{255, 255}, "braced in a run");
+    r.lost[1] = true;
+    r.hands.input.right.squeeze = 0;
+    r.For(500);
+    Check(!r.running && Triggers(r.game) == std::pair{0, 0}, "an unseen hand letting go cannot keep the run or both triggers");
 }
 
 // His own run, jump and run again. The wind-up before the throw is no end of the run, and neither is the landing.
@@ -762,6 +778,7 @@ void OverAJump() {
 
 int main() {
     BraceInStride();
+    LetGoOutOfSight();
     Runs();
     OverAJump();
     OnlyWithTheStick();
