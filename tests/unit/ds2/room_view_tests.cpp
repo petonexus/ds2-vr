@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "ds2/player_fit.h"
+#include "ds2/room_action.h"
 #include "ds2/room_ring.h"
 #include "ds2/smooth_projection.h"
 #include "ds2/steady_camera.h"
@@ -322,6 +323,90 @@ bool At(const decima::ViewFrustum& view, double x, double y, double z, double wi
     return std::hypot(view.position[0] - x, view.position[1] - y, view.position[2] - z) < within;
 }
 
+void AtTheTable() {
+    static constexpr decima::BodyFrame body{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+    decima::RoomFields place{1, 1, 3, true, false};
+    ds2::RoomAction action;
+    const auto at = [&](std::uint64_t now, std::optional<decima::BodyFrame> pose = body) {
+        return action.Follow(place, std::uint8_t{1}, &body, pose, now);
+    };
+    const auto start = [&] {
+        place.chosen = false;
+        Check(!at(1000), "the commands still own an unchosen place");
+        place.chosen = true;
+        Check(at(1020) == 1, "a choice in front of the same body keeps the room");
+    };
+    place.chosen = true;
+    Check(!at(990), "an already running action cannot start first person");
+    start();
+    for (unsigned ms = 1040; ms <= 40'000; ms += 20)
+        Check(at(ms) == 1, "a seated action can finish without forcing a screen");
+    place.chosen = false;
+    Check(!at(40'020), "choices are back on the first waiting sample");
+    start();
+    auto walks = body;
+    for (int step = 1; step <= 5; ++step) {
+        walks.position[1] = step * .02;
+        Check(at(1020 + step * 20, walks) == 1, "a small shift at the table is tolerated");
+    }
+    walks.position[1] = .15;
+    Check(!at(1140, walks) && !at(1160), "a slow walk leaves the original anchor, even if the body returns");
+    start();
+    walks = body;
+    walks.forward = {1, 0, 0};
+    Check(!at(1040, walks), "turning the body away ends it");
+    start();
+    Check(!at(1040, {}) && !at(1060), "losing the body immediately ends it");
+    start();
+    Check(!action.Follow(place, std::uint8_t{1}, &place, body, 1040), "another player cannot inherit the choice");
+    start();
+    Check(!action.Follow(place, {}, &body, body, 1040) && !at(1060), "menu, scene or setting change drops the lease");
+    start();
+    Check(!at(2000), "a stale owner cannot continue");
+    start();
+    Check(!at(900), "clock reversal drops the lease");
+    start();
+    place.waiting = 0;
+    Check(!at(1040), "a place that has ended gives up its camera even before the body moves");
+    place.waiting = 1;
+    start();
+    place.state = 2;
+    Check(!at(1040), "entering another place requires a fresh camera");
+    place.state = 1;
+    start();
+    for (unsigned ms = 1040; ms <= 50'000; ms += 20) at(ms);
+    Check(!at(50'020), "a stuck choice cannot own the camera forever");
+}
+
+void ActionCamera() {
+    ds2::SteadyCamera steady;
+    const decima::BodyFrame body{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+    const auto follow = [&](double now, const decima::ViewFrustum& camera, core::Pose head = {}) {
+        return steady.Follow(camera, body, head, 0, true, now, 7, ds2::CameraPosture::Room, 0, 0);
+    };
+    ds2::PublishRoom(std::uint8_t{1});
+    follow(1, Camera(0, .24, 1.18, 0));
+    constexpr struct { int first = 0, action = decima::kMenuAction, words = 218; } menu{};
+    Check(ds2::TakesRoomPrompt(&menu, 1000), "terminal prompt before the action");
+    ds2::PublishRoom(std::uint8_t{1}, true);
+    Check(ds2::RoomShown() == 1 && ds2::RoomActing() && ds2::RoomHands({}) == std::array{true, true},
+          "the game animates both hands in first person");
+    Check(!ds2::RingOffered(1020) && !ds2::TakesRoomPrompt(&menu, 1020), "commands for old offers no longer intercept the menu");
+    const core::Pose head{{0, .38268343f, 0, .92387953f}, {}};
+    auto animation = Camera(1, -2, 3, 55);
+    animation.axis_forward = {1, 0, 0};
+    const auto view = follow(1.02, animation, head);
+    Check(At(view, 0, .24, 1.18) && std::abs(view.axis_forward[1] - 1) < .001,
+          "animated camera motion leaves the seated origin and the headset's own turn alone");
+    ds2::PublishRoom(std::uint8_t{1});
+    Check(!ds2::RoomActing() && ds2::RoomHands({}) == std::array{false, false} && !ds2::RingOffered(1040) && ds2::TakesRoomPrompt(&menu, 1050),
+          "the hands and the next terminal prompt work again");
+    Check(At(follow(1.06, animation), 0, .24, 1.18), "the last frame of the animation cannot pull the viewer out of the seat");
+    Check(At(follow(1.08, Camera(0, .24, 1.18, 0)), 0, .24, 1.18), "the view resumes at the same seat");
+    Check(At(follow(1.10, Camera(1, 1, 1.8, 0)), 1, 1, 1.8), "after resuming, another place is followed immediately");
+    ds2::PublishRoom({});
+}
+
 // His own report: in the ship the head was far above the shoulders. The height of the walk went on top of the seated eyes.
 void EyesOfTheBody() {
     core::Fit tall;
@@ -433,6 +518,8 @@ int main() {
     BedBand();
     Stay();
     SessionEnds();
+    AtTheTable();
+    ActionCamera();
     EyesOfTheBody();
     DownToTheBody();
     Elsewhere();

@@ -21,6 +21,7 @@ namespace ds2 {
 
 // The game lays a prompt out with this button of the pad for this action (EDSFunction). On the game's thread.
 void NoteRoomPrompt(int button, bool hold, int action) noexcept;
+void RetireRoomPrompt() noexcept;
 // Whether this request of the game is the one for the terminal at a place that is seen in first person, and nobody asks for the
 // terminal now, so that it is left out.
 bool TakesRoomPrompt(const void* request, std::uint64_t now) noexcept;

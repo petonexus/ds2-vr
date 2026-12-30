@@ -92,6 +92,25 @@ void Hand() {
     ds2::PublishRoom(std::nullopt);
 }
 
+void AfterAnAction() {
+    Rig rig;
+    auto& button = rig.hands.input.left.menu;
+    static const Request menu{.action = 158, .words = 218};
+    const auto prompt = [&] { return ds2::TakesRoomPrompt(&menu, GetTickCount64()); };
+    ds2::PublishRoom(std::uint8_t{1}, true);
+    button = true;
+    Check(!rig.Step() && !rig.ring.card() && !ds2::RingOffered(GetTickCount64()), "an action has no terminal hint");
+    ds2::PublishRoom(std::uint8_t{1});
+    rig.Step();
+    Check(prompt(), "holding the button across an action cannot repeat a command");
+    button = false;
+    rig.Step();
+    button = true;
+    rig.Step();
+    Check(!prompt(), "the next deliberate press goes to the terminal");
+    ds2::PublishRoom({});
+}
+
 // The game takes its menu button only while its own prompt stands, so that one is there before the press is.
 void Lets() {
     static const Request menu{.action = 158, .words = 218};
@@ -128,5 +147,6 @@ int main() {
     Prompt();
     Hand();
     Lets();
+    AfterAnAction();
     return 0;
 }

@@ -233,7 +233,7 @@ void SampleVrContext() {
                room.waits ? "the player's room changes places" : AnotherCamera() ? "the game owns the camera" : "";
     const bool own = menu_clear && !room.waits && !AnotherCamera(), exploring = own || outside;
     if (!exploring) g_exploring = false;
-    PublishRoom(room.shown);
+    PublishRoom(room.shown, room.acting);
     g_exploring = exploring;
     RestMirrors(running, exploring, room.shown.has_value(), PairHolds());
     KeepPeopleInSight(own && running);

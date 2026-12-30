@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstring>
 #include <string_view>
@@ -30,6 +31,8 @@ static_assert(offsetof(Place, offers) == 0x88 && offsetof(Place, chosen) == 0xA8
               sizeof(Place) == 0xB8);
 
 constexpr int kMarks = 32;
+constexpr std::uint8_t kNoAction = 255;
+std::atomic<std::uint8_t> g_action = kNoAction;
 struct Mark {
     std::uint8_t style;
     std::array<std::byte, 3> gap;
@@ -84,14 +87,16 @@ std::optional<RoomTables> ResolveRoomTables() noexcept {
     return RoomTables{base + 0x623E9C8, base + 0xA1DED00, base + 0x32E9D50, base + 0x623E690, base + 0x623E4A0};
 }
 
-std::optional<std::uint8_t> ReadRoomPlace(const RoomTables& tables) noexcept {
-    const auto read = ReadPlace(tables);
-    if (!read) return {};
-    const auto& place = *read;
+std::optional<std::uint8_t> RoomFields::Place(std::optional<std::uint8_t> action) const noexcept {
     constexpr std::uint8_t kDance = 10, kTalk = 12, kLast = 15;
-    if (place.waiting != 1 || place.chosen || place.offers < 1 || place.offers > kMarks || !place.first || place.state > kLast ||
-        place.state == kDance || place.state == kTalk) return {};
-    return place.state;
+    if (waiting != 1 || (chosen && action != state) || offers < 1 || offers > kMarks || !first ||
+        state > kLast || state == kDance || state == kTalk) return {};
+    return state;
+}
+
+std::optional<std::uint8_t> ReadRoomPlace(const RoomTables& tables) noexcept {
+    const auto fields = ReadRoomFields(tables);
+    return fields ? fields->Place() : std::nullopt;
 }
 
 std::optional<RoomFields> ReadRoomFields(const RoomTables& tables) noexcept {
@@ -100,9 +105,16 @@ std::optional<RoomFields> ReadRoomFields(const RoomTables& tables) noexcept {
     return RoomFields{place->state, place->waiting, place->offers, place->first != 0, place->chosen != 0};
 }
 
-std::optional<std::uint8_t> RoomPlace() noexcept {
+void AllowRoomAction(std::optional<std::uint8_t> place) noexcept {
+    g_action = place.value_or(kNoAction);
+}
+
+std::optional<std::uint8_t> RoomPlace(bool* acting) noexcept {
     static const auto tables = ResolveRoomTables();
-    return tables ? ReadRoomPlace(*tables) : std::nullopt;
+    const auto fields = tables ? ReadRoomFields(*tables) : std::nullopt;
+    const auto place = fields ? fields->Place(g_action.load()) : std::nullopt;
+    if (acting) *acting = place && fields->chosen;
+    return place;
 }
 
 std::optional<RoomMarks> ReadRoomMarks(const RoomTables& tables, Address text_table) noexcept {

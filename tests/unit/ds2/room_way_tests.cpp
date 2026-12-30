@@ -136,6 +136,30 @@ void Speech() {
     Check(!rig.For(21'000) && rig.way.losses() == 1, "a speech that never ends does not hold the player for ever");
 }
 
+void WhileActing() {
+    Rig rig;
+    Check(rig.Step(), "the room is already open");
+    rig.frame.acting = true;
+    rig.frame.covered = true;
+    rig.frame.marks = 0;
+    Check(rig.For(39'000) && !rig.way.losses(), "a stationary action needs no marks while the player's hands are busy");
+    rig.frame.acting = false;
+    rig.frame.covered = false;
+    rig.frame.marks = 8;
+    Check(rig.Step(), "the choices are usable on the first frame back");
+    rig.frame.marks = 0;
+    Check(!rig.For(3000) && rig.way.losses() == 1, "a missing interface after the action still gives the screen back");
+    rig.frame.acting = true;
+    Check(!rig.Step(), "a late action alone cannot open a closed room");
+    Rig menu;
+    menu.Step();
+    menu.frame.acting = true;
+    menu.frame.free = false;
+    Check(!menu.Step(), "a menu or scene takes the picture back at once");
+    menu.frame.free = true;
+    Check(!menu.Step(), "the action cannot restart behind the menu");
+}
+
 void WithoutMarks() {
     Rig rig;
     rig.frame.place = 9, rig.frame.marks = 0;
@@ -165,6 +189,7 @@ int main() {
     AfterAMenu();
     Lost();
     Speech();
+    WhileActing();
     WithoutMarks();
     return 0;
 }
