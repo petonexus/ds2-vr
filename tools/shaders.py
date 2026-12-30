@@ -114,14 +114,7 @@ def kept(home):
 
 
 def place(lab, game, driver, shelf="kept"):
-    # The game hash, driver, timestamp and device-specific filenames can push an
-    # otherwise short lab past MAX_PATH. Keep the existing archive layout.
-    root = Path(lab)
-    if os.name == "nt":
-        name = os.path.abspath(root)
-        if not name.startswith(("\\\\?\\", "\\\\.\\")):
-            root = Path("\\\\?\\UNC\\" + name[2:] if name.startswith("\\\\") else "\\\\?\\" + name)
-    return root / "shaders" / shelf / f"{game}-{driver}"
+    return simulator.extended_path(lab) / "shaders" / shelf / f"{game}-{driver}"
 
 
 def waits(lab, game, driver):

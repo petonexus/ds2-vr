@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 import sys
 import tempfile
 import unittest
@@ -35,6 +37,59 @@ class Simulator(unittest.TestCase):
 
     def test_a_finished_build_is_ready(self):
         self.assertTrue(simulator.is_ready(self.built()))
+
+    @unittest.skipUnless(os.name == "nt", "Windows path lengths")
+    def test_cleaning_a_simulator_case_reaches_the_deep_shader_cache(self):
+        folder = self.lab / "simulator/live_first"
+        sibling = self.lab / "simulator/live_owner/keep.txt"
+        sibling.parent.mkdir(parents=True)
+        sibling.write_bytes(b"keep")
+        cache = folder / "lab/shaders/kept" / ("a" * 64 + "-621.47") / "01798611678423753200/D3DSCache/d06a1fe38010ee2"
+        leaf = cache / ("a" * 124 + ".dxcache-wal")
+        self.assertGreater(len(str(leaf)), 260)
+        self.assertEqual(leaf.relative_to(self.lab).parts[:2], ("simulator", "live_first"))
+        name = str(leaf)
+        file = Path("\\\\?\\UNC\\" + name[2:] if name.startswith("\\\\") else "\\\\?\\" + name)
+        file.parent.mkdir(parents=True)
+        file.write_bytes(b"shader log")
+        self.addCleanup(file.unlink, missing_ok=True)
+        simulator.remove(folder)
+        self.assertFalse(file.exists())
+        self.assertFalse(folder.exists())
+        simulator.remove(folder)
+        self.assertEqual(sibling.read_bytes(), b"keep")
+
+    def test_cleaning_a_simulator_case_still_removes_read_only_files(self):
+        folder = self.lab / "simulator/live_first"
+        folder.mkdir(parents=True)
+        file = folder / "read-only"
+        file.write_bytes(b"object")
+        file.chmod(stat.S_IREAD)
+        simulator.remove(folder)
+        self.assertFalse(folder.exists())
+
+    @unittest.skipUnless(os.name == "nt", "Windows extended paths")
+    def test_extended_paths_preserve_the_share_and_are_idempotent(self):
+        for ordinary, extended in ((r"C:\lab\case", r"\\?\C:\lab\case"),
+                                   (r"\\server\share\case", r"\\?\UNC\server\share\case")):
+            with self.subTest(path=ordinary):
+                self.assertEqual(simulator.extended_path(ordinary), Path(extended))
+                self.assertEqual(simulator.extended_path(extended), Path(extended))
+
+    @unittest.skipUnless(os.name == "nt", "Windows junctions")
+    def test_cleaning_a_case_does_not_follow_a_junction_to_its_neighbor(self):
+        import _winapi
+        folder = self.lab / "simulator/live_first"
+        neighbor = self.lab / "simulator/live_owner"
+        folder.mkdir(parents=True)
+        neighbor.mkdir()
+        (neighbor / "keep").write_bytes(b"safe")
+        link = folder / "other"
+        _winapi.CreateJunction(str(neighbor), str(link))
+        self.assertTrue(link.is_junction())
+        simulator.remove(folder)
+        self.assertFalse(folder.exists())
+        self.assertEqual((neighbor / "keep").read_bytes(), b"safe")
 
     def test_an_interrupted_build_is_not_ready(self):
         folder = self.built()

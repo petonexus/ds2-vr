@@ -118,11 +118,22 @@ def is_ignored(folder, elevated=None, machine_runtime=None):
     return elevated and Path(machine_runtime).resolve() != manifest(folder).resolve()
 
 
+def extended_path(folder):
+    """A short test directory can contain shader cache files beyond MAX_PATH. Do not resolve links."""
+    if os.name != "nt":
+        return Path(folder)
+    name = os.path.abspath(folder)
+    if name.startswith(("\\\\?\\", "\\\\.\\")):
+        return Path(name)
+    return Path("\\\\?\\UNC\\" + name[2:] if name.startswith("\\\\") else "\\\\?\\" + name)
+
+
 def remove(folder):
     def writable(function, path, _error):
         os.chmod(path, stat.S_IWRITE)  # Git marks its objects read-only
         function(path)
 
+    folder = extended_path(folder)
     if folder.exists():
         shutil.rmtree(folder, onexc=writable)
 
