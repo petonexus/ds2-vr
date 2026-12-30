@@ -480,6 +480,9 @@ void BodyFeed::Press(Step& s) {
     if (!TriggerLadder()) {
         PressPlant(s, placing, tool);
         LayWithBoth(s, placing);
+    } else if (s.duplicate && placing.left_trigger <= PlacementTriggers::kReleased) {
+        // A real release can end the old ray between two game ticks. Only a fresh tick can arm a new confirmation.
+        placement_.CancelPreview();
     }
     placement_.Apply(s.pad.keys, placing, tool, s.weapon.has_value(), tracked_triggers, tool_context, s.duplicate);
     if (placement_.PccCycle(s.pad.keys, placing, s.now, tool_context && tracked_triggers, s.duplicate,

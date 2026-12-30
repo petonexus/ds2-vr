@@ -13,6 +13,7 @@ public:
     bool owns_triggers() const { return tool_ != 0 || releasing_; }
     bool previewing() const { return preview_ && !confirming_; }
     bool holding_preview() const { return preview_; }  // keep the aim through the confirmation frame
+    void CancelPreview() { preview_ = confirming_ = false; }
     // A trigger held across an interruption cannot pick up the ladder for two closed hands.
     bool waiting_for_release(unsigned left_trigger) const {
         return releasing_ || (!left_open_ && left_trigger > kReleased);
@@ -76,7 +77,7 @@ public:
         angle_project_ = static_cast<std::uint16_t>(project);
         if (left <= kReleased) {
             left_open_ = true;
-            preview_ = confirming_ = false;
+            CancelPreview();
         }
         if (right <= kReleased) {
             right_open_ = true;

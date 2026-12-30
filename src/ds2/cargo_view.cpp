@@ -56,7 +56,8 @@ void CargoView::FollowList(std::uint64_t now, std::uint64_t tick, const core::Ey
     using Step = core::CargoListHand::Step;
     auto& right = controllers.input.right;
     const auto& grip = controllers.pose.right.grip;
-    const bool bound = right.active && !right.squeeze_inactive && !right.trigger_inactive && !right.stick_inactive;
+    const bool stick_available = controllers.focused && right.active && !right.stick_inactive;
+    const bool bound = stick_available && !right.squeeze_inactive && !right.trigger_inactive;
     // On foot and at rest or walking. Once open, a stumble does not close it.
     const void* player = !may || !bound ? nullptr : list() ? RestPlayerLately(tick) : RestPlayer(tick);
     const auto address = reinterpret_cast<std::uintptr_t>(player);
@@ -93,7 +94,7 @@ void CargoView::FollowList(std::uint64_t now, std::uint64_t tick, const core::Ey
     const bool of_load = note_ != core::CargoNote::None && note_ != core::CargoNote::NoFit;
     if (list()) listed_ = now;
     if (of_load && now - noted_ >= kNoteMs) note_ = core::CargoNote::None;
-    const int rows = stick_.Follow(now, right.stick_x, right.stick_y, list());
+    const int rows = stick_.Follow(now, right.stick_x, right.stick_y, list(), stick_available);
     if (stick_.owns()) right.stick_x = right.stick_y = 0;
     const auto on_view = [&](bool shown) { g_cargo_list_note = shown ? note_ : core::CargoNote::None; };
     note_alone_ = !list() && page_ && player && of_load && note_ != core::CargoNote::None && now - listed_ < kNoteAloneMs;

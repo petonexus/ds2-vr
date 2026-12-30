@@ -181,14 +181,17 @@ public:
     static constexpr std::uint64_t kAgainMs = 400, kEveryMs = 150;
 
     // Rows to go, down positive. Up and down only: a push to the side is nothing here.
-    int Follow(std::uint64_t now, float x, float y, bool open) {
-        const bool centred = !(std::hypot(x, y) > kCentre);
-        if (open && !open_) armed_ = false;
+    int Follow(std::uint64_t now, float x, float y, bool open, bool available) {
+        // An inactive action reports zero even when the thumb is still on the last row.
+        const bool valid = available && std::isfinite(x) && std::isfinite(y);
+        const bool centred = valid && std::hypot(x, y) <= kCentre;
+        if (!valid || (open && !open_)) armed_ = false;
         open_ = open;
         if (centred) armed_ = true, next_.reset();
         owns_ = open || (owns_ && !centred);
+        if (!open || !armed_) return 0;
         const int way = std::abs(y) >= kPush && std::abs(y) > std::abs(x) ? (y > 0 ? -1 : 1) : 0;
-        if (!open || !armed_ || !way) return 0;
+        if (!way) return 0;
         if (next_ && way == way_ && now < *next_) return 0;
         next_ = now + (next_ && way == way_ ? kEveryMs : kAgainMs);
         way_ = way;
