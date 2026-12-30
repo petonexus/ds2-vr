@@ -89,6 +89,19 @@ void FreshWindow() {
     Check(!m.Follow(199, kEyes, kHands, true) && !m.active(), "clock reversal cancels");
 }
 
+void ClearOfCargo() {
+    MeasureArms m;
+    m.Start(0);
+    Grips hands{Pose{{}, {-.48f, -.38f, .18f}}, Pose{{}, {.40f, -.38f, .18f}}};
+    for (unsigned t = 0; t <= 1200; t += 20) {
+        Check(!m.Follow(t, kEyes, hands, true), "no calibration in the cargo list zone");
+        Check(m.step() == MeasureArms::Step::Tracking, "ask to bring both hands forward");
+    }
+    for (auto& hand : hands) hand->position.z = .05f;
+    for (unsigned t = 1220; t < 2220; t += 20) Check(!m.Follow(t, kEyes, hands, true), "fresh sample after leaving the list zone");
+    Check(m.Follow(2220, kEyes, hands, true) == ArmReach{{48, 40}}, "the smallest reach still works in front of the hip");
+}
+
 void Profiles() {
     for (int left = 40; left <= 105; ++left) {
         const ArmReach reach{{left, 145 - left}};
@@ -117,6 +130,7 @@ void Profiles() {
 int main() {
     SamePlayer();
     FreshWindow();
+    ClearOfCargo();
     Profiles();
     std::puts("measure arms: ok");
 }

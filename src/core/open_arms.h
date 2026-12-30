@@ -27,6 +27,11 @@ public:
     static constexpr float kLow = -.50f, kHigh = .10f, kAhead = .35f, kTilt = .35f, kMore = .08f;  // the last: forgiven once they are out
     static constexpr std::uint64_t kSettleMs = 120, kLostMs = 300, kSteadyMs = 600;
 
+    // Keep the low right-hand stroke behind the hip free for the cargo list, even during calibration.
+    static constexpr bool InListZone(const FromEyes& right) {
+        return right.ahead < -.14f && right.up <= -.33f && right.out <= CargoListHand::kSide;
+    }
+
     // A warning can arrive just before the arms come up. A step has no such grace period.
     bool Follow(std::uint64_t now, const std::optional<Pose>& head, const std::optional<FloorAxes>& axes, const SignHands& hands, bool falls,
                 bool moving, bool allowed, ArmReach reach = {}) {
@@ -65,8 +70,7 @@ private:
         const std::array at{PlaceOf(*head, *axes, hands[0].grip->position, 0), PlaceOf(*head, *axes, hands[1].grip->position, 1)};
         const auto wide = [&](std::size_t side) {
             const auto& hand = at[side];
-            // Even the smallest reach must release the right hand for the short stroke behind the hip.
-            if (side == 1 && hand.ahead < -.14f && hand.up <= -.33f && hand.out <= CargoListHand::kSide) return false;
+            if (side == 1 && InListZone(hand)) return false;
             const float out = reach.OutCm(side, holding_ && hand.ahead >= -.14f) / 100.f;
             return hand.out >= out && hand.up >= kLow - more && hand.up <= kHigh + more && std::abs(hand.ahead) <= kAhead + more;
         };

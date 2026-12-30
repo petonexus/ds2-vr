@@ -10,6 +10,7 @@
 #include "core/hand_signs.h"
 #include "core/head_sample.h"
 #include "core/made_frame.h"
+#include "core/open_arms.h"
 
 namespace core {
 
@@ -50,6 +51,10 @@ public:
             const auto p = PlaceOf(head, *axes, hands[i]->position, i);
             if (!(p.out >= ArmReach::kMin / 100.f - .001f && p.out <= ArmReach::kMax / 100.f + .001f &&
                   p.up >= -.45f && p.up <= .10f && std::abs(p.ahead) <= .30f)) return {};
+            if (i == 1 && OpenArms::InListZone(p)) {
+                step_ = Step::Tracking;  // The panel asks the player to bring the controllers slightly forward.
+                return {};
+            }
             at[i] = {p.out, p.up, p.ahead};
         }
         // Facing away from the panel, one controller comes forward and the other goes back.
