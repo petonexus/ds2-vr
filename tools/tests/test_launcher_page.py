@@ -488,6 +488,8 @@ class Script(unittest.TestCase):
             return {name: name.textContent, input, value: value?.textContent};
           });
           const words = () => rows().map(row => [row.name, row.value ?? row.input.value]);
+          const input = name => rows().find(row => row.name === name).input;
+          const disable = box => { box.checked = false; return box.onchange(); };
           const comfort = words(), before = rows()[1].input;
           state.fit.settings = state.fit.settings.map(one => ({...one}));
           await refresh();
@@ -505,27 +507,26 @@ class Script(unittest.TestCase):
             return answer(path, options);
           };
           const waits = [before.onchange()];
-          before.value = '60';
-          waits.push(before.onchange());
+          before.value = '60'; waits.push(before.onchange());
           state.fit.settings[1].value = 60;
           await Promise.all(waits);
+          await disable(input('Visor completo no veículo'));
           element('groups').children[1].onclick();
-          const hands = words(), ladder = rows().find(row => row.name === 'Posicionar escada').input;
+          const hands = words(), ladder = input('Posicionar escada');
           const modes = ladder.children.map(option => [option.value, option.textContent]);
           ladder.value = '2'; await ladder.onchange();
-          const buzz = rows().find(row => row.name === 'Relógio vibra').input;
-          buzz.checked = false; await buzz.onchange();
+          await disable(input('Relógio vibra'));
           element('groups').children[3].onclick();
           const picture = words();
-          state.fit.locked = true;
-          await refresh();
+          state.fit.locked = true; await refresh();
           console.log(JSON.stringify({comfort, same, dragged, undisturbed, hands, modes, picture, together,
             locked: rows().every(row => row.input.disabled), note: element('fitnote').textContent,
             kept: calls.filter(call => call.path === '/api/fit').map(call => JSON.parse(call.options.body))}));""",
                              setup=f"state.fit = {{locked: false, settings: {settings}}}; state.language = 'pt-BR';")
         self.assertEqual(said["comfort"], [["Altura da câmera", "8 cm"], ["Ângulo do giro", "45°"], ["Altura de agachamento", "25 cm"],
                                            ["Giro contínuo", "Giro em passos"], ["Banco do caminhão", "0 cm"], ["Altura na prancha", "0 cm"],
-                                           ["Banco da moto", "-9 cm"], ["Quarto em primeira pessoa", "Ligado"], *([["Cenas", "1"]] if fit.SCENES_IN_DEPTH else []), ["Tutorial", "1"], ["Tamanho das dicas", "1"]])
+                                           ["Banco da moto", "-9 cm"], ["Quarto em primeira pessoa", "Ligado"], *([["Cenas", "1"]] if fit.SCENES_IN_DEPTH else []),
+                                           ["Tutorial", "1"], ["Tamanho das dicas", "1"], ["Visor completo no veículo", "Ligado"]])
         self.assertEqual((said["same"], said["dragged"], said["undisturbed"]), (True, "30°", "30"), "a status answer takes nothing out of his hand")
         self.assertEqual(said["hands"], [["Vibração", "100 %"], ["Pulso sempre visível", "Ligado"], ["Só luvas", "Desligado"], ["Duas mãos nas bordas", "Desligado"], ["Cordas e escadas com as mãos", "Ligado"], ["Mostrar o lado que puxa", "Desligado"],
                                          ["Mãos adiantadas", "Desligado"], ["Relógio vibra", "Ligado"], ["Soco no B também", "Desligado"], ["Ombros mais baixos", "0 cm"],
@@ -534,7 +535,7 @@ class Script(unittest.TestCase):
         self.assertEqual(said["picture"][0], ["Distância das legendas", "1,75 m"])
         self.assertEqual(said["picture"][-1], ["Idioma", "1"])
         self.assertEqual(said["kept"], [{"key": "turn_degrees", "value": 30}, {"key": "turn_degrees", "value": 60},
-                                       {"key": "ladder_placement", "value": 2}, {"key": "watch_buzz", "value": 0}])
+                                       {"key": "vehicle_visor", "value": 0}, {"key": "ladder_placement", "value": 2}, {"key": "watch_buzz", "value": 0}])
         self.assertEqual(said["together"], 1, "a change waits for the one before it")
         self.assertEqual((said["locked"], said["note"]), (True, "Com o jogo aberto, mude isso no menu de VR."))
 

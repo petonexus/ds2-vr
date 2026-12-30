@@ -174,8 +174,10 @@ class PlayerPackage(unittest.TestCase):
     def test_terminal_map_and_heading_match_the_player_controls(self):
         files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
         for name, directions in (
-            ("LEIA-ME.txt", ("analógico esquerdo", "prévia do mapa", "mapa interativo", "direcional", "Grip esquerdo")),
-            ("README.txt", ("left stick", "map preview", "interactive map", "D-pad", "left Grip")),
+            ("LEIA-ME.txt", ("analógico esquerdo", "prévia do mapa", "mapa interativo", "direcional", "Grip esquerdo",
+                             "Visor completo no veículo", "transportador flutuante", "toque em X", "Prancha e veículos")),
+            ("README.txt", ("left stick", "map preview", "interactive map", "D-pad", "left Grip",
+                            "Full vehicle visor", "floating carrier", "tap X", "Board and vehicles")),
         ):
             guide = files[name].decode("utf-8-sig")
             for direction in directions:

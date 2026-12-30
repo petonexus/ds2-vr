@@ -29,12 +29,13 @@ class TheModsOwnList(unittest.TestCase):
         ours = [(one["key"], one["label"], one["unit"], one["hint"], *(float(one[name]) for name in ("least", "most", "step", "standard", "decimals")))
                 for one in fit.SETTINGS]
         theirs = [(key, label, unit, fit.BY_KEY[key]["hint"] if key in OWN_HINT else hint, *map(float, rest)) for key, label, unit, hint, *rest in rows]
-        self.assertEqual(len(rows), 37)
+        self.assertEqual(len(rows), 38)
         self.assertEqual((fit.BY_KEY["board_lean"]["group"], fit.BY_KEY["board_lean"]["standard"]), (fit.COMFORT, 0))
         self.assertEqual((fit.BY_KEY["aim_weight"]["group"], fit.BY_KEY["aim_weight"]["standard"]), (fit.GEAR, 0))
         ladder = fit.BY_KEY["ladder_placement"]
         self.assertEqual((ladder["standard"], ladder["words"]), (0, ["Immersive", "Stabilized", "Head aiming"]))
         self.assertEqual((fit.BY_KEY["fps_overlay"]["group"], fit.BY_KEY["fps_overlay"]["standard"]), (fit.PICTURE, 0))
+        self.assertEqual((fit.BY_KEY["vehicle_visor"]["group"], fit.BY_KEY["vehicle_visor"]["standard"]), (fit.COMFORT, 1))
         self.assertEqual(ours, theirs)
         names = re.search(r"enum class FitKey : std::size_t \{(.*?), Count", source("core/fit.h"), re.S)[1].replace("\n", " ").split(",")
         keys = dict(zip((name.strip() for name in names if name.strip() != "Sharpness"), (one["key"] for one in fit.SETTINGS)))
@@ -131,6 +132,16 @@ class Kept(unittest.TestCase):
 
     def file(self):
         return json.loads((self.lab / "fit.json").read_text(encoding="utf-8"))
+
+    def test_vehicle_visor_defaults_to_full_and_remembers_compact(self):
+        self.assertEqual(self.shown()["vehicle_visor"], 1)
+        self.assertTrue(self.launcher.set_fit("vehicle_visor", 0)["ok"])
+        self.assertTrue(self.launcher.set_fit("truck_seat_cm", 3)["ok"])
+        self.assertEqual(self.shown()["vehicle_visor"], 0)
+        self.assertTrue(self.launcher.set_fit("vehicle_visor", 1)["ok"])
+        self.assertNotIn("vehicle_visor", self.file())
+        self.assertEqual(self.shown()["vehicle_visor"], 1)
+        self.assertEqual(self.shown()["truck_seat_cm"], 3)
 
     def test_a_change_is_kept_for_the_next_opening_beside_everything_that_was_there(self):
         his = {"version": 4, "camera_height_cm": 8, "smooth_turn_dps": 60, "board_height_cm": 2, "ui_language": 1}

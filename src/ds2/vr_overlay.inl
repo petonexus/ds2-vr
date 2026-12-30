@@ -105,20 +105,6 @@ static core::UseOffer UseOfferOf(decima::RideAction action) {
     }
 }
 
-// Before the game sees the press that gets on, by the button or by a hand that closes on the way in: what is offered then names the
-// vehicle whose cut-in stays out.
-void VrSession::Output::NoteEntryPress(bool down) {
-    if (!down || std::exchange(entry_pressed, down) || !may_enter) {
-        entry_pressed = down;
-        return;
-    }
-    const auto tick = GetTickCount64();
-    const auto* player = RestPlayer(tick);
-    if (!player || !rides) return;
-    const auto selected = decima::ReadRideOffer(reinterpret_cast<std::uintptr_t>(player), *rides);
-    if (const auto target = ride.CutInTarget(player, tick, selected)) NoteBoardEntryPress(player, target, tick);
-}
-
 // Both sticks held take the parked vehicle beside him apart, so the camera stays for it and the hands feel the count.
 void VrSession::Output::OfferApart(bool world, std::uint64_t now) {
     const auto offer = apart.Follow(world && rides ? RestPlayer(now) : nullptr, now, [&](const void* player) {
@@ -747,10 +733,13 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
                      (listens || (words && !out.scope.shown() && available));
     // In the room keep the marks and focused action. On the way back keep the prompt to return to the body.
     const bool places = (room || apart) && out.shown.light == 1 && xr::Tracked(frame, true);
-    const bool driver = ear && !places && out.panel_picture && out.body->shows_interface() && RideCamera() &&
-                        !out.body->sight() && !out.scope.shown() && !out.cargo_view.list_shown() && !out.photo.left(now);
-    out.compass.Point(driver ? RideHeading(head, *out.body, now) : std::nullopt);
+    const auto visor = ear && !places && !out.body->sight() && !out.scope.shown() && !out.cargo_view.list_shown() && !out.photo.left(now)
+                           ? out.body->ride_visor() : xr::RideVisor::Hidden;
+    // Full takes the same native path as on foot. Only a compact compass that reached both eyes replaces the dial.
+    const bool compact = visor == xr::RideVisor::Compact && out.panel_picture;
+    out.compass.Point(compact ? RideHeading(head, *out.body, now) : std::nullopt);
     const bool whole = out.reader.Whole(ear || places, image.picture ? image.picture->id : 0, image.picture ? image.picture->tag : 0);
+    AimRideMark(visor == xr::RideVisor::Full && whole && LastForcedView(now).marks, now);
     if (ear || places) {
         if (!places && !out.compass.heading()) AskForMarks(now, listens ? CompassRequest::Native : CompassRequest::Keep);
         out.overlays[0].draw = out.overlays[3].draw = nullptr;  // both are in the whole picture already, and so are the notices

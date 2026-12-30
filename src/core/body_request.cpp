@@ -218,6 +218,10 @@ bool BoardRide(std::string_view reply) {
     return InVehicle(reply) == true && ActionAnswer(reply, "\"board\": ") == true;
 }
 
+bool CarrierRide(std::string_view reply) {
+    return ActionAnswer(reply, "\"carrier\": ") == true && InVehicle(reply) == false;
+}
+
 bool TruckRide(std::string_view reply) {
     return WheeledRide(reply) && ActionAnswer(reply, "\"truck\": ") == true;
 }

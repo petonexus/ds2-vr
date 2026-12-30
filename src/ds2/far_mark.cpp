@@ -16,6 +16,7 @@
 #include "core/live.h"
 #include "decima/far_mark.h"
 #include "decima/mission_marker.h"
+#include "decima/near_camera.h"
 #include "ds2/find.h"
 #include "ds2/steering.h"
 #include "ds2/view_probe.h"
@@ -32,6 +33,20 @@ std::atomic<bool> g_on = true;
 const std::atomic<double>* g_in_circle = nullptr;
 std::atomic<unsigned> g_in_sight = 0;  // marks that the circle showed last
 std::atomic<std::uint64_t> g_open_at = 0;
+struct RideSample {
+    const void* player = nullptr;
+    std::uint64_t at = 0;
+    bool Current(const void* owner, std::uint64_t now) const {
+        return owner && owner == player && at && (now < at || now - at <= kOpenMs);
+    }
+};
+std::atomic<RideSample> g_visor{};
+struct RideHit {
+    RideSample sample;
+    unsigned camera = 0;
+    std::uint64_t board = 0;
+};
+std::atomic<RideHit> g_hit{};
 std::atomic<unsigned> g_offered = 0, g_turned = 0, g_pressed = 0;  // for the report
 std::mutex g_lock;  // of the two below
 std::optional<decima::LookedAt> g_looked;
@@ -41,6 +56,12 @@ bool On() { return g_on && core::Ideas::On(core::Idea::Mark); }
 bool Open(std::uint64_t now) {
     const auto at = g_open_at.load();
     return On() && at && (at > now || now - at <= kOpenMs);
+}
+
+const void* VisorRider(std::uint64_t now) {
+    const auto request = g_visor.load();
+    if (!request.player || !request.Current(PlayerEntity(), now) || !On() || AnotherCamera()) return nullptr;
+    return RideCamera() || CurrentBoardVisit() || decima::RidesCarrier(request.player) ? request.player : nullptr;
 }
 
 // The host's fault fence can skip C++ destructors, so the camera's own direction comes back before a fault reaches it.
@@ -57,19 +78,25 @@ void LookWithHead(live::Original<decima::LookPlace>& original, void* mode, float
 void OnLookPlace(live::Original<decima::LookPlace>& original, void* mode, float seconds) {
     DWORD error = GetLastError();
     const auto now = GetTickCount64();
-    const auto look = Open(now) ? WantedLook(now) : std::nullopt;
-    const auto turn = look ? decima::TurnLook(mode, g_first_person, *look) : std::nullopt;
-    SetLastError(error);
+    const auto* rider = VisorRider(now);
+    const auto look = rider || Open(now) ? WantedLook(now) : std::nullopt;
+    const auto ride = rider ? RideHit{{rider, now}, RideCamera(), CurrentBoardVisit()} : RideHit{};
+    const auto turn = look ? decima::TurnLook(mode, g_first_person, *look, rider) : std::nullopt;
     if (!turn) {
+        if (rider) g_hit.store({});
+        SetLastError(error);
         original(mode, seconds);
         return;
     }
+    SetLastError(error);
     LookWithHead(original, mode, seconds, *turn);
     error = GetLastError();
     ++g_turned;
+    const auto looked = decima::ReadLookedAt(mode);
+    if (rider) g_hit.store(looked && looked->found ? ride : RideHit{});
     {
         const std::lock_guard lock(g_lock);
-        g_looked = decima::ReadLookedAt(mode);
+        g_looked = looked;
     }
     SetLastError(error);
 }
@@ -85,9 +112,34 @@ void StartFarMark(const live::Host& host, std::uintptr_t first_person) {
 }
 
 void OfferFarMark(void* module, bool ours) noexcept {
+    if (!ours || !g_installed) return;
     const auto now = GetTickCount64();
-    if (!ours || !g_installed || !Open(now) || !RestPlayer(now)) return;
-    if (decima::OfferMark(module, g_first_person)) ++g_offered;
+    const auto* rider = VisorRider(now);
+    if (!rider && !(Open(now) && RestPlayer(now))) return;
+    if (decima::OfferMark(module, g_first_person, rider)) ++g_offered;
+}
+
+void AimRideMark(bool open, std::uint64_t now) {
+    const auto* rider = open && g_installed && On() && !AnotherCamera() ? PlayerEntity() : nullptr;
+    const auto previous = g_visor.load();
+    if (!rider && !previous.player) return;
+    if (!previous.Current(rider, now)) g_hit.store({});
+    g_visor.store({rider, now});
+}
+
+bool RideMarkReady(std::uint64_t now) {
+    const auto* rider = VisorRider(now);
+    if (!rider) return false;
+    const auto hit = g_hit.load();
+    if (!hit.sample.Current(rider, now) || hit.camera != RideCamera() || hit.board != CurrentBoardVisit()) return false;
+    // A cached offer from before the exit button became available could get the player off the vehicle.
+    static const auto tables = decima::ResolveRideTables();
+    const auto reading = tables ? decima::ReadMarkOffer(reinterpret_cast<std::uintptr_t>(rider), *tables) : std::nullopt;
+    return reading && reading->offer == core::MarkOffer::Ready;
+}
+
+bool RideMarkOwnsExit(const void* player, std::uint64_t now) {
+    return g_visor.load().Current(player, now);
 }
 
 core::MarkOffer FarMarkOffer(bool open, std::uint64_t now) {

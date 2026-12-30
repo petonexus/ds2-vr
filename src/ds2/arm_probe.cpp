@@ -22,6 +22,7 @@
 #include "decima/gun_select.h"
 #include "decima/hand_state.h"
 #include "decima/menu.h"
+#include "decima/near_camera.h"
 #include "decima/placement.h"
 #include "decima/reload_gate.h"
 #include "decima/ride_offer.h"
@@ -650,8 +651,8 @@ std::string Run(const live::Host& host, std::string_view request) {
             constexpr std::int32_t kVehicle = 14;
             const auto busy = decima::HoldingHands(*g_report.held);
             // Missing or stale hands cannot say that the player put the weapon away.
-            controls.Add("weapon", armed).Add("aim", armed && g_trial.Supporting());
-            controls.Add("vehicle", g_report.held->action == kVehicle);
+            controls.Add("weapon", armed).Add("aim", armed && g_trial.Supporting()).Add("vehicle", g_report.held->action == kVehicle);
+            if (g_report.held->action == decima::kRideFloater) controls.Add("carrier", true);
             if (spent) controls.Add("grenades_spent", true);
             if (armed && busy[0]) controls.Add("reload_blocked", true);
             if (decima::OnZipline(*g_report.held)) controls.Add("zipline", true);

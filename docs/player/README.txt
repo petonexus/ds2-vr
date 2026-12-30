@@ -236,7 +236,12 @@ At a delivery terminal, lower your hand and use the left stick for lists and con
 The map preview beside the orders stays still. In Final Preparations, tap up from the top row to highlight Exit.
 On the interactive map, the left stick pans the view. For D-pad options, raise your left hand to your ear
 and use the same stick. Lower your hand to pan again.
-In a vehicle, hold the left Grip by your left ear to see your heading. Release to hide it.
+On any vehicle, including the board and floating carrier, hold the left Grip by your left ear for the same
+compass, distances and markers as on foot. Look at a spot and tap X when marking is available.
+The triggers keep their usual functions. Before using X to get off, release Grip or lower your hand
+to close the visor.
+For the compact compass, turn off Full vehicle visor under Comfort → Advanced → Board and vehicles
+in Player or Settings → Comfort in VR.
 With the repair spray equipped, the left wrist shows case condition. Compare the same case as you spray it.
 A full bar means the case is intact. Cargo contents and the amount left in the can are separate readings.
 A dash means no case reading. Putting the spray away hides the bar.

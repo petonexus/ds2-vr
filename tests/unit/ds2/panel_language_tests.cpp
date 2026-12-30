@@ -115,6 +115,41 @@ void LadderPlacement(core::UiLanguage language) {
     Check(bench.Kept(file) == fit.Json(), "going back to immersive restores the original preferences");
 }
 
+void VehicleVisor(core::UiLanguage language) {
+    Bench bench(false);
+    core::Fit fit;
+    fit.Player().guided = true;
+    fit.SetLanguage(language);
+    fit.Set(FitKey::TruckSeat, 5);
+    const auto file = bench.folder / "fit.json";
+    Write(file, fit.Json());
+    const auto open = [&] {
+        bench.Start();
+        bench.panel->Welcome(language);
+        bench.OpenIt();
+        bench.Click("group.1");  // Comfort
+        for (int n = 0; n < 40; ++n) {
+            const auto where = bench.Ask("panel where vehicle_visor.less");
+            if (where.Find("full") && where.Find("full")->yes) return;
+            bench.hands.input.right.stick_y = -1;
+            bench.Frames(3);
+            bench.hands.input.right.stick_y = 0;
+            bench.Frames(3);
+        }
+        Check(false, "the vehicle visor is reachable in Comfort");
+    };
+    open();
+    Check(bench.Fit("vehicle_visor") == 1, "an older profile gets the on-foot visor on every ride");
+    bench.Click("vehicle_visor.less");
+    Check(!ds2::PlayerFit().On(FitKey::VehicleVisor), "compact takes effect during play");
+    bench.panel->Flush();
+    open();
+    Check(bench.Fit("vehicle_visor") == 0, "compact survives reopening");
+    bench.Click("vehicle_visor.more");
+    bench.panel->Flush();
+    Check(bench.Kept(file) == fit.Json(), "switching back to full preserves the seat and other settings");
+}
+
 void Notices() {
     Bench bench;
     bench.OpenIt();
@@ -443,6 +478,8 @@ int main(int argc, char* argv[]) {
     LanguageSetting();
     LadderPlacement(core::UiLanguage::English);
     LadderPlacement(core::UiLanguage::Portuguese);
+    VehicleVisor(core::UiLanguage::English);
+    VehicleVisor(core::UiLanguage::Portuguese);
     Notices();
     Scenes();
     Tips();

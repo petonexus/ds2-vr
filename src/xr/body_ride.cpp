@@ -1,9 +1,27 @@
 // The truck, the motorcycle and the board: whose sticks, pedals and lever these are.
 #include "core/body_request.h"
+#include "core/far_mark.h"
 #include "core/ideas.h"
 #include "xr/body_step.h"
 
 namespace xr {
+
+// X normally dismounts. Take it before the steering controls see an exit, including a hold that outlives the visor.
+// Require a fresh press while the native marker is available. A refused press must never turn into a later action.
+void BodyFeed::ReadRideMark(Step& s) {
+    const auto& left = s.controllers.input.left;
+    const bool open = ride_visor() == RideVisor::Full;
+    const bool bound = focused_ && left.active && !left.primary_inactive && s.grips.grips[0] && !(s.grips.paused & 1);
+    if ((open || visor_armed_) && left.primary) visor_holds_x_ = true;  // X and a lost ear pose can arrive together
+    if (visor_holds_x_) s.pad.keys.buttons &= static_cast<std::uint16_t>(~core::kPadX);
+    if (!open || !bound || !can_mark_ || left.menu || wheel_open_) visor_press_ = {};
+    else if (left.primary && visor_armed_) visor_press_.Begin(core::FarMark::kPress);
+    s.ride_mark = visor_press_.Buttons(s.now) != 0;
+    // Repeated taps must leave a neutral pad sample between them, never extend a pulse into a long press.
+    const bool released = bound && !left.primary && !s.ride_mark;
+    if (released) visor_holds_x_ = false;
+    visor_armed_ = open && released;
+}
 
 void BodyFeed::ReadRide(Step& s) {
     s.reported_vehicle = s.duplicate ? std::nullopt : core::InVehicle(s.arms);
@@ -13,6 +31,14 @@ void BodyFeed::ReadRide(Step& s) {
     s.truck = s.duplicate ? truck_ : core::TruckRide(s.arms);
     s.motorcycle = s.duplicate ? motorcycle_ : core::MotorcycleRide(s.arms);
     s.changed_ride = wheel_confirmed_ && s.wheeled && (s.truck != truck_ || s.motorcycle != motorcycle_);
+    if (!s.duplicate) {
+        const bool carrier = core::CarrierRide(s.arms);
+        if (s.ride_mark && (carrier != carrier_ || s.reported_vehicle != vehicle_ || core::BoardRide(s.arms) != board_)) {
+            s.ride_mark = false;
+            visor_press_ = {};
+        }
+        carrier_ = carrier;
+    }
     if (InWorld() && truck_ && !s.truck) buttons_.CancelScan(s.pad.keys);
 }
 
@@ -66,6 +92,10 @@ void BodyFeed::JumpBoard(Step& s) {
 }
 
 void BodyFeed::PressRide(Step& s) {
+    if (s.ride_mark) {
+        if ((s.vehicle == true || carrier_) && !s.changed_ride && !s.centred) s.pad.keys.buttons |= core::kPadX;
+        else visor_press_ = {};
+    }
     if (s.vehicle == true && (!s.wheeled || vehicle_ != true || s.changed_ride)) {
         // The riding action can outlive its camera, so keep the thumb deflection on either edge.
         s.pad.sticks.left = s.sticks.left;

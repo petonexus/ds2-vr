@@ -23,7 +23,7 @@ namespace {
 using Key = core::FitKey;
 using Error = std::runtime_error;
 constexpr Key kFields[] = {
-    Key::CameraHeight, Key::TurnDegrees, Key::SmoothTurn, Key::BoardHeight, Key::TruckSeat, Key::MotorcycleSeat,
+    Key::CameraHeight, Key::TurnDegrees, Key::SmoothTurn, Key::BoardHeight, Key::TruckSeat, Key::MotorcycleSeat, Key::VehicleVisor,
     Key::SceneWay, Key::RoomEyes, Key::TipsWhen, Key::Tips, Key::CrouchDepth, Key::ShouldersLower, Key::Vibration, Key::WristAlways,
     Key::WatchBuzz, Key::PunchOnB, Key::GlovesOnly, Key::MagazineOnB, Key::AutoReload, Key::ImmersiveGrenades,
     Key::ThrowStrength, Key::ImmersiveClimbing, Key::ClimbWithBoth, Key::LeanLight, Key::SoonerHands, Key::GameNotices,

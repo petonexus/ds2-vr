@@ -237,7 +237,12 @@ Uma prévia do mapa ao lado dos pedidos fica parada. Em Preparações finais, v�
 uma vez para cima para destacar Sair.
 No mapa interativo, o analógico esquerdo move a vista. Para escolher opções com o direcional,
 leve a mão esquerda à orelha e use o mesmo analógico. Baixe a mão para voltar a mover o mapa.
-No veículo, mantenha o Grip esquerdo pressionado junto à orelha esquerda para ver o rumo. Solte para ocultar.
+Em qualquer veículo, inclusive na prancha e no transportador flutuante, segure o Grip esquerdo junto
+à orelha esquerda para ver a bússola, as distâncias e as marcações como a pé. Olhe para um ponto
+e toque em X quando puder marcar. Os gatilhos mantêm as funções de sempre.
+Antes de usar X para descer, solte o Grip ou abaixe a mão para fechar o visor.
+Para ver o resumo, desative “Visor completo no veículo” no Player em Conforto → Avançado →
+Prancha e veículos ou no visor em Ajustes → Conforto.
 Com o spray equipado, o pulso esquerdo mostra o estado da embalagem. Compare a mesma caixa durante o jato.
 Barra cheia indica embalagem intacta. O estado do conteúdo e a quantidade de spray restante são leituras distintas.
 Um traço indica falta de leitura da caixa. Guardar o spray oculta a barra.

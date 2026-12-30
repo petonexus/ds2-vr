@@ -68,6 +68,7 @@ inline constexpr Signature kCarrierMeshAlpha{"DSHoveringCartCodeComponent mesh o
                                              "40 53 48 83 EC 20 48 8B 05 ?? ?? ?? ?? 48 8B DA 4C 8B C1 48 85 C0 74 2A "
                                              "48 8B 48 40 48 63 40 38 48 8D 14 C1 48 3B CA 74 19"};
 bool IsCarrierMeshAlpha(const void* match) noexcept;
+inline constexpr std::int32_t kRideFloater = 29;  // the action that DSPlayerRideFloaterActionPlugin starts
 bool RidesCarrier(const void* player) noexcept;
 const void* EntityOf(const void* component) noexcept;  // the owner of an entity component, or null
 const void* CarrierOfCord(const void* cord) noexcept;  // the carrier that the cord component above hangs from, or null

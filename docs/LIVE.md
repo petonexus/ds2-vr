@@ -52,6 +52,10 @@ If a menu calls for the D-pad, try this sequence.
 You can also use your right hand, right ear and right stick in menus.
 On foot, the left stick still moves you. Hold the left Grip by your left ear to show the compass.
 
+On a ride, including the board and floating carrier, the same gesture shows the compass, distances and markers.
+Look at a spot and tap **X** when marking is available. Release Grip or lower your hand to close the visor.
+For the compact heading and destination, turn off **Full vehicle visor** in **Settings → Comfort**.
+
 ## Reading a choice
 
 **If a real-time scene shows only the D-pad icon, wait until you can read the choices.**
@@ -165,6 +169,7 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | Gun from the cargo | Hold the packed weapon in your right hand and tap it with your open left hand to equip it. Press Y to holster it | Nothing |
 | Box in the hand | Hold the case still near your face and look at it to check its weight, condition and handling instructions | Nothing |
 | Vehicle | Situation | Nothing |
+| Vehicle visor | Hold left Grip by your left ear for distances and markers. Look at a spot and tap X when available. Turn off Full vehicle visor in Comfort for the compact compass | Nothing |
 | Pedals | The right trigger accelerates. The left trigger brakes and reverses | Nothing |
 | Motorcycle handlebar | Grip one or both handlebars and turn to steer. You can also use the left stick | Nothing |
 | Truck lever | Use your right hand to grip the lever in front of your thigh. Move it sideways to steer or use the left stick | Nothing |

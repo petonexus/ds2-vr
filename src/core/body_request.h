@@ -44,6 +44,8 @@ std::optional<bool> InVehicle(std::string_view reply);
 bool WheeledRide(std::string_view reply);
 // Only an accepted report of the board.
 bool BoardRide(std::string_view reply);
+// The floating carrier uses the walking controls and camera, even while ridden.
+bool CarrierRide(std::string_view reply);
 // A bike and an older report of an unspecified wheeled vehicle do not have a cab lever.
 bool TruckRide(std::string_view reply);
 std::optional<Vec3> TruckHandle(std::string_view reply);

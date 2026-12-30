@@ -73,6 +73,7 @@ void Ranges() {
         {FitKey::LadderPlacement, "ladder_placement", "Ladder placement", "mode", "Aim with your hands, a level right controller or the center of your view.", 0, 2, 1, 0, 0},
         {FitKey::AimWeight, "aim_weight", "Light aim damping", "", "Smooth small movements while aiming long guns. Large turns stay direct.", 0, 1, 1, 0, 0},
         {FitKey::BoardLean, "board_lean", "Lean to steer the board", "", "Lean your head and torso together to turn. The left stick takes priority.", 0, 1, 1, 0, 0},
+        {FitKey::VehicleVisor, "vehicle_visor", "Full vehicle visor", "", "Hold left Grip by your left ear for the compass and distances. Turn off for a compact view.", 0, 1, 1, 1, 0},
     };
     Check(std::size(rows) == kCount, "a row for each key");
     const core::Fit standard;
@@ -91,6 +92,10 @@ void Ranges() {
 
 void Showing() {
     core::Fit fit;
+    const auto compact = core::Fit::FromJson(R"({"version":4,"vehicle_visor":0})");
+    Check(fit.On(FitKey::VehicleVisor) && fit.Json().find("vehicle_visor") == std::string::npos, "the full visor needs no profile change");
+    Check(compact && !compact->On(FitKey::VehicleVisor) && compact->Json().find("\"vehicle_visor\": 0") != std::string::npos,
+          "the compact vehicle compass survives a profile save");
     Check(fit.Value(FitKey::LadderPlacement) == "Immersive" && fit.Step(FitKey::LadderPlacement, 1) &&
               fit.Value(FitKey::LadderPlacement) == "Stabilized" && fit.Step(FitKey::LadderPlacement, 1) &&
               fit.Value(FitKey::LadderPlacement) == "Head aiming" && !fit.Step(FitKey::LadderPlacement, 1),

@@ -1,6 +1,8 @@
 // Whether X would mark now, read from a stand-in laid out as the game's: player, pad, controller and their records (#154).
 #include "decima/far_mark.h"
 
+#include <windows.h>
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -35,7 +37,7 @@ void Check(bool ok, const char* why) {
 }
 
 struct Game {
-    Block player = Block(0x5800), pad = Block(0x25140 + 200 * 0xD8), controller = Block(0x7400), actions = Block(8), page = Block(8);
+    Block player = Block(0x5800), pad = Block(0x25140 + 200 * 0xD8), controller = Block(0x7600), actions = Block(8), page = Block(8);
     decima::RideTables tables{100, 200, 300};
     Game() {
         Put(player, 0x56E0, At(pad));
@@ -116,6 +118,11 @@ void Modules() {
     Check(!decima::OfferMark(module.data(), 0) && !decima::OfferMark(nullptr, 700), "nor anything without a module");
     Check(decima::OfferMark(module.data(), 700) && module[0xF4] == 1 && !module[0xF3] && !module[0xF5], "the forced first person gets the yes, one byte");
     Check(!decima::OfferMark(module.data(), 700), "the player's own had it already");
+    module[0xF4] = 0;
+    int rider = 0, other = 0;
+    Put(module, 0x18, &rider);
+    Check(!decima::OfferMark(module.data(), 700, &other) && !module[0xF4], "a different rider's module stays untouched");
+    Check(decima::OfferMark(module.data(), 700, &rider) && module[0xF4] == 1, "the visor offers marks for its own rider");
 }
 
 void Turns() {
@@ -139,7 +146,7 @@ void Turns() {
     decima::PutLookBack(mode.data(), *turn);
     Check(!std::memcmp(mode.data() + 0xFF0, &level, sizeof level), "it comes back as it was");
     Put(mode, 0x780, std::uint16_t{190});
-    Check(!decima::TurnLook(mode.data(), 700, look), "not on a ride");
+    Check(!decima::TurnLook(mode.data(), 700, look), "an unknown camera set cannot mark");
     Put(mode, 0x780, std::uint16_t{176});
     Put(mode, 0xFF0, core::Quat{0, 0, 0, 2});
     Check(!decima::TurnLook(mode.data(), 700, look) && Get<core::Quat>(mode, 0xFF0).w == 2, "what is no turn is not written over");
@@ -148,6 +155,71 @@ void Turns() {
     Put(mode, 0x2113, std::uint8_t{1});
     const auto looked = decima::ReadLookedAt(mode.data());
     Check(looked && looked->found && looked->place[2] == 3, "what the view stands on");
+}
+
+void RideTurns() {
+    Game game;
+    Block module(0x20), mode(0x2E30), component(0x448), parameters(0x600);
+    const auto* rider = game.player.data();
+    constexpr unsigned subject = 4, driving = 1u << 31;
+    Put(game.player, 0x56C8, At(parameters));
+    Put(module, 0, Address{700});
+    Put(module, 0x10, std::uint8_t{6});
+    Put(module, 0x18, rider);
+    Put(mode, 0x770, At(module));
+    Put(mode, 0x2E28, At(component));
+    const core::Quat before{0, 0, .6f, .8f};
+    Put(mode, 0xFF0, before);
+    const auto unchanged = [&] { return !std::memcmp(mode.data() + 0xFF0, &before, sizeof before); };
+    const decima::CameraLook look{0, std::numbers::pi_v<float> / 2};
+    const auto turn = [&] { return decima::TurnLook(mode.data(), 700, look, rider); };
+    for (const auto set : {181, 182, 183, 187}) {
+        Put(mode, 0x780, static_cast<std::uint16_t>(set));
+        Put(game.controller, 0x7548, 14u);
+        Put(parameters, 0x5D0, subject | driving);
+        Check(!decima::TurnLook(mode.data(), 700, look), "a walking request cannot turn a vehicle ray");
+        Check(!decima::TurnLook(mode.data(), 701, look, rider), "a different module cannot turn it");
+        Check(!decima::TurnLook(mode.data(), 700, look, module.data()), "the camera belongs to another rider");
+        Put(component, 0x440, At(module));
+        Check(!turn() && unchanged(), "a scene using the player's camera has no visor");
+        Put(component, 0x440, Address{});
+        const auto turned = turn();
+        Check(turned.has_value(), "a local rider can aim a mark");
+        const auto ahead = core::Rotate(Get<core::Quat>(mode, 0xFF0), {0, 1, 0});
+        Check(std::abs(ahead.x + 1) < 1e-4f && std::abs(ahead.y) < 1e-4f, "the ray follows the gaze independently of the vehicle");
+        decima::PutLookBack(mode.data(), *turned);
+        Check(unchanged(), "the vehicle gets its exact turn back");
+        Put(parameters, 0x5D0, driving);
+        Check(!turn(), "driving alone is insufficient without first person");
+        Put(parameters, 0x5D0, subject);
+        Check(!turn(), "the driving flag has gone");
+        Put(game.controller, 0x7548, 1u);
+        Check(!turn(), "an old camera set after dismount is no ride");
+        Put(parameters, 0x5D0, subject | driving);
+        Check(!turn() && unchanged(), "stale flags after dismount cannot authorize a mark");
+    }
+    Put(game.controller, 0x7548, 14u);
+    game.Offer(169, 0x2C);
+    game.Offer(168, 0x11);
+    const auto dismount = 0x25140 + 168 * 0xD8;
+    Put(game.pad, dismount + 0x10, std::uint8_t{1});
+    Put(game.pad, dismount + 0x18, .5f);
+    Put(game.pad, dismount + 0x17, std::uint8_t{1});
+    Check(game.Says() == None && game.Read()->other == 168, "a tap that could dismount cannot place a mark");
+    game.Offer(168, 0);
+    Check(game.Says() == Ready, "the marker is available again when X is free");
+
+    Put(mode, 0x780, std::uint16_t{190});
+    Check(!turn(), "an unknown seat cannot turn the ray");
+    Put(mode, 0x780, std::uint16_t{176});
+    Check(!turn() && unchanged(), "a vehicle request cannot fall back to a walking camera");
+    Put(game.player, 0, reinterpret_cast<Address>(GetModuleHandleW(nullptr)) + 0x3233158);
+    Put(game.controller, 0x7548, 29u);
+    const auto floating = turn();
+    Check(floating && !unchanged(), "the local floating carrier uses a walking camera");
+    decima::PutLookBack(mode.data(), *floating);
+    Put(game.controller, 0x7548, 1u);
+    Check(!turn() && unchanged(), "the same camera after dismount cannot mark for the carrier");
 }
 
 void Kept() {
@@ -177,5 +249,6 @@ int main() {
     Offers();
     Modules();
     Turns();
+    RideTurns();
     std::puts("far mark offer: ok");
 }

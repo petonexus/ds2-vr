@@ -100,6 +100,8 @@ int main() {
     Check(Has(row("Look far").world, "Actions") && Has(row("Look far").world, "trigger marks") && Has(row("Look far").world, "other button closes"),
           "looking far, its mark and its end");
     Check(Has(row("Pedals").world, "accelerates") && Has(row("Pedals").world, "brakes"), "each pedal");
+    Check(Has(row("Vehicle visor").world, "left ear") && Has(row("Vehicle visor").world, "tap X") &&
+          Has(row("Vehicle visor").world, "Full vehicle visor"), "how to mark and switch back to the compact compass");
     Check(Has(row("Guard").world, "close together") && Has(row("Guard").world, "mouth"), "the guard is two fists before the mouth");
     Check(Has(row("Climbing rope").world, "pull it down") && Has(row("Edge of a rock or a wall").world, "pull it down"), "both climbs pull down");
 }

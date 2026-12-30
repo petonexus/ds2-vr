@@ -143,9 +143,8 @@ bool IsCarrierMeshAlpha(const void* match) noexcept {
 }
 
 bool RidesCarrier(const void* player) noexcept {
-    constexpr std::uint32_t kRideFloater = 29;  // the action that DSPlayerRideFloaterActionPlugin starts
     std::uintptr_t controller = 0;
-    std::uint32_t action = 0;
+    std::int32_t action = 0;
     return player && ReadMemory(reinterpret_cast<std::uintptr_t>(player) + 0x5658, controller) && controller &&
            ReadMemory(controller + 0x7548, action) && action == kRideFloater;
 }

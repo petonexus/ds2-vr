@@ -63,6 +63,7 @@ constexpr ControlTranslation kPortuguese[] = {
     {"Gun from the cargo", {"Arma da carga", "Segure a arma embalada na mão direita e bata nela com a mão esquerda aberta para equipar. Pressione Y para guardar.", "Nenhuma ação."}},
     {"Box in the hand", {"Caixa na mão", "Segure a caixa perto do rosto, sem mexer, e olhe para ela para ver peso, estado e cuidados.", "Nenhuma ação."}},
     {"Vehicle", {"Veículo", "Veículo", "Nenhuma ação."}},
+    {"Vehicle visor", {"Visor no veículo", "Segure o Grip esquerdo junto à orelha esquerda para ver distâncias e marcações. Olhe para um ponto e toque em X quando puder marcar. Para ver o resumo, desative o visor completo em Conforto.", "Nenhuma ação."}},
     {"Pedals", {"Pedais", "O gatilho direito acelera. O esquerdo freia e dá ré.", "Nenhuma ação."}},
     {"Motorcycle handlebar", {"Guidão da moto", "Segure o guidão com uma ou as duas mãos e vire para dirigir. Também dá para usar o analógico esquerdo.", "Nenhuma ação."}},
     {"Coffin board", {"Prancha", "Vire com o analógico esquerdo ou incline-se (Experimental). Agache ao acelerar para o turbo. Para pular, agache e suba erguendo os braços ou clique no analógico direito.", "Nenhuma ação."}},
@@ -121,6 +122,7 @@ FitCopy FitWords(core::FitKey key, core::UiLanguage language) {
         case LadderPlacement: return {"Posicionar escada", "Mire com as mãos, com a mira estabilizada do controle direito ou com o centro da visão."};
         case AimWeight: return {"Inércia leve na mira", "Suaviza movimentos pequenos ao mirar com armas longas. Giros amplos continuam diretos."};
         case BoardLean: return {"Inclinação na prancha", "Incline a cabeça e o tronco juntos para virar. O analógico esquerdo tem prioridade."};
+        case VehicleVisor: return {"Visor completo no veículo", "Segure o Grip esquerdo junto à orelha esquerda para ver a bússola e as distâncias. Desative para ver o resumo."};
         default: break;
         }
     }

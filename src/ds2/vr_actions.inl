@@ -49,3 +49,25 @@ void VrSession::Output::DoWheel(const VrPorts& ports) {
     Do(gear.TakeAction(), ports);
     if (const auto* note = gear.TakeNote(); note && ports.log) ports.log(std::string("wheel: ") + note);
 }
+
+void VrSession::Output::PrepareRide(bool eligible, bool full) {
+    may_enter = eligible;
+    body->SetRideVisor(full, RideCamera() || CurrentBoardVisit(),
+                       full && may_enter && body->shows_interface() && !scope.shown() && RideMarkReady(GetTickCount64()));
+    const auto& left = controllers.input.left;
+    NoteEntryPress(controllers.focused && left.active && !left.primary_inactive && left.primary);
+}
+
+// Before the game sees the press that gets on, by the button or by a hand that closes on the way in: what is offered then names the
+// vehicle whose cut-in stays out.
+void VrSession::Output::NoteEntryPress(bool down) {
+    if (!down || std::exchange(entry_pressed, down) || !may_enter) {
+        entry_pressed = down;
+        return;
+    }
+    const auto tick = GetTickCount64();
+    const auto* player = RestPlayer(tick);
+    if (!player || !rides) return;
+    const auto selected = decima::ReadRideOffer(reinterpret_cast<std::uintptr_t>(player), *rides);
+    if (const auto target = ride.CutInTarget(player, tick, selected)) NoteBoardEntryPress(player, target, tick);
+}

@@ -25,7 +25,7 @@ std::optional<MarkReading> ReadMarkOffer(std::uintptr_t player, const RideTables
 
 // The first person marks only when the player chose that view himself: a view that something forces leaves a no at the module's +0xF4.
 // Writes the yes, after the module chose and before its update. False when it is there already, or for another module.
-bool OfferMark(void* module, std::uintptr_t first_person) noexcept;
+bool OfferMark(void* module, std::uintptr_t first_person, const void* rider = nullptr) noexcept;
 
 // Finds what the middle of the view stands on, from the mode's place at +0xFD0 and its turn at +0xFF0. Once per frame, inside the camera's
 // update, before the module offers the mark.
@@ -36,11 +36,11 @@ inline constexpr Signature kLookPlace{
 bool IsLookPlace(const void* match) noexcept;
 
 // The mod turns the picture with the head and leaves the game's camera level, so the game would mark what lies ahead of the body. Turns
-// the camera's direction to `look` for that one call. Only on foot in first person.
+// the camera's direction to `look` for that one call. A rider requires that player's live driving view. Otherwise only on foot.
 struct LookTurn {
     std::array<float, 4> before{};
 };
-std::optional<LookTurn> TurnLook(void* mode, std::uintptr_t first_person, CameraLook look) noexcept;
+std::optional<LookTurn> TurnLook(void* mode, std::uintptr_t first_person, CameraLook look, const void* rider = nullptr) noexcept;
 void PutLookBack(void* mode, const LookTurn& turn) noexcept;
 
 struct LookedAt {

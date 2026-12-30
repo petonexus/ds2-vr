@@ -232,7 +232,9 @@ struct VrSession::Output {
     void Idle(bool may, const core::Pose& head, const xr::StereoFrame& frame, const VrPorts& ports);
     xr::PerHand<core::Tick> TakeTicks();
     void Do(core::WheelAction action, const VrPorts& ports); void DoWheel(const VrPorts& ports);
-    void NoteEntryPress(bool down); void OfferApart(bool world, std::uint64_t now);
+    void PrepareRide(bool eligible, bool full);
+    void NoteEntryPress(bool down);
+    void OfferApart(bool world, std::uint64_t now);
     void PlaceEntry(bool eligible, bool line_visible, bool offered, bool speech, const core::EyePair& eyes,
                     const core::Fit& fit, std::uint64_t now);
     LikeSign like_sign; core::TipCard tip; void OfferTip(bool may, const core::EyePair& eyes, const core::Fit& fit, std::uint64_t now, const VrPorts& ports);
@@ -585,9 +587,7 @@ bool VrSession::Frame(std::string& error) {
             LastHeight(QpcSeconds()).Posture() : core::CalibrationPosture::Unknown;
         const auto recenter = out.body->Calibrate(frame, out.controllers, posture, out.panel->PendingRecenter());
         PublishRoomReference(out.body->room_revision());
-        const auto& left = out.controllers.input.left;
-        out.may_enter = eligible && turn && lens_ && xr::Tracked(frame, true) && !recenter;
-        out.NoteEntryPress(out.controllers.focused && left.active && !left.primary_inactive && left.primary);
+        out.PrepareRide(eligible && turn && lens_ && xr::Tracked(frame, true) && !recenter, fit.On(core::FitKey::VehicleVisor));
         const bool sent = lens_ && out.body->Send(frame, out.controllers, turn, out.cargo_view.list());
         if (recenter) out.panel->RecenterResult(*recenter);
         // The mod's own panel and wrist pages count too: whoever reads them stands still.

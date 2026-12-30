@@ -1,5 +1,4 @@
-// The mark while he looks far: the game offers it only for as long as the circle stands there from the wheel, and marks what the head
-// looks at.
+// The game's own marker at the center of the gaze, from Look far on foot or the full vehicle visor.
 #pragma once
 
 #include <cstddef>
@@ -19,6 +18,10 @@ void StartFarMark(const live::Host& host, std::uintptr_t first_person);
 void OfferFarMark(void* module, bool ours) noexcept;
 // On the session's thread, once per frame: whether the circle is open from the wheel, and what X would do now.
 core::MarkOffer FarMarkOffer(bool open, std::uint64_t now);
+// Only the full ear display requests a ride marker. Require a fresh gaze hit and a current, exclusive tap offer.
+void AimRideMark(bool open, std::uint64_t now);
+bool RideMarkReady(std::uint64_t now);
+bool RideMarkOwnsExit(const void* player, std::uint64_t now);
 // Where the marks of the world stand in the circle whose picture looks from `gaze`, in the room. `to`: from the frame of the grips to the
 // room (BodyFeed::GripsToTracking). The game draws none of them in the mod's view, so one that he has just made was not to be seen (his
 // 48:36 to 48:49 in S014). None while the circle is shut, without either pose, or with the live switch `mark.circle` at 0.

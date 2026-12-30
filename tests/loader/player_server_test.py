@@ -76,8 +76,12 @@ def picture_and_controls(page):
         assert hint in page, hint
     help_section = page.split('class="guide-tips"', 1)[1].split("</details>", 1)[0]
     for phrase in ("mapa interativo", "interactive map", "prévia", "map preview", "D-pad",
-                   "Grip esquerdo", "left Grip", "Bússola no veículo", "Vehicle compass"):
+                   "Grip esquerdo", "left Grip", "Bússola no veículo", "Vehicle compass",
+                   "distâncias e marcações", "distances and markers", "Visor completo no veículo", "Full vehicle visor"):
         assert phrase in help_section, phrase
+    comfort = page.split('id="comfort"', 1)[1].split('id="guide"', 1)[0]
+    vehicle_groups = [keys.split() for keys in re.findall(r'data-keys="([^"]+)"', comfort) if "vehicle_visor" in keys]
+    assert len(vehicle_groups) == 1 and "truck_seat_cm" in vehicle_groups[0]
     for symbol in ("map", "compass", "panel"):
         assert f'href="#i-{symbol}"' in help_section and page.count(f'id="i-{symbol}"') == 1
     for retired in ('id="ofxr"', "Locate OFXR", "Localizar OFXR", "external-amd", "Crisper middle", "Sharper all over",
@@ -385,6 +389,8 @@ def exercise(server):
     assert before.get("record_unavailable") is False and "record_unavailable" in page
     fields = dict(pt=True, picture=0, quality=2, triple=False, own_scale=80, other_scale=100)
     counter = lambda snapshot: next(item for item in snapshot["fields"] if item["key"] == "fps_overlay")
+    visor = lambda snapshot: next(item for item in snapshot["fields"] if item["key"] == "vehicle_visor")
+    assert visor(before)["toggle"] and visor(before)["value"] == 1
     assert counter(before)["toggle"] and counter(before)["value"] == 0
     assert 'data-keys="fps_overlay"' in page.split('id="picture"', 1)[1].split('id="comfort"', 1)[0]
     assert before["vr_controller_compatibility"] is True
@@ -395,21 +401,24 @@ def exercise(server):
     invalid = dict(action="save", revision=before["revision"], frames=0, vr_controller_compatibility="false", **fields)
     assert json.loads(request(url.path + "action", invalid))["error"] == "choice"
     auto = action("save", frames=0, revision=before["revision"], fps_overlay=1, vr_controller_compatibility=False,
-                  menu_button=1, **fields)
+                  menu_button=1, vehicle_visor=0, **fields)
     assert auto["vr_controller_compatibility"] is False
     assert auto["menu_button"] == 1
     assert any(row["title"] == "L3, toque curto" and row["art"] for row in action("controls")["controls"])
+    assert visor(auto)["label"] == "Visor completo no veículo" and visor(action("state"))["value"] == 0
     assert counter(auto)["label"] == "Mostrar FPS em VR" and counter(action("state"))["value"] == 1
     off = action("save", frames=1, revision=auto["revision"], **fields)
     assert off["vr_controller_compatibility"] is False, "older clients may omit controller compatibility"
     assert off["menu_button"] == 1, "older clients may omit the menu binding"
     assert counter(off)["value"] == 1, "switching generators keeps the in-game meter"
+    assert visor(off)["value"] == 0, "saving another setting keeps the compact compass"
     assert (off["frames"], off["own_scale"], off["other_scale"]) == (1, 80, 100)
     fields.update(own_scale=50, other_scale=75)
     small = action("save", frames=0, preferred_hz=72, revision=off["revision"], fps_overlay=0,
-                   vr_controller_compatibility=True, menu_button=2, **fields)
+                   vr_controller_compatibility=True, menu_button=2, vehicle_visor=1, **fields)
     assert counter(action("state"))["value"] == 0
     loaded = action("state")
+    assert visor(loaded)["value"] == 1
     assert loaded["vr_controller_compatibility"] is True
     assert loaded["menu_button"] == 2
     assert any(row["title"] == "R3, toque curto" and row["art"] for row in action("controls")["controls"])

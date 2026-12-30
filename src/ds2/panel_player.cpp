@@ -61,7 +61,7 @@ std::size_t Panel::PlayerGroup(core::FitKey key) {
     using enum core::FitKey;
     switch (key) {
     case CameraHeight: case TurnDegrees: case SmoothTurn: case BoardHeight: case TruckSeat: case MotorcycleSeat:
-    case ClimbWithBoth: case ImmersiveClimbing:
+    case ClimbWithBoth: case ImmersiveClimbing: case VehicleVisor:
     case SceneWay: case RoomEyes: case TipsWhen: case Tips: case TipsSeen: return Comfort;
     case OwnRenderScale: case RenderScale: return Picture;
     case FpsOverlay: return Performance;

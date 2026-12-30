@@ -57,6 +57,7 @@ constexpr Row kRows[] = {
     {"Arrange the load", {"ShoveLoad"}},
     {"Gun from the cargo", {"SlapGun", "Y"}},
     {"Box in the hand", {"BoxFace"}},
+    {"Vehicle visor", {"EarGrip", "X"}},
     {"Pedals", {"LeftTrigger", "RightTrigger"}},
     {"Motorcycle handlebar", {"Handlebar"}},
     {"Truck lever", {"Lever"}},

@@ -49,6 +49,7 @@
 #include "core/tips.h"
 #include "core/turn_clock.h"
 #include "core/two_hand_aim.h"
+#include "core/wheel_action.h"
 #include "core/world_buttons.h"
 #include "xr/fist_strike.h"
 #include "xr/grenade_grip.h"
@@ -66,6 +67,8 @@ namespace xr {
 
 // Physical input before panel and wheel consumption. Different from the triggers sent to the pad.
 unsigned GunButtons(const ControllerFrame& frame);
+
+enum class RideVisor { Hidden, Full, Compact };
 
 class BodyFeed {
 public:
@@ -246,6 +249,16 @@ public:
     std::uint64_t water_cues() const { return water_cues_; }
     bool unstable() const { return unstable_ && !held_ && InWorld() && !arms_.id.empty(); }
     bool shows_interface() const { return focused_ && !held_ && InWorld() && ears_.marks(); }
+    // A camera can outlast a delayed arms reply. A generic riding action needs no known model for either display.
+    void SetRideVisor(bool full, bool camera, bool can_mark) {
+        full_visor_ = full;
+        ride_camera_ = camera;
+        can_mark_ = can_mark;
+    }
+    RideVisor ride_visor() const {
+        if (!shows_interface() || (!ride_camera_ && !carrier_ && vehicle_ != true)) return RideVisor::Hidden;
+        return full_visor_ ? RideVisor::Full : RideVisor::Compact;
+    }
     // Observe the D-pad gesture without consuming the stick or generating a button.
     bool at_menu_ear() const { return focused_ && !held_ && !InWorld() && (ears_.at_left_ear() || ears_.at_right_ear()); }
     // Whether the game takes the breath now, so a closed hand at the mouth may hold it.
@@ -356,6 +369,7 @@ private:
     void SendArms(Step& s);
     void RideZipline(Step& s);
     void ReadRide(Step& s);
+    void ReadRideMark(Step& s);
     void NoteDeeds(const Step& s);
     void Did(core::Taken what, std::string_view tip) { deeds_.did |= core::LessonBit(what, tip); }
     void Climb(Step& s);
@@ -487,6 +501,9 @@ private:
     std::array<Pressure, 2> pressures_{};
     std::array<std::uint64_t, 2> losses_{};
     std::optional<bool> vehicle_;  // last confirmed ride, or the current on-foot report
+    bool full_visor_ = true, ride_camera_ = false, carrier_ = false, can_mark_ = false;
+    bool visor_armed_ = false, visor_holds_x_ = false;
+    core::ActionHold visor_press_;
     std::uint64_t vehicle_at_ = 0;  // a missing report never renews the ride
     bool wheel_confirmed_ = false;
     std::array<bool, 2> vehicle_pedal_blocked_{};

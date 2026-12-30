@@ -62,6 +62,8 @@ SETTINGS = [dict(zip(("key", "group", "least", "most", "step", "standard", "deci
     ("ladder_placement", HANDS, 0, 2, 1, 0, 0, "mode", "Ladder placement", "Aim with your hands, a level right controller or the center of your view."),
     ("aim_weight", GEAR, 0, 1, 1, 0, 0, "", "Light aim damping", "Smooth small movements while aiming long guns. Large turns stay direct."),
     ("board_lean", COMFORT, 0, 1, 1, 0, 0, "", "Lean to steer the board", "Lean your head and torso together to turn. The left stick takes priority."),
+    ("vehicle_visor", COMFORT, 0, 1, 1, 1, 0, "", "Full vehicle visor",
+     "Hold left Grip by your left ear for the compass and distances. Turn off for a compact view."),
 )]
 BY_KEY = {setting["key"]: setting for setting in SETTINGS}
 BY_KEY["game_notices"]["words"] = ["Off", "Important", "All"]  # of Fit::Value, as the next

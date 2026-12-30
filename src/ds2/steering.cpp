@@ -25,6 +25,7 @@
 #include "ds2/body_lift.h"
 #include "ds2/care_action.h"
 #include "ds2/eyes.h"
+#include "ds2/far_mark.h"
 #include "ds2/feet_height.h"
 #include "ds2/find.h"
 #include "ds2/fist_contact.h"
@@ -170,7 +171,8 @@ bool OnVehicleExit(live::Original<bool(void*)>& original, void* state) {
         NoteBoardTurbo(state, player, GetTickCount64());
     }
     auto* flags = decima::VehicleExitFlags(state, player);
-    const bool eligible = flags && WantedLook(GetTickCount64());
+    const auto now = GetTickCount64();
+    const bool eligible = flags && !RideMarkOwnsExit(player, now) && WantedLook(now);
     bool allowed;
     {
         const decima::LookingAroundAside aside(eligible ? flags : nullptr);

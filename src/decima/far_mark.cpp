@@ -9,6 +9,7 @@
 
 #include "core/pose.h"
 #include "decima/memory.h"
+#include "decima/near_camera.h"
 
 namespace decima {
 namespace {
@@ -81,11 +82,14 @@ std::optional<MarkReading> ReadMarkOffer(Address player, const RideTables& table
     return reading;
 }
 
-bool OfferMark(void* module, Address first_person) noexcept {
+bool OfferMark(void* module, Address first_person, const void* rider) noexcept {
     const auto at = reinterpret_cast<Address>(module);
     Address table = 0;
+    const void* owner = nullptr;
     std::uint8_t marks = 1;
-    if (!at || !first_person || !ReadMemory(at, table) || table != first_person || !ReadMemory(at + kMarks, marks) || marks) return false;
+    if (!at || !first_person || !ReadMemory(at, table) || table != first_person) return false;
+    if (rider && (!ReadMemory(at + 0x18, owner) || owner != rider)) return false;
+    if (!ReadMemory(at + kMarks, marks) || marks) return false;
     *reinterpret_cast<volatile std::uint8_t*>(at + kMarks) = 1;
     return true;
 }
@@ -95,10 +99,15 @@ bool IsLookPlace(const void* match) noexcept {
     return base && reinterpret_cast<Address>(match) == base + 0xF27B30;
 }
 
-std::optional<LookTurn> TurnLook(void* mode, Address first_person, CameraLook look) noexcept {
+std::optional<LookTurn> TurnLook(void* mode, Address first_person, CameraLook look, const void* rider) noexcept {
+    if (rider) {
+        if (!PlayersOwnView(mode)) return {};
+        if (!WheeledViewOf(mode, first_person, rider) && BoardViewOf(mode, first_person, rider) != BoardView::Riding &&
+            !(ReadLook(mode, first_person) && PlayerOf(mode) == rider && RidesCarrier(rider))) return {};
+    } else if (!ReadLook(mode, first_person)) return {};
     LookTurn turn;
     const auto& before = turn.before;
-    if (!ReadLook(mode, first_person) || !std::isfinite(look.pitch) || !std::isfinite(look.heading) ||
+    if (!std::isfinite(look.pitch) || !std::isfinite(look.heading) ||
         !ReadMemory(reinterpret_cast<Address>(mode) + kTurn, turn.before)) return {};
     const float length = before[0] * before[0] + before[1] * before[1] + before[2] * before[2] + before[3] * before[3];
     if (!(std::abs(length - 1) < .002f)) return {};  // no turn, so not what this build keeps there
