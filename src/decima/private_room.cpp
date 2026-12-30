@@ -5,8 +5,10 @@
 #include <array>
 #include <cstddef>
 #include <cstring>
+#include <string_view>
 
 #include "decima/memory.h"
+#include "decima/piece_facts.h"
 
 namespace decima {
 namespace {
@@ -32,13 +34,27 @@ struct Mark {
     std::uint8_t style;
     std::array<std::byte, 3> gap;
     std::int32_t action;
-    std::array<std::byte, 8> words;
+    Address words;
     std::array<double, 3> place;
     std::array<std::byte, 8> more;
     std::uint8_t flags;
     std::array<std::byte, 7> rest;
 };
-static_assert(offsetof(Mark, place) == 0x10 && offsetof(Mark, flags) == 0x30 && sizeof(Mark) == 0x38);
+static_assert(offsetof(Mark, words) == 8 && offsetof(Mark, place) == 0x10 && offsetof(Mark, flags) == 0x30 && sizeof(Mark) == 0x38);
+
+// Several things have the same button. Treat the field before the position as a candidate only:
+// ReadText requires the game's localized text table and a readable line. Never guess from EDSFunction.
+RoomWord MarkWord(Address candidate, Address table, std::uint8_t& named) noexcept {
+    std::array<char, 64> text{};
+    ReadText(candidate, table, text);
+    if (!text[0]) return RoomWord::None;
+    ++named;
+    for (auto& c : text) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + ('a' - 'A'));
+    const std::string_view title(text.data());
+    if (title == "sleep" || title == "dormir") return RoomWord::Sleep;
+    if (title == "customize backpack" || title == "personalizar a mochila") return RoomWord::Pack;
+    return RoomWord::None;
+}
 
 std::optional<Place> ReadPlace(const RoomTables& tables) noexcept {
     Address world = 0, data = 0, again = 0;
@@ -87,7 +103,7 @@ std::optional<std::uint8_t> RoomPlace() noexcept {
     return tables ? ReadRoomPlace(*tables) : std::nullopt;
 }
 
-std::optional<RoomMarks> ReadRoomMarks(const RoomTables& tables) noexcept {
+std::optional<RoomMarks> ReadRoomMarks(const RoomTables& tables, Address text_table) noexcept {
     const auto controller = MarksPart(tables);
     std::array<Mark, kMarks> marks{};
     if (!controller || !ReadMemory(controller + 0x28, marks)) return {};
@@ -96,10 +112,21 @@ std::optional<RoomMarks> ReadRoomMarks(const RoomTables& tables) noexcept {
         constexpr std::uint8_t kNone = 9, kShown = 1, kLookedAt = 4;
         if (mark.style >= kNone || !(mark.flags & kShown)) continue;
         found.at[found.shown] = {mark.action, mark.place};
+        if (mark.flags & kLookedAt) found.focus |= 1u << found.shown;
+        if (text_table && mark.words) found.words[found.shown] = MarkWord(mark.words, text_table, found.named);
         ++found.shown;
         if (mark.flags & kLookedAt && !found.looked_at++) found.action = mark.action;
     }
     return found;
+}
+
+std::optional<RoomMarks> ReadRoomOffers(const RoomTables& tables, std::uint8_t place, Address text_table) noexcept {
+    if (!text_table || ReadRoomPlace(tables) != place) return {};
+    const auto hold = ReadRoomHold(tables);
+    if (hold.held() || hold.busy || hold.kept) return {};
+    const auto marks = ReadRoomMarks(tables, text_table);
+    if (!marks || !marks->named || ReadRoomPlace(tables) != place) return {};
+    return marks;
 }
 
 RoomHold ReadRoomHold(const RoomTables& tables) noexcept {

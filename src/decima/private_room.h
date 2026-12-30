@@ -33,6 +33,8 @@ struct RoomFields {
 };
 std::optional<RoomFields> ReadRoomFields(const RoomTables& tables) noexcept;
 
+enum class RoomWord : std::uint8_t { None, Sleep, Pack };
+
 // The marks of the place: how many the game shows, how many the player looks at, and what the first of those does (EDSFunction).
 // `at` has the places in the world of the first `shown` of them, with their actions.
 struct RoomMarks {
@@ -43,8 +45,13 @@ struct RoomMarks {
         std::array<double, 3> place;
     };
     std::array<At, 32> at{};
+    std::uint32_t focus = 0;  // one bit per visible mark, in the same order
+    std::array<RoomWord, 32> words{};
+    std::uint8_t named = 0;
 };
-std::optional<RoomMarks> ReadRoomMarks(const RoomTables& tables) noexcept;
+std::optional<RoomMarks> ReadRoomMarks(const RoomTables& tables, std::uintptr_t text_table = 0) noexcept;
+// Only for optional captions. Require a waiting place and fresh offers before relying on the words of a mark.
+std::optional<RoomMarks> ReadRoomOffers(const RoomTables& tables, std::uint8_t place, std::uintptr_t text_table) noexcept;
 
 // What the game goes by when it takes the marks of a place away. A part that cannot be read holds nothing.
 struct RoomHold {

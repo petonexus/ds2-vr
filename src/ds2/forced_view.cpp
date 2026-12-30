@@ -53,7 +53,11 @@ void UncoverInterface(bool ours) noexcept {
 
 void NoteMarksCamera(std::uint64_t now) noexcept {
     if (const auto made = MainCamera(now)) {
-        if (const auto camera = MarksCameraOf(*made)) g_frames.Note(made->head, now, *camera);
+        if (auto camera = MarksCameraOf(*made)) {
+            if (g_room && LastForcedView(now).room && made->head && !made->stale_head && !made->fading_head)
+                camera->caption = ReadRoomCaption(*made->input);
+            g_frames.Note(made->head, now, *camera);
+        }
     }
 }
 

@@ -1,15 +1,19 @@
 #include "ds2/room_view.h"
 
+#include <algorithm>
 #include <atomic>
+#include <bit>
 #include <cmath>
 #include <format>
 #include <limits>
 #include <utility>
 
 #include "core/json.h"
+#include "decima/piece_facts.h"
 #include "ds2/forced_view.h"
 #include "ds2/room_ring.h"
 #include "ds2/room_way.h"
+#include "render/panel_ui.h"
 
 namespace ds2 {
 namespace {
@@ -20,6 +24,7 @@ std::atomic<const char*> g_flat = "";
 constexpr float kNone = std::numeric_limits<float>::quiet_NaN();
 std::atomic<float> g_shoulders = kNone;
 std::atomic<int> g_losses = 0;
+std::atomic<std::uint64_t> g_sleep_frames = 0, g_pack_frames = 0;
 
 struct Loss {
     std::uint8_t place;
@@ -33,7 +38,84 @@ const std::optional<decima::RoomTables>& Tables() noexcept {
     return tables;
 }
 
+std::uintptr_t RoomTextTable() noexcept {
+    static const auto table = decima::ResolvePieceText();
+    return table;
+}
+
 }  // namespace
+
+core::PanelPlane RoomCaption::Plane(core::Pose centre, float away) const noexcept {
+    const float width = away * kWidth;
+    centre.position = centre.position + core::Rotate(centre.orientation, {away * x, away * y, 0});
+    return {centre, width, width * render::kRideHeight / render::kRideWidth};
+}
+
+std::optional<RoomCaption> FindRoomCaption(const decima::RoomMarks& marks, const decima::ViewFrustum& lens) noexcept {
+    using Word = decima::RoomWord;
+    if (!marks.shown || marks.shown > marks.at.size() || !(lens.near_plane > 0) || lens.projection_mode != 0) return {};
+    if (marks.focus && !std::has_single_bit(marks.focus)) return {};
+    struct Spot {
+        double x, y;
+        bool focused;
+    };
+    std::array<Spot, 32> spots{};
+    std::size_t count = 0;
+    std::optional<RoomCaption> choice;
+    for (std::size_t i = 0; i < marks.shown; ++i) {
+        const auto along = [&](const auto& axis) {
+            double d = 0;
+            for (std::size_t j = 0; j < 3; ++j) d += axis[j] * (marks.at[i].place[j] - lens.position[j]);
+            return d;
+        };
+        const auto depth = along(lens.axis_forward);
+        if (!std::isfinite(depth)) return {};
+        if (depth <= 0) continue;
+        const auto x = along(lens.axis_right) / depth, y = along(lens.axis_up) / depth;
+        if (!std::isfinite(x) || !std::isfinite(y)) return {};
+        const bool focus = (marks.focus & (1u << i)) != 0;
+        spots[count++] = {x, y, focus};
+        // A low bed should be discoverable looking ahead. On the wall only echo what the game has in focus.
+        const auto word = marks.words[i];
+        if (word == Word::None || marks.at[i].action <= 0 || (!focus && (word != Word::Sleep || marks.focus)) ||
+            std::abs(x) > .36 || y < -2 || y > .45) continue;
+        if (choice) return {};  // never pick between ambiguous offers
+        choice = RoomCaption{word, static_cast<float>(x), word == Word::Pack ? .22f : -.22f, 0};
+    }
+    if (!choice) return {};
+    if (!(lens.left < lens.near_plane * (choice->x - RoomCaption::kWidth / 2) &&
+          lens.right > lens.near_plane * (choice->x + RoomCaption::kWidth / 2))) return {};
+    // Reserve the mark itself and extra room for the game's lettering on either side of each focused mark.
+    const auto clear = [&](float row) {
+        if (!(lens.bottom < lens.near_plane * (row - .05f) && lens.top > lens.near_plane * (row + .05f))) return false;
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto& spot = spots[i];
+            if (std::abs(spot.y - row) < (spot.focused ? .15 : .11) &&
+                std::abs(spot.x - choice->x) < RoomCaption::kWidth / 2 + (spot.focused ? .40 : .07)) return false;
+        }
+        return true;
+    };
+    if (!clear(choice->y)) {
+        choice->y = -choice->y;
+        if (!clear(choice->y)) return {};
+    }
+    return choice;
+}
+
+std::optional<RoomCaption> ReadRoomCaption(const decima::ViewFrustum& lens) noexcept {
+    const auto place = RoomShown();
+    const auto& tables = Tables();
+    if (!place || !tables) return {};
+    const auto marks = decima::ReadRoomOffers(*tables, *place, RoomTextTable());
+    auto card = marks ? FindRoomCaption(*marks, lens) : std::nullopt;
+    if (card) card->place = *place;
+    return card;
+}
+
+void RoomCaptionShown(decima::RoomWord word) noexcept {
+    if (word == decima::RoomWord::Sleep) ++g_sleep_frames;
+    if (word == decima::RoomWord::Pack) ++g_pack_frames;
+}
 
 std::optional<std::uint8_t> RoomStay::Follow(std::optional<std::uint8_t> place, std::uint64_t now) {
     if (place != place_) {
@@ -107,7 +189,7 @@ bool RoomTurnsThing() noexcept { return RoomShown() == decima::kTurnPlace; }
 std::string RoomReport(bool interface_shown, std::uint64_t frames) {
     const auto& tables = Tables();
     const auto place = tables ? decima::ReadRoomPlace(*tables) : std::nullopt;
-    const auto marked = tables ? decima::ReadRoomMarks(*tables) : std::nullopt;
+    const auto marked = tables ? decima::ReadRoomMarks(*tables, place ? RoomTextTable() : 0) : std::nullopt;
     const auto marks = marked.value_or(decima::RoomMarks{});
     const auto fields = tables ? decima::ReadRoomFields(*tables) : std::nullopt;
     const auto hold = tables ? decima::ReadRoomHold(*tables) : decima::RoomHold{};
@@ -122,6 +204,9 @@ std::string RoomReport(bool interface_shown, std::uint64_t frames) {
     return core::Json().Add("known", tables.has_value()).Raw("place", place ? std::to_string(*place) : "null")
         .Add("shown", RoomShown().has_value()).Add("interface", interface_shown).Add("marks", marks.shown).Add("marks_read", marked.has_value())
         .Add("looked_at", marks.looked_at).Add("action", marks.action).Raw("marks_at", at + "]")
+        .Add("named_marks", marks.named).Add("sleep_marks", std::ranges::count(marks.words, decima::RoomWord::Sleep))
+        .Add("pack_marks", std::ranges::count(marks.words, decima::RoomWord::Pack))
+        .Add("sleep_frames", g_sleep_frames.load()).Add("pack_frames", g_pack_frames.load())
         .Add("frames", frames).Add("flat", RoomFlat()).Raw("fields", raw).Add("losses", g_losses.load()).Raw("hold", held)
         .Raw("ring", RingReport()).Text();
 }

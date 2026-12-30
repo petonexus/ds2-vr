@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <thread>
 #include <utility>
 
@@ -21,6 +22,67 @@ void Check(bool ok, const char* why) {
 }
 
 using ds2::RoomStay;
+
+void RoomCaptions() {
+    using Word = decima::RoomWord;
+    decima::RoomMarks marks{};
+    decima::ViewFrustum lens{{100, 50, 1}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}, .2f, 1000, .08f, -.08f, -.19f, .19f, 0};
+    const auto read = [&] { return ds2::FindRoomCaption(marks, lens); };
+    marks.words[0] = Word::Sleep;
+    marks.at[0] = {307, {100, 51, 0}};
+    Check(!read(), "no offer means no caption");
+    marks.shown = 1;
+    const auto bed = read();
+    Check(bed && bed->word == Word::Sleep && bed->y < 0 && bed->y > -.32f, "a low bed is readable from ahead");
+    const auto plane = bed->Plane({{}, {1, 2, -8}}, 8);
+    Check(plane.pose.position.z == -8 && plane.pose.position.x == 1 && plane.pose.position.y < 2 && plane.width > 3,
+          "the name sits on the marks' plane and stays below the eye line");
+    lens.top = .04f;
+    lens.bottom = -.04f;
+    Check(!read(), "no clipped text on a narrow lens");
+    lens.top = .08f;
+    lens.bottom = -.08f;
+    marks.at[0].place = {100, 49, 1};
+    Check(!read(), "no caption behind the head");
+    marks.at[0].place = {100.2, 51, 1};
+    marks.words[0] = Word::Pack;
+    Check(!read(), "the wall requires native focus");
+    marks.focus = 1;
+    const auto pack = read();
+    Check(pack && pack->word == Word::Pack && pack->x > 0 && pack->x < .25f, "the label stays on the backpack side");
+    marks.shown = 2;
+    marks.at[1] = {307, {100.2, 51, 1. + pack->y}};
+    const auto moved = read();
+    Check(moved && moved->y * pack->y < 0, "another mark occupies the preferred row");
+    marks.shown = 3;
+    marks.at[2] = {308, {100.2, 51, 1. + moved->y}};
+    Check(!read(), "both rows occupied, leave native words alone");
+    marks.shown = 2;
+    marks.at[1].place[1] = std::numeric_limits<double>::quiet_NaN();
+    Check(!read(), "an unknown position cannot prove a free row");
+    marks.shown = 1;
+    marks.at[0].place = {101, 51, 1};
+    Check(!read(), "no label pulled in from the edge of the view");
+    marks.at[0].place = {100.2, 51, 1};
+    marks.shown = 2;
+    marks.at[1] = {307, {100, 51, 1}};
+    marks.words[1] = Word::Sleep;
+    marks.focus = 3;
+    Check(!read(), "two focused targets are ambiguous");
+    marks.words[1] = Word::None;
+    Check(!read(), "an unknown focused neighbour is just as ambiguous");
+    marks.words[1] = Word::Sleep;
+    marks.focus = 1;
+    Check(read() && read()->word == Word::Pack, "focus takes priority over a second offer");
+    marks.shown = 1;
+    marks.at[0].action = -1;
+    Check(!read(), "a visible label without an action is not an offer");
+    marks.at[0].action = 307;
+    marks.words[0] = Word::None;
+    Check(!read(), "another choice on the same button is not the backpack");
+    marks.shown = 33;
+    Check(!read(), "an invalid offer count does not index the marks");
+}
 
 void Stay() {
     RoomStay stay;
@@ -165,6 +227,7 @@ void Published() {
 }  // namespace
 
 int main() {
+    RoomCaptions();
     Stay();
     SessionEnds();
     EyesOfTheBody();
