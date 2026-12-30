@@ -60,7 +60,9 @@ class WristLocaleTrial(unittest.TestCase):
         self.assertEqual(player.panel.data["title"], "Prior sheet")
 
     def test_missing_destinations_and_different_cargo_are_inconclusive(self):
-        for field, replacement, why in (("destinations", 0, "destination"), ("weight_kg", 50, "changed")):
+        for field, replacement, why in (("destinations", 0, "destination"), ("weight_kg", 50, "changed"),
+                                        ("warning_at_kg", 46, "changed"), ("weight_state", 0, "changed"),
+                                        ("weight_state", None, "changed")):
             with self.subTest(field=field):
                 player = LocalePlayer()
                 answer = player.stage.ask.side_effect
