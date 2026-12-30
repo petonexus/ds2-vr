@@ -21,7 +21,7 @@ def player_image():
     return """
         const needsCheck = false, cancelledHere = false, ratePreview = () => {};
         $('quality').children = Array.from({length:4}, () => ({classList:{toggle(){}}, setAttribute(){}}));
-    """ + js[js.index('function image()'):js.index('function calibrationReason(')]
+    """ + js[js.index('function lastResolution('):js.index('function calibrationReason(')]
 
 
 class Table(unittest.TestCase):
