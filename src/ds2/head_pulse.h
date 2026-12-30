@@ -53,6 +53,8 @@ public:
     // The serial of the head that Delta gives now, when it gives that head as it came; 0 while it fades or returns.
     std::uint64_t Serial(std::uint64_t now) const;
     bool TrackedInContext(std::uint64_t now) const;
+    // A sequence watermark for a stalled first resize. Never identifies a usable pose.
+    std::uint64_t StalledSerial(std::uint64_t now, std::uint64_t route_age) const;
     // The camera goes on with the last head, which has lost its name. False as soon as it leaves that head for neutral.
     bool Fading(std::uint64_t now) const;
     bool SampleExpired(std::uint64_t now) const;

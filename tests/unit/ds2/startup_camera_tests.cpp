@@ -1,5 +1,4 @@
-// A renderer gap during the first profile change can expire the previous view
-// while both headset samples and the game's first-person camera are current.
+// The renderer and the headset can stall independently during the first profile change.
 #include "core/json.h"
 #include "ds2/return_watch.h"
 #include "ds2/startup_camera.h"
@@ -14,7 +13,7 @@ constexpr std::uint64_t kService = 42, kSwap = 1000;
 enum Case { Fresh, Menu, OpenMenu, CloseMenu, Paused, Lens, Renderer, Thread, Stale, NoRestore,
             WrongSize, Late, Race, OtherCamera, Submitted, LostTracking, Recenter, LostFocus, BeforeConsumer,
             MissingTag, DifferentLease, MidResize, NoService, Blank, AnotherProducer, NoRoute, Held, LateResize,
-            MissedPoll, InterruptedAdvance };
+            MissedPoll, InterruptedAdvance, NoPacket, Neutral, OldSerial, EarlierPacket, FuturePacket, ForeignPacket, LatePacket };
 
 // Exercise the normal resumption requirements after the new camera has its own pose.
 void Resume(DualViewTrial& trial, DualViewFrame frame, std::uint64_t now) {
@@ -39,7 +38,7 @@ void Resume(DualViewTrial& trial, DualViewFrame frame, std::uint64_t now) {
 }
 
 // No D3D device or runtime. The clock, camera owner and producer are fixtures.
-unsigned Start(unsigned gap, Case event = Fresh, unsigned render_ms = 20, unsigned offset_ms = 0) {
+unsigned Start(unsigned gap, Case event = Fresh, unsigned render_ms = 20, unsigned offset_ms = 0, bool xr_stalled = false) {
     Game game;
     game.first_person = true;
     HeadPulse head;
@@ -85,6 +84,13 @@ unsigned Start(unsigned gap, Case event = Fresh, unsigned render_ms = 20, unsign
                 const auto reply = head.Submit(*packet, now);
                 Check(reply != HeadReply::Stale, "fresh headset packet");
                 if (reply == HeadReply::Accepted) return R"({"ok": true})";
+                auto expired = *packet;
+                if (event == Neutral) expired.pose.reset();
+                if (event == OldSerial) expired.serial = Frame(kSwap).view_serial;
+                if (event == EarlierPacket) expired.tick = now - 1;
+                if (event == FuturePacket) expired.tick = now + 1;
+                if (event == ForeignPacket) ++expired.id;
+                if (event != NoPacket) startup.Expired(expired, now);
             }
             const auto state = camera();
             core::Json reply;
@@ -115,11 +121,20 @@ unsigned Start(unsigned gap, Case event = Fresh, unsigned render_ms = 20, unsign
     if (event == Submitted) trial.Submitted();
     now += gap;
     head.Context(kService, now);
-    Check(feed.Send(Frame(now - 10), controls) && head.TrackedInContext(now), "both sources of tracking are still current");
+    if (xr_stalled) {
+        Check(head.SampleExpired(now) && !head.TrackedInContext(now), "the last XR packet also expired during the render stall");
+    } else {
+        Check(feed.Send(Frame(now - 10), controls) && head.TrackedInContext(now), "both sources of tracking are still current");
+    }
     MainViewSample sample{event != Blank, now - route.seen_ms, true, event == AnotherProducer ? 1 : 0, trial.submitted()};
     if (event == NoRoute) sample.route_age_ms.reset();
     if (watch.Accept(sample)) return 0;
-    startup.Reject(head, sample, trial, now, !menu && event != OtherCamera);
+    sample.startup = startup.Reject(head, sample, trial, now, !menu && event != OtherCamera);
+    if (event == Fresh && gap == 906) {
+        Check(sample.Describe().find(xr_stalled ? "startup=waiting for fresh XR" : "startup=current XR") != std::string::npos,
+              "the log distinguishes a stalled headset from a stalled renderer alone");
+        if (xr_stalled) Check(camera() == LensCheck::Lost, "no retry until a fresh XR packet arrives");
+    }
     Check(!head.Requested() && !head.Serial(now) && !head.Delta(now), "never reuse the expired pose");
     game.requests.clear();
     AwayWatch away;
@@ -164,8 +179,9 @@ unsigned Start(unsigned gap, Case event = Fresh, unsigned render_ms = 20, unsign
         controls.focused = !(event == LostFocus && ms == 20);
         feed.Hold(event == Held && ms == 20);
         if ((event == MissedPoll && ms == 100) || (event == InterruptedAdvance && ms == 110)) continue;
+        if (event == LatePacket && ms < 110) continue;
         const bool tracked = feed.Send(frame, controls);
-        if (!ms) {
+        if (ms == (event == LatePacket ? 110u : 0u)) {
             away.Begin(pictures, now);
             away.Answer(false);
         }
@@ -193,6 +209,14 @@ unsigned Start(unsigned gap, Case event = Fresh, unsigned render_ms = 20, unsign
 }  // namespace
 
 int main() {
+    const auto continuous = Start(906), stalled = Start(906, Fresh, 20, 0, true);
+    std::printf("906 ms renderer gap: live XR %u ms, stalled XR %u ms\n", continuous, stalled);
+    Check(continuous == 50 && stalled == 50, "require a new tracked sample when both clocks stalled");
+    for (const auto event : {NoPacket, Neutral, OldSerial, EarlierPacket, FuturePacket, ForeignPacket, OpenMenu,
+                             NoRestore, LostFocus, LostTracking, Held, Recenter, Race, OtherCamera, NoService, Submitted,
+                             Thread, Renderer, WrongSize, Lens, LatePacket, MissingTag, DifferentLease})
+        Check(Start(906, event, 20, 0, true) >= 2000, "a blocked or unverified XR return must not bypass the menu guard");
+    Check(Start(1001, Fresh, 20, 0, true) == 2300, "stalling both threads never extends the first camera window");
     Check(!Start(500), "the renderer observation is current at 500 ms");
     Check(Start(517, Menu) == 9999 && Start(517, OpenMenu) == 9999, "a menu keeps its camera");
     Check(Start(517, CloseMenu) == 500, "a genuine return keeps the full 300 ms blend after the menu closes");
