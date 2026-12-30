@@ -60,16 +60,16 @@ void EarPad::Update(const std::optional<Pose>& head, const std::array<std::optio
     const bool available = head && grips[0] && !closing;
     const bool on_map = available && menu == MenuStick::TerminalMap;
     const bool can_pan = menu == MenuStick::TerminalMap || menu == MenuStick::RouteMap;
-    const bool list = menu == MenuStick::List;
-    const bool changed = (wheel_ && !on_map) || list != list_;
+    const auto previous = std::exchange(menu_, menu);
+    const bool list = menu == MenuStick::List, was_list = previous == MenuStick::List;
+    const bool changed = (wheel_ && !on_map) || list != was_list;
     // A lost controller sends a synthetic zero. Losing only the head still leaves a real stick
     // for walking, except while a wheel, list or page transition owns its direction.
-    const bool navigating = wheel_ || list_ || list || menu == MenuStick::Changing;
+    const bool navigating = wheel_ || was_list || list || menu == MenuStick::Changing;
     if ((!head && navigating) || (!grips[0] && (navigating || hands_[0].pad || hands_[0].waiting))) {
         left_needs_neutral_ = true;
         hands_[0].waiting = true;
     }
-    list_ = list;
     if (!on_map) wheel_ = false;
     const bool watch = on_map && !wheel_ ? watch_.Follow(*head, WristPanel(*grips[0])) : watch_.Drop();
     if (!watch) watch_ready_ = false;
@@ -102,10 +102,11 @@ void EarPad::Update(const std::optional<Pose>& head, const std::array<std::optio
         const bool other_arrow = shared && side != first && hands_[first].held;
         // A list owns the stick even while confirming or cancelling. A partly released
         // arrow is still enough analog travel to move the next map or walk on return.
-        // Either ear can be navigating. Never carry a held arrow into the next page,
-        // but keep the ordinary right stick and an independently tracked right hand.
         const bool leaving = menu == MenuStick::Changing || (list && closing);
-        const bool blocked = other_arrow || (leaving && (presses || hand.pad)) || (presses && list && !tracked);
+        // A scene can end without a button or an intermediate page. At either ear
+        // retire the old arrow, leaving a fresh push on the first frame available.
+        const bool carried = previous != menu && had && hand.pad && hand.held;
+        const bool blocked = carried || other_arrow || (leaving && (presses || hand.pad)) || (presses && list && !tracked);
         // A worn stick can rest at .25 under the thumb. Only a return to analog needs
         // the smaller dead zone, including when the hand leaves a map option at the ear.
         const bool analog = presses && !list && !wheel_ && !hand.pad;
