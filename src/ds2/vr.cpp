@@ -42,6 +42,7 @@
 #include "ds2/subtitles.h"
 #include "ds2/turn_margin.h"
 #include "ds2/view_probe.h"
+#include "ds2/virtual_stock.h"
 #include "ds2/vr_backdrop.h"
 #include "ds2/weapon_guard.h"
 #include "render/middle_ways.h"
@@ -130,6 +131,7 @@ void StartVr(const live::Host& host, ModCommand command) {
     g_menu_ui = host.place("DSUISplashScreenMenuFunction title UI load");
     g_menu_update = host.place("DSUIRootMenuController update");
     g_separation = host.value("eyes.separation", 1);
+    virtual_stock = host.value("aim.stock", 0);
     VrBackdrop::test = host.value("backdrop.test", 0);
     render::SbsBlit::border = host.value("own.border", 1);
     g_dark_sign = host.value("dark.sign", 1);

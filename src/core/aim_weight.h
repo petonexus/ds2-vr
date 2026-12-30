@@ -15,7 +15,7 @@ class AimWeight {
 public:
     void Reset() { last_.reset(); }
 
-    Quat Follow(Quat aim, std::uint64_t now, bool supported, std::optional<std::uint64_t> input = {}) {
+    Quat Follow(Quat aim, std::uint64_t now, bool supported, std::optional<std::uint64_t> input = {}, float strength = 1) {
         const float norm = aim.x * aim.x + aim.y * aim.y + aim.z * aim.z + aim.w * aim.w;
         if (!(std::abs(norm - 1) < .003f)) {
             Reset();
@@ -41,7 +41,7 @@ public:
             if (sine < direct) {
                 constexpr float kTimeMs = 27.f;
                 const float weight = std::min(1.f, (direct - sine) / (direct - soft));
-                aim = Between(aim, pointed_, weight * std::exp(-ms / kTimeMs));
+                aim = Between(aim, pointed_, strength * weight * std::exp(-ms / kTimeMs));
             }
         }
         last_ = now;
