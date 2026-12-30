@@ -46,32 +46,47 @@ std::uintptr_t RoomTextTable() noexcept {
     return table;
 }
 
-bool ClearAbove(const core::PanelPlane& card, const xr::StereoFrame& frame, const xr::Overlay& corner) noexcept {
+struct Extent {
+    float left = INFINITY, right = -INFINITY, bottom = INFINITY, top = -INFINITY;
+};
+
+bool Project(const core::PanelPlane& plane, const core::Pose& eye, Extent& span) noexcept {
+    for (float u : {-.5f, .5f}) for (float v : {-.5f, .5f}) {
+        const auto at = plane.pose.position + core::Rotate(plane.pose.orientation, {u * plane.width, v * plane.height, 0});
+        const auto ray = core::Rotate(core::Conjugate(eye.orientation), at - eye.position);
+        if (!(ray.z < 0)) return false;
+        const auto x = ray.x / -ray.z, y = ray.y / -ray.z;
+        if (!std::isfinite(x) || !std::isfinite(y)) return false;
+        span.left = std::min(span.left, x);
+        span.right = std::max(span.right, x);
+        span.bottom = std::min(span.bottom, y);
+        span.top = std::max(span.top, y);
+    }
+    return true;
+}
+
+bool Visible(const core::PanelPlane& card, const xr::StereoFrame& frame, const xr::Overlay& corner, bool above) noexcept {
     if (corner.draw && !xr::IsValidOverlay(corner.plane, corner.width, corner.height)) return false;
     for (const auto& view : frame.views) {
         if (!xr::IsPlaced(view.pose)) return false;
         const auto eye = xr::ToCore(view.pose);
-        const auto fits = [&](const core::PanelPlane& plane, const auto& accept) {
-            for (float u : {-.5f, .5f}) for (float v : {-.5f, .5f}) {
-                const auto corner_at = plane.pose.position + core::Rotate(plane.pose.orientation, {u * plane.width, v * plane.height, 0});
-                const auto ray = core::Rotate(core::Conjugate(eye.orientation), corner_at - eye.position);
-                if (!(ray.z < 0) || !accept(ray.x / -ray.z, ray.y / -ray.z)) return false;
-            }
-            return true;
-        };
-        // Leave the counter or a photo below this row. Keep the words within 33 degrees above the gaze.
-        float floor = 0;
-        if (corner.draw && !fits({xr::ToCore(corner.plane.pose), corner.plane.width, corner.plane.height}, [&](float, float up) {
-            floor = std::max(floor, up + .03f);
-            return std::isfinite(up);
-        })) return false;
+        Extent words;
+        if (!Project(card, eye, words)) return false;
+        if (above && !(words.bottom > 0 && words.top < .65f)) return false;  // within 33 degrees above the gaze
+        if (corner.draw) {
+            Extent other;
+            if (!Project({xr::ToCore(corner.plane.pose), corner.plane.width, corner.plane.height}, eye, other)) return false;
+            constexpr float gap = .03f;
+            const bool beside = words.left > other.right + gap || words.right < other.left - gap;
+            const bool below = words.top < other.bottom - gap;
+            if (words.bottom <= other.top + gap && (above || (!beside && !below))) return false;
+        }
         const auto& f = view.fov;
         constexpr float inset = .85f;
         const auto left = std::tan(f.angleLeft) * inset, right = std::tan(f.angleRight) * inset;
         const auto top = std::tan(f.angleUp) * inset, bottom = std::tan(f.angleDown) * inset;
         if (!(left < 0 && right > 0 && bottom < 0 && top > 0 && std::isfinite(right - left) && std::isfinite(top - bottom))) return false;
-        if (!fits(card, [&](float across, float up) { return left < across && across < right && floor < up && up < top && up < .65f; }))
-            return false;
+        if (!(left < words.left && words.right < right && bottom < words.bottom && words.top < top)) return false;
     }
     return true;
 }
@@ -88,13 +103,21 @@ core::PanelPlane RoomCaption::Plane(core::Pose centre, float away) const noexcep
 // confirmed time can go above the whole interface, parallel to it and at the same depth in both eyes.
 std::optional<core::PanelPlane> RoomCaption::Place(const xr::Overlay& marks, float away, bool band, const xr::StereoFrame& frame,
                                                    const xr::Overlay& corner, std::optional<core::Pose> turn) const noexcept {
+    if (!(away > 0) || !std::isfinite(away) || !xr::IsValidOverlay(marks.plane, marks.width, marks.height)) return {};
     const auto centre = xr::ToCore(marks.plane.pose);
     auto card = Plane(centre, away);
-    const auto normal = band ? std::nullopt : std::optional(card);
+    const auto visible = [&](bool above) {
+        if (!Visible(card, frame, corner, above)) return false;
+        // The marks turn with the submitted picture. The eyes and the counter stay put.
+        if (!turn) return true;
+        auto sent = card;
+        sent.pose = core::Placed(*turn, card.pose);
+        return Visible(sent, frame, corner, above);
+    };
     using enum render::Interaction;
-    if (!quiet_focus || (guide != RoomMorning && guide != RoomNight) || !(away > 0) ||
-        !xr::IsValidOverlay(marks.plane, marks.width, marks.height)) return normal;
-    if (!band) {
+    const bool focused_time = quiet_focus && (guide == RoomMorning || guide == RoomNight);
+    bool above = band || rows == Rows::AboveOnly;
+    if (focused_time && !above) {
         // A mark already in the strip may light it on the next sample. Avoid jumping between rows on focus.
         const auto strip = core::SubtitleRect(marks.width, marks.height);
         const auto in_strip = [&](float at_x, float at_y) {
@@ -102,18 +125,21 @@ std::optional<core::PanelPlane> RoomCaption::Place(const xr::Overlay& marks, flo
             const auto v = (.5f - at_y * away / marks.plane.height) * marks.height;
             return strip.left <= u && u < strip.left + strip.width && strip.top <= v && v < strip.top + strip.height;
         };
-        if (!in_strip(x, focus_y) && !(other_time && in_strip((*other_time)[0], (*other_time)[1]))) return normal;
+        above = in_strip(x, focus_y) || (other_time && in_strip((*other_time)[0], (*other_time)[1]));
     }
-    const float above = (marks.plane.height + card.height) * .5f + .025f * away;
-    card.pose.position = centre.position + core::Rotate(centre.orientation, {away * x, above, 0});
-    if (!ClearAbove(card, frame, corner)) return normal;
-    // The marks turn with the submitted picture. The eyes and the counter stay put.
-    if (turn) {
-        auto sent = card;
-        sent.pose = core::Placed(*turn, card.pose);
-        if (!ClearAbove(sent, frame, corner)) return normal;
+    if (above && focused_time) {
+        const float height = (marks.plane.height + card.height) * .5f + .025f * away;
+        card.pose.position = centre.position + core::Rotate(centre.orientation, {away * x, height, 0});
+        if (visible(true)) return card;
+        card = Plane(centre, away);
     }
-    return card;
+    if (band || rows == Rows::AboveOnly) return {};
+    if (visible(false)) return card;
+    if (rows == Rows::Either) {
+        card.pose.position = centre.position + core::Rotate(centre.orientation, {away * x, -away * y, 0});
+        if (visible(false)) return card;
+    }
+    return {};
 }
 
 std::optional<RoomCaption> FindRoomCaption(const decima::RoomMarks& marks, const decima::ViewFrustum& lens) noexcept {
@@ -203,10 +229,11 @@ std::optional<RoomCaption> FindRoomCaption(const decima::RoomMarks& marks, const
         }
         return true;
     };
-    if (!clear(choice->y)) {
-        choice->y = -choice->y;
-        if (!clear(choice->y)) return {};
-    }
+    const bool first = clear(choice->y), second = clear(-choice->y);
+    if (first && second) choice->rows = RoomCaption::Rows::Either;
+    else if (second) choice->y = -choice->y;
+    else if (!first && choice->quiet_focus) choice->rows = RoomCaption::Rows::AboveOnly;
+    else if (!first) return {};
     return choice;
 }
 
