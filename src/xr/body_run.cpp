@@ -50,8 +50,6 @@ void BodyFeed::Run(Step& s) {
         arm_run_.Follow(s.located, eyes.rotation && eyes.position ? std::optional(core::Pose{*eyes.rotation, *eyes.position}) : std::nullopt,
                         hands, grenade_ || carries(0) || carries(1));
     } else if (!fist_strike_.RunsOn(s.located)) arm_run_.Cancel();  // a punch at somebody he runs at lets the run be, up to him
-    // From there the stick is let go for the blow, and that ends the run. Its own button would go down beside B.
-    const bool stands = fist_strike_.Waiting(s.located) && !fist_strike_.RunsOn(s.located);
     // Both arms thrown up meanwhile are a jump, on the button that the click of the right stick has. The arms alone say so
     // and hold nothing.
     std::array<std::optional<core::Vec3>, 2> hands;
@@ -70,6 +68,13 @@ void BodyFeed::Run(Step& s) {
     // Arms that wind up for it, and those that come down from it, do not swing. The run goes on.
     const bool runs = run_carry_.Follow(s.located, s.eyes_before_turn.position, hands, arm_run_.running(), air, jumps) || arm_run_.running();
     s.against = run_pushed_ && arm_run_.against();
+    s.runs = run_pushed_ && (runs || moves_.keeps_run);
+}
+
+// Move has now seen this frame's hands. Let them brace without a click ending the run when the swing stops.
+void BodyFeed::PressRun(Step& s) {
+    constexpr float kFull = 32767;
+    const bool runs = arm_run_.running() || run_carry_.on() || moves_.keeps_run;
     s.runs = run_pushed_ && runs;
     // The game runs as fast as the stick is pushed. On a hand that swings the thumb pushed it by .5 to .6, which made 2 to 3
     // metres a second out of 5.8 (session S017, voice 2125 s). The arms say how hard, so the thumb only says where to.
@@ -79,8 +84,10 @@ void BodyFeed::Run(Step& s) {
     }
     // In the air the game may say that he does not run. A press then could end the run that he lands in, so none is made before the
     // arms swing again.
-    auto word = foot ? run_word_ : std::nullopt;
-    if (word && runs && (air || !arm_run_.running())) word->running = true;
+    auto word = s.foot ? run_word_ : std::nullopt;
+    if (word && runs && (arm_jump_.InAir(s.located) || !arm_run_.running())) word->running = true;
+    // From there the stick is let go for the blow, and that ends the run. Its own button would go down beside B.
+    const bool stands = fist_strike_.Waiting(s.located) && !fist_strike_.RunsOn(s.located);
     const auto out = run_press_.Follow(s.now, runs, run_pushed_ && !stands, (s.physical_keys.buttons & core::kPadLeftStick) != 0,
                                        word);
     if (out.press) s.pad.keys.buttons |= core::kPadLeftStick;
