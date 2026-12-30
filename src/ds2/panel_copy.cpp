@@ -102,7 +102,7 @@ FitCopy FitWords(core::FitKey key, core::UiLanguage language) {
         case ImmersiveGrenades: return {"Granadas imersivas", "Grip mira e gatilho lança. Ative para soltar o Grip durante o arremesso."};
         case ThrowStrength: return {"Força do arremesso", "Em 100%, a granada sai na velocidade da mão no modo imersivo."};
         case WristAlways: return {"Pulso sempre visível", "Desative para ver o painel do pulso só quando olhar para ele."};
-        case GlovesOnly: return {"Só luvas", "A pé, o corpo fica oculto e as mãos continuam visíveis."};
+        case GlovesOnly: return {"Só luvas", "A pé e na prancha, o corpo fica oculto e as mãos continuam visíveis."};
         case PunchOnB: return {"Soco no B também", "Desative para dar socos só com o movimento das mãos."};
         case MagazineOnB: return {"Ejetar só com B", "Desative para soltar o carregador vazio automaticamente."};
         case ClimbWithBoth: return {"Duas mãos nas bordas", "Segure a borda com as duas mãos e puxe para baixo. Desative para usar só uma."};

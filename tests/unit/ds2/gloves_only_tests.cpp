@@ -13,6 +13,7 @@ struct Now {
     bool on_foot = true, striking = false, another_camera = false, board = false, option = true, on_rope = false;
     float body = 0;  // the way it faces, in degrees to the left
     bool sensor_hidden = false, row_hidden = false;
+    unsigned seat = 0;
 } g_now;
 }  // namespace
 
@@ -27,8 +28,8 @@ const void* FootPlayer(std::uint64_t) { return g_now.on_foot && !g_now.board && 
 const void* RestPlayer(std::uint64_t now) { return g_now.striking ? nullptr : FootPlayer(now); }
 bool AnotherCamera() { return g_now.another_camera; }
 bool WalkersView() { return !g_now.board && !g_now.another_camera; }
-bool RidingBoard(std::uintptr_t player) { return g_now.board && player; }
-unsigned RideCamera() { return 0; }
+bool RidingBoard(std::uintptr_t player) { return g_now.board && player && player == reinterpret_cast<std::uintptr_t>(g_now.player); }
+unsigned RideCamera() { return g_now.seat; }
 std::optional<decima::BodyFrame> PlayerBody() {
     const float a = g_now.body * std::numbers::pi_v<float> / 180;
     return decima::BodyFrame{{}, {std::cos(a), std::sin(a), 0}, {-std::sin(a), std::cos(a), 0}, {0, 0, 1}};
@@ -155,7 +156,7 @@ void TheBodyGoesAndComesBack() {
         {"the option goes off", [] { g_now.option = false; }, [] { g_now.option = true; }, "off"},
         {"a cutscene or another camera", [] { g_now.another_camera = true; }, [] { g_now.another_camera = false; }, "another camera"},
         {"a vehicle", [] { g_now.on_foot = false; }, [] { g_now.on_foot = true; }, "not on foot"},
-        {"the board", [] { g_now.board = true; }, [] { g_now.board = false; }, "not on foot"},
+        {"the board before stereo starts", [] { g_now.board = true; }, [] { g_now.board = false; }, "not on foot"},
         {"third person", [] { KeepPeopleInSight(false); }, [] { KeepPeopleInSight(true); }, "another camera"},
     };
     for (const auto& reason : kReasons) {
@@ -178,6 +179,52 @@ void TheBodyGoesAndComesBack() {
     Check(Frame(sam) == "0000" && Says("no hand parts"), "without a hand in sight the body returns, and the status says why");
     Put(sam.glove, 0x80, std::uint8_t{2});
     Check(Frame(sam) == "1001", "the glove is worn again");
+}
+
+void OnlyTheLocalBoardRider() {
+    Player rider, other;
+    g_now = {.player = rider.entity.data(), .on_foot = false, .board = true};
+    g_mesh_tables = kTables;
+    KeepPeopleInSight(true);
+    const auto picture = [](bool screen = false) {
+        const auto now = GetTickCount64();
+        GameEyes().Drew(true, now - DrawnEyes::kSettleMs, screen);
+        GameEyes().Drew(true, now, screen);
+    };
+    picture();
+    Check(Frame(rider) == "1001" && Says("shown"), "the board leaves both gloves in the rider's own view");
+    Check(Frame(other) == "0000", "another model stays visible beside the rider");
+    Put(rider.parts, 3 * 0x30 + 8, other.entity.data());
+    Check(Frame(rider) == "1000", "a part belonging to another entity stays visible in the rider's part list");
+    Put(rider.parts, 3 * 0x30 + 8, rider.entity.data());
+    Put(rider.glove, 0x80, std::uint8_t{0});
+    Check(Frame(rider) == "0000" && Says("no hand parts"), "unidentified hands keep the rider visible");
+    Put(rider.glove, 0x80, std::uint8_t{2});
+    Check(Frame(rider) == "1001", "the board view recovers as the gloves load");
+    g_now.option = false;
+    Check(Frame(rider) == "0000" && Says("off"), "turning off the option restores the rider");
+    g_now.option = true;
+    Check(Frame(rider) == "1001", "the rider can switch back without dismounting");
+    picture(true);
+    Check(Frame(rider) == "0000", "a pair for the cinema screen restores the rider");
+    picture();
+    KeepPeopleInSight(false);
+    Check(Frame(rider) == "0000", "the board option stays off outside the player's view");
+    KeepPeopleInSight(true);
+    g_now.another_camera = true;
+    Check(Frame(rider) == "0000", "another camera takes priority over the board");
+    g_now.another_camera = false;
+    for (auto seat : {181u, 182u}) {
+        g_now.seat = seat;
+        Check(Frame(rider) == "0000", "a wheeled camera takes priority during a ride change");
+    }
+    g_now.seat = 0;
+    Check(Frame(rider) == "1001", "a confirmed board view can hide the rider again");
+    g_now.board = false;
+    Check(Frame(rider) == "0000", "losing the board view gives the body back");
+    g_now.on_foot = true;
+    Check(Frame(rider) == "1001", "the ordinary on-foot option still applies after a ride");
+    StopNearPeople();
 }
 
 // He looks that far to the left of the wall and up. The neutral view points 20 degrees past the wall.
@@ -359,6 +406,7 @@ void HisOwnHandsUnderASuit() {
 int main() {
     TheBodyGoesAndComesBack();
     ANewModelAfterALoad();
+    OnlyTheLocalBoardRider();
     OnTheRopeALookBackLeavesTheHands();
     ALandingLeavesTheHands();
     HisOwnHandsUnderASuit();
