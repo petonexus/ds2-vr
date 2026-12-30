@@ -411,7 +411,8 @@ private:
     std::uint64_t until_ = 0, retry_ = 0, first_person_at_ = 0, first_person_since_ = 0, retake_at_ = 0;
     std::uint64_t returning_at_ = 0;
     std::string checking_;  // a just-expired lens, never used to send a pose
-    bool checking_board_ = false;
+    enum class LensOwner { Ordinary, Board, Startup };
+    LensOwner checking_owner_ = LensOwner::Ordinary;
     std::uint64_t check_at_ = 0, check_epoch_ = 0;
     bool first_person_ = false;
     std::array<bool, 2> near_cargo_{};  // the hands that the game last said are near a free piece

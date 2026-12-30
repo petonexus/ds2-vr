@@ -52,19 +52,23 @@ bool BodyFeed::SendHead(Step& s) {
     const bool can_retake = first_person_ && focused_ && !held_ && s.head.rotation && s.head.position &&
                             FirstPersonGoesOn() && !s.controllers.input.left.menu &&
                             !(s.pad.keys.buttons & core::kPadStart);
+    const auto owner = [](const std::string& text) {
+        if (text.find("\"board_camera\": true") != std::string::npos) return LensOwner::Board;
+        if (text.find("\"startup_camera\": true") != std::string::npos) return LensOwner::Startup;
+        return LensOwner::Ordinary;
+    };
     if (!checking_.empty()) {
-        const auto window = checking_board_ ? kBlendMs : 100;
+        const auto window = checking_owner_ == LensOwner::Board ? kBlendMs : 100;
         if (!can_retake || s.now < check_at_ || s.now - check_at_ > window || s.frame.view_epoch != check_epoch_ || !head_.id.empty()) {
             checking_.clear();
         } else if (s.now > check_at_) {
             const auto status = ask_("head");
-            if (std::to_string(core::LeaseId(status)) != checking_ ||
-                (checking_board_ && status.find("\"board_camera\": true") == std::string::npos)) checking_.clear();
+            if (std::to_string(core::LeaseId(status)) != checking_ || owner(status) != checking_owner_) checking_.clear();
             else if (status.find("\"same_camera\": true") != std::string::npos) {
-                if (checking_board_) {
-                    // The lens can change more than once during acceleration. Keep the rate limit and
-                    // check the old owner again on the same locked call that accepts the new lease.
-                    if (s.now < retake_at_) return false;
+                if (checking_owner_ != LensOwner::Ordinary) {
+                    // Check the old owner again on the same locked call that accepts the new lease.
+                    // The board can change lens repeatedly. Startup was already rate-limited below.
+                    if (checking_owner_ == LensOwner::Board && s.now < retake_at_) return false;
                     const auto reply = ask_("head retry " + checking_ + " " + std::to_string((std::min)(until_ - s.now, kLeaseMs)));
                     if (const auto id = core::LeaseId(reply)) head_.id = std::to_string(id);
                     retake_at_ = s.now + kRetryMs;
@@ -88,12 +92,13 @@ bool BodyFeed::SendHead(Step& s) {
     returning_at_ = 0;
     const auto reply = ask_(core::HeadRequest(head_.id, CameraHead(s.frame, s.head)));
     if (reply.find("\"expired\": true") != std::string::npos) {
-        const bool board = reply.find("\"board_camera\": true") != std::string::npos;
+        const auto previous = owner(reply);
+        const bool board = previous == LensOwner::Board;
         if (!returning && can_retake && (board || s.now >= retake_at_) &&
             (reply.find("\"camera_pending\": true") != std::string::npos ||
-             (board && reply.find("\"same_camera\": true") != std::string::npos))) {
+             (previous != LensOwner::Ordinary && reply.find("\"same_camera\": true") != std::string::npos))) {
             checking_ = head_.id;
-            checking_board_ = board;
+            checking_owner_ = previous;
             check_at_ = s.now;
             check_epoch_ = s.frame.view_epoch;
             if (!board) retake_at_ = s.now + kRetryMs;
