@@ -18,5 +18,12 @@ inline constexpr std::uint16_t ids[]{
 };
 
 constexpr bool Pistol(std::uint16_t id) { return id >= 39 && id <= 42; }
+constexpr bool Scoped(std::uint16_t id) { return id == 24 || id == 26 || id == 27; }
+
+// Main and secondary behaviours share one weapon entity on these models.
+inline constexpr std::uint16_t dual_mode[]{
+    11, 12, 13, 16, 18, 20, 23,
+    30, 33, 35, 146, 148, 152, 153, 154, 156,
+};
 
 }  // namespace magazine_models

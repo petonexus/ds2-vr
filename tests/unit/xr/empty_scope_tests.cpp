@@ -1,13 +1,16 @@
 // The aim of a rifle with a scope, once there is nothing left to fire.
 #include "body_fixture.h"
+#include "../magazine_models.h"
 
 namespace {
 
 // He keeps the grip of an empty sniper rifle closed and reaches for the belt. The circle would hide both.
-void EmptyScope() {
+void EmptyScope(std::uint16_t model) {
     Game game;
     game.armed = true;
-    const std::string aimed = R"(, "firearm": 24, "sight": true)";
+    const auto gun = R"(, "firearm": )" + std::to_string(model);
+    const auto unready = R"(, "firearm_unready": )" + std::to_string(model);
+    const auto aimed = gun + R"(, "sight": true)";
     game.firearm = aimed;
     xr::BodyFeed feed(game.Ask());
     xr::ControllerFrame hands;
@@ -25,15 +28,15 @@ void EmptyScope() {
     Check(aims(116) && aims(132) && !feed.gun_lowered(), "the grip aims it");
     game.firearm = aimed + R"(, "scope_empty": true)";
     Check(!aims(148) && !aims(164) && feed.gun_lowered(), "empty, it comes down although the grip is held");
-    game.firearm = R"(, "firearm_unready": 24, "reloading": true)";
+    game.firearm = unready + R"(, "reloading": true)";
     Check(!aims(180) && feed.gun_lowered(), "and stays down while it is reloaded");
-    game.firearm = R"(, "firearm": 24, "sight": false)";
+    game.firearm = gun + R"(, "sight": false)";
     Check(!aims(196) && !aims(212) && !feed.gun_lowered(), "the old squeeze does not aim the full one");
     hands.input.right.squeeze = 0;
     aims(228);
     hands.input.right.squeeze = 1;
     Check(aims(244), "a new one does");
-    game.firearm = R"(, "firearm_unready": 24)";
+    game.firearm = unready;
     aims(260);
     Check(!feed.gun_lowered(), "a frame without the hand is no reload");
     for (std::uint64_t tick = 276; tick < 700; tick += 16) aims(tick);
@@ -42,4 +45,6 @@ void EmptyScope() {
 
 }  // namespace
 
-int main() { EmptyScope(); }
+int main() {
+    for (const auto model : magazine_models::ids) if (magazine_models::Scoped(model)) EmptyScope(model);
+}

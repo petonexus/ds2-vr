@@ -64,6 +64,7 @@ struct Reloader : Attempt {
         extra = std::string(R"(, "own_magazine": ")") + kNames[static_cast<int>(magazine.place())] + R"(", "spare": )" +
                 (loaded || reserve ? "true" : "false");
         if (drum) extra += R"(, "drawn": true)";
+        if (magazine_models::Scoped(reloading_model) && (!loaded || magazine.place() != In)) extra += R"(, "scope_empty": true)";
         if (other_mode) extra = R"(, "launcher": true)";
         Check(!presses && !buttons, "the game's own reload button is never pressed");
         emptied += feed.drawn_magazines().empty.has_value();
@@ -167,6 +168,7 @@ void ModelReload(std::uint16_t model, bool button, bool physical) {
         a.PressB();
     }
     Check(a.fallen == 1 && a.magazine.place() == Out, "one loose magazine after B or running dry");
+    if (magazine_models::Scoped(model)) Check(a.feed.gun_lowered(), "the scope clears the view of the belt and magazine");
     a.Trigger(true);
     a.Go(0, 0, 100);
     a.Trigger(false);
@@ -176,6 +178,7 @@ void ModelReload(std::uint16_t model, bool button, bool physical) {
           std::ranges::count(a.wishes, "seat") == 1 && !a.shots, "one transfer with the remaining reserve and no stray shot");
     if (!pistol) a.PullBolt();
     a.Go(1, 0, 100);
+    if (magazine_models::Scoped(model)) Check(!a.feed.gun_lowered(), "the full scoped rifle can be raised again");
     fire();
     Check(a.loaded == (button ? 9u : 6u) && a.magazine.place() == In && a.racked == !pistol && a.fallen == 1 && !a.magazine.failed(),
           "the next pull fires with the right bolt rule");
@@ -478,9 +481,9 @@ void TheBoltAnswersTheTrigger() {
     Check(!held.clicked, "a finger that never let go has not pulled again");
 }
 
-void AnotherFireModeFires() {
+void AnotherFireModeFires(std::uint16_t model) {
     for (const bool dry : {false, true}) {
-        Reloader a(dry ? 0 : 12);
+        Reloader a(dry ? 0 : 12, 20, false, model);
         if (!dry) a.PressB();
         Check(a.magazine.place() == Out, "the magazine of the first mode is out");
         a.other_mode = true;
@@ -609,7 +612,7 @@ int main() {
     BoltByButton();
     ManyPressesOfB();
     TheBoltAnswersTheTrigger();
-    AnotherFireModeFires();
+    for (const auto model : magazine_models::dual_mode) AnotherFireModeFires(model);
     NoneLeft();
     TrackingAtTheWell();
     Interruptions();
