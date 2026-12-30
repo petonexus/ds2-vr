@@ -7,7 +7,9 @@
 
 #include <optional>
 #include <string_view>
+#include <utility>
 
+#include "core/grenade_pin.h"
 #include "core/head_sample.h"
 #include "core/pad_lease.h"
 #include "core/throw_motion.h"
@@ -37,7 +39,10 @@ public:
     // starts the stroke over in the same grip, and so does a hand out of sight. One that opens there throws with the stroke
     // it was last seen in, if that has only just ended. The eyes say how the body moved, and which way the player looked.
     std::optional<core::Swing> Track(std::uint64_t now, std::uint64_t located, const std::optional<core::Pose>& hand,
-                                     const core::HeadSample& eyes, bool ready, bool steady, float grip);
+                                     const core::HeadSample& eyes, bool ready, bool steady, float grip,
+                                     const std::optional<core::GrenadePin::Hand>& left = {});
+    bool HoldsPin() const { return pin_.holding(); }
+    bool TakePinClick() { return std::exchange(pin_click_, false); }
 
 private:
     struct Reply { bool aimed = false, throwing = false; };
@@ -62,6 +67,8 @@ private:
     void Aimed(std::uint64_t now, std::uint8_t left);
 
     core::ThrowMotion motion_;
+    core::GrenadePin pin_;
+    bool needs_pin_ = false, pin_click_ = false;
     struct Sample { std::uint64_t game, pose; };
     std::optional<Sample> sample_;
     std::optional<std::uint64_t> seen_;  // when the cameras last had the hand

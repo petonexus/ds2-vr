@@ -123,6 +123,7 @@ void BodyFeed::AimRight(const std::string& arms, const HandInput& right, bool tr
         hand_emptied_.reset();
         grenade_ = grenade;
         grenade_grip_.Apply(arms, right, follows, immersive_grenades_, pad);
+        if (grenade_grip_.TakePinClick()) walking_ticks_[0] = core::StrongerTick(walking_ticks_[0], {.5f, 28});
         return;
     }
     if (grenade_ && !firearm && !core::UnreadyFirearm(arms) && core::Armed(arms) != false && core::InVehicle(arms) != true) {
@@ -416,11 +417,23 @@ void BodyFeed::SendArms(Step& s) {
         AimWithBoth(s, own);
         KeepPlantAim(s);
     }
-    if (immersive_grenades_ && grenade_)
+    if (immersive_grenades_ && grenade_) {
+        const auto& left = s.controllers.input.left;
+        const bool was_pulling = grenade_grip_.HoldsPin();
+        std::optional<core::GrenadePin::Hand> pull;
+        if (s.physical[0] && s.same_tracking && !s.grips.paused && !wheel_open_ && !left.menu && left.active &&
+            !left.squeeze_inactive && !s.strap_in_use && !ears_.has_squeeze() && hand_uses_[0] != core::HandUse::Cargo &&
+            !near_cargo_[0] && !cargo_prompt_[0]) pull = core::GrenadePin::Hand{s.physical[0]->position, left.squeeze};
         s.grips.swings[1] = grenade_grip_.Track(s.now, s.located, s.physical[1], s.eyes_before_turn,
             InWorld() && !s.centred && !held_ && !(s.grips.paused & 2u) && focused_ && s.thumb.active && !EdgeTakesOver() &&
             !s.thumb.squeeze_inactive && !s.thumb.trigger_inactive && s.thumb.lost_pressure <= .4f,
-            s.same_right && !s.other_buttons && s.before == stance_.degrees(), EdgeOrAim() ? 0 : s.thumb.squeeze);
+            s.same_right && !s.other_buttons && s.before == stance_.degrees(), EdgeOrAim() ? 0 : s.thumb.squeeze, pull);
+        if (was_pulling || grenade_grip_.HoldsPin()) {
+            s.pad.keys.buttons &= static_cast<std::uint16_t>(~core::kPadLeftShoulder);
+            s.grips.curls[0].grip = 0;
+            s.grips.swings[0].reset();
+        }
+    }
     auto drawn = s.grips;
     LeadHands(s, drawn);
     drawn.magazine = armed_ && !drum_ && reload_.Carrying(s.located) && !reload_.Seated(s.located);
