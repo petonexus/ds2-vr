@@ -494,8 +494,7 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
         overlay.width = render::kRideWidth;
         overlay.height = render::kRideHeight;
         place = *entry;
-        if (!entry_line && entry_kind == render::Interaction::RoomSleep) overlay.shown = [] { RoomCaptionShown(decima::RoomWord::Sleep); };
-        else if (!entry_line && entry_kind == render::Interaction::RoomPack) overlay.shown = [] { RoomCaptionShown(decima::RoomWord::Pack); };
+        if (!entry_line && render::IsRoomGuide(entry_kind)) overlay.shown = [kind = entry_kind] { RoomCaptionShown(kind); };
         else if (!entry_line && entry_kind != render::Interaction::CargoDoesNotFit) overlay.shown = [&notices] { ++notices; };
     } else if (cargo_view.label()) {
         place = cargo_view.DrawLabel(panel->ui(), overlay.width, overlay.height);
@@ -770,7 +769,7 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
             available && out.panel_picture && !out.entry && !out.entry_line && !out.gear.open() && !scoped && !draws_prompt &&
             !speech_light && !out.tip.shown && !out.tip.wheel.card() && !out.cargo_view.label() && !out.project_label && !out.edge_light) {
             out.entry = game->caption->Plane(over.pose, away);
-            out.entry_kind = game->caption->word == decima::RoomWord::Sleep ? render::Interaction::RoomSleep : render::Interaction::RoomPack;
+            out.entry_kind = game->caption->guide;
         }
         if (out.overlays[1].draw) out.overlays[1].shown = [this, apart, places, listens] { ++(apart ? way_frames_ : places ? room_frames_ : listens ? ear_frames_ : word_frames_); };
         out.overlays[1].as_sent = true;  // drawn for this look only: on the way from the last one the markings would shake

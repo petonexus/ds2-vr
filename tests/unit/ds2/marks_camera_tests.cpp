@@ -8,6 +8,7 @@
 #include <numbers>
 
 #include "core/interface_over.h"
+#include "render/panel_ui.h"
 
 namespace {
 
@@ -96,7 +97,8 @@ int main() {
     frames.Note(41, 5000, at(41));
     Check(frames.Of(40, 5000)->across == 41, "a camera from before the pause is gone");
     auto room = at(42);
-    room.caption = ds2::RoomCaption{decima::RoomWord::Sleep, 0.f, -.22f, 0};
+    using enum render::Interaction;
+    room.caption = ds2::RoomCaption{RoomSleep, 0.f, -.22f, 0};
     frames.Note(42, 5020, room);
     Check(frames.Of(42, 5060)->caption.has_value(), "the room's mark has its own caption");
     Check(!frames.Of(0, 5060)->caption && !frames.Of(99, 5060)->caption, "a fallback camera cannot supply a room action");
@@ -109,10 +111,19 @@ int main() {
     room.caption->place = 1;
     frames.Note(46, 5240, room);
     Check(!frames.Of(45, 5240)->caption, "another place cancels the old action even if its words are the same");
-    room.caption->word = decima::RoomWord::Pack;
+    room.caption->guide = RoomPack;
     frames.Note(47, 5260, room);
-    Check(!frames.Of(46, 5260)->caption && frames.Of(47, 5260)->caption->word == decima::RoomWord::Pack,
+    Check(!frames.Of(46, 5260)->caption && frames.Of(47, 5260)->caption->guide == RoomPack,
           "a different action at the same place replaces the old one");
+    room.caption->guide = RoomMorningNight;
+    frames.Note(48, 5280, room);
+    room.caption->guide = RoomMorning;
+    frames.Note(49, 5300, room);
+    Check(!frames.Of(48, 5300)->caption && frames.Of(49, 5300)->caption->guide == RoomMorning,
+          "a pending pair cannot outlive the change to a single time");
+    room.caption->guide = RoomNight;
+    frames.Note(50, 5320, room);
+    Check(!frames.Of(49, 5320)->caption, "a change of focus retires the old time immediately");
 
     // The mod's own frames show a pair a tenth of a second after the interface of a newer one has come. The markings go by their own head.
     struct Sent {

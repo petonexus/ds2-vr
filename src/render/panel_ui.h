@@ -65,7 +65,14 @@ inline constexpr unsigned kCountSize = 160;
 inline constexpr unsigned kDarkWidth = 900, kDarkHeight = 360;
 
 enum class Interaction { Truck, Motorcycle, Terminal, TerminalTap, Construction, ConstructionTap, CargoDoesNotFit, LadderTap, RopeRelease,
-                         VehicleLoaded, CanteenEmpty, RingTerminal, SceneNoPause, SceneRead, RoomSleep, RoomPack };
+                         VehicleLoaded, CanteenEmpty, RingTerminal, SceneNoPause, SceneRead, RoomSleep, RoomPack,
+                         RoomMorning, RoomNight, RoomMorningNight, RoomNightMorning };
+
+constexpr bool IsRoomGuide(Interaction action) {
+    using enum Interaction;
+    return action == RoomSleep || action == RoomPack || action == RoomMorning || action == RoomNight ||
+           action == RoomMorningNight || action == RoomNightMorning;
+}
 
 struct PanelInput {
     std::optional<std::array<float, 2>> pointer;  // pixels from the top left where the laser meets the panel

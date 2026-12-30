@@ -95,16 +95,19 @@ int main() {
                           "both lines of the reading hint fit the visible card");
     };
     read_hint(18, 20);  // Hand by ear for full view
-    const auto room = [&](render::Interaction action, unsigned count) {
+    const auto room = [&](render::Interaction action, unsigned count, unsigned lower = 0) {
         ui.InteractionGuide(action);
-        Check(letters(title) == count && !letters(commands), "the complete room action without a second control");
+        Check(letters(title) == count + lower && !letters(commands), "the complete room action without a second control");
         float top = kFoot, bottom = 0;
+        unsigned below = 0;
         for (const auto* list : ui.draw_data()->CmdLists)
             for (const auto& v : list->VtxBuffer) if (v.col == title) {
                 Check(v.pos.x >= 4 && v.pos.x <= render::kRideWidth - 4 && v.pos.y >= 0 && v.pos.y < kFoot, "the room words fit");
+                if (v.pos.y > kFoot * .5f) ++below;
                 top = std::min(top, v.pos.y);
                 bottom = std::max(bottom, v.pos.y);
             }
+        if (lower) Check(below == lower * 4 && bottom - top >= 54, "two distinct lines in the same order as the native marks");
         Check(bottom - top >= 20, "the action stays large enough to read");
         const auto card = ui.picture();
         ui.InteractionGuide(action);
@@ -112,11 +115,19 @@ int main() {
     };
     room(RoomSleep, 5);
     room(RoomPack, 17);
+    room(RoomMorning, 17);
+    room(RoomNight, 15);
+    room(RoomMorningNight, 17, 15);
+    room(RoomNightMorning, 15, 17);
     ui.InteractionGuide(RingTerminal);
     Check(letters(title) == 14 && letters(commands) == 14, "TOUCH YOUR WRIST, and Access terminal");
     ui.SetLanguage(core::UiLanguage::Portuguese);
     room(RoomSleep, 6);
     room(RoomPack, 20);
+    room(RoomMorning, 16);
+    room(RoomNight, 16);
+    room(RoomMorningNight, 16, 16);
+    room(RoomNightMorning, 16, 16);
     ui.InteractionGuide(RingTerminal);
     Check(letters(title) == 15 && letters(commands) == 11, "TOQUE O PULSO, and Acessar terminal");
     for (const auto* list : ui.draw_data()->CmdLists)
