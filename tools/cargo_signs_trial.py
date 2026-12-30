@@ -22,8 +22,31 @@ def rests(stage, turn, seconds=1.2):
     return comes(stage, lambda: listed(stage)["open"], seconds)
 
 
+def short_reach(stage):
+    """Stop 17 cm behind the eyes, between the holster and the old 20 cm limit, with and without a path."""
+    def place(z):
+        stage.hands(right=(.30, 1.10, z, *REACHES))
+
+    stage.hands()
+    stage.pause(.4)
+    place(.17)
+    stage.expect(not comes(stage, lambda: listed(stage)["open"], .6), "a jump to the short position alone opens nothing")
+    place(-.10)
+    stage.pause(.25)
+    shown = status(stage)["cargo_list_frames"]
+    place(.09)
+    stage.pause(.10)
+    place(.17)
+    stage.expect(comes(stage, lambda: listed(stage)["open"], 1.2), "a short tracked reach opens the list before 20 cm")
+    stage.until("the short reach to display rows", lambda: listed(stage)["rows"] and status(stage)["cargo_list_frames"] > shown, 2)
+    stage.note(short_reach_cm=17, short_list_frames=status(stage)["cargo_list_frames"] - shown)
+    close_list(stage)
+
+
 def run_side(stage):
-    ready(stage)
+    have = ready(stage)
+    if not have["back"] or have["right"]:
+        stage.unknown("start with cargo on the back and the right hand empty")
     menus.switch(stage, "idea.side", 1)
     try:
         stage.expect(not rests(stage, HANGS), "a hand that only hangs beside and behind him opens nothing")
@@ -31,6 +54,9 @@ def run_side(stage):
         stage.until("its rows", lambda: listed(stage)["rows"], 2)
         stage.look("from-the-side")
         close_list(stage)
+        short_reach(stage)
+        stage.pause(.6)
+        stage.expect(carried(stage) == have, "reading and closing the short list leaves every piece in place")
         menus.switch(stage, "idea.side", 0)
         stage.expect(not rests(stage, REACHES), "and with the switch off only the middle of the back does")
         close_list(stage)
@@ -38,6 +64,7 @@ def run_side(stage):
         close_list(stage)
     finally:
         menus.switch(stage, "idea.side", 1)
+        stage.hands()
 
 
 def away(stage):

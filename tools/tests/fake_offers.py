@@ -115,7 +115,7 @@ class TerminalPlayer(Counts, Player):
 
 class GatherPlayer(Counts, Player):
     """Something to collect 4 m behind him. The flaws: `bare` nothing is there, `always` the walk alone takes it, `standing` he takes it
-    without walking, `deaf` the low hand presses nothing, `long` it keeps Y down, `both` hands feel it, `left` it is still offered after
+    without reaching, `deaf` the low hand presses nothing, `long` it keeps Y down, `both` hands feel it, `left` it is still offered after
     the tap, `far` it lies 14 m away, `cargo` a piece of cargo lies there too, `greedy` and the hand presses all the same, and `rides` he is on a ride."""
     PLACE = (0, -4)
 
@@ -123,6 +123,7 @@ class GatherPlayer(Counts, Player):
         super().__init__()
         self.begin(flaw)
         self.there, self.low_since, self.y_until = flaw != "bare", None, -10.0
+        self.inside = self.crossed = False
 
     def offers(self):
         near = self.there and math.dist(self.where, (0, -14) if self.flaw == "far" else self.PLACE) < 1.8
@@ -136,11 +137,21 @@ class GatherPlayer(Counts, Player):
     def one_frame(self, seconds):
         self.count(seconds, dict.fromkeys(self.offers(), "tap"))
         x, y, z = self.hands[1][:3] if self.hands[1] else (0, 2, 0)
-        low = math.hypot(x, z) >= .4 and y <= self.head_y - .55 and self.pressed.get(("grip", "r"), 0) <= .35
-        held = low and (abs(self.speed) > .3 or self.flaw == "standing") or self.flaw == "always" and abs(self.speed) > .3
+        out = math.hypot(x, z)
+        low = out >= .4 and y <= self.head_y - .55 and self.pressed.get(("grip", "r"), 0) <= .35
+        walking = abs(self.speed) > .3
+        if walking or y > self.head_y - .55 or self.offers() != [179]:
+            self.inside = self.crossed = False
+        elif out <= .30:
+            self.inside, self.crossed = True, False
+        elif self.inside and out < .4:
+            self.crossed = True
+        reaching = self.crossed and self.flaw != "walk_only"
+        held = low and (walking or reaching or self.flaw == "standing") or self.flaw == "always" and walking
         self.low_since = (self.time if self.low_since is None else self.low_since) if held else None
         alone = self.offers() == [179] or self.flaw == "greedy" and self.offers()
         if alone and self.low_since is not None and self.time - self.low_since >= .3 and self.time - self.y_until > .4 and self.flaw != "deaf":
+            self.inside = self.crossed = False
             self.y_until = self.time + (.6 if self.flaw == "long" else .12)
             self.peaks = [.35 if self.flaw == "both" else 0.0, .35]
             self.there = self.flaw == "left"
