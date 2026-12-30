@@ -31,10 +31,23 @@ public:
     std::uint64_t Begin(const void* game, PicoTarget target) {
         const std::lock_guard lock(mutex_);
         Reset();
-        if (!decima::dlss::PrepareNativePico(game, target.app, decima::fsr::selection) ||
+        if (input_.Prepare(game, target.app, decima::fsr::selection) != decima::dlss::NativeInput::Change::PicoQuality ||
             !decima::dlss::CanReplacePico(game, target.app)) return 0;
         original_ = target;
         return revision_;
+    }
+
+    void ReturnInput(const void* game, void* app) {
+        const std::lock_guard lock(mutex_);
+        Reset();
+        input_.Restore(game, app);
+    }
+
+    bool Fits(const void* game, PicoTarget current, const std::array<std::int32_t, 4>& view, float scale) {
+        const std::lock_guard lock(mutex_);
+        if (!input_.changed()) return true;
+        return current.chain && input_.Applied(game, current.app) && scale == 1.f && current.output[0] &&
+               view == std::array<std::int32_t, 4>{0, 0, current.output[0], current.output[1]};
     }
 
     void Applied(const void* game, std::uint64_t id, PicoTarget target) {
@@ -105,6 +118,7 @@ private:
     }
 
     std::mutex mutex_;
+    decima::dlss::NativeInput input_;
     std::optional<PicoTarget> original_;
     std::uint64_t revision_ = 0, ready_at_ = 0;
     bool confirmed_ = false;

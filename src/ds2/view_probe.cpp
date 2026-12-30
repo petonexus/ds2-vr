@@ -1,7 +1,6 @@
 #include "ds2/view_probe.h"
 
 #include <windows.h>
-
 #include <algorithm>
 #include <cstdio>
 #include <mutex>
@@ -585,6 +584,7 @@ std::string PairCommand(const live::Host& host, std::string_view request) {
     const auto pulse_status = core::Json().Add("state", dual.state()).Add("requested", dual.requested()).Raw("output", DescribeOutput(output))
         .Add("warm", dual.warm()).Add("full_scale_frames", dual.settled()).Add("submitted_pairs", dual.submitted()).Add("dlss", dual.dlss()).Add("scale", dual.eye_scale()).Add("rescaled", dual.rescaled())
         .Add("resumes", resumes).Add("restoring", dual.releasing() && !dual.requested()).Add("restored", dual.restored())
+        .Add("input", dual.requested() && dual.submitted() ? (dual.native_scale() ? "native" : "reduced") : "")
         .Raw("renderer", DescribeSettings(render_profile)).Raw("viewport", last_frame ? Numbers(last_frame->viewport) : "null").Text();
     return reply.Add("ended", ended)
         .Raw("wide_lens", core::Json().Add("samples_kept", wide_kept).Add("last_ratio", wide_ratio).Text()).Add("state", trial.state)

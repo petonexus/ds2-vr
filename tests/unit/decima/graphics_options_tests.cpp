@@ -126,6 +126,7 @@ void UltraGraphics() {
 void Options() {
     std::array<std::byte, decima::kGraphicsOptionsBytes> options;
     options.fill(std::byte{0xA7});
+    Put<std::uint32_t>(options, 0x50, 0);
     Put<std::uint32_t>(options, 0x8C, 4);
     Put<std::uint32_t>(options, 0xC4, 2);
     Put<std::uint32_t>(options, 0xC8, 1);
@@ -171,6 +172,32 @@ void Options() {
           "any lens flare value is turned off with the rest");
 }
 
+void NativeLoad() {
+    for (unsigned method : {0u, 1u, 2u, 3u, 4u}) for (unsigned target : {0u, 60u, 120u}) {
+        std::array<std::byte, decima::kGraphicsOptionsBytes> copy{};
+        Put(copy, 0x4C, 0x11223344u);
+        Put(copy, 0x54, 0x55667788u);
+        Put(copy, 0xC8, 3u);
+        const auto native = copy;
+        Put(copy, 0x50, target);
+        Put(copy, 0x8C, method + 2);
+        Put(copy, 0xC4, method);
+        Put(copy, 0x100, 1u);
+        const auto saved = copy;
+        Check(!decima::ApplyGraphicsOff(copy, 0, false) && copy == saved, "failed load cannot disable dynamic resolution");
+        const auto prior = decima::ApplyGraphicsOff(copy, 0, true, true);
+        Check(prior && prior->dynamic_target == target && copy == native,
+              "VR needs native input even with a saved upscaler and dynamic resolution");
+    }
+    for (unsigned target : {1u, 501u, 0xffffffffu}) {
+        std::array<std::byte, decima::kGraphicsOptionsBytes> copy{};
+        Put(copy, 0x50, target);
+        Put(copy, 0xC4, 2u);
+        const auto original = copy;
+        Check(!decima::ApplyGraphicsOff(copy, 0, true) && copy == original, "unknown dynamic targets leave every field alone");
+    }
+}
+
 void Sites() {
     constexpr auto known = decima::kGraphicsOptionsSites;
     constexpr auto text = known.load - 0x40;
@@ -206,6 +233,7 @@ void Sites() {
 }  // namespace
 
 int main() {
+    NativeLoad();
     Options();
     StereoBudget();
     UltraGraphics();

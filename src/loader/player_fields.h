@@ -57,6 +57,9 @@ inline std::string MeasuredStatus(std::string status, std::string_view pair, boo
                     scale->number >= 50 && scale->number <= 60.0001 && std::abs(width / 2 - w * scale->number / 100) < 8 &&
                     FitsPicoLimit(w, h, width / 2, height)) line += kPicoResolution;
                 fields.Add("measure_eye_resolution", line);
+                const auto* input = pulse->Find("input");
+                if (input && input->IsString() && (input->text == "native" || input->text == "reduced"))
+                    fields.Add("measure_input", "VR: stereo input " + input->text);
             }
         }
     }

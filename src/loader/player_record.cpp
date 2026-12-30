@@ -91,7 +91,13 @@ void PlayerRecord::Display(const std::string& status) {
     if (state && state->text == "eyes") {
         std::string pair;
         if (host_.Ask("view pair", pair)) {
-            const auto line = core::JsonString(MeasuredStatus(status, pair, false), "measure_eye_resolution");
+            const auto measured = MeasuredStatus(status, pair, false);
+            const auto input = core::JsonString(measured, "measure_input");
+            if (!input.empty() && input != source_) {
+                host_.log().Line(input);
+                source_ = input;
+            }
+            const auto line = core::JsonString(measured, "measure_eye_resolution");
             if (!line.empty() && line != resolution_) {
                 host_.log().Line(line);
                 resolution_ = line;

@@ -44,6 +44,13 @@ void History(player::App& app, const fs::path& home) {
     log("ds2vr.log", {"VR is waiting"});
     const auto latest = Ask(app, kState);
     Require(Field(latest, "stereo_issue").IsNull(), "a new session cannot inherit a stereo problem");
+    Require(!Field(latest, "last_native_input").yes, "no startup confirmation in a new session");
+    log("ds2vr.log", {"VR: stereo input native extra", "VR: showing stereo"});
+    Require(!Field(Ask(app, kState), "last_native_input").yes, "stereo alone does not prove native input");
+    log("ds2vr.log", {"VR: stereo input native", "VR: showing stereo"});
+    Require(Field(Ask(app, kState), "last_native_input").yes, "confirmed native stereo input");
+    log("ds2vr.log", {"VR: stereo input native", "VR: stereo input reduced"});
+    Require(!Field(Ask(app, kState), "last_native_input").yes, "a reduced source supersedes native input");
     log("ds2vr.log", {"VR is screen", "VR: first person ready", "VR: panel opened", "VR is off",
         "stereo issue start dynamic 99999999", "stereo issue return sample 5000 extra", "stereo issue start unknown 4500",
         "stereo issue start profile -1", "stereo issue start profile 0", "stereo recovered"});

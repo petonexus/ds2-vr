@@ -528,6 +528,12 @@ void Measurements() {
     const std::string eyes = R"({"state":"eyes","eye_width":1792,"eye_height":2016})";
     const std::string pair = R"({"pulse":{"viewport":[8,16,2872,1632]}})";
     const auto current = ds2vr::MeasuredStatus(eyes, pair, true);
+    for (const std::string kind : {"native", "reduced", "other"}) {
+        const auto report = ds2vr::MeasuredStatus(eyes, R"({"pulse":{"viewport":[0,0,2864,1616],"input":")" + kind + R"("}})", true);
+        Require(core::JsonString(report, "measure_input") == (kind == "other" ? "" : "VR: stereo input " + kind),
+                "only a confirmed stereo source reaches the Player log");
+    }
+    Require(current.find("measure_input") == current.npos, "viewport dimensions alone cannot prove native input");
     Require(current.find("eye resolution 1792 2016 1432 1616") != current.npos,
             "resolution in the log is per eye, using the actual rect without rounding the configured scale");
     const auto measured = [&](std::string fields, const std::string& viewport = R"({"pulse":{"viewport":[4,8,2148,1216]}})") {

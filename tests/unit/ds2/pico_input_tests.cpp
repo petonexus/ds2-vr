@@ -70,6 +70,61 @@ struct Game {
     }
 };
 
+void NativeRequest(std::byte* image) {
+    for (int method : {0, 1, 2, 3, 4}) for (int dynamic : {0, 60}) for (int generation : {0, 1}) {
+        Game g(image);
+        for (const auto at : {kActive, kQueued}) {
+            Put(g.app.data(), at + kAA, method + 2);
+            Put(g.app.data(), at + kMethod, method);
+            Put(g.app.data(), at + kDynamic, dynamic);
+            Put(g.app.data(), at + kGeneration, generation);
+        }
+        auto expected = g.app;
+        expected[decima::kPendingChangeAt] = std::byte{1};
+        Put(expected.data(), kQueued + kAA, 3);
+        for (int field : {kMethod, kDynamic, kGeneration}) Put(expected.data(), kQueued + field, 0);
+        const auto id = g.Begin();
+        Check(g.app == expected, "normalize only the pending graphics request, leaving the active profile for comparison");
+        const std::array<int, 4> full{0, 0, 3584, 2016};
+        Check(!g.inputs.Fits(image, g.target, full, 1), "pending options cannot confirm native targets");
+        g.Complete(id);
+        Check(g.inputs.Fits(image, g.target, full, 1) && !g.inputs.Fits(image, g.target, full, .5f) &&
+              !g.inputs.Fits(image, g.target, {0, 0, 2392, 1344}, 1), "the game must deliver the full requested size");
+        const bool reduced = method == 1 && !dynamic && !generation;
+        Check(!g.Sample(1) && g.Sample(300).has_value() == reduced, "only fixed PICO Quality can authorize a reduced pair");
+        auto loan = SwapOptions(image, kDlss, kPicoAa);
+        Check(loan && Asked(image) && RestoreOptions(image, loan) && g.inputs.Fits(image, g.target, full, 1),
+              "the per-eye upscaler can borrow the native profile and give it back after a menu");
+        g.app[decima::kPendingChangeAt] = std::byte{1};
+        g.inputs.ReturnInput(image, g.target.app);
+        Check(std::memcmp(g.app.data() + kQueued, expected.data() + kActive, kQueued - kActive) == 0,
+              "give the last requested settings back to the game on leaving VR");
+    }
+}
+
+void UserEdit(std::byte* image) {
+    Game g(image);
+    Put(g.app.data(), kQueued + kDynamic, 60);
+    g.Complete(g.Begin());
+    g.app[decima::kPendingChangeAt] = std::byte{1};
+    Put(g.app.data(), kQueued + kDynamic, 90);
+    const auto later = g.app;
+    g.inputs.ReturnInput(image, g.target.app);
+    Check(g.app == later, "a newer menu choice takes priority over VR restoration");
+    for (int quality : {0, 4, 5}) {
+        Game unknown(image);
+        Put(unknown.app.data(), kQueued + kQuality, quality);
+        unknown.app[decima::kPendingChangeAt] = std::byte{1};
+        const auto original = unknown.app;
+        Check(!unknown.Begin() && unknown.app == original, "unrecognized PICO quality cannot authorize an edit");
+    }
+    Game native(image);
+    for (int at : {kActive, kQueued}) Put(native.app.data(), at + kMethod, 0);
+    native.app[decima::kPendingChangeAt] = std::byte{1};
+    const auto compatible = native.app;
+    Check(!native.Begin() && compatible == native.app, "preserve compatible PICO antialiasing with no upscaling");
+}
+
 void Origin(std::byte* image) {
     Game g(image);
     const auto legacy = g.Sample(0);
@@ -230,6 +285,8 @@ int main() {
     auto& player = decima::fsr::selection;
     player.PlayerGraphicsReady(true);
     Check(player.Begin({0x10DE, 42, true, true, true, true, true, 42}), "verified GeForce route");
+    NativeRequest(image);
+    UserEdit(image);
     Origin(image);
     Recheck(image);
     AfterWrite(image);

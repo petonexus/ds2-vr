@@ -152,8 +152,9 @@ DualViewFrame StartFrame() {
 // Recheck the sample on the render thread before changing any graphics options.
 void BeginProfile() {
     if (g_last_profile == g_dual.original_profile()) {
-        if (!decima::ScaledPico(*g_last_profile)) return AskForDlss();
-        if (g_pair.pico && g_pair.route->frame.pico_output == ConfirmedRenderSize() && ReplacePico(*g_pair.pico)) return;
+        if (!decima::ScaledPico(*g_last_profile)) {
+            if (FitsNativeInput(g_pair.route->frame.viewport, g_last_profile->scale)) return AskForDlss();
+        } else if (g_pair.pico && g_pair.route->frame.pico_output == ConfirmedRenderSize() && ReplacePico(*g_pair.pico)) return;
     }
     if (g_pair.pico) ForgetPicoInput(&*g_pair.pico);
     g_pair.state = "route lost";  // a new sample even if the camera stayed on the same route

@@ -369,13 +369,15 @@ O Player distingue a primeira entrada de um retorno e avisa se o estéreo voltar
 Isso funciona com a gravação detalhada desligada. Confira o texto antes de usar Copiar diagnóstico para IA.
 O botão copia uma mensagem curta para a área de transferência. Você decide se quer colar em um chat.
 
-O menu do jogo pode mostrar PICO como antisserrilhamento mesmo com a ampliação do jogo desligada.
+Abra pelo Player com os ajustes que você usa no monitor. Para o VR, o mod pede uma imagem
+de tamanho fixo e desativa a resolução dinâmica, a ampliação e a geração de quadros do jogo.
+O menu ainda pode mostrar PICO como antisserrilhamento. A aba Imagem indica quando
+o estéreo começou com a imagem em tamanho nativo.
 Ao desenhar os dois olhos com DLSS ou FSR, o mod usa o método escolhido no lugar do PICO.
 As opções gráficas que você salvou para jogar sem VR ficam preservadas.
 
 Na GeForce com DLSS, mantenha a escala de VR desejada no Player, por exemplo 80%.
-Se o PICO Quality continuar ativo com a resolução dinâmica e a geração de quadros do jogo desligadas,
-o Player pede ao jogo para desligar a ampliação do PICO ao aplicar a resolução de VR.
+O mod confere as opções gráficas de novo quando o jogo aplica a resolução de VR.
 Assim que o jogo prepara as imagens em tamanho nativo, o mod usa a escala escolhida para o DLSS.
 Se o jogo mantiver as texturas reduzidas do PICO, o mod confere os tamanhos. Se forem compatíveis,
 o mod ainda pode desenhar os dois olhos a até 60%. Esse limite temporário preserva a escala salva.
@@ -386,9 +388,7 @@ Se a tela continuar plana e o Player avisar sobre o PICO sem indicar recuperaç�
 nativo (100%) no jogo sem o mod e reabra em VR.
 Mantenha a escala de VR do Player como está.
 
-Na Radeon, se o PICO Quality continuar ativo com a resolução dinâmica e a geração de quadros do jogo
-desligadas, o Player tenta desativar a ampliação do PICO ao aplicar a resolução de VR. Nesse caso,
-o mod só ativa o FSR experimental a 80% após confirmar que o jogo renderiza em resolução nativa.
+Na Radeon, o FSR experimental a 80% exige que o jogo primeiro renderize em resolução nativa.
 Se o jogo mantiver a resolução reduzida, a imagem fica plana. O limite de 60% só vale na GeForce.
 Se aparecer “O VR parou (AMD FSR)” em Início, o VR não volta nessa sessão. Feche o jogo por completo
 e siga o teste em Problemas antes de tentar de novo. Uma pausa breve por si só não gera esse aviso.

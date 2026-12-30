@@ -87,6 +87,30 @@ class Picture(unittest.TestCase):
           assert.deepEqual(changes(),before);
         """)
 
+    def test_native_input_confirmation_tracks_the_session_without_changing_the_draft(self):
+        self.page("""
+          const before=changes();
+          dirty=true;
+          Object.assign(state,{running:true,game_detected:true});
+          for(const value of [true,false,true,undefined,null,1,'true']){
+            reply={running:true,game_detected:true,last_native_input:value};
+            await poll();
+            assert.equal($('native-input').hidden,value!==true);
+          }
+          stereoDiagnosis({last_native_input:true});
+          assert.equal($('native-input').hidden,false);
+          stereoDiagnosis({opening:true,game_detected:false,last_native_input:true});
+          assert.equal($('native-input').hidden,true);
+          assert.deepEqual(changes(),before);
+          assert.ok(dirty);
+        """)
+        html = (PLAYER / "player.html").read_text(encoding="utf-8")
+        status = html.split('id="last-resolution"', 1)[1].split('id="limit-title"', 1)[0]
+        self.assertRegex(status, r'id="native-input"[^>]*hidden')
+        for label in ("Native input confirmed", "dynamic resolution was off",
+                      "Entrada nativa confirmada", "resolução dinâmica do jogo estava desligada"):
+            self.assertIn(label, status)
+
     def test_menu_button_keeps_saved_guide_until_save_and_survives_picture_changes(self):
         self.page("""
           const menu=$('menu-button');
@@ -447,7 +471,7 @@ class Picture(unittest.TestCase):
           assert.equal($('stereo-home').hidden,false);
           assert.match($('stereo-summary').textContent,/Current session/);
           assert.match($('stereo-reason').textContent,/dynamic resolution/i);
-          assert.match($('stereo-test').textContent,/Dynamic Resolution Scaling/);
+          assert.match($('stereo-test').textContent,/Player.*Dynamic Resolution Scaling.*without the mod/);
           $('stereo-see').onclick();
           assert.equal(selected,'issues');
           assert.ok($('stereo-title').focused);
@@ -458,6 +482,8 @@ class Picture(unittest.TestCase):
           assert.doesNotMatch(copied,/PRIVATE|FPS|PICO/);
           assert.deepEqual(changes(),draft);
           pt=true;
+          await poll();
+          assert.match($('stereo-test').textContent,/Player.*resolução dinâmica.*sem o mod/);
           reply.stereo_issue={...issue,recovered:true};
           await poll();
           assert.match($('stereo-summary').textContent,/Sessão atual.*iniciou com atraso/);
