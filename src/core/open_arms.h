@@ -5,7 +5,7 @@
 //     were taken and let go five times (session S024, voice 36:51).
 //   - In his four recordings of 23 December 2026, 76 minutes, both hands were never farther out than 35 cm at once. One alone
 //     reached 62 cm. So 45 cm on both sides is no other move of his.
-//   - Hands on their way up to a jump pass by faster than kSettleMs, and end higher.
+//   - Wide hands on their way up to a jump can take longer than kSettleMs to pass, but keep rising.
 #pragma once
 
 #include <algorithm>
@@ -22,6 +22,7 @@ namespace core {
 class OpenArms {
 public:
     static constexpr float kOut = .45f, kStaysOut = .38f;  // metres from the eyes to each side
+    static constexpr float kRise = .12f;  // one metre a second over the settling time
     static constexpr float kLow = -.50f, kHigh = .10f, kAhead = .35f, kTilt = .35f, kMore = .08f;  // the last: forgiven once they are out
     static constexpr std::uint64_t kSettleMs = 120, kLostMs = 300, kSteadyMs = 600;
 
@@ -38,7 +39,11 @@ public:
             return false;
         }
         if (Spread(head, axes, hands, warned)) {
-            if (!since_) since_ = now;
+            const float up = std::min(hands[0].grip->position.y, hands[1].grip->position.y) - head->position.y;
+            if (!since_ || (!holding_ && !warned && up > began_at_ + kRise)) {
+                since_ = now;
+                began_at_ = up;
+            }
             seen_ = now;
         } else if (!holding_ || Seen(hands) || now - seen_ > kLostMs) {
             since_.reset();
@@ -65,6 +70,7 @@ private:
 
     std::optional<std::uint64_t> fell_, since_;
     std::uint64_t last_ = 0, seen_ = 0;
+    float began_at_ = 0;  // height of the lower hand when the arms first spread
     bool holding_ = false;
 };
 
