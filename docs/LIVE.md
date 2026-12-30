@@ -135,7 +135,7 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | One grip | Grab a handle or edge. Release to drop, behind your shoulder to stow, against the opposite upper arm to leave cargo or mid-swing to throw | Same-side shoulder button. On the map, hold Grip and move your hand to pan |
 | Both grips | Carry large cargo with both hands. Release one Grip to keep it in the other hand. With empty hands, grip both backpack straps for balance | Both shoulder buttons. On the map, spread hands to zoom in, pinch to zoom out |
 | Catch a piece | Close an empty hand around cargo in midair | Nothing |
-| Cargo list | Hold your open right hand low behind your back, fingers pointing back. Select with the right stick and grab with right Grip. Bring your hand forward to close | Nothing |
+| Cargo list | Move your empty, open right hand behind your waist, fingers pointing back. Pause. Select with the right stick, grab with right Grip and bring your hand forward to close | Nothing |
 | Arrange the load | With the list open, push your open hand up under the pack or choose the last entry. The list tells you if the load was already organized | Nothing |
 | Gun from the cargo | Hold the packed weapon in your right hand and tap it with your open left hand to equip it. Press Y to holster it | Nothing |
 | Box in the hand | Hold the case still near your face and look at it to check its weight, condition and handling instructions | Nothing |

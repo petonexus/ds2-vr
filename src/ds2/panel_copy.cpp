@@ -57,7 +57,7 @@ constexpr ControlTranslation kPortuguese[] = {
     {"One grip", {"Uma pegada", "Segure pela alça ou borda. Solte para largar, atrás do ombro para guardar, no braço oposto para deixar a carga ou durante um movimento rápido para arremessar.", "Botão de ombro do mesmo lado. No mapa, segure e arraste com a mão."}},
     {"Both grips", {"As duas pegadas", "Carregue volumes grandes com as duas mãos. Solte uma para manter a carga na outra. Com as mãos livres, segure as alças da mochila para se equilibrar.", "Botões de ombro. No mapa, afaste ou junte as mãos para dar zoom."}},
     {"Catch a piece", {"Pegar no ar", "Feche uma mão vazia sobre a carga enquanto ela estiver no ar.", "Nenhuma ação."}},
-    {"Cargo list", {"Lista da carga", "Mantenha a mão direita aberta atrás da cintura, dedos para trás. Escolha com o analógico direito e pegue com o Grip direito. Traga a mão à frente para fechar.", "Nenhuma ação."}},
+    {"Cargo list", {"Lista da carga", "Leve a mão direita vazia e aberta atrás da cintura, dedos para trás. Pare. Escolha com o analógico direito e pegue com o Grip direito. Volte a mão para fechar.", "Nenhuma ação."}},
     {"Arrange the load", {"Arrumar a carga", "Com a lista aberta, empurre a base da mochila para cima com a mão aberta ou escolha a última opção. A lista avisa se a carga já estava organizada.", "Nenhuma ação."}},
     {"Gun from the cargo", {"Arma da carga", "Segure a arma embalada na mão direita e bata nela com a mão esquerda aberta para equipar. Pressione Y para guardar.", "Nenhuma ação."}},
     {"Box in the hand", {"Caixa na mão", "Segure a caixa perto do rosto, sem mexer, e olhe para ela para ver peso, estado e cuidados.", "Nenhuma ação."}},
