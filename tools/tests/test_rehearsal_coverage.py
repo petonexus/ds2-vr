@@ -12,6 +12,10 @@ from launcher import rehearsals
 
 
 REQUIRED = {
+    "alpha-field": (
+        "pico stereo timing reach balance list crystal aim reload ladder wrist room scan",
+        set(),
+    ),
     "alpha-continuity": (
         "scene-read scene-choice terminal zipline tower catapult mounted return reload pause counter crowd road lights",
         set(),

@@ -84,6 +84,8 @@ python tools/vrdev.py test --replays asan
 
 The optional [Controls, recovery and performance](../tools/launcher/rehearsals/alpha-continuity.json) rehearsal is available in Dev under **Session → Headset rehearsal**. Leave unobserved steps blank. Before a headset session, exercise the control transitions, recovery timers and save safeguards with synthetic inputs and a stand-in for the Player.
 
+Use [Alpha 3 · PICO, balance and aim](../tools/launcher/rehearsals/alpha-field.json) to check one feature at a time. Start with the active scale and measured input, then check both eyes. Measure your arms in **Settings → Hands and body** in Dev or **Settings → Comfort** in the Player. Leave any step you did not observe unmarked.
+
 ```powershell
 python tools/vrdev.py test '^(body_map|body_screen|ear_pad|zipline_controls|head_timing|return_watch|loader_player_actions|fps_meter|fps_overlay|rehearsal_layout)$'
 python -m unittest tools.tests.test_saves tools.tests.test_rehearsal_coverage tools.tests.test_bench_review tools.tests.test_launcher_rates
@@ -97,7 +99,11 @@ Use an existing Dev run ID and offsets in seconds from its first telemetry sampl
 python tools/vrdev.py bench performance 20261218-100100 --start 20 --end 40 --samples
 ```
 
-Read `fps_original`, `fps_generated` and `fps_submitted` independently. The rates overlap. When available, `fps_pair_peak_ms` reports the longest gap between pairs in a reading. A null summary means there were no valid readings for that counter in the interval. Check the sample count `n` before comparing medians. The [VR counter guide](LIVE.md#fps-in-vr) explains each reading.
+Read `fps_original`, `fps_generated` and `fps_submitted` independently. The rates overlap. When available, `fps_pair_peak_ms` reports the longest predicted interval between first displays of new pairs over the last five readings. A peak near the start of a selected window can include earlier activity. A null summary means there were no valid readings for that counter in the interval. Check the sample count `n` before comparing medians. The [VR counter guide](LIVE.md#fps-in-vr) explains each reading.
+
+Compare the active scale (`eye_percent`) with the measured input dimensions in Dev. The performance report separates a temporary PICO limit from an unrestricted session and from older logs with no evidence. For `pico_limit_percent`, zero clears the limit. A positive ceiling can exceed the active scale. A manual 60% choice alone does not identify the upscaler.
+
+Run `python tools/pair_arrivals.py <run folder>` for the sequence of original pairs. A display jump requires an explicit link across unseen pairs. `worst_jumps` keeps up to 16 examples, ranked by the longest predicted display interval on the link or the next two uninterrupted pairs. `longest_present_ms` measures individual consecutive game Present calls through that peak, including intermediate pairs. The clocks describe different stages. A jump alone does not identify the cause.
 
 ## Player and Dev
 

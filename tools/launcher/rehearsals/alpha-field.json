@@ -1,0 +1,119 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [],
+  "en": {
+    "title": "Alpha 3 · PICO, balance and aim",
+    "items": [
+      {
+        "id": "pico",
+        "text": "In Dev, compare the saved and active scales with the measured input per eye. If a PICO limit appears, note the ceiling. Check that the saved choice stays the same."
+      },
+      {
+        "id": "stereo",
+        "text": "Look straight ahead and turn a little to each side. Check a near object against the background. Both eyes should keep the depth and show a complete image."
+      },
+      {
+        "id": "timing",
+        "text": "Turn on the VR FPS counter. Approach a busy spot and stop there. If motion stutters, note the time, original pairs per second and peak gap. Check the same numbers at rest."
+      },
+      {
+        "id": "reach",
+        "text": "In Hands and body, measure your arms. Face forward with both arms spread comfortably for one second. Release both grips and triggers. Check each side's distance when you reopen settings."
+      },
+      {
+        "id": "balance",
+        "text": "Walk with cargo. Spread both arms to brace, bend your elbows slightly, then lower your arms. Check when the straps engage and release. Walking normally should leave them free."
+      },
+      {
+        "id": "list",
+        "text": "Start with your open right hand in front. Move it behind your waist with fingers pointing back and pause. Bring it forward to close the cargo list. Normal arm swings should leave it closed."
+      },
+      {
+        "id": "crystal",
+        "text": "With only the crystal pickup offered, stand still. Reach down and out with one open hand. Keep the other close. Pause, then draw the hand back. Check for a single pickup."
+      },
+      {
+        "id": "aim",
+        "text": "Aim a long gun on foot. Compare light aim damping off and on with one hand and then two. Check small corrections and a quick target change. Keep the option you prefer."
+      },
+      {
+        "id": "reload",
+        "text": "During a manual reload, check where the supporting hand meets the magazine. Compare the glove and grip in each eye. Watch the ammo count change once."
+      },
+      {
+        "id": "ladder",
+        "text": "Use head placement for the ladder preview. Hold the left trigger, look up and turn sideways. Check that the base stays at its chosen height. Release to cancel and aim again."
+      },
+      {
+        "id": "wrist",
+        "text": "Check the weight and capacity on your left wrist. If the warning color changes as you take on cargo, unload and check that it clears. Leave this blank if no warning appears."
+      },
+      {
+        "id": "room",
+        "text": "In the private room, look at each sleep option and the backpack in turn. Check both eyes for missing or doubled labels. Note whether subtitles were visible at the same time."
+      },
+      {
+        "id": "scan",
+        "text": "In an open area, stop the truck and scan. Turn the truck a quarter turn and then half a turn from the original heading. Stop before each scan. Compare the pulse with the truck's heading."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Alpha 3 · PICO, equilíbrio e mira",
+    "items": [
+      {
+        "id": "pico",
+        "text": "No Dev, compare as escalas salva e ativa com a entrada medida por olho. Se aparecer um limite do PICO, anote o teto. Confira se a escolha salva continua igual."
+      },
+      {
+        "id": "stereo",
+        "text": "Olhe à frente e vire um pouco para cada lado. Compare um objeto próximo com o fundo. Confira se a profundidade e a imagem inteira continuam nos dois olhos."
+      },
+      {
+        "id": "timing",
+        "text": "Ligue o contador de FPS em VR. Aproxime-se de uma área movimentada e pare. Se travar, anote a hora, os pares originais por segundo e o pico. Compare com os valores em repouso."
+      },
+      {
+        "id": "reach",
+        "text": "Em Mãos e corpo, meça os braços. Olhe à frente com os braços abertos sem esforço por um segundo. Solte os Grips e os gatilhos. Confira a distância de cada lado ao reabrir os ajustes."
+      },
+      {
+        "id": "balance",
+        "text": "Caminhe com carga. Abra os braços para se apoiar, dobre um pouco os cotovelos e baixe os braços. Observe quando as alças prendem e soltam. Ande normalmente e confira se ficam livres."
+      },
+      {
+        "id": "list",
+        "text": "Com a mão direita aberta à frente, leve-a para trás da cintura, aponte os dedos para trás e faça uma pausa. Volte à frente para fechar a lista. Ande e confira se ela continua fechada."
+      },
+      {
+        "id": "crystal",
+        "text": "Com só a coleta de cristal disponível, fique parado. Estenda uma mão aberta para baixo e para o lado. Mantenha a outra perto do corpo. Pare e recue a mão. Confira se houve uma coleta."
+      },
+      {
+        "id": "aim",
+        "text": "Mire uma arma longa a pé. Compare a inércia leve desligada e ligada com uma mão e depois duas. Faça ajustes pequenos e troque de alvo depressa. Deixe a opção que preferir."
+      },
+      {
+        "id": "reload",
+        "text": "Na recarga manual, confira onde a mão de apoio encontra o carregador. Compare a posição da luva com a pega em cada olho. Veja se a contagem de munição muda uma vez."
+      },
+      {
+        "id": "ladder",
+        "text": "Na prévia da escada, use Com a cabeça. Segure o gatilho esquerdo, olhe para cima e vire de lado. Confira se a base mantém a altura. Solte para cancelar e mire de novo."
+      },
+      {
+        "id": "wrist",
+        "text": "Confira peso e capacidade no pulso esquerdo. Se a cor mudar ao pegar carga, descarregue e veja se o aviso some. Deixe em branco se a cor não mudar."
+      },
+      {
+        "id": "room",
+        "text": "No quarto, olhe para cada opção de dormir e depois para a mochila. Veja nos dois olhos se algum texto some ou aparece em dobro. Anote se havia legendas ao mesmo tempo."
+      },
+      {
+        "id": "scan",
+        "text": "Em área aberta, pare o caminhão e use o sensor. Vire o veículo 90 e depois 180 graus em relação ao início. Pare antes de cada teste. Compare a direção do pulso com a do caminhão."
+      }
+    ]
+  }
+}
