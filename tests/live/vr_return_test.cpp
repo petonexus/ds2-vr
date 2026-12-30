@@ -560,7 +560,7 @@ void Diagnosis(Player& player) {
 }
 
 void RoomReturn(Player& player) {
-    for (const std::string route : {"room clear", "room projection", "room head"}) {
+    for (const std::string route : {"room clear", "room projection", "room head", "room delayed"}) {
         player.Do("leave world");
         player.bench.WaitScreen();
         player.HeadLost("the terminal took first person");
@@ -586,11 +586,28 @@ void RoomReturn(Player& player) {
         player.Steady(300, route);
         Check(Number(player.bench.Status(), "stereo_unique") > stereo, "fresh stereo submissions reach the headset");
         const auto after = player.bench.Heard();
-        Check(Number(after, "room_releases") - Number(before, "room_releases") == (route == "room head" ? 1u : 0u),
-              "only a stuck head needs a new camera: " + after);
-        Check(Number(after, "room_samples") - Number(before, "room_samples") == (route == "room clear" ? 0u : 1u),
-              "refresh the stale room sample once: " + after);
+        const bool stuck = route == "room head" || route == "room delayed";
+        Check(Number(after, "room_releases") - Number(before, "room_releases") == (stuck ? 1u : 0u),
+              "only a persistent refusal needs a new camera: " + after);
+        const auto samples = Number(after, "room_samples") - Number(before, "room_samples");
+        Check(route == "room delayed" ? samples > 1 : samples == (route == "room clear" ? 0u : 1u),
+              "the delayed path spans multiple samples, the other paths need at most one: " + after);
     }
+    player.Do("leave world");
+    player.bench.WaitScreen();
+    player.HeadLost("the terminal took first person again");
+    const auto before = player.bench.Heard();
+    player.Do("diagnosis dynamic");
+    player.Do("room clear");
+    player.HeadOnTheScreen("a renderer setting still refuses stereo");
+    player.game.Until("the renderer to reject several new samples", [&] {
+        return Number(player.bench.Heard(), "room_samples") > Number(before, "room_samples") + 4;
+    });
+    Sleep(2700);
+    Check(Number(player.bench.Heard(), "room_releases") == Number(before, "room_releases"),
+          "a known renderer setting cannot be repaired by releasing the camera");
+    player.Do("diagnosis clear");
+    player.Playing("the renderer accepts stereo in the room again");
 }
 
 void Stops(Player& player) {

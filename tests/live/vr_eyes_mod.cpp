@@ -291,6 +291,7 @@ struct Camera {
     std::atomic<bool> dynamic = false;
     std::atomic<unsigned> sample_id = 0;
     std::atomic<bool> stale_projection = false, untracked = false;
+    std::atomic<bool> delayed_sample = false, pending = false, building = false;
     std::atomic<unsigned> room_samples = 0, room_releases = 0;
     std::atomic<unsigned> renewals = 0, reports = 0;
     std::atomic<bool> scene = false, rejected = false;  // a scene can draw a pair without a first-person head
@@ -356,6 +357,7 @@ std::optional<std::string> Game(const std::string& request) {
         if (ds2::RoomShown() && g_camera.first_person) {
             ++g_camera.room_releases;
             g_camera.untracked = false;
+            g_camera.delayed_sample = false;
         }
         g_camera.first_person = 0;
         g_camera.running = false;  // ends the first-person pair
@@ -368,6 +370,8 @@ std::optional<std::string> Game(const std::string& request) {
     if (request == "viewpoint status") return core::Json().Add("ok", true).Add("owned", g_camera.first_person != 0).Add("lost", g_camera.lost.load()).Text();
     if (request == "view pair sample") {
         if (g_camera.observed != 3) return Refuse("no matching single-view route");
+        if (g_camera.building.exchange(false)) return Refuse("pair already requested");
+        if (g_camera.delayed_sample) g_camera.pending = true;
         if (ds2::RoomShown()) {
             ++g_camera.room_samples;
             g_camera.stale_projection = false;
@@ -396,6 +400,7 @@ std::optional<std::string> Game(const std::string& request) {
         return core::Json().Add("ok", true).Add("requested", true).Text();
     }
     if (request.starts_with("view pair run")) {
+        if (g_camera.delayed_sample) return Refuse("the sampled route changed");
         if (g_camera.stale_projection) return Refuse("full-scale stereo needs the whole picture of the game");
         if (g_camera.untracked) return Refuse("waiting for the camera to take a tracked head");
         if (!g_camera.sampled) return Refuse("no valid sample for the original renderer profile");
@@ -417,6 +422,11 @@ std::optional<std::string> Game(const std::string& request) {
         return Ok();
     }
     if (request == "view pair") {
+        if (g_camera.pending.exchange(false)) {
+            g_camera.building = true;
+            return core::Json().Add("ok", true).Add("state", "pending").Text();
+        }
+        g_camera.building = false;
         if (g_camera.running) ++g_camera.reports;
         return core::Json().Add("ok", true).Add("why", "").Add("state", g_camera.sampled ? "ready" : "idle")
             .Add("ended", g_camera.rejected ? "pair #" + std::to_string(g_camera.scene_runs.load()) + " the native eye builders rejected the pair" : "")
@@ -636,9 +646,10 @@ bool Command(const char* request, char* answer, std::size_t size) {
         ds2::PublishRoom({});
         g_showing = ds2::Drawn::Flat;
         reply = Ok();
-    } else if (text == "room projection" || text == "room head" || text == "room clear") {
+    } else if (text == "room projection" || text == "room head" || text == "room delayed" || text == "room clear") {
         g_camera.stale_projection = text == "room projection";
         g_camera.untracked = text == "room head";
+        g_camera.delayed_sample = text == "room delayed";
         ds2::PublishRoom(0);
         g_showing = ds2::Drawn::Pair;
         g_in_menu = false;

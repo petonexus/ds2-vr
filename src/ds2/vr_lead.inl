@@ -38,7 +38,8 @@ void VrSession::Lead(std::uint64_t now) {
     }
     // A renewed, running pair needs no camera report. A refusal or interruption still takes the full recovery path.
     auto kept = exploring || !scene_.FellBack() ? ports_.ask("view pair keep") : std::string();
-    bool refused = false, resample = false;
+    bool resample = false;
+    auto attempt = RoomReturn::Attempt::Idle;
     std::string block;
     if (exploring && out.body->head_taken()) {
         pair = Has(kept, "\"ok\": true") && Has(kept, "\"requested\": true") ? std::move(kept) : ports_.ask("view pair");
@@ -46,10 +47,15 @@ void VrSession::Lead(std::uint64_t now) {
             if (Has(pair, "\"state\": \"ready\"")) {
                 const auto run = ports_.ask(soon_ || pairs_ ? "view pair run soon" : "view pair run");
                 resample = Has(run, "no valid sample") || Has(run, "sampled route changed");
-                refused = Has(run, "\"ok\": false") && !Has(run, "\"requested\": true") && !Has(run, "\"restoring\": true");
-                if (refused) block = core::JsonString(run, "stereo_block");
+                if (Has(run, "\"ok\": false") && !Has(run, "\"requested\": true") && !Has(run, "\"restoring\": true")) {
+                    block = core::JsonString(run, "stereo_block");
+                    // A camera release cannot repair dynamic resolution, scaling or an unsupported renderer profile.
+                    if (block.empty() || block == "sample" || block == "viewport") attempt = RoomReturn::Attempt::Refused;
+                }
                 if (block == "viewport") resample = true;
                 pair = run;
+            } else if (Has(pair, "\"state\": \"pending\"") || Has(pair, "\"state\": \"building\"")) {
+                attempt = RoomReturn::Attempt::Sampling;
             } else {
                 if (Has(pair, "\"state\": \"builder refused\"") || Has(pair, "\"state\": \"route lost\"") ||
                     Has(pair, "\"state\": \"expired\"")) block = "sample";
@@ -59,8 +65,9 @@ void VrSession::Lead(std::uint64_t now) {
     }
     // Only a failed start with a head, no active pair and no pending restore reaches recovery.
     const bool room_screen = world && out.shown.flat && eyes_after_ && RoomShown();
-    const auto step = out.room_return.Follow(room_screen, refused && !panel_open_, room_screen ? Pictures() : 0, pairs_, now);
-    if (resample || step == RoomReturn::Step::Sample) ports_.ask("view pair sample");
+    if (panel_open_ || !out.controllers.focused || out.shown.light != 1) attempt = RoomReturn::Attempt::Idle;
+    const auto step = out.room_return.Follow(room_screen, attempt, room_screen ? Pictures() : 0, pairs_, now);
+    if ((resample && step != RoomReturn::Step::Release) || step == RoomReturn::Step::Sample) ports_.ask("view pair sample");
     if (step != RoomReturn::Step::Wait) {
         const bool sample = step == RoomReturn::Step::Sample;
         if (ports_.log) ports_.log(std::string("VR: room stereo refused, ") + (sample ? "resampling: " : "releasing camera: ") +
