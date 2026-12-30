@@ -11,6 +11,7 @@
 
 #include "ds2/player_fit.h"
 #include "ds2/room_ring.h"
+#include "ds2/smooth_projection.h"
 #include "ds2/steady_camera.h"
 #include "render/panel_ui.h"
 
@@ -186,6 +187,25 @@ void BedBand() {
           time->width == show(false)->width, "keep the same mark, depth and type size");
     Check(show(false)->pose.position.y == time->pose.position.y,
           "a second time in the strip reserves the same row before its first readback");
+    marks.focus = 1;
+    const auto night = show();
+    Check(night && show(false) && show(false)->pose.position.y == night->pose.position.y,
+          "a focused time in the strip also reserves the same row before its first readback");
+    marks.focus = 2;
+    const auto straight = frame;
+    const auto look = ds2::TurnYaw(16);
+    for (auto& eye : frame.views) {
+        const auto p = core::Rotate(look, {eye.pose.position.x, 0, 0});
+        eye.pose = {{look.x, look.y, look.z, look.w}, {p.x, p.y, p.z}};
+    }
+    const auto after = [&](float degrees) {
+        return read()->Place(hud, 8, true, frame, corner, core::Pose{ds2::TurnYaw(degrees), {}});
+    };
+    Check(show() && !after(-6), "a late turn can clip an otherwise safe caption in just one eye");
+    const auto visible = after(4);
+    Check(visible && visible->pose.position.x == time->pose.position.x && visible->pose.position.z == -8,
+          "the compositor turns a safe caption only once");
+    frame = straight;
     marks.shown = marks.named = 3;
     marks.words[2] = Word::SleepNight;
     marks.at[2] = {310, {.203, 1, -.35}};

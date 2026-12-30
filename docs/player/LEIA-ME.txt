@@ -294,8 +294,9 @@ QUARTO PRIVADO
 Confira Ajustes → Conforto → Quarto em primeira pessoa no visor. Com a opção desligada, o quarto fica
 em tela plana. Se estiver ligada, feche o terminal e o painel do mod e aguarde a volta da visão em 3D.
 A imagem pode continuar plana se os comandos sumirem. Na cama, você pode ver os dois horários de sono
-juntos. Quando o jogo destacar uma ação, confira o nome junto à cama ou à mochila. Se mais de uma ação
-ficar em foco, siga as indicações do próprio jogo.
+juntos. Quando o jogo destacar uma ação, confira o nome junto à cama ou à mochila. Um horário em foco
+pode aparecer acima da interface do quarto para deixar espaço para as legendas. Se faltar espaço ou
+houver mais de uma ação em foco, siga as indicações do próprio jogo.
 
 POSICIONAMENTO DA ESCADA
 Em VR, abra Ajustes → Experimental → Posicionar escada. Você pode mudar de modo durante o jogo.

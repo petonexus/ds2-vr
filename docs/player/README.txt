@@ -292,8 +292,9 @@ PRIVATE ROOM
 In VR, check Settings → Comfort → First person in the room. With this off, the room stays flat.
 With it on, close the terminal and the mod panel and give stereo a moment to return. The picture
 may stay flat if the game's prompts disappear. Looking at the bed may show both sleep times together.
-When the game highlights a single action, check the label by the bed or backpack. If several actions
-are in focus, follow the game's own prompts.
+When the game highlights one action, check the label by the bed or backpack. A single sleep time
+may appear above the room interface to leave space for subtitles. If there is no room for the label
+or several actions are in focus, follow the game's own prompts.
 
 LADDER PLACEMENT
 In VR, open Settings → Experimental → Ladder placement. You can change modes during play.
