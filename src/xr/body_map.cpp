@@ -13,7 +13,7 @@ void BodyFeed::GrabMap(Step& s) {
         const auto& input = side ? s.controllers.input.right : s.controllers.input.left;
         const auto& grip = s.grips.grips[side];
         return core::MapHands::Hand{grip ? std::optional(grip->position) : std::nullopt,
-                                    input.active && !input.squeeze_inactive ? std::optional(input.squeeze) : std::nullopt};
+                                    focused_ && input.active && !input.squeeze_inactive ? std::optional(input.squeeze) : std::nullopt};
     };
     const auto& left = s.controllers.input.left;
     const bool thumb = left.active && !left.stick_inactive && std::hypot(left.stick_x, left.stick_y) > .3f;

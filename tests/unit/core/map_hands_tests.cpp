@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <numbers>
 
 namespace {
@@ -276,7 +277,53 @@ void Ends() {
     rig.at[1] = kept;
     Check(!Rests(rig.Step()), "and goes on when it is back");
     rig.grip[1].reset();
-    Check(Rests(rig.Step()), "a grip that says nothing any more is open");
+    Check(Rests(rig.Step()), "a missing grip stops the drag");
+}
+
+void InterruptedGrip() {
+    for (const std::size_t side : {std::size_t{0}, std::size_t{1}}) {
+        for (bool leave : {false, true}) {
+            Rig rig;
+            rig.Step();
+            rig.grip[side] = 1.f;
+            rig.Step();
+            rig.Move(side, {.1f, 0, 0});
+            Check(rig.Step().sticks.left.x < 0, "first drag");
+            rig.grip[side].reset();
+            Check(Rests(rig.Step()), "missing binding stops motion");
+            rig.map = !leave;
+            rig.grip[side] = 1.f;
+            Check(Rests(rig.Step()), "a grip owned by the map cannot press a button on another page");
+            rig.Move(side, {.08f, 0, 0});
+            Check(Rests(rig.Step()), "reconnecting closed cannot start a second drag");
+            rig.grip[side] = 0.f;
+            Check(Rests(rig.Step()), "opening after reconnection cannot change tabs");
+            rig.map = true;
+            rig.Step();
+            Check(Tab(rig, side, 120) == 15, "a new press can change tabs");
+        }
+        for (float invalid : {-1.f, 1.1f, std::numeric_limits<float>::quiet_NaN()}) {
+            Rig rig;
+            rig.Step();
+            rig.grip[side] = 1.f;
+            rig.Step();
+            rig.grip[side] = invalid;
+            Check(Rests(rig.Step()), "an invalid sample is neither a release nor a tab");
+            rig.grip[side] = 0.f;
+            Check(Rests(rig.Step()), "the interrupted tap stays cancelled");
+        }
+    }
+}
+
+void MovedOnRelease() {
+    Rig rig;
+    rig.Step();
+    rig.grip[1] = 1.f;
+    rig.Step();
+    rig.Move(1, {.08f, 0, 0});
+    rig.grip[1] = 0.f;
+    Check(Rests(rig.Step()), "a fast swipe ending on the release sample is not a tab tap");
+    Check(Tab(rig, 1, 120) == 15, "a stationary tap after the swipe still works");
 }
 
 }  // namespace
@@ -290,5 +337,7 @@ int main() {
     Tabs();
     Elsewhere();
     Ends();
+    InterruptedGrip();
+    MovedOnRelease();
     std::puts("closed hands drag and zoom the map, and a short squeeze changes the tab");
 }

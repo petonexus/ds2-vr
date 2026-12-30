@@ -191,6 +191,29 @@ void InterruptedChoice() {
     }
 }
 
+void LostMapGrip() {
+    for (bool world : {false, true}) {
+        Rig r(world);
+        auto& hand = r.hands.input.right;
+        hand.squeeze = 1;
+        r.Run(3);
+        hand.squeeze_inactive = true;
+        hand.squeeze = 0;
+        r.Run(2);
+        hand.squeeze_inactive = false;
+        hand.squeeze = 1;
+        r.Run(2);
+        hand.squeeze = 0;
+        r.Step();
+        Check(r.Still(), "reconnecting while held and then opening is not a tab tap");
+        hand.squeeze = 1;
+        r.Run(3);
+        hand.squeeze = 0;
+        r.Step();
+        Check(Buttons(r.game) == core::kPadRightShoulder, "a new tap works after a tracked release");
+    }
+}
+
 void Elsewhere() {
     for (const auto page : {core::MenuStick::List, core::MenuStick::Other}) {
         Rig r(true, page);
@@ -222,6 +245,7 @@ int main() {
     Wheel();
     SceneEar();
     InterruptedChoice();
+    LostMapGrip();
     Elsewhere();
     std::puts("closed hands move the map on its page alone");
 }
