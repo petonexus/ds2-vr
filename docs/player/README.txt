@@ -153,6 +153,8 @@ The per-eye limit is a ceiling. The launcher shows sizes from the last session w
 In the headset, under Settings → Frame stats, “Measured · 1 view” shows the input size of the rendered view.
 “Estimate” is a calculated size.
 On Radeon, the only profile is experimental stereo FSR at a fixed 80% scale and up to 1792 × 2016 per eye.
+In FSR tests on a GeForce with a simulated headset, the first-person view paused for about 2.4 seconds
+before stereo began. The picture resumed on its own.
 Testing on Radeon hardware is still pending.
 
 FPS WHILE PLAYING

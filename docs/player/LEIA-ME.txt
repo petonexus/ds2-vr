@@ -153,6 +153,8 @@ O limite por olho é um teto. O launcher mostra os tamanhos da última sessão q
 No visor, em Ajustes → Desempenho, “Medição · 1 vista” indica a entrada da vista desenhada.
 “Estimativa” indica um valor calculado.
 Na Radeon, o único perfil é o FSR experimental em estéreo, com escala fixa de 80% e até 1792 × 2016 por olho.
+Nos testes do FSR em uma GeForce com visor simulado, a visão em primeira pessoa foi interrompida por cerca
+de 2,4 segundos antes do estéreo. A imagem voltou sozinha.
 Ainda falta testar em uma placa Radeon.
 
 FPS DURANTE O JOGO

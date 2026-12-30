@@ -7,7 +7,7 @@
     "items": [
       {
         "id": "pico",
-        "text": "In Dev, compare the saved and active scales with the measured input per eye. If a PICO limit appears, note the ceiling. Check that the saved choice stays the same."
+        "text": "Compare the saved scale in Player with the active scale and measured input in Frame stats. Note any PICO limit. On Radeon, look for stereo at 80%. Record any pause before stereo."
       },
       {
         "id": "stereo",
@@ -19,7 +19,7 @@
       },
       {
         "id": "reach",
-        "text": "In Hands and body, measure your arms. Face forward with both arms spread comfortably for one second. Release both grips and triggers. Check each side's distance when you reopen settings."
+        "text": "Measure your arms in Comfort in Player or Hands and body in Dev. Release both grips and triggers. Face forward and spread your arms comfortably for one second. Check each side's distance."
       },
       {
         "id": "balance",
@@ -64,7 +64,7 @@
     "items": [
       {
         "id": "pico",
-        "text": "No Dev, compare as escalas salva e ativa com a entrada medida por olho. Se aparecer um limite do PICO, anote o teto. Confira se a escolha salva continua igual."
+        "text": "Compare a escala salva no Player com a ativa e a entrada medida em Desempenho. Anote se houver limite do PICO. Na Radeon, confira o estéreo a 80%. Anote pausas antes do estéreo."
       },
       {
         "id": "stereo",
@@ -76,7 +76,7 @@
       },
       {
         "id": "reach",
-        "text": "Em Mãos e corpo, meça os braços. Olhe à frente com os braços abertos sem esforço por um segundo. Solte os Grips e os gatilhos. Confira a distância de cada lado ao reabrir os ajustes."
+        "text": "Para medir, vá a Conforto no Player ou Mãos e corpo no Dev. Solte os Grips e os gatilhos. Olhe à frente e abra os braços sem esforço por um segundo. Confira as distâncias de cada lado."
       },
       {
         "id": "balance",
