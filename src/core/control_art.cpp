@@ -8,6 +8,7 @@
 #include <numbers>
 
 #include "core/art_shapes.h"
+#include "core/control_map.h"
 
 namespace core {
 namespace {
@@ -59,6 +60,16 @@ constexpr Text kArt[] = {
     {"ThumbUp", "use thumb 1 0 0"},
     {"MenuLeftClick", "use click .78 -22 2; say L .6 26 56 12; w disc 70 56 21; d line 5 60:46 80:46; d line 5 60:56 80:56; d line 5 60:66 80:66"},
     {"MenuRightClick", "w disc 26 56 21; d line 5 16:46 36:46; d line 5 16:56 36:56; d line 5 16:66 36:66; use click .78 22 2; say R .6 70 56 12"},
+    {"RightUp", "w disc 48 55 28; y poly 3 31:23 65:23 48:6; say R .8 48 55 10.5"},
+    {"RightLeft", "w disc 55 48 28; y poly 3 23:31 23:65 6:48; say R .8 55 48 10.5"},
+    {"RightRight", "w disc 41 48 28; y poly 3 73:31 73:65 90:48; say R .8 41 48 10.5"},
+    {"IndexLeftA", "w disc 58 48 32; say A .89 58 48 9; y box 4 26 32 70 6; say L .56 18 48 10"},
+    {"IndexLeftB", "w disc 58 48 32; say B .89 58 48 9; y box 4 26 32 70 6; say L .56 18 48 10"},
+    {"IndexRightA", "w disc 38 48 32; say A .89 38 48 9; y box 64 26 92 70 6; say R .56 78 48 10"},
+    {"IndexRightB", "w disc 38 48 32; say B .89 38 48 9; y box 64 26 92 70 6; say R .56 78 48 10"},
+    {"LeftPad", "w box 26 6 70 90 22; say L .78 48 56 10; y disc 48 19 10"},
+    {"RightPad", "w box 26 6 70 90 22; say R .78 48 56 10; y disc 48 19 10"},
+    {"TwoButtons", "w disc 23 48 21; w disc 73 48 21; d disc 48 48 16; y line 8 35:48 61:48; y line 8 48:35 48:61"},
 };
 static_assert(std::size(kArt) == static_cast<std::size_t>(ControlArt::Count));
 
@@ -184,6 +195,67 @@ std::string_view ControlText(ControlArt art) {
 ControlArt ControlNamed(std::string_view name) {
     const auto at = std::ranges::find(kArt, name, &Text::name);
     return at == std::end(kArt) ? ControlArt::None : static_cast<ControlArt>(at - std::begin(kArt));
+}
+
+std::string_view ControlName(ControlArt art) {
+    const auto place = static_cast<std::size_t>(art);
+    return place < std::size(kArt) ? kArt[place].name : std::string_view{};
+}
+
+const char* ControlLabel(const ControlMap& map, ControlSlot slot, UiLanguage language, bool compact) {
+    struct Label { const char *cap, *english, *portuguese; };
+    static constexpr Label touch[]{
+        {"Menu", "left Menu", "Menu esquerdo"}, {"L3", "L3", "L3"}, {"R3", "R3", "R3"},
+        {"A", "right A", "A direito"}, {"B", "right B", "B direito"}, {"X", "left X", "X esquerdo"}, {"Y", "left Y", "Y esquerdo"},
+        {"LT", "left trigger", "gatilho esquerdo"}, {"RT", "right trigger", "gatilho direito"},
+        {"L Grip", "left Grip", "Grip esquerdo"}, {"R Grip", "right Grip", "Grip direito"},
+        {"L", "left stick", "analógico esquerdo"}, {"R", "right stick", "analógico direito"}
+    };
+    static constexpr Label index[]{
+        {"L Pad", "left trackpad", "trackpad esquerdo"}, {"R Pad", "right trackpad", "trackpad direito"},
+        {"R-A", "right A", "A direito"}, {"R-B", "right B", "B direito"}, {"L-A", "left A", "A esquerdo"}, {"L-B", "left B", "B esquerdo"}
+    };
+    const auto at = static_cast<std::size_t>(slot);
+    const int source = map.sources.at(at);
+    const auto& label = map.profile && (source == 0 || source == 13) ? index[source == 13] :
+                        map.profile && source >= 3 && source <= 6 ? index[source - 1] :
+                        touch[source >= 0 && source < 13 ? static_cast<std::size_t>(source) : at];
+    return compact ? label.cap : UiText(language, label.english, label.portuguese);
+}
+
+ControlArt PhysicalArt(ControlArt art, const ControlMap& map) {
+    using enum ControlArt;
+    static constexpr ControlArt buttons[]{Menu, LeftClick, RightClick, A, B, X, Y, LeftTrigger, RightTrigger, LeftGrip, RightGrip};
+    static constexpr ControlArt index[]{LeftPad, LeftClick, RightClick, IndexRightA, IndexRightB, IndexLeftA, IndexLeftB};
+    const auto mapped = [&](std::size_t key) {
+        const int source = map.sources[key];
+        if (map.profile && source == 13) return RightPad;
+        if (map.profile && source >= 0 && source < 7) return index[source];
+        return source >= 0 && source < 11 ? buttons[source] : buttons[key];
+    };
+    // A combined gesture icon carries the original letter. Only keep it when the letter still identifies the physical key.
+    if (art == AHand && mapped(3) != A) return mapped(3);
+    if ((art == BFist || art == BMagazine) && mapped(4) != B) return mapped(4);
+    if (art == XHand && mapped(5) != X) return mapped(5);
+    if (art == BothClicks) {
+        const auto a = mapped(1), b = mapped(2);
+        const auto pair = [&](ControlArt one, ControlArt two) { return (a == one && b == two) || (a == two && b == one); };
+        if (pair(LeftClick, RightClick)) return BothClicks;
+        if (pair(Menu, LeftClick)) return MenuLeftClick;
+        if (pair(Menu, RightClick)) return MenuRightClick;
+        return TwoButtons;  // the Controls tab lists the exact pair
+    }
+    if (map.sources[11] != 11) switch (art) {
+        case LeftUp: return RightUp;
+        case LeftDown: return RightDown;
+        case LeftLeft: return RightLeft;
+        case LeftRight: return RightRight;
+        case RightDown: return LeftDown;
+        default: break;
+    }
+    for (std::size_t i = 0; i < std::size(buttons); ++i)
+        if (art == buttons[i]) return mapped(i);
+    return art;
 }
 
 std::vector<std::uint8_t> DrawArt(std::string_view text, bool ringed, int size) {

@@ -29,7 +29,7 @@ void PanelUi::PromptList(const core::PromptCard& card) {
     data.prompts = card;
     state_->Passive([&](ImDrawList* list) {
         auto *medium = state_->medium, *light = state_->light;
-        constexpr float width = static_cast<float>(kPromptsWidth), right = width - 24, name_at = 96;
+        constexpr float width = static_cast<float>(kPromptsWidth), right = width - 24;
         const auto count = std::min(card.list.count, core::PromptList::kMost);
         WristGlass(list, {width, static_cast<float>(PromptsHeight(count))});
         for (std::size_t i = 0; i < count; ++i) {
@@ -38,7 +38,11 @@ void PanelUi::PromptList(const core::PromptCard& card) {
             // One that he can press only with the button itself is dim, and the hand does nothing there.
             if (i == card.lit) Chosen(list, {12, y}, {width - 12, y + kPromptRow - 6}, prompt.ready ? kCyan : kOrange);
             const auto ink = prompt.ready ? kText : kTextOff;
-            Plate(list, medium, kMediumSize, {24, y + 6}, 52, core::ControllerLetter(prompt));
+            const char* key = core::ControllerLetter(prompt);
+            using enum core::ControlSlot;
+            if (*key) key = state_->Cap(*key == 'A' ? Confirm : *key == 'B' ? Back : *key == 'X' ? Interact : Weapon);
+            const float plate = Plate(list, medium, key[0] && key[1] ? kPlateSize : kMediumSize, {24, y + 6}, 52, key);
+            const float name_at = std::max(96.f, 36.f + plate);
             const auto own = card.Name(i);
             const std::string name = !own.empty() && WristText(medium, own) ? std::string(own) : PromptName(state_->language, prompt);
             const auto* how = prompt.hold ? state_->T("HOLD", "SEGURE") : state_->T("TAP", "TOQUE");

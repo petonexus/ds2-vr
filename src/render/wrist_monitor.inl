@@ -292,13 +292,18 @@ bool PanelUi::WristOrders(std::string_view objective, const core::WristCargo& ca
         Put(list, medium, 34, {left, 140}, kCyan, FitPlain(medium, 34, weight, room));
         if (shortcuts) {
             Rule(list, {left, 0}, width, 190, kCyanFaint);
+            const bool swapped = state_->controls.sources[12] == 11;
             if (cue == core::WheelCue::Release) {
-                Put(list, medium, 30, {left, 197}, kCyan, state_->T("2/4   Release Grips and triggers. Center the right stick.",
-                                                                    "2/4   Solte os Grips e gatilhos. Centralize o analógico direito."));
+                const auto hint = swapped ? state_->T("2/4   Release Grips and triggers. Center the left stick.",
+                                                      "2/4   Solte os Grips e gatilhos. Centralize o analógico esquerdo.") :
+                                            state_->T("2/4   Release Grips and triggers. Center the right stick.",
+                                                      "2/4   Solte os Grips e gatilhos. Centralize o analógico direito.");
+                Put(list, medium, 30, {left, 197}, kCyan, hint);
                 return;
             }
             if (cue == core::WheelCue::Directions || cue == core::WheelCue::DirectionsPage) {
-                Put(list, medium, 30, {left, 197}, kCyan, state_->T("2/4   Right stick", "2/4   Analógico direito"));
+                Put(list, medium, 30, {left, 197}, kCyan, swapped ? state_->T("2/4   Left stick", "2/4   Analógico esquerdo") :
+                                                                   state_->T("2/4   Right stick", "2/4   Analógico direito"));
                 const auto arrow = [&](float x, ImVec2 axis, const char* text) {
                     const ImVec2 mid{x, 212}, side{-axis.y, axis.x};
                     list->AddLine(mid - axis * 11, mid + axis * 3, kCyan, 4);
@@ -310,7 +315,8 @@ bool PanelUi::WristOrders(std::string_view objective, const core::WristCargo& ca
                 arrow(663, {1, 0}, cue == core::WheelCue::DirectionsPage ? state_->T("Page", "Página") : state_->T("Actions", "Ações"));
                 return;
             }
-            const auto* hint = state_->T("Right stick: Up Weapons   Down Tools   Right Actions", "Cima Armas   Baixo Ferramentas   Direita Ações");
+            const auto* hint = swapped ? state_->T("Left stick   Up Weapons   Down Tools   Right Actions", "Analógico esquerdo   Cima Armas   Baixo Ferramentas   Direita Ações") :
+                                         state_->T("Right stick: Up Weapons   Down Tools   Right Actions", "Cima Armas   Baixo Ferramentas   Direita Ações");
             Put(list, medium, 30, {left, 197}, kText, FitPlain(medium, 30, hint, width));
         }
     }, data);

@@ -153,11 +153,11 @@ void Strip(const PanelView& view) {
     const char* stick = T("STICK", "ANALÓGICO");
     x = kStripSide;
     const float back = kWidth - kStripSide - kBest, best = back - kButtonGap - kBest;
-    if (StripButton("compare.back", back, kBest, "B", T("Back to the panel", "Voltar ao painel"))) actions.push_back({PanelAction::Kind::Whole});
+    if (StripButton("compare.back", back, kBest, Cap(Slot::Back), T("Back to the panel", "Voltar ao painel"))) actions.push_back({PanelAction::Kind::Whole});
     if (compare.alone) return StripSetting(view, x);
     if (StepButton("compare.previous", x, kStep, T("Previous", "Anterior"), false)) StepForm(compare, false);
     x += kStep + kInset;
     x += Plate(list, medium, kPlateSize, {x, kStripTop + kStripButtons + (kStripButton - kPlateHeight) / 2}, kPlateHeight, stick) + kInset;
     if (StepButton("compare.next", x, kStep, T("Next", "Próxima"), true)) StepForm(compare, true);
-    if (StripButton("compare.best", best, kBest, "A", compare.saved ? T("Saved", "Anotado") : T("This one is best", "Esta é a melhor"), compare.saved)) MarkBest(compare);
+    if (StripButton("compare.best", best, kBest, Cap(Slot::Confirm), compare.saved ? T("Saved", "Anotado") : T("This one is best", "Esta é a melhor"), compare.saved)) MarkBest(compare);
 }

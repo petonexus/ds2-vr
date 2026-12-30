@@ -27,7 +27,7 @@
 #include "core/wrist_orders.h"
 #include "core/wheel_tutorial.h"
 
-namespace core { struct Lesson; struct FpsReading; }
+namespace core { struct Lesson; struct FpsReading; struct ControlMap; }
 
 struct ImDrawData;
 struct ImGuiContext;
@@ -174,6 +174,7 @@ public:
     PanelPlace Place() const;  // of the last Frame
     void Appear();  // the next frames unfold the panel: for the moment it opens in front of the player
     void SetLanguage(core::UiLanguage language);
+    void SetControls(const core::ControlMap& controls);
     core::UiLanguage language() const;
     // A passive map hint in the panel's upper left, with room for wheel controls when the game HUD is blank.
     void WristGuide(bool full, bool unstable = false, core::Vitals levels = {});

@@ -506,6 +506,7 @@ Last LastSession(const fs::path& home, std::string_view started) {
         };
         value("display Hz ", started.empty() ? 1 : 0, 250, last.hz);
         value("tracked controllers ", 0, 2, last.controllers);
+        value("VR: controller inputs ", 0, 65535, last.control_inputs);
         auto pixels = std::string_view(line).substr(26);
         constexpr std::string_view label = "eye resolution ";
         if (!pixels.starts_with(label)) continue;

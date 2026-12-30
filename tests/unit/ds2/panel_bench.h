@@ -109,7 +109,7 @@ struct Bench {
     void Frame() {
         now += 11;
         game = hands;
-        xr::BindMenu(game, ds2::PlayerMenuBinding());
+        xr::BindControls(game, ds2::PlayerControls());
         open = panel->Follow(game, eyes, "", now, world, touched);
         if (each) each();
     }

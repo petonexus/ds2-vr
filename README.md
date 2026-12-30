@@ -6,6 +6,8 @@
 
 In Player, open **Home → Headset and controllers → Menu button** to swap Menu with the left (L3) or right (R3) stick click. Save and restart the game. The left controller’s Menu button remains the default.
 
+**Controls preview in this branch.** Open [Controls](docs/LIVE.md#customize-the-controllers) in Player to customize 13 inputs. Start with Meta Quest or try the experimental Valve Index profile. You can undo swaps, restore either profile on your PC and share layouts as JSON. These changes still need headset testing.
+
 Open **Settings → Experimental → Ladder placement** in VR to try **Stabilized** or **Head aiming**. **Immersive** is still the default. This setting changes placement only.
 
 The FPS counter is smaller and closer to the center. The mod reuses textures and checks for fresh text before it reframes dialogue choices. Stutters near BT swarms and on elevated roads are still under investigation.

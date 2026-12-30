@@ -141,9 +141,7 @@ bool VrSession::Open(std::string& error) {
         out.session.reset();
     }
     GamePairGuides().WantMiddle(out.dense != nullptr, no_middle);
-    if (!(out.gpu = render::GpuWork::Create(device_.Get(), queue, error)) ||
-        !(out.touch = xr::TouchInput::Open(xr::LoaderInputApi(), out.runtime->instance(), out.session->handle(),
-                                           out.session->space(), error))) return false;
+    if (!(out.gpu = render::GpuWork::Create(device_.Get(), queue, error))) return false;
     for (auto& overlay : out.overlays) overlay.can_draw = [gpu = out.gpu.get()] { return gpu->overlay_available(); };
     const auto& plan = out.session->plan();
     out.blit = render::SbsBlit::Create(device_.Get(), static_cast<DXGI_FORMAT>(plan.color_format), plan.eye_width, plan.eye_height, error);
@@ -163,6 +161,10 @@ bool VrSession::Open(std::string& error) {
         return ports_.ask(request);
     });
     OpenPanel();
+    // Opening the panel loads the player's fit. Suggest the chosen bindings before the first session poll.
+    out.touch = xr::TouchInput::Open(xr::LoaderInputApi(), out.runtime->instance(), out.session->handle(),
+                                     out.session->space(), error, PlayerControls().profile == 1);
+    if (!out.touch) return false;
     const auto card = device_->GetAdapterLuid();
     const auto parts = std::make_shared<CardPartsReader>(std::array{CardWorkReader(card), CardWorkReader(card, WorkOf::Game), CardWorkReader(card, WorkOf::Paging)}, QpcSeconds);
     memory_.Start(CardMemoryReader(card, true), ports_.log, [this] { return rate_.load(); }, std::chrono::seconds(1), [parts] { return parts->Read(); },

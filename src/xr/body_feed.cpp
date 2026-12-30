@@ -19,7 +19,7 @@ unsigned GunButtons(const ControllerFrame& frame) {
     unsigned bits = core::gun::kFocused;
     if (right.valid && right.tracked) bits |= core::gun::kTracked;
     const auto read = [&](const HandInput& hand, unsigned trigger, unsigned grip) {
-        if (!hand.active) return;
+        if (!hand.HasInput()) return;
         if (!hand.trigger_inactive && hand.trigger >= 30.5f / 255) bits |= trigger;
         if (!hand.squeeze_inactive && hand.squeeze > .6f) bits |= grip;
     };
@@ -280,12 +280,12 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
     s.pad = PadFromFrame(s.now, s.controllers);
     focused_ = s.controllers.focused;
     // On foot. In a ride each click has its own use at once.
-    const auto click = [](const HandInput& hand, core::PadButton button) { return hand.active && !hand.click_inactive ? button : 0; };
+    const auto click = [](const HandInput& hand, core::PadButton button) { return hand.HasInput() && !hand.click_inactive ? button : 0; };
     const bool on_foot = focused_ && !held_ && menu_ == core::MenuStick::Analog && vehicle_ != true && !on_zipline_ && !zipline_grips_;
     chord_.Follow(on_foot && InWorld(),
                   static_cast<std::uint16_t>(click(s.controllers.input.left, core::kPadLeftStick) | click(s.controllers.input.right, core::kPadRightStick)), s.pad, on_foot, apart_, apart_share_);
     apart_tick_ = core::StrongerTick(apart_tick_, apart_pulse_.Follow(chord_.held(), chord_.purpose(), apart_share_));
-    buttons_.Controllers(BoundFaces(s.controllers), s.controllers.input.right.active);
+    buttons_.Controllers(BoundFaces(s.controllers), s.controllers.input.right.HasInput());
     // Before the walk and the turn read the sticks: the right hand at its ear does not turn.
     auto ear_grips = s.grips.grips;
     const auto& left_thumb = s.controllers.input.left;
@@ -324,7 +324,8 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
     s.before = stance_.degrees();
     s.repeated = s.now == last_;
     s.centred = head_center_.centred() != centred_;
-    s.bound = s.thumb.active && s.grips.grips[1] && !s.thumb.stick_inactive && !s.thumb.stick_click &&
+    const auto turn_hand = static_cast<std::size_t>(s.controllers.StickHand(Hand::Right));
+    s.bound = s.thumb.HasInput() && s.grips.grips[turn_hand] && !s.thumb.stick_inactive && !s.thumb.stick_click &&
               std::isfinite(s.thumb.stick_x) && std::isfinite(s.thumb.stick_y) && !s.controllers.input.left.menu;
     if (focused_ && s.bound) {
         if (std::hypot(s.thumb.stick_x, s.thumb.stick_y) <= .3f) placement_down_ = false;

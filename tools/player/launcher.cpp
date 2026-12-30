@@ -348,7 +348,10 @@ std::string App::State(std::optional<SaveData> copied, bool confirm_install) {
         .Add("frame_warning", FrameWarning(external, options.frames)).Add("triple", options.triple72)
         .Add("preferred_hz", options.preferred_hz).Add("quad80", options.quad80)
         .Add("vr_controller_compatibility", options.vr_controller_compatibility)
-        .Add("menu_button", static_cast<int>(options.menu_button))
+        .Add("menu_button", static_cast<int>(fit.MenuBinding()))
+        .Add("control_inputs", last.control_inputs)
+        .Add("control_profile", options.controls.profile).Raw("control_map", options.controls.Json())
+        .Raw("control_other", options.other_controls.Json())
         .Add("ultra", options.ultra).Raw("graphics", options.GraphicsJson())
         .Add("own_scale", fit.Get(Key::OwnRenderScale)).Add("other_scale", fit.Get(Key::RenderScale))
         .Raw("presets", core::Json().Raw("immersive", Preview(kImmersive)).Raw("comfort", Preview(kComfort)).Text())
@@ -568,8 +571,7 @@ std::string App::Action(std::string_view body, const Progress& progress) try {
         if (request->Find("ultra")) options.ultra = Yes(*request, "ultra");
         if (const auto* compatibility = request->Find("vr_controller_compatibility"))
             options.vr_controller_compatibility = compatibility->yes;
-        if (request->Find("menu_button"))
-            options.menu_button = static_cast<core::MenuButton>(Number(*request, "menu_button", static_cast<int>(core::MenuButton::RightStick)));
+        if (!options.ReadControls(*request)) throw Error("choice");
         if (const auto* levels = request->Find("graphics"); levels && !options.ReadGraphics(*levels)) throw Error("choice");
         if (request->Find("preferred_hz")) {
             const int hz = Number(*request, "preferred_hz", 120);

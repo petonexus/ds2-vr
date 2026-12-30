@@ -6,6 +6,8 @@
 
 No Player, abra **Início → Visor e controles → Botão Menu** para trocar a função de Menu com o clique do analógico esquerdo (L3) ou direito (R3). Salve e reabra o jogo. O padrão continua sendo o botão Menu do controle esquerdo.
 
+**Prévia dos controles nesta branch.** Abra [Controles](docs/player/LEIA-ME.txt) no Player para personalizar 13 comandos. Comece com Meta Quest ou experimente o perfil Valve Index. Você pode desfazer trocas, restaurar cada perfil pelo PC e compartilhar mapas em JSON. A prévia ainda precisa de testes em visores físicos.
+
 No visor, abra **Ajustes → Experimental → Posicionar escada** para experimentar **Estabilizado** ou **Com a cabeça**. O modo **Imersivo** continua como padrão. A opção afeta só o posicionamento da escada.
 
 O contador de FPS ficou menor e mais perto do centro. O mod reaproveita texturas e confere se há novas leituras de texto antes de reenquadrar as escolhas. As travadas perto dos enxames de EPs e nas estradas suspensas continuam em investigação.

@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <utility>
 
 #include "ds2/eye_fsr.h"
 #include "ds2/eyes.h"
@@ -244,8 +245,8 @@ void Panel::PlayerRows() {
     view_.groups = {{tr("Picture", "Imagem"), render::PanelSign::Picture}, {tr("Comfort", "Conforto"), render::PanelSign::View},
                     {tr("Advanced", "Avançado"), render::PanelSign::Gear}, {tr("Report", "Relatório"), render::PanelSign::New},
                     {tr("Frame stats", "Desempenho"), render::PanelSign::Compare}, {"Experimental", render::PanelSign::Flask}};
-    for (const auto& row : GuideWords(language, fit_.MenuBinding()))
-        view_.guide.push_back({std::string(row.control), std::string(row.world), std::string(row.menu)});
+    for (auto& row : PlayerGuide(fit_))
+        view_.guide.push_back({std::move(row.control), std::move(row.world), std::move(row.menu)});
     const auto& options = fit_.Player();
     auto& rows = view_.settings;
     rows.resize(RowCount);

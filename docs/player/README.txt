@@ -1,11 +1,11 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2.5 · Menu button remapping   |   A free, unofficial mod for Death Stranding 2 on Steam
+Alpha 2.5 · Controls preview   |   A free, unofficial mod for Death Stranding 2 on Steam
 Instruções em português no arquivo LEIA-ME.txt
 
-WHAT CHANGED IN ALPHA 2.5
-In Player, open Home → Headset and controllers → Menu button. Keep the left Menu button or swap it
-with the left (L3) or right (R3) stick click. Save and restart the game. The control guide and icons
-follow your selection. See MENU BUTTON for the actions that change.
+CONTROLS PREVIEW
+Open Controls in Player to change buttons, triggers, grips and sticks.
+Meta Quest is the default. Valve Index is experimental. Both profiles still need headset testing.
+To change just the Menu button, see MENU BUTTON.
 
 VRAM IN ALPHA 2
 16 GB or more   Recommended for the best experience. Flicker, visual glitches and stuttering can still occur.
@@ -190,17 +190,34 @@ Comfort uses windowed scenes, keeps the wrist visible, enables watch vibration a
 It turns off Ropes and ladders by hand so you can climb with the stick.
 Uncheck anything you want to keep, then choose Save selected changes. Cancel preview leaves all settings intact.
 
+CUSTOMIZE CONTROLS
+Choose a profile for the controllers you hold. If the system emulates Touch, use Meta Quest.
+For Index controllers, including on a Pimax headset, try Valve Index. Press the left trackpad
+to open the panel. A light touch on its surface is not enough.
+
+Under Controls, find the action and select a new input of the same type. If another action uses
+that input, the two swap. For example, swapping Confirm with Back also swaps Pick up with Cancel.
+Stick clicks and movement are independent. Tracking and vibration stay with the physical hand.
+Review the swaps, save settings and restart the game. Each profile remembers its own layout.
+
+If something fails, close the game. Under Controls, check which inputs OpenXR reported during your
+last session with both controllers. Your system can still reserve a button even after a swap.
+Use Undo before saving or Reset profile and Save settings on the PC to recover the default.
+Import JSON accepts one DS2 VR control profile at a time. Review it before saving.
+Export JSON includes only the selected layout. Keep a copy before experimenting.
+
 MENU BUTTON
 In Player, open Home → Headset and controllers → Menu button. Choose Menu on the left controller (default),
 left stick click (L3) or right stick click (R3). Save and restart the game.
-In %LOCALAPPDATA%\ds2vr\fit.json, "menu_button" is 0 for Menu, 1 for L3 or 2 for R3.
+For a simple layout, "menu_button" in %LOCALAPPDATA%\ds2vr\fit.json is 0 for Menu, 1 for L3 or 2 for R3.
+Custom maps take priority over this value. Edit them under Controls.
 If your controller doesn't report a stick click, switch back to the default in Player.
 The original Menu button takes over the selected click. Tilting either stick still works as before.
 If your headset reserves Menu, you lose the old click action and the shortcut to take vehicles apart.
 You can still swing both arms to sprint and raise them to jump.
 
 IN THE GAME
-VR starts automatically. Use Touch controllers.
+VR starts automatically. The steps below use the Quest defaults. See your layout in the Player guide.
 The Guide opens in the headset the first time you play. Sit or stand as you will play and look straight ahead.
 Point with your right hand and use the right trigger to choose Settings → Recenter.
 Wait for Recentered, then press B to close. If you change position or recentering fails, keep both controllers
@@ -289,7 +306,7 @@ To return to the Player, end the Dev session and wait for cleanup before install
 
 UPDATING
 This Player recognizes Alpha 2 (dbcf53d), 2.1 (cc4c1e4), 2.2 (28da782), 2.3 (ee74ae8), 2.4 (4ba4ac5),
-the Alpha 2 preview (35e6e73) and the earlier Alpha 2.4 candidate (e9c15dd).
+2.5 (a565ff7), the Alpha 2 preview (35e6e73) and the earlier Alpha 2.4 candidate (e9c15dd).
 Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
 The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.

@@ -330,6 +330,42 @@ void MenuButtonProfile() {
     }
 }
 
+void ControllerProfiles() {
+    const auto quest = core::Fit::FromJson(R"({"menu_button":2})");
+    Check(quest && quest->Controls().Simple() && quest->Controls().sources[0] == 2 && quest->Controls().sources[2] == 0,
+          "the previous right stick shortcut moves jump exactly once");
+    for (const int profile : {0, 1}) {
+        core::ControlMap map{profile};
+        for (int slot = 0; slot < 13; ++slot) {
+            for (int source = -1; source <= 14; ++source) {
+                auto candidate = map;
+                candidate.sources[slot] = source;
+                Check(candidate.Valid() == (source == slot || (profile == 1 && source == 13 && slot < 7)),
+                      "only the spare Index pad may replace a button without freeing an input");
+            }
+            for (int second = 0; second < 13; ++second) {
+                auto candidate = map;
+                std::swap(candidate.sources[slot], candidate.sources[second]);
+                const auto group = [](int i) { return i < 7 ? 0 : i < 11 ? 1 : 2; };
+                Check(candidate.Valid() == (group(slot) == group(second)), "buttons, pressures and sticks keep their types");
+                Check(core::ControlMap::Unpack(candidate.Packed()) == candidate, "all controls travel together");
+            }
+        }
+    }
+    const auto custom = core::Fit::FromJson(R"({"control_profile":1,"control_map":[13,1,2,4,3,5,6,10,7,9,8,12,11],)"
+                                            R"("control_other":[1,0,2,3,4,5,6,7,8,9,10,11,12],"vr_controller_compatibility":1})");
+    Check(custom && !custom->Controls().Simple() && custom->Controls().profile == 1 && custom->Controls().sources[0] == 13 &&
+              core::Fit::FromJson(custom->Json()) == custom && custom->Json().find("control_other") != std::string::npos,
+          "each controller keeps its own custom layout across a restart");
+    for (const auto bad : {R"({"control_profile":1})", R"({"control_profile":false,"control_map":[]})",
+                           R"({"control_profile":0,"control_map":[13,1,2,3,4,5,6,7,8,9,10,11,12]})",
+                           R"({"control_profile":1,"control_map":[0,1,2,4,4,5,6,7,8,9,10,11,12]})",
+                           R"({"control_profile":0,"control_map":[1,0,2,3,4,5,6,7,8,9,10,11,12],"control_other":[]})"}) {
+        const auto recovered = core::Fit::FromJson(bad);
+        Check(recovered && recovered->Controls() == core::ControlMap{}, "a broken map never leaves an action inaccessible");
+    }
+}
+
 void PlayerProfile() {
     auto compatible = core::Fit::FromJson(R"({"vr_controller_compatibility":1})");
     Check(compatible && compatible->Player().vr_controller_compatibility && core::Fit::FromJson(compatible->Json()) == compatible,
@@ -426,5 +462,6 @@ int main() {
     Learning();
     Reading();
     MenuButtonProfile();
+    ControllerProfiles();
     PlayerProfile();
 }

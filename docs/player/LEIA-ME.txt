@@ -1,11 +1,11 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2.5 · Remapeamento do botão Menu   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
+Alpha 2.5 · Prévia dos controles   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
 English instructions in README.txt
 
-NOVIDADES DA ALPHA 2.5
-No Player, abra Início → Visor e controles → Botão Menu. Mantenha o Menu esquerdo ou troque sua
-função com o clique do analógico esquerdo (L3) ou direito (R3). Salve e reabra o jogo. O guia e os
-ícones acompanham sua escolha. Veja quais ações mudam na seção BOTÃO MENU.
+PRÉVIA DOS CONTROLES
+Abra Controles no Player para personalizar os botões, gatilhos, grips e analógicos.
+O perfil padrão é Meta Quest. O perfil Valve Index é experimental. Ambos precisam de testes no visor.
+Para trocar apenas o Menu, veja BOTÃO MENU.
 
 VRAM NA ALPHA 2
 16 GB ou mais   Faixa recomendada. Mesmo assim, o jogo pode engasgar e a imagem pode piscar ou apresentar falhas.
@@ -190,17 +190,34 @@ Conforto inclui cenas em janela, pulso visível, vibração do relógio e tutori
 Também desativa Cordas e escadas com as mãos para você subir com o analógico.
 Desmarque o que quiser manter e escolha Salvar mudanças marcadas. Cancelar prévia conserva todos os ajustes.
 
+PERSONALIZAR CONTROLES
+Escolha o perfil pelo controle que você segura. Se o sistema emula Touch, use Meta Quest.
+Com controles Index, inclusive num visor Pimax, experimente Valve Index. Pressione o trackpad esquerdo
+para abrir o painel. Um toque leve na superfície não basta.
+
+Na aba Controles, escolha a função e selecione uma entrada do mesmo tipo. Se ela já estiver em uso,
+as funções trocam de lugar. Por exemplo, trocar Confirmar com Voltar também troca Pegar com Cancelar.
+O clique de cada analógico é independente do movimento. As mãos e a vibração continuam no mesmo lado.
+Confira as trocas, salve os ajustes e reabra o jogo. Cada perfil guarda suas próprias escolhas.
+
+Se algo falhar, feche o jogo e confira na aba Controles as entradas que o OpenXR disponibilizou na última
+sessão com as duas mãos. Um botão reservado pelo sistema pode ficar indisponível mesmo após a troca.
+Use Desfazer antes de salvar ou Restaurar perfil e Salvar ajustes no PC para recuperar o padrão.
+Importar JSON aceita um perfil de controles do DS2 VR por vez. Antes de salvar, confira o resultado.
+Exportar JSON inclui apenas o perfil escolhido. Guarde uma cópia se quiser testar outra configuração.
+
 BOTÃO MENU
 No Player, abra Início → Visor e controles → Botão Menu. Escolha Menu no controle esquerdo (padrão),
 clique no analógico esquerdo (L3) ou clique no analógico direito (R3). Salve e reabra o jogo.
-Em %LOCALAPPDATA%\ds2vr\fit.json, "menu_button" vale 0 para Menu, 1 para L3 ou 2 para R3.
+No perfil simples, "menu_button" em %LOCALAPPDATA%\ds2vr\fit.json vale 0 para Menu, 1 para L3 ou 2 para R3.
+Os mapas personalizados têm prioridade sobre esse valor. Edite-os na aba Controles.
 Se o controle não reconhecer o clique do analógico, volte à opção padrão no Player.
 O botão Menu original assume a função do clique escolhido. Os movimentos dos analógicos continuam iguais.
 Se o visor reservar o botão Menu, você perde a função anterior do clique e o atalho para desmontar veículos.
 Você ainda pode balançar os dois braços para correr e levantá-los para pular.
 
 NO JOGO
-O VR liga sozinho. Use controles Touch.
+O VR liga sozinho. As instruções abaixo usam os botões padrão do Quest. Veja o seu mapa no guia do Player.
 O Guia abre no visor na primeira partida. Sente-se ou fique de pé como vai jogar e olhe em frente.
 Aponte com a mão direita e use o gatilho direito para escolher Ajustes → Centralizar.
 Aguarde Centralizado e feche com B. Se mudar de posição ou se a centralização falhar, mantenha os dois
@@ -290,7 +307,7 @@ Para voltar ao Player, encerre a sessão Dev e aguarde a limpeza antes de instal
 
 ATUALIZAÇÃO
 Este Player reconhece a Alpha 2 (dbcf53d), a 2.1 (cc4c1e4), a 2.2 (28da782), a 2.3 (ee74ae8), a 2.4 (4ba4ac5),
-a prévia da Alpha 2 (35e6e73) e a primeira candidata da Alpha 2.4 (e9c15dd).
+a 2.5 (a565ff7), a prévia da Alpha 2 (35e6e73) e a primeira candidata da Alpha 2.4 (e9c15dd).
 Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
 Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.
 O novo Player confere o tamanho e o SHA-256 de novo antes de remover a DLL, mesmo em instalações manuais.

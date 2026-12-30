@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 def navigation_and_actions(page):
     # Check the packaged resources. Text replacement on a translated parent would also erase its icon.
-    for key in ("home", "picture", "comfort", "guide", "issues", "about"):
+    for key in ("home", "picture", "comfort", "bindings", "guide", "issues", "about"):
         assert page.count(f'data-view="{key}"') == 1
         assert page.count(f'id="{key}"') == 1
     assert 'id="quicklanguage"' not in page and page.count('id="language"') == 1
@@ -379,6 +379,18 @@ def exercise(server):
     assert 'data-keys="fps_overlay"' in page.split('id="picture"', 1)[1].split('id="comfort"', 1)[0]
     assert before["vr_controller_compatibility"] is False
     assert before["menu_button"] == 0
+    identity = list(range(13))
+    assert before["control_map"] == before["control_other"] == identity
+    assert before["control_profile"] == 0 and before["control_inputs"] == -1
+    for mask in [identity[:-1], [True] + identity[1:], [13] + identity[1:], [1] * 13, [0.5] + identity[1:],
+                 [7] + identity[1:7] + [0] + identity[8:], None, {}]:
+        invalid = dict(action="save", revision=before["revision"], frames=0, control_profile=0, control_map=mask, **fields)
+        assert json.loads(request(url.path + "action", invalid))["error"] == "choice"
+    for values in [dict(control_profile=2, control_map=identity), dict(control_profile=True, control_map=identity),
+                   dict(control_profile=1), dict(control_map=identity), dict(control_profile=0, control_map=identity, control_other=[])]:
+        invalid = dict(action="save", revision=before["revision"], frames=0, **values, **fields)
+        assert json.loads(request(url.path + "action", invalid))["error"] == "choice"
+    assert action("state")["revision"] == before["revision"]
     for choice in (-1, 3, 1.5, "1", True, None):
         invalid = dict(action="save", revision=before["revision"], frames=0, menu_button=choice, **fields)
         assert json.loads(request(url.path + "action", invalid))["error"] == "choice"
@@ -388,6 +400,7 @@ def exercise(server):
                   menu_button=1, **fields)
     assert auto["vr_controller_compatibility"] is True
     assert auto["menu_button"] == 1
+    assert auto["control_map"] == [1, 0] + identity[2:]
     assert any(row["title"] == "L3, toque curto" and row["art"] for row in action("controls")["controls"])
     assert counter(auto)["label"] == "Mostrar FPS em VR" and counter(action("state"))["value"] == 1
     off = action("save", frames=1, revision=auto["revision"], **fields)
@@ -409,6 +422,19 @@ def exercise(server):
     again = action("save", frames=0, preferred_hz=0, revision=loaded["revision"], smooth_turn_dps=105, turn_degrees=30,
                    menu_button=0, **fields)
     assert again["menu_button"] == 0
+    quest = [0, 1, 2, 4, 3, 5, 6, 7, 8, 9, 10, 12, 11]
+    index = [13, 1, 2, 5, 4, 3, 6, 8, 7, 10, 9, 11, 12]
+    def save_controls(profile, active, inactive):
+        state = action("save", frames=0, revision=action("state")["revision"], control_profile=profile, control_map=active,
+                       control_other=inactive, **fields)
+        assert state["control_profile"] == profile and state["control_map"] == active and state["control_other"] == inactive
+        assert state["menu_button"] == 0 and action("state")["control_map"] == active
+        return state
+    save_controls(1, index, quest)
+    save_controls(0, quest, index)
+    previous = action("save", frames=0, revision=action("state")["revision"], **fields)
+    assert previous["control_map"] == quest and previous["control_other"] == index
+    again = save_controls(0, identity, identity)
     assert (again["own_scale"], again["other_scale"]) == (90, 85)
     turns = {row["key"]: row["value"] for row in action("state")["fields"]}
     assert (turns["smooth_turn_dps"], turns["turn_degrees"]) == (105, 30)

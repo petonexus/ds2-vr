@@ -1,5 +1,16 @@
 // What he chose in the wheel, and what his hands feel of all that the mod shows. On the session's thread. Included after Output.
 
+void VrSession::Output::MapControls(const VrPorts& ports) {
+    const auto map = PlayerControls();
+    // Remember available channels only, never a user's button presses. Bindings may appear over several frames.
+    const int seen = xr::ControlInputs(controllers, map.profile == 1);
+    if (seen >= 0 && (control_inputs < 0 || (control_inputs | seen) != control_inputs)) {
+        control_inputs = control_inputs < 0 ? seen : control_inputs | seen;
+        if (ports.log) ports.log("VR: controller inputs " + std::to_string(control_inputs));
+    }
+    xr::BindControls(controllers, map);  // the weapon, panel and game must see the same press
+}
+
 void VrSession::Output::Idle(bool may, const core::Pose& head, const xr::StereoFrame& frame, const VrPorts& ports) {
     const auto now = GetTickCount64();
     const bool was = scope.looks_far();

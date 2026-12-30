@@ -140,6 +140,8 @@ struct VrSession::Output {
     bool tracked_source = false;
     xr::LastImage last_image;  // a released image can follow a new pose without resampling it
     xr::ControllerFrame controllers;
+    int control_inputs = -1;
+    void MapControls(const VrPorts& ports);
     struct Sent {
         std::uint64_t tick, serial;
         std::array<XrPosef, 2> poses;
@@ -506,8 +508,8 @@ bool VrSession::Frame(std::string& error) {
         out.touch->Update(frame.display_time, out.controllers, ignored); xr::BeginMotion(frame, out.controllers);
         tracked_controllers_ = static_cast<unsigned>(out.controllers.pose.left.grip.tracked) +
                                static_cast<unsigned>(out.controllers.pose.right.grip.tracked);
+        out.MapControls(ports_);
         const unsigned raw = xr::GunButtons(out.controllers);
-        xr::BindMenu(out.controllers, PlayerMenuBinding());  // the panel and scene must see the same press
         const bool menu = out.controllers.input.left.menu, menu_lost = xr::MenuLost(out.controllers);
         NotePicture(*out.panel, GetTickCount64());
         const bool panel_open = out.panel->Follow(out.controllers, out.panel_picture && xr::Tracked(frame, true) ? std::optional(xr::ToEyes(frame.views)) : std::nullopt,

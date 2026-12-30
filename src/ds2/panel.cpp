@@ -200,6 +200,7 @@ void Panel::Say(const std::string& line) const {
 // What the layout is shown: the fit, the list and the controls as they are now.
 void Panel::Refresh() {
     view_ = {};
+    ui_.SetControls(fit_.Controls());
     view_.can_recenter = true;
     rows_.clear();
     const auto language = fit_.language();
@@ -213,6 +214,7 @@ void Panel::Refresh() {
         const bool smooth = speed > 0;
         if (smooth) last_turn_speed_ = speed;
         view_.settings.push_back({smooth ? tr("Smooth turn", "Giro contínuo") : tr("Snap turn", "Giro em passos"),
+            fit_.Controls().sources[12] == 11 ? tr("Use the left stick to turn. Adjust below.", "Gire com o analógico esquerdo. Ajuste abaixo.") :
             smooth ? tr("Hold the right stick. Adjust the speed below.", "Segure o analógico direito. Ajuste a velocidade.") :
                      tr("Tap the right stick. Adjust the angle below.", "Toque no analógico direito. Ajuste o ângulo."),
             "", smooth, !smooth, group, -1, tr("Snap", "Passos"), tr("Smooth", "Contínuo")});
@@ -276,6 +278,7 @@ void Panel::Refresh() {
         view_.settings.push_back({std::string(copy.label), hint, value, fit_.Get(key) > least && lower.Step(key, -1), higher.Step(key, 1), group,
                                   choice || key == core::FitKey::LadderPlacement ? -1 : (std::max(fit_.Get(key), least) - least) / (range.most - least),
                                   choice ? tr("Off", "Desligado") : "", choice ? tr("On", "Ligado") : ""});
+        SettingControls(fit_, key, view_.settings.back().label, view_.settings.back().hint);
     }
     const bool portuguese = language == core::UiLanguage::Portuguese;
     view_.settings.push_back({tr("Language", "Idioma"), tr("VR interface and desktop launcher", "Interface de VR e launcher"),
@@ -312,11 +315,8 @@ void Panel::Refresh() {
         view_.selected_rehearsal = rehearsal_;
     }
     for (const auto& original : core::VrControls()) {
-        const auto row = ControlWords(original, language, fit_.MenuBinding());
-        const bool in_menu = original.menu != "Nothing";
-        const bool title = original.world == core::kSituation;
-        view_.controls.push_back({std::string(row.control), std::string(title ? "" : row.world), std::string(in_menu ? row.menu : ""),
-                                  ArtOf(ControlPictures(original.control, fit_.MenuBinding()))});
+        auto row = ControllerEntry(original, fit_);
+        view_.controls.push_back({std::move(row.control), std::move(row.world), std::move(row.menu), ArtOf(row.pictures)});
     }
 }
 

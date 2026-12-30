@@ -12,12 +12,12 @@ std::string Failure(const char* what, const char* status, XrResult result) {
 }  // namespace
 
 std::unique_ptr<TouchInput> TouchInput::Open(const InputApi& api, XrInstance instance, XrSession session,
-                                             XrSpace base_space, std::string& error) {
+                                             XrSpace base_space, std::string& error, bool index) {
     std::unique_ptr<TouchInput> self(new TouchInput(api));
     self->session_ = session;
     self->base_space_ = base_space;
 
-    const ActionStatus created = CreateActionProfile(api, instance, &self->profile_);
+    const ActionStatus created = CreateActionProfile(api, instance, &self->profile_, index);
     if (created != ActionStatus::Ready) {
         error = Failure("the controller actions cannot be created", ActionStatusName(created),
                         self->profile_.xr_result);

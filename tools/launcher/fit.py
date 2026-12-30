@@ -115,6 +115,14 @@ def values(kept):
     return found
 
 
+def valid_controls(sources, profile):
+    if not isinstance(sources, list) or len(sources) != 13 or not all(type(i) is int for i in sources):
+        return False
+    buttons = set(range(7)) | ({13} if profile == 1 else set())
+    return (len(set(sources)) == 13 and set(sources[:7]) <= buttons and
+            set(sources[7:11]) == {7, 8, 9, 10} and set(sources[11:]) == {11, 12})
+
+
 def text(found, portuguese, kept):
     """Keep any player fields already present in this lab copy separate from the development launch choices."""
     old, learned = kept.get(OLD), kept.get(LEARNED)
@@ -126,10 +134,17 @@ def text(found, portuguese, kept):
         value = kept.get(key)
         if is_number(value) and 0 <= value <= last and value == int(value):
             out[key] = min(1, int(value)) if key == "player_frames" else int(value)
-    for key, allowed in (("triple_72", (0, 1)), ("quad_80", (0, 1)), ("ultra", (0, 1)), ("preferred_hz", RATE_HINTS)):
+    for key, allowed in (("triple_72", (0, 1)), ("quad_80", (0, 1)), ("ultra", (0, 1)), ("preferred_hz", RATE_HINTS),
+                         ("menu_button", (0, 1, 2)), ("vr_controller_compatibility", (0, 1)), ("wheel_tutorial", (0, 1, 2, 3))):
         value = kept.get(key)
         if type(value) is int and value in allowed:
             out[key] = value
+    profile = kept.get("control_profile")
+    if type(profile) is int and profile in (0, 1) and valid_controls(kept.get("control_map"), profile):
+        out["control_profile"] = profile
+        out["control_map"] = kept["control_map"]
+        if valid_controls(kept.get("control_other"), 1 - profile):
+            out["control_other"] = kept["control_other"]
     graphics = kept.get("graphics")
     if isinstance(graphics, list) and len(graphics) == 8 and all(type(n) is int and 0 <= n <= 2 for n in graphics):
         out["graphics"] = graphics

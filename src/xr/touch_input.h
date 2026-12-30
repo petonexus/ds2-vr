@@ -16,6 +16,12 @@ struct ControllerFrame {
     bool focused = false;  // the runtime gives this program input now; false while another program has the focus
     PerHand<HandInput> input;
     PerHand<ControllerPoses> pose;
+    bool sticks_swapped = false;
+
+    Hand StickHand(Hand hand) const {
+        if (!sticks_swapped) return hand;
+        return hand == Hand::Left ? Hand::Right : Hand::Left;
+    }
 };
 
 // The headset says nothing of the menu button now, which it gives as one that is up: without its controller, or while another program has the focus.
@@ -34,7 +40,7 @@ public:
     // attachment per session. `instance`, `session` and `base_space` must outlive it, and it must be destroyed before the
     // session, because the session owns the spaces.
     static std::unique_ptr<TouchInput> Open(const InputApi& api, XrInstance instance, XrSession session,
-                                            XrSpace base_space, std::string& error);
+                                            XrSpace base_space, std::string& error, bool index = false);
     ~TouchInput();
     TouchInput(const TouchInput&) = delete;
     TouchInput& operator=(const TouchInput&) = delete;

@@ -74,7 +74,7 @@ class PlayerPackage(unittest.TestCase):
 
     def test_player_recognizes_the_upgrade_paths_described_in_the_guides(self):
         builds = (ROOT / "tools/player/previous_builds.h").read_text(encoding="utf-8")
-        for commit in ("ee74ae8", "35e6e73", "e9c15dd", "4ba4ac5"):
+        for commit in ("ee74ae8", "35e6e73", "e9c15dd", "4ba4ac5", "a565ff7"):
             self.assertIn(f"({commit})", builds)
             for guide in ("README.txt", "LEIA-ME.txt"):
                 self.assertIn(commit, (ROOT / "docs/player" / guide).read_text(encoding="utf-8"))

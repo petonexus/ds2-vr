@@ -88,14 +88,8 @@ std::optional<ControlArt> InMenu(const AskedButton& asked) {
 }
 
 ControlArt Styled(ControlArt art, PictureStyle style) {
-    // Apply the swap to the VR control, after choosing any gesture or world-specific action.
-    if (style.menu_button != core::MenuButton::LeftMenu) {
-        const bool left = style.menu_button == core::MenuButton::LeftStick;
-        const auto click = left ? ControlArt::LeftClick : ControlArt::RightClick;
-        if (art == ControlArt::Menu) return click;
-        if (art == click) return ControlArt::Menu;
-        if (art == ControlArt::BothClicks) return left ? ControlArt::MenuRightClick : ControlArt::MenuLeftClick;
-    }
+    // Resolve the world/gesture action before looking up its physical control.
+    art = core::PhysicalArt(art, style.controls);
     if (!style.hands || style.by_place) switch (art) {  // by its place a button has no letter to put a hand beside
         case ControlArt::AHand: art = ControlArt::A; break;
         case ControlArt::XHand: art = ControlArt::X; break;
@@ -104,10 +98,10 @@ ControlArt Styled(ControlArt art, PictureStyle style) {
         default: break;
     }
     if (style.by_place) switch (art) {
-        case ControlArt::A: return ControlArt::LowerRight;
-        case ControlArt::B: return ControlArt::UpperRight;
-        case ControlArt::X: return ControlArt::LowerLeft;
-        case ControlArt::Y: return ControlArt::UpperLeft;
+        case ControlArt::IndexRightA: case ControlArt::A: return ControlArt::LowerRight;
+        case ControlArt::IndexRightB: case ControlArt::B: return ControlArt::UpperRight;
+        case ControlArt::IndexLeftA: case ControlArt::X: return ControlArt::LowerLeft;
+        case ControlArt::IndexLeftB: case ControlArt::Y: return ControlArt::UpperLeft;
         default: break;
     }
     return art;

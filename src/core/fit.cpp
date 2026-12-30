@@ -128,6 +128,53 @@ PlayerOptions& Fit::Player() {
     return *player_;
 }
 
+std::string ControlMap::Json() const {
+    std::string out = "[";
+    for (const int source : sources) {
+        if (out.size() > 1) out += ',';
+        out += std::to_string(source);
+    }
+    return out + ']';
+}
+
+bool ControlMap::Read(const JsonValue& values) {
+    if (!values.IsArray() || values.items.size() != sources.size()) return false;
+    auto next = *this;
+    for (std::size_t i = 0; i < sources.size(); ++i) {
+        const auto& v = values.items[i];
+        if (!v.IsNumber() || v.number < 0 || v.number > 13 || std::trunc(v.number) != v.number) return false;
+        next.sources[i] = static_cast<int>(v.number);
+    }
+    if (!next.Valid()) return false;
+    *this = next;
+    return true;
+}
+
+bool PlayerOptions::ReadControls(const JsonValue& root) {
+    const auto* profile = root.Find("control_profile");
+    const auto* map = root.Find("control_map");
+    const auto* other = root.Find("control_other");
+    const auto* menu = root.Find("menu_button");
+    if (menu && (!menu->IsNumber() || menu->number < 0 || menu->number > 2 || std::trunc(menu->number) != menu->number))
+        return false;
+    if (!profile && !map && !other) {
+        // Older clients send only the shortcut, or omit the entire section.
+        if (!menu) return true;
+        const int choice = static_cast<int>(menu->number);
+        auto& sources = controls.sources;
+        if (auto it = std::ranges::find(sources, choice); it != sources.end()) std::swap(*it, sources[0]);
+        else sources[0] = choice;  // Index has one spare button.
+        return true;
+    }
+    if (!profile || !profile->IsNumber() || (profile->number != 0 && profile->number != 1) || !map) return false;
+    ControlMap active{static_cast<int>(profile->number)};
+    auto inactive = controls.profile == active.profile ? other_controls : controls;
+    if (!active.Read(*map) || (other && !inactive.Read(*other))) return false;
+    controls = active;
+    other_controls = inactive;
+    return true;
+}
+
 std::string PlayerOptions::GraphicsJson() const {
     std::string out = "[";
     for (const int level : graphics) {
@@ -167,7 +214,12 @@ std::string Fit::Json() const {
         if (player_->quad80) out += ",\n  \"quad_80\": 1";
         if (player_->ultra) out += ",\n  \"ultra\": 1";
         if (player_->vr_controller_compatibility) out += ",\n  \"vr_controller_compatibility\": 1";
-        out += ",\n  \"menu_button\": " + std::to_string(static_cast<int>(player_->menu_button));
+        out += ",\n  \"menu_button\": " + std::to_string(static_cast<int>(MenuBinding()));
+        if (!player_->controls.Simple() || player_->other_controls != ControlMap{1}) {
+            out += ",\n  \"control_profile\": " + std::to_string(player_->controls.profile);
+            out += ",\n  \"control_map\": " + player_->controls.Json();
+            out += ",\n  \"control_other\": " + player_->other_controls.Json();
+        }
         if (player_->ultra || std::ranges::any_of(player_->graphics, [](int value) { return value != 0; }))
             out += ",\n  \"graphics\": " + player_->GraphicsJson();
         if (player_->preferred_hz) out += ",\n  \"preferred_hz\": " + std::to_string(player_->preferred_hz);
@@ -202,7 +254,8 @@ std::optional<Fit> Fit::FromJson(std::string_view json) {
     if (root->Find("player_quality") || root->Find("player_picture") || root->Find("player_frames") ||
         root->Find("first_steps") || root->Find("own_frames") || root->Find("triple_72") || root->Find("preferred_hz") ||
         root->Find("quad_80") || root->Find("ultra") || root->Find("graphics") || root->Find("wheel_tutorial") ||
-        root->Find("vr_controller_compatibility") || root->Find("menu_button")) {
+        root->Find("vr_controller_compatibility") || root->Find("menu_button") || root->Find("control_profile") ||
+        root->Find("control_map")) {
         const auto index = [&](const char* key, int last, int fallback = 0) {
             const auto* v = root->Find(key);
             if (!v || !v->IsNumber() || v->number < 0 || v->number > last || std::trunc(v->number) != v->number) return fallback;
@@ -220,7 +273,7 @@ std::optional<Fit> Fit::FromJson(std::string_view json) {
         options.quad80 = index("quad_80", 1) != 0;
         options.ultra = index("ultra", 1) != 0;
         options.vr_controller_compatibility = index("vr_controller_compatibility", 1) != 0;
-        options.menu_button = static_cast<MenuButton>(index("menu_button", static_cast<int>(MenuButton::RightStick)));
+        options.ReadControls(*root);  // Malformed or partial maps keep the original layout.
         if (const auto* levels = root->Find("graphics"); levels && !options.ReadGraphics(*levels)) options.ultra = false;
         const auto hz = index("preferred_hz", 120);
         if (PlayerOptions::SupportsRateHint(hz)) options.preferred_hz = hz;

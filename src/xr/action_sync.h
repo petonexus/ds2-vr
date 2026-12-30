@@ -1,6 +1,8 @@
 // Attaches the action set to a session and reads what the player is pressing, once per frame.
 #pragma once
 
+#include <cmath>
+
 #include "xr/action_lifecycle.h"
 
 namespace xr {
@@ -24,6 +26,18 @@ struct HandInput {
     float lost_pressure = 0;  // last pressure of a trigger or grip whose binding just disappeared
     bool trigger_inactive = false;
     bool stick_inactive = false;
+    bool trackpad_click = false, trackpad_inactive = true;
+    // Preserve each interrupted channel until its destination is known. A grip can now move independently of a trigger.
+    float lost_trigger = 0, lost_squeeze = 0;
+    bool mapped = false;  // a logical control on this side can be supplied by the opposite hand
+    bool HasInput() const { return active || mapped; }
+    // Even without touch sensors, a thumb pressing a button belongs to the physical hand.
+    bool thumb_sampled = false, thumb_pressed = false;
+    bool ThumbDown() const {
+        constexpr float kStickMoved = .2f;
+        return thumb_touch || (thumb_sampled ? thumb_pressed : primary || secondary || stick_click || trackpad_click ||
+                                               std::hypot(stick_x, stick_y) > kStickMoved);
+    }
 };
 
 enum class SyncStatus {

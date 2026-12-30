@@ -22,9 +22,9 @@ void TestCreate() {
     Require(xr::CreateActionProfile(fake::Api(), kInstance, &profile) == xr::ActionStatus::Ready &&
                 profile.status == xr::ActionStatus::Ready,
             "the actions are created");
-    Require(world.Count("create_set") == 1 && world.actions.size() == xr::kInputCount,
-            "one set, and one action for each input");
-    for (std::size_t index = 0; index < xr::kInputCount; ++index) {
+    Require(world.Count("create_set") == 1 && world.actions.size() == xr::kStandardInputCount,
+            "one set, one action for each standard input and no extra actions on Touch");
+    for (std::size_t index = 0; index < xr::kStandardInputCount; ++index) {
         const xr::InputInfo& info = xr::InfoOf(static_cast<xr::Input>(index));
         const fake::Action& action = world.actions[index];
         Require(action.name == info.name && action.type == info.type &&

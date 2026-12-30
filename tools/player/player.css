@@ -70,6 +70,48 @@ p:last-child{margin-bottom:0}
 #saves-status,#shaders p,#measure-status,#measure-hint{margin:4px 0 0}
 #gpu-memory{font-variant-numeric:tabular-nums;color:var(--text);font-weight:500}
 #capability{margin-top:4px}
+#customize-controls:has(.glyph){color:var(--cyan);padding:8px 12px;margin-top:10px}
+#control-editor{margin:0;padding:14px 0 20px;border:0;min-width:0}
+#control-editor .panel{padding:13px 18px;line-height:1.2}
+#control-editor button{letter-spacing:.01em;text-transform:none;padding:8px 14px;min-height:38px}
+#control-editor select{font-size:18px;height:40px;padding-inline:9px 32px}
+#control-editor select:disabled{color:var(--dim);cursor:default}
+.control-bar{display:grid;grid-template-columns:minmax(235px,1fr) 1.6fr minmax(255px,1fr);gap:12px 20px;align-items:center}
+.control-bar label{display:block;margin:4px 0;font-size:17px}
+.control-bar p{margin:0}
+.control-files{display:flex;gap:6px;flex-wrap:wrap}
+.control-files button{flex:auto}
+#control-review{background:#0d2331;border-left:3px solid var(--cyan)}
+#control-review .small{margin:4px 0 0}
+#control-status:not(:empty){margin-top:6px}
+#control-recover{margin:8px 0 4px;border-color:var(--cyan);white-space:normal}
+.alpha-note>span:first-of-type{flex:0 0 auto;color:var(--cyan)}
+.control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.control-grid>.panel+.panel{margin-top:0}
+.control-grid label{display:grid;grid-template-columns:minmax(0,1fr) minmax(243px,1fr);gap:5px 12px;align-items:center;
+  padding:7px 8px;margin:0 -8px;border-top:1px solid var(--hair);cursor:pointer}
+.control-grid label[data-changed=true]{box-shadow:inset 3px 0 var(--cyan);background:#112c3f;color:var(--cyan)}
+.control-grid label[data-missing=true]{box-shadow:inset 3px 0 var(--warn);color:var(--warn)}
+.control-grid label[data-missing=true] select{border-color:var(--warn)}
+.control-grid label:hover,.control-grid label:focus-within{background:var(--aim)}
+.control-grid .small{display:block;margin-top:4px}
+.control-grid h2{margin-bottom:9px}
+#pressure-fields+h2{margin-top:16px}
+@media(min-width:900px) and (min-height:820px){
+  #control-review:not(:has(.warn)){position:sticky;top:0;z-index:1}
+  .control-grid select{scroll-margin-top:185px}
+}
+@media(max-width:950px){
+  .control-grid{grid-template-columns:1fr}
+  .control-bar{grid-template-columns:1fr 1.5fr}
+  .control-files{grid-column:1/-1;align-items:center}
+  .control-files button{flex:none}
+}
+@media(max-width:620px){
+  .control-bar,.control-grid label{grid-template-columns:1fr}
+  .control-files button{flex:auto}
+  .tabs select#language{grid-column:2/-1}
+}
 #ultra-panel{grid-column:1/-1;border-left:3px solid var(--rule);padding-block:12px}
 #ultra-panel:has(#ultra:checked){background:#0d2331;border-left-color:var(--cyan)}
 .ultra-top,.ultra-switch,.graphics-bar,.graphics-bar label{display:flex;align-items:center;gap:10px}

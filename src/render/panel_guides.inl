@@ -109,7 +109,9 @@ bool PanelUi::ProjectGuide(unsigned category, bool can_cycle) {
             kText, name.c_str());
         if (can_cycle) {
             constexpr float size = 28.f;
-            const auto hint = FitPlain(state_->regular, size, state_->T("Tap X for next project", "Toque X: próximo projeto"), kProjectWidth - 24);
+            const auto text = state_->controls.Simple() ? state_->T("Tap X for next project", "Toque X: próximo projeto") :
+                              std::string(state_->Cap(core::ControlSlot::Interact)) + state_->T("  Next project", "  Próximo projeto");
+            const auto hint = FitPlain(state_->regular, size, text, kProjectWidth - 24);
             Put(list, state_->regular, size, {(kProjectWidth - Measure(state_->regular, size, hint).x) * .5f, 65.f}, kCyan, hint);
         }
     }, data);
@@ -174,20 +176,42 @@ void PanelUi::InteractionGuide(Interaction action) {
             Put(list, state_->medium, kMediumSize, {19, 35}, kText, target);
             return;
         }
-        Plate(list, state_->medium, kMediumSize, {16, 14}, 56, "X");
-        Put(list, state_->light, kLightSize, {92, 8}, kCyan, hold ? state_->T("HOLD", "SEGURE") : state_->T("TAP", "TOQUE"));
-        Put(list, state_->medium, kMediumSize, {91, 35}, kText, target);
+        const char* key = state_->Cap(core::ControlSlot::Interact);
+        const float offset = 36 + Plate(list, state_->medium, key[1] ? kPlateSize : kMediumSize, {16, 14}, 56, key);
+        Put(list, state_->light, kLightSize, {offset, 8}, kCyan, hold ? state_->T("HOLD", "SEGURE") : state_->T("TAP", "TOQUE"));
+        Put(list, state_->medium, kMediumSize, {offset - 1, 35}, kText, FitPlain(state_->medium, kMediumSize, target, kRideWidth - offset - 10));
     }, {State::StaticView::Ride, static_cast<unsigned>(action)});
 }
 
 bool PanelUi::Tip(const core::Lesson& lesson) {
     state_->Passive([&](ImDrawList* list) {
         constexpr float kArt = 96, kWords = 122, kRoom = static_cast<float>(kTipWidth) - kWords - 14;
-        const std::string_view how = lesson.How(state_->language), what = lesson.What(state_->language);
+        using enum core::ControlSlot;
+        std::string how = lesson.How(state_->language), what = lesson.What(state_->language);
+        const auto art = core::ControlNamed(lesson.art);
+        const auto picture = art == core::ControlArt::None ? lesson.art : core::ControlName(core::PhysicalArt(art, state_->controls));
+        if (!state_->controls.Simple()) {
+            const auto cap = [&](core::ControlSlot slot) { return std::string(state_->Cap(slot)); };
+            if (lesson.art == "A") how = cap(Confirm) + state_->T(" NEAR CARGO", " JUNTO À CARGA");
+            if (lesson.art == "BMagazine") how = state_->Name(Back);
+            if (lesson.art == "RightTrigger") {
+                how = state_->Name(Fire);
+                what = cap(Aim) + state_->T(" brakes", " freia");
+            }
+            if (lesson.art == "RightGrip" && lesson.taken == core::Taken::Gun) {
+                how = state_->T("Aim with ", "Mire com ") + cap(GripRight);
+                what = state_->T("Fire with ", "Atire com ") + cap(Fire);
+            }
+            if (lesson.art == "Plant") how = cap(Aim) + state_->T(" + STRIKE DOWN", " + GOLPE");
+            if (lesson.art == "GunAway") how = cap(GripRight) + state_->T(" AT HIP", " NO QUADRIL");
+            if (lesson.art == "Spray" || (lesson.taken == core::Taken::Grenade && lesson.when == core::Lesson::When::ByButton))
+                how = cap(GripRight) + " + " + cap(Fire);
+            if (lesson.art == "Grenade") how = cap(GripRight) + state_->T(", SWING, RELEASE", ", BALANCE E SOLTE");
+        }
         const auto first = FitPlain(state_->light, kLightSize, how, kRoom), second = FitPlain(state_->medium, kMediumSize, what, kRoom);
         state_->tip_fits = first == how && second == what;
         Card(list, {kTipWidth, kTipHeight});
-        Drawing(list, core::ReadArt(core::ArtNamed(lesson.art)), {12, 5}, kArt);
+        Drawing(list, core::ReadArt(core::ArtNamed(picture)), {12, 5}, kArt);
         Put(list, state_->light, kLightSize, {kWords + 1, 17}, kCyan, first);
         Put(list, state_->medium, kMediumSize, {kWords, 50}, kText, second);
     }, {State::StaticView::Tip, static_cast<unsigned>(&lesson - core::Lessons().data())});
@@ -201,20 +225,26 @@ bool PanelUi::WheelTip(core::WheelCue cue) {
     state_->Passive([&](ImDrawList* list) {
         const auto title = first ? state_->T("1/4   EQUIPMENT WHEEL", "1/4   EQUIPAMENTOS") :
                                    state_->T("4/4   NEXT WEAPON", "4/4   PRÓXIMA ARMA");
-        const auto move = first ? state_->T("Look at your left wrist", "Olhe o pulso esquerdo") :
-                                  state_->T("Hold left Grip and tap Y", "Grip esquerdo + toque em Y");
-        const auto hint = first ? state_->T("Skip in Menu > Guide", "Pular em Menu > Guia") :
-                                  state_->T("Y alone draws or holsters", "Só Y saca ou guarda");
+        using enum core::ControlSlot;
+        std::string move = first ? state_->T("Look at your left wrist", "Olhe o pulso esquerdo") :
+                                   state_->T("Hold left Grip and tap Y", "Grip esquerdo + toque em Y");
+        std::string hint = first ? state_->T("Skip in Menu > Guide", "Pular em Menu > Guia") :
+                                   state_->T("Y alone draws or holsters", "Só Y saca ou guarda");
+        if (!first && !state_->controls.Simple()) {
+            move = std::string(state_->Cap(GripLeft)) + " + " + state_->Cap(Weapon);
+            hint = std::string(state_->Cap(Weapon)) + state_->T("  Draw or holster", "  Sacar ou guardar");
+        }
         Card(list, {kTipWidth, kTipHeight});
-        Drawing(list, core::ReadArt(core::ArtNamed(first ? "Wheel" : "Y")), {12, 6}, 96);
+        const auto icon = first ? core::ControlArt::Wheel : core::PhysicalArt(core::ControlArt::Y, state_->controls);
+        Drawing(list, core::ReadArt(core::ControlText(icon)), {12, 6}, 96);
         state_->tip_fits = true;
         const auto line = [&](ImFont* font, float size, float y, ImU32 ink, const char* text) {
             state_->tip_fits &= Measure(font, size, text).x <= kTipWidth - 126;
             Put(list, font, size, {116, y}, ink, text);
         };
         line(state_->light, 25, 9, kCyan, title);
-        line(state_->medium, 32, 38, kText, move);
-        line(state_->regular, 25, 75, kText, hint);
+        line(state_->medium, 32, 38, kText, move.c_str());
+        line(state_->regular, 25, 75, kText, hint.c_str());
     }, layout);
     return state_->tip_fits;
 }
@@ -234,8 +264,8 @@ void PanelUi::ZiplineGuide(unsigned selected, unsigned count) {
     state_->Passive([&](ImDrawList* list) {
         Card(list, {kRideWidth, kRideHeight});
         Put(list, state_->medium, kMediumSize, {16, 6}, kText, destination.c_str());
-        Put(list, state_->light, kLightSize, {17, 48}, kCyan, state_->T("A  Confirm", "A  Confirmar"));
-        Put(list, state_->light, kLightSize, {197, 48}, kCyan, state_->T("B  Cancel", "B  Cancelar"));
+        Put(list, state_->light, kLightSize, {17, 48}, kCyan, std::string(state_->Cap(core::ControlSlot::Confirm)) + state_->T("  Confirm", "  Confirmar"));
+        Put(list, state_->light, kLightSize, {197, 48}, kCyan, std::string(state_->Cap(core::ControlSlot::Back)) + state_->T("  Cancel", "  Cancelar"));
     }, {State::StaticView::Zipline, (count << 8) | selected});
 }
 
@@ -407,8 +437,9 @@ void PanelUi::Scope(float radius, bool gun, bool hint, bool marks, const core::s
         const float r = static_cast<float>(circle);
         list->AddCircle(at, (r + corner) / 2, black, 96, corner - r, ImDrawFlags_StrokeCenter);
         if (hint) {
-            const auto* text = marks ? state_->T("The trigger marks. Any other button closes it", "O gatilho marca. Outro botão fecha")
-                                     : state_->T("Any button closes it", "Qualquer botão fecha");
+            const auto text = !marks ? state_->T("Any button closes it", "Qualquer botão fecha") :
+                              state_->controls.Simple() ? state_->T("The trigger marks. Any other button closes it", "O gatilho marca. Outro botão fecha") :
+                              std::string(state_->Name(core::ControlSlot::Fire)) + state_->T(" marks. Any other button closes it", " marca. Outro botão fecha");
             Put(list, state_->light, kLightSize, {half - Measure(state_->light, kLightSize, text).x / 2, half + r + 24}, kTextDim, text);
         }
         // A pin stands with its point on what is marked, and leaves that free.
@@ -473,12 +504,18 @@ void PanelUi::GearWheel(const core::GearList& rows, unsigned selected, std::opti
         list->AddCircle(centre, 138, kTealLine, 72, 2);
         bool takes = false, stays = false;  // X carries the lit tool, or cannot now
         bool drink = false;                 // the lit item is the canteen, and goes to the mouth next
-        const char* by_hand = state_->T("Right grip or left Y", "Grip direito ou Y esquerdo");  // what takes the lit item, in 250 pixels
+        using enum core::ControlSlot;
+        const auto cap = [&](core::ControlSlot slot) { return std::string(state_->Cap(slot)); };
+        const auto accept = cap(GripRight) + state_->T(" or ", " ou ") + cap(Weapon);
+        const char* by_hand = state_->controls.Simple() ? state_->T("Right grip or left Y", "Grip direito ou Y esquerdo") : accept.c_str();
         const char* action = state_->T("Reading equipment", "Lendo equipamento");
         if (rows.tab) action = state_->T("No items available", "Nenhum item disponível");
         if (count) action = state_->T("Point or tilt the stick", "Aponte ou use o analógico");
-        if (cue == core::WheelCue::Center) action = state_->T("Release right stick", "Solte o analógico direito");
-        if (cue == core::WheelCue::Point) action = state_->T("Point or tilt right stick", "Aponte ou use o analógico");
+        const bool left = state_->controls.sources[12] == 11;
+        if (cue == core::WheelCue::Center) action = left ? state_->T("Release left stick", "Solte o analógico esquerdo") :
+                                                         state_->T("Release right stick", "Solte o analógico direito");
+        if (cue == core::WheelCue::Point) action = left ? state_->T("Point or tilt left stick", "Aponte ou use o analógico") :
+                                                        state_->T("Point or tilt right stick", "Aponte ou use o analógico");
         const bool tools = rows.tab == core::GearTab::Tools;
         const bool projects = rows.tab == core::GearTab::Projects;
         const bool signs = rows.tab == core::GearTab::Signs;
@@ -546,7 +583,8 @@ void PanelUi::GearWheel(const core::GearList& rows, unsigned selected, std::opti
             label(centre - ImVec2(0, 80), state_->T("3/4   SELECT", "3/4   ESCOLHER"), kCyan);
         label(centre - ImVec2(0, 39), title, kCyan);
         label(centre, action, kText);
-        if (takes) label(centre + ImVec2(0, 39), state_->T("Left X: carry in right hand", "X esquerdo: na mão direita"), kCyan);
+        if (takes) label(centre + ImVec2(0, 39), state_->controls.Simple() ? state_->T("Left X: carry in right hand", "X esquerdo: na mão direita") :
+                                                    (cap(Interact) + state_->T("  Take in right hand", "  Na mão direita")).c_str(), kCyan);
         else if (drink) label(centre + ImVec2(0, 39), state_->T("Then to your mouth", "Depois, leve à boca"), kCyan);
         else if (stays) label(centre + ImVec2(0, 39), rows.in_hand ? state_->T("Empty both hands first", "Esvazie as mãos antes")
                                                                   : state_->T("Can't carry it now", "Não dá para levar agora"), kTextDim);
@@ -555,18 +593,17 @@ void PanelUi::GearWheel(const core::GearList& rows, unsigned selected, std::opti
             char page[32];
             // On an item that can be carried X does that, and beside the items it turns the page.
             if (takes) std::snprintf(page, sizeof page, state_->T("Page %u", "Página %u"), rows.page + 1);
-            else std::snprintf(page, sizeof page, state_->T("Page %u   X %s", "Página %u   X %s"), rows.page + 1,
-                               rows.more ? state_->T("next", "próxima") : state_->T("first", "primeira"));
+            else std::snprintf(page, sizeof page, state_->T("Page %u   %s %s", "Página %u   %s %s"), rows.page + 1,
+                               state_->Cap(Interact), rows.more ? state_->T("next", "próxima") : state_->T("first", "primeira"));
             label(centre + ImVec2(0, 77), page, kCyan);
         }
         if (rows.tab) {
             const auto next = core::NextTab(*rows.tab, rows.has_projects);
-            const auto* other = next == core::GearTab::Projects ? state_->T("A  Projects", "A  Projetos") :
-                                next == core::GearTab::Actions ? state_->T("A  Actions", "A  Ações") :
-                                next == core::GearTab::Weapons ? state_->T("A  Weapons", "A  Armas") : state_->T("A  Tools", "A  Ferramentas");
-            char group[28];
-            std::snprintf(group, sizeof group, "A  %s", SignGroupName(state_->language, rows.next_group));
-            label(centre + ImVec2(0, (rows.more || rows.page) ? 103.f : 77.f), signs ? group : other, kCyan);
+            const auto* other = next == core::GearTab::Projects ? state_->T("Projects", "Projetos") :
+                                next == core::GearTab::Actions ? state_->T("Actions", "Ações") :
+                                next == core::GearTab::Weapons ? state_->T("Weapons", "Armas") : state_->T("Tools", "Ferramentas");
+            const auto shortcut = cap(Confirm) + "  " + (signs ? SignGroupName(state_->language, rows.next_group) : other);
+            label(centre + ImVec2(0, (rows.more || rows.page) ? 103.f : 77.f), shortcut.c_str(), kCyan);
         }
         if (ray) {  // the pointer of the panel, over everything
             const ImVec2 at = centre + ImVec2((*ray)[0], (*ray)[1]) * half;

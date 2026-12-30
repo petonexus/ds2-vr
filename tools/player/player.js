@@ -221,11 +221,211 @@ function vrChoices() {
   return {frames:+$('frames').value,picture:+$('forms').dataset.value,quality:+$('quality').dataset.value,
     ...scales,preferred_hz:+$('preferred-hz').value,triple:$('triple').checked,quad80:$('quad80').checked};
 }
+// The map indexes the physical sources for the 13 actions, in the same order as core.
+// The right Index trackpad is an optional eighth button, not an extra action.
+const controlKeys=['L_MenuButton','L_ThumbstickClick','R_ThumbstickClick','R_PrimaryButton','R_SecondaryButton',
+  'L_PrimaryButton','L_SecondaryButton','L_Trigger','R_Trigger','L_Squeeze','R_Squeeze','L_Thumbstick','R_Thumbstick'];
+const controlProfiles=['/interaction_profiles/oculus/touch_controller','/interaction_profiles/valve/index_controller'];
+const controlGroup=i=>i<7 || i===13?0:i<11?1:2;
+const originalControls=()=>controlKeys.map((_,i)=>i);
+const controlLabels=()=>[
+  t('VR panel / game menu','Painel VR / menu do jogo'),t('Sprint','Correr'),t('Jump','Pular'),
+  t('Confirm / pick up','Confirmar / pegar'),t('Back / cancel','Voltar / cancelar'),t('Interact','Interagir'),
+  t('Draw / holster weapon','Sacar / guardar arma'),t('Aim / brake','Mirar / frear'),t('Fire / accelerate','Disparar / acelerar'),
+  t('Hold with left hand','Segurar com a mão esquerda'),t('Hold with right hand','Segurar com a mão direita'),
+  t('Walk / navigate','Andar / navegar'),t('Turn / crouch','Girar / agachar')];
+let lastInputs=-1;
+const inputMask=profile=>lastInputs>=0 && ((lastInputs>>14)&1)===profile?lastInputs:-1;
+const touchFallback=profile=>profile && inputMask(profile)>=0 && !(lastInputs&32768);
+function controlSources(index) {
+  const touch=!index || touchFallback(index);
+  return [
+    touch?t('Left Menu','Menu esquerdo'):t('Press left trackpad','Pressão no trackpad esquerdo'),
+    t('Left stick click (L3)','L3 · Clique no analógico esquerdo'),t('Right stick click (R3)','R3 · Clique no analógico direito'),
+    t('Right A','A direito'),t('Right B','B direito'),
+    touch?t('Left X','X esquerdo'):t('Left A','A esquerdo'),touch?t('Left Y','Y esquerdo'):t('Left B','B esquerdo'),
+    t('Left trigger','Gatilho esquerdo'),t('Right trigger','Gatilho direito'),
+    t('Left Grip','Grip esquerdo'),t('Right Grip','Grip direito'),
+    t('Left stick','Analógico esquerdo'),t('Right stick','Analógico direito'),
+    ...(index?[t('Press right trackpad','Pressão no trackpad direito')]:[])];
+}
+function validControls(map,profile) {
+  return Array.isArray(map) && map.length===controlKeys.length && new Set(map).size===map.length &&
+    controlKeys.every((_,i)=>Number.isInteger(map[i]) && map[i]>=0 && map[i]<13+profile && controlGroup(i)===controlGroup(map[i]));
+}
+function swapControl(map,i,source) {
+  const next=map.slice(), other=map.indexOf(source);
+  if (other>=0) next[other]=map[i];
+  next[i]=source;
+  return next;
+}
+function controlPaths(index) {
+  const path=(side,key)=>'/user/hand/'+side+'/input/'+key;
+  const left=key=>path('left',key), right=key=>path('right',key);
+  return [left(index?'trackpad/force':'menu/click'),left('thumbstick/click'),right('thumbstick/click'),
+    right('a/click'),right('b/click'),left(index?'a/click':'x/click'),left(index?'b/click':'y/click'),
+    left('trigger/value'),right('trigger/value'),left('squeeze/value'),right('squeeze/value'),left('thumbstick'),right('thumbstick'),
+    ...(index?[right('trackpad/force')]:[])];
+}
+function decodeControls(text) {
+  const data=JSON.parse(text), profile=controlProfiles.indexOf(data?.profile), bindings=data?.bindings;
+  if (profile<0 || !['ds2vr.controls.v1','ds2vr.controls.preview.v1'].includes(data.schema) ||
+      !bindings || Object.keys(bindings).length!==controlKeys.length) throw Error('profile');
+  const paths=controlPaths(profile), map=controlKeys.map(key=>paths.indexOf(bindings[key]));
+  if (!validControls(map,profile)) throw Error('bindings');
+  return {profile,map};
+}
+function encodeControls(profile,map) {
+  const paths=controlPaths(profile);
+  return JSON.stringify({schema:'ds2vr.controls.v1',profile:controlProfiles[profile],
+    bindings:Object.fromEntries(controlKeys.map((key,i)=>[key,paths[map[i]]]))},null,2)+'\n';
+}
+let controls={profile:0,maps:[originalControls(),originalControls()]};
+const controlHistory=[];
+function suggestRecovery(mask,map,names) {
+  // Never take an input from another essential action. Try an unused Index pad first.
+  const button=$('control-recover');
+  button.hidden=true;
+  button.onclick=null;
+  $('control-effect').textContent='';
+  if (mask<0) return;
+  const available=i=>!!(mask & (1<<i));
+  const target=[0,3,4].find(i=>!available(map[i]));
+  if (target===undefined) return;
+  const spare=names.findIndex((_,i)=>controlGroup(i)===0 && available(i) && !map.includes(i));
+  const donor=[1,2].find(i=>available(map[i]));
+  if (spare<0 && donor===undefined) return;
+  const source=spare<0?map[donor]:spare;
+  const input=source===1?'L3':source===2?'R3':names[source];
+  const action=target===0?'Menu':target===3?t('Confirm','Confirmar'):t('Back','Voltar');
+  button.textContent=t('Try ','Usar ')+input+t(' for ',' para ')+action;
+  $('control-effect').textContent=spare>=0?t('This input is free.','Essa entrada está livre.'):
+    donor===1?t('Swing both arms to sprint. The vehicle dismantling shortcut will be unavailable.',
+      'Para correr, balance os dois braços. O atalho para desmontar veículos ficará indisponível.'):
+      t('Raise both arms to jump. The vehicle dismantling shortcut will be unavailable.',
+      'Para pular, levante os dois braços. O atalho para desmontar veículos ficará indisponível.');
+  button.onclick=()=>{assignControl(target,source);$('bind-'+target).focus?.();};
+  button.hidden=false;
+}
+function controlFields() {
+  const {profile,maps}=controls, map=maps[profile];
+  return {control_profile:profile,control_map:map,control_other:maps[1-profile],menu_button:map[0]<=2?map[0]:0};
+}
+function refreshControls(note='') {
+  const {profile,maps}=controls, map=maps[profile], names=controlSources(profile), labels=controlLabels();
+  const custom=map.some((v,i)=>v!==i);
+  $('control-profile').value=String(profile);
+  $('control-summary').textContent=(custom?t('Custom','Personalizado'):t('Preset','Perfil original'))+
+    ' · '+(profile?'Valve Index':'Meta Quest');
+  $('control-advice').textContent=profile?
+    t('For Valve Index controllers, including with a Pimax headset. Press the trackpad firmly. If OpenXR only exposes Touch inputs, select Meta Quest.',
+      'Use com controles Index, inclusive em um visor Pimax. Pressione o trackpad com firmeza. Se o OpenXR só reconhecer entradas Touch, escolha Meta Quest.'):
+    t('Use for Touch controllers or Touch emulation on other headsets. If your buttons have different names, check their OpenXR bindings. If Menu is reserved, try L3 or R3.',
+      'Use com controles Touch ou com a emulação de Touch em outros visores. Se os botões tiverem outros nomes, confira o mapeamento no OpenXR. Se o sistema reservar o Menu, experimente L3 ou R3.');
+  $('control-undo').disabled=!controlHistory.length;
+  $('control-reset').disabled=!custom;
+  const mask=inputMask(profile), missing=[];
+  map.forEach((source,i)=>{
+    const field=$('bind-'+i);
+    field.replaceChildren(...names.flatMap((name,j)=>controlGroup(i)===controlGroup(j)?[new Option(name,String(j))]:[]));
+    field.value=String(source);
+    $('bind-name-'+i).textContent=labels[i];
+    $('bind-row-'+i).dataset.changed=String(source!==i);
+    const absent=mask>=0 && !(mask & (1<<source));
+    $('bind-row-'+i).dataset.missing=String(absent);
+    if (absent) missing.push(names[source]+' → '+labels[i]);
+  });
+  const fallback=touchFallback(profile);
+  suggestRecovery(mask,map,names);
+  $('control-live').className=fallback || missing.length?'small warn':'small';
+  $('control-live').textContent=mask<0?'':t('Last OpenXR session · ','Última sessão OpenXR · ')+
+    (fallback?t('Left trackpad unavailable. Try Meta Quest (Touch). ','Trackpad esquerdo indisponível. Experimente Meta Quest (Touch). '):'')+
+    (missing.length?t('Inputs unavailable · ','Entradas indisponíveis · ')+missing.join(' / '):
+      t('All assigned inputs were available. Presses were not tested.','Todas as entradas escolhidas estavam disponíveis. Os cliques não foram testados.'));
+  // Keep the Home shortcut in sync even if a custom assignment uses a fourth button.
+  const menu=$('menu-button');
+  menu.replaceChildren(...[0,1,2,...(map[0]>2?[map[0]]:[])].map(i=>new Option(names[i],String(i))));
+  menu.value=String(map[0]);
+  const reserved=map.indexOf(0);
+  const risk=(profile && !fallback) || reserved<=0 || (mask>=0 && !(mask&1))?'':t('If your headset reserves Left Menu, you cannot use this shortcut for “',
+      'Se o visor reservar o Menu esquerdo, você perde o atalho para “')+labels[reserved]+'”. '+
+    ([1,2].includes(reserved)?t('Gestures still work, but taking vehicles apart requires both buttons. ',
+      'Os gestos continuam disponíveis, mas desmontar veículos exige os dois botões. '):'');
+  $('menu-button-help').textContent=risk+t('Tap for the VR panel or hold for the game menu on foot. Save and restart the game.',
+    'A pé, toque para abrir o painel VR ou segure para o menu do jogo. Salve e reabra o jogo.');
+  const lost=mask>=0 && [1,2].some(i=>!(mask & (1<<map[i])));
+  $('control-warning').className=$('menu-button-help').className=risk || lost?'small warn':'small';
+  $('control-warning').textContent=lost?t('You can still sprint and jump with gestures. The vehicle dismantling shortcut is unavailable.',
+    'Você ainda pode correr e pular por gestos. O atalho para desmontar veículos fica indisponível.'):
+    risk+t('Take vehicles apart · ','Desmontar veículos · ')+names[map[1]]+' + '+names[map[2]];
+  if (missing.length) $('menu-button-help').textContent+=t(' Check unavailable inputs under Controls.',' Confira as entradas indisponíveis em Controles.');
+  $('control-status').textContent=note;
+}
+function changeControls(profile,map,note) {
+  if (!validControls(map,profile)) return;
+  if (profile!==controls.profile || map.some((v,i)=>controls.maps[profile][i]!==v)) {
+    controlHistory.push(controls);
+    if (controlHistory.length>50) controlHistory.shift();
+    const maps=controls.maps.slice();
+    maps[profile]=map;
+    controls={profile,maps};
+    edit();
+  }
+  refreshControls(note);
+}
+function assignControl(i,source) {
+  const {profile,maps}=controls, map=maps[profile], other=map.indexOf(source);
+  const names=controlSources(profile), labels=controlLabels();
+  const note=labels[i]+' → '+names[source]+(other>=0?' · '+labels[other]+' → '+names[map[i]]:'');
+  changeControls(profile,swapControl(map,i,source),note);
+}
 function setControllerChoices(data) {
   $('vr-controller-compatibility').checked=!!data.vr_controller_compatibility;
-  const menu=$('menu-button');
-  menu.value=String(data.menu_button??0);
-  $('guide-menu-button').textContent=t('Menu button · ','Botão Menu · ')+menu.selectedOptions[0].textContent;
+  lastInputs=Number.isInteger(data.control_inputs)?data.control_inputs:-1;
+  const profile=data.control_profile===1?1:0, maps=[originalControls(),originalControls()];
+  if (validControls(data.control_map,profile)) maps[profile]=data.control_map.slice();
+  else if ([1,2].includes(data.menu_button)) maps[profile]=swapControl(maps[profile],0,data.menu_button);
+  if (validControls(data.control_other,1-profile)) maps[1-profile]=data.control_other.slice();
+  controls={profile,maps};
+  controlHistory.length=0;
+  refreshControls();
+  // The Guide describes saved choices until the Player confirms a save.
+  $('guide-menu-button').textContent=t('Menu button · ','Botão Menu · ')+controlSources(profile)[maps[profile][0]];
+  bindGuide(profile,maps[profile]);
+}
+function bindGuide(profile,map) {
+  // language() restores each original paragraph first. Substitute all labels in one pass
+  // so a swap cannot replace text that came from another control.
+  if (!profile && map.every((v,i)=>v===i)) return;
+  const sources=controlSources(profile);
+  const tokens=pt?{'gatilho direito':8,'B':4,'Menu':0,'analógico direito':12,'Grip direito':10,'Y':6,
+    'Grip esquerdo':9,'analógico esquerdo':11,'A no controle direito':3}:
+    {'right trigger':8,'B':4,'Menu':0,'right stick':12,'right Grip':10,'Y':6,
+      'left Grip':9,'left stick':11,'A on the right controller':3};
+  const labels=new RegExp('\\b('+Object.keys(tokens).join('|')+')\\b','g');
+  for (const p of document.querySelectorAll('#guide .first-steps p[data-pt],#guide .menu-tip p[data-pt],#guide .guide-tips p[data-pt]')) {
+    const text=t(p.dataset.en,p.dataset.pt);
+    const moved=map[11]!==11;
+    if (p.previousElementSibling?.id==='guide-menu-button') {
+      p.textContent=t('On foot, tap the button above for the VR panel or hold it for the game menu. In menus or while interacting in your room, hold for 1 s for the VR panel. In a cutscene the button goes to the game.',
+        'A pé, toque no botão acima para abrir o painel VR ou segure para abrir o menu do jogo. Nos menus ou ao interagir no quarto, segure por 1 s para o painel VR. Em cena, o botão fica com o jogo.');
+    } else if (moved && p.previousElementSibling?.id==='choice-title') {
+      p.textContent=t('Face forward and center both sticks. Hold your left hand by your left ear without Grip. When the full picture is readable, move the right stick. Center it before lowering your hand.',
+        'Olhe para a frente e centralize os dois analógicos. Mantenha a mão esquerda junto à orelha esquerda sem apertar o Grip. Quando conseguir ler a imagem inteira, mova o analógico direito. Solte-o antes de abaixar a mão.');
+    } else if (moved && text.includes('D-pad')) {
+      p.textContent=t('For the D-pad, center both sticks. Hold your left hand by your left ear and move the right stick. For your right ear use the left stick. No Grip needed.',
+        'Para usar o direcional, centralize os dois analógicos. Mantenha a mão esquerda junto à orelha esquerda e mova o analógico direito. Na orelha direita, use o analógico esquerdo. Não precisa apertar o Grip.');
+    } else {
+      p.textContent=text.replace(labels,token=>{
+        const i=tokens[token];
+        if (i===map[i] && !(profile && [0,4,6].includes(i))) return token;
+        const source=map[i];
+        if (source===0 && profile && !touchFallback(profile)) return t('the left trackpad','o trackpad esquerdo');
+        if (source===13) return t('the right trackpad','o trackpad direito');
+        return source===1?'L3':source===2?'R3':sources[source];
+      }).replaceAll('em o trackpad','no trackpad');
+    }
+  }
 }
 function setVrChoices(data) {
   $('frames').value=String(data.frames);
@@ -524,7 +724,7 @@ function actions(data) {
   $('blocker').classList.toggle('warn',needsCheck || !!data.launch_ended || (!data.game_detected && (data.running || !data.opening)));
   $('recheck').hidden=dirty || (!needsCheck && !reason && !data.frame_warning);
   $('language').disabled=wait || dirty || !data.revision;
-  $('vr-controller-compatibility').disabled=$('menu-button').disabled=wait || !data.revision;
+  $('control-editor').disabled=$('vr-controller-compatibility').disabled=$('menu-button').disabled=wait || !data.revision;
   $('save').hidden=!dirty;
   $('save').disabled=wait || !data.revision;
   $('discard').hidden=!dirty;
@@ -735,7 +935,7 @@ function render(data) {
 function changes() {
   const data={pt:$('language').value==='pt-BR',...vrChoices(),revision:state.revision,
     vr_controller_compatibility:$('vr-controller-compatibility').checked,
-    menu_button:+$('menu-button').value,
+    ...controlFields(),
     ultra:$('ultra').checked,graphics:graphicsFields.map(field=>+field.value)};
   document.querySelectorAll('[data-field]').forEach(x=>data[x.dataset.field]=x.type==='checkbox'?+x.checked:+x.value);
   if ($('turn').dataset.value==='0') data.smooth_turn_dps=0;
@@ -922,8 +1122,60 @@ $('language').onchange=({target})=>{
     'In the OFXR notice, choose “Confirmar mudança”, then select English again.',true,lang);
 };
 $('scale').oninput=()=>{scales[scaleKey()]=+$('scale').value;image();edit();};
+for (const i of controlKeys.keys()) {
+  const row=node('label'), name=node('span'), field=node('select');
+  row.className='binding';
+  row.id='bind-row-'+i;
+  name.id='bind-name-'+i;
+  field.id='bind-'+i;
+  row.htmlFor=field.id;
+  row.append(name,field);
+  $(['button-fields','pressure-fields','stick-fields'][controlGroup(i)]).append(row);
+}
 $('triple').onchange=$('quad80').onchange=$('preferred-hz').onchange=()=>{image();edit();};
-$('vr-controller-compatibility').onchange=$('menu-button').onchange=edit;
+$('vr-controller-compatibility').onchange=edit;
+$('menu-button').onchange=()=>assignControl(0,+$('menu-button').value);
+$('control-profile').onchange=()=>{
+  const profile=+$('control-profile').value;
+  changeControls(profile,controls.maps[profile],t('Each profile keeps its own changes.','Cada perfil mantém suas próprias alterações.'));
+};
+for (const i of controlKeys.keys()) $('bind-'+i).onchange=()=>assignControl(i,+$('bind-'+i).value);
+$('control-reset').onclick=()=>changeControls(controls.profile,originalControls(),t('Profile reset.','Perfil restaurado.'));
+$('control-undo').onclick=()=>{
+  if (!controlHistory.length) return;
+  controls=controlHistory.pop();
+  refreshControls(t('Last change undone.','Última mudança desfeita.'));
+  edit();
+};
+$('control-import').onclick=()=>$('control-file').click();
+$('control-file').onchange=async()=>{
+  const picker=$('control-file'), file=picker.files[0], current=controls;
+  picker.value='';
+  if (!file) return;
+  try {
+    if (file.size>16384) throw Error('size');
+    const {profile,map}=decodeControls(await file.text());
+    if (current!==controls || busy || $('control-editor').disabled) {
+      say(t('Settings changed. Import the file again.','Os ajustes mudaram. Importe o arquivo de novo.'),true);
+      return;
+    }
+    changeControls(profile,map,t('Profile loaded. Check the changes before saving.','Perfil carregado. Confira as mudanças antes de salvar.'));
+  } catch {
+    say(t('Cannot import. Use a DS2 VR control profile with 13 different, compatible inputs.',
+      'Falha ao importar. Use um perfil de controles do DS2 VR com 13 entradas distintas e compatíveis.'),true);
+  }
+};
+$('control-export').onclick=()=>{
+  const {profile,maps}=controls;
+  const file=new Blob([encodeControls(profile,maps[profile])],{type:'application/json'});
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(file);
+  link.download=profile?'DS2VR-Index.json':'DS2VR-Quest.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+};
 $('multiplier').onchange=()=>{
   const multiplier=$('multiplier');
   if (multiplier.disabled) return;
@@ -1002,7 +1254,7 @@ function search() {
   const wheel=wheelTerms.has(term);
   const titles=$('gestures').querySelectorAll('h3');
   $('gestures').querySelectorAll('article').forEach(x=>{
-    const related=wheel && wheelRows.has(x.querySelector('strong').textContent);
+    const related=wheel && (x.dataset?.wheel || wheelRows.has(x.querySelector('strong').textContent));
     x.hidden=!related && !searchText(x.textContent).includes(term);
   });
   $('no-match').hidden=!!$('gestures').querySelector('article:not([hidden])');
@@ -1020,6 +1272,7 @@ async function showGuide(){
     for(const row of guide.controls){
       if (!row.text) {list.append(node('h3','label',row.title));continue;}
       const item=node('article'), pictures=node('div'), words=node('div');
+      if (row.wheel) item.dataset.wheel='1';
       for(const art of row.art) pictures.append(draw(art));
       words.append(node('strong','',row.title),node('p','',row.text));
       if(row.menu) words.append(node('p','small',t('In menus · ','Nos menus · ')+row.menu));
@@ -1041,6 +1294,10 @@ function tab(name) {
 }
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>tab(button.dataset.view));
 $('menu-guide').onclick=()=>{tab('guide');$('menu-tip').focus();};
+$('customize-controls').onclick=()=>{
+  tab('bindings');
+  $($('control-editor').disabled?'control-title':'control-profile').focus();
+};
 $('see').onclick=()=>{tab('issues');$('report-title').focus();};
 language();
 run('state');
