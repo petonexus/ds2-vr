@@ -4,6 +4,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <numbers>
 #include <string>
 
 namespace {
@@ -290,6 +291,55 @@ void PlacementModes() {
     head.hands.input.right.trigger = 1;
     head.Run(2);
     Check(head.presses == 2, "the right trigger also confirms stabilized placement");
+
+    Builder gaze(107, R"(, "builder_accepts": true)", false);
+    gaze.feed.SetLadderPlacement(Head);
+    gaze.pitch = -.4f;
+    gaze.Run(5);
+    gaze.hands.input.left.trigger = .7f;
+    gaze.Run(5);
+    const auto slope = forward(gaze.Ray()).y;
+    Check(std::abs(slope - std::sin(gaze.pitch)) < .001f, "look down to set the first slope");
+    for (float degrees : {22.f, 45.f, -22.f, -45.f}) {
+        const float angle = degrees * std::numbers::pi_v<float> / 180;
+        gaze.head_yaw = std::sin(angle / 2);
+        gaze.pitch = .3f;
+        gaze.Run(5);
+        const auto ray = forward(gaze.Ray());
+        Check(std::abs(std::atan2(-ray.x, -ray.z) - angle) < .001f && std::abs(ray.y - slope) < .001f,
+              "looking up preserves slope while heading follows the full turn in either direction");
+    }
+    Check(!gaze.presses, "looking around does not place the ladder");
+
+    for (const auto mode : {Head, Stabilized}) for (bool released : {false, true}) {
+        Builder repeat(107, R"(, "builder_accepts": true)", false);
+        repeat.feed.SetLadderPlacement(mode);
+        repeat.pitch = -.4f;
+        repeat.Run(5);
+        repeat.hands.input.left.trigger = .13f;
+        repeat.Run(5);
+        Check(Triggers(repeat.game).first > 30, "the ladder has a live preview");
+        // The next XR sample is real, even though the game has already consumed this tick.
+        repeat.now -= 11;
+        repeat.game.silent = repeat.game.reject_pad = true;
+        repeat.hands.input.left.trigger = released ? .05f : .09f;
+        repeat.hands.input.right.trigger = .15f;
+        repeat.Run(1);
+        repeat.game.silent = repeat.game.reject_pad = false;
+        repeat.pitch = -.37f;
+        repeat.hands.input.left.trigger = .13f;
+        repeat.Run(3);
+        if (!released) {
+            Check(repeat.presses == 1, "easing a trigger inside the hold band preserves the current preview");
+            continue;
+        }
+        Check(!repeat.presses, "a release between game ticks cannot confirm a different ladder preview");
+        repeat.hands.input.right.trigger = 0;
+        repeat.Run(3);
+        repeat.hands.input.right.trigger = .15f;
+        repeat.Run(2);
+        Check(repeat.presses == 1, "a fresh pull confirms once after the preview returns");
+    }
 
     Builder lost(107, R"(, "builder_accepts": true)", false);
     lost.feed.SetLadderPlacement(Head);
