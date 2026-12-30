@@ -72,8 +72,9 @@ void EarPad::Update(const std::optional<Pose>& head, const std::array<std::optio
     if (!on_map) wheel_ = false;
     const bool watch = on_map && !wheel_ ? watch_.Follow(*head, WristPanel(*grips[0])) : watch_.Drop();
     if (!watch) watch_ready_ = false;
-    // Read a held wheel or list direction first. The other thumb can take over in the frame it ends.
-    const std::size_t first = (list || (on_map && wheel_)) && hands_[1].held ? 1 : 0;
+    // Keep a held direction first, including a scene choice with a controller at each ear.
+    const bool choice = menu == MenuStick::Other;
+    const std::size_t first = (list || choice || (on_map && wheel_)) && hands_[1].held ? 1 : 0;
     for (const auto side : {first, 1 - first}) {
         auto& hand = hands_[side];
         auto& stick = side == 0 ? pad.sticks.left : pad.sticks.right;
@@ -96,7 +97,8 @@ void EarPad::Update(const std::optional<Pose>& head, const std::array<std::optio
         }
         const bool to_left = x < -std::fabs(y);
         // Either ear can navigate. Only one arrow at a time, with the ordinary right stick still free.
-        const bool other_arrow = (on_map || list) && side != first && (presses || hand.pad) && hands_[first].held;
+        const bool shared = ((on_map || list) && (presses || hand.pad)) || (choice && hand.pad);
+        const bool other_arrow = shared && side != first && hands_[first].held;
         // A list owns the stick even while confirming or cancelling. A partly released
         // arrow is still enough analog travel to move the next map or walk on return.
         const bool blocked = other_arrow || (presses && (menu == MenuStick::Changing || (list && !available)));

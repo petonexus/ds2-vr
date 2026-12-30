@@ -314,6 +314,31 @@ void Lists() {
     Check(!rig.Pressed(1, 0), "a returning hand must first let go");
 }
 
+void SceneThumbs() {
+    for (bool left : {false, true}) {
+        Rig rig;
+        rig.hands = {Grip(kLeftEar), Grip(kRightEar)};
+        const auto step = [&](float l, float r) {
+            core::PadSample pad{rig.now++, {{0, Axis(l)}, {0, Axis(r)}}, {}};
+            rig.ears.Update(rig.head, rig.hands, pad, core::MenuStick::Other, false);
+            return pad;
+        };
+        step(0, 0);
+        const auto first = left ? core::kPadUp : core::kPadDown;
+        const auto next = left ? core::kPadDown : core::kPadUp;
+        Check(step(left ? 1.f : 0.f, left ? 0.f : -1.f).keys.buttons == first, "one thumb answers first");
+        Check(step(1, -1).keys.buttons == first, "never send two opposing answers from the ears");
+        Check(!Bits(step(left ? 0.f : 1.f, left ? -1.f : 0.f)), "the second held thumb cannot answer by itself");
+        step(0, 0);
+        Check(step(left ? 0.f : 1.f, left ? -1.f : 0.f).keys.buttons == next, "the other thumb can answer after rest");
+        rig.hands[left ? 0 : 1] = Grip(left ? kLeftRest : kRightRest);
+        step(0, 0);  // Lower the other hand with its stick centered.
+        const auto both = step(1, -1);
+        const auto stick = left ? both.sticks.left : both.sticks.right;
+        Check(both.keys.buttons == next && stick.y == Axis(left ? 1.f : -1.f), "a thumb away from the ear stays analog");
+    }
+}
+
 void ListThumbs() {
     Rig rig;
     rig.list = true;
@@ -714,6 +739,7 @@ int main() {
     Lists();
     ListWithRestingThumb();
     LowerMapHand();
+    SceneThumbs();
     ListThumbs();
     ListEdges();
     Away();
