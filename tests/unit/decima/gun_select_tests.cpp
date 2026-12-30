@@ -666,7 +666,7 @@ struct Trading : Fixture {
         Maker::knows = true;
     }
     GunTrade Trade(std::uint16_t from, std::uint16_t to) {
-        return TradeLongGun(At(player), tables, At(inventory), {Maker::Empty, Maker::Fill}, from, to);
+        return TradeLongGun(At(player), tables, At(inventory), {Maker::Empty, Maker::Fill}, from, to, from ? At(Maker::made) : 0);
     }
     void Untouched(GunTrade::Result why, std::uint16_t from, std::uint16_t to, const char* what) {
         const auto before = inventory;
@@ -679,11 +679,13 @@ void TradeGuns() {
         Trading t;
         const auto there = At(t.inventory) + Slot(12);
         const auto trade = t.Trade(0, 24);
-        Check(trade.result == GunTrade::Done && trade.was == 43, "the stowed long gun makes room for the one asked for");
+        Check(trade.result == GunTrade::Done && trade.was == 43 && trade.made == At(Maker::made), "the trade identifies the new weapon");
         Check(Maker::emptied == std::vector{there} && Maker::filled == std::vector{there}, "its own slot is emptied and filled once");
         Check(t.inventory[0x4AD5] == std::byte{1}, "the game hears that the slots changed");
+        Block twin = Maker::made;
+        Put(t.inventory, Slot(10) + 0x20, At(twin));
         const auto back = t.Trade(24, 43);
-        Check(back.result == GunTrade::Done && back.was == 24 && Maker::filled.size() == 2, "and the trade can be undone");
+        Check(back.result == GunTrade::Done && back.was == 24 && Maker::filled == std::vector{there, there}, "only the created copy is traded back");
     }
     {
         Trading t;

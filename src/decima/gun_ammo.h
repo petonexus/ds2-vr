@@ -35,8 +35,10 @@ std::optional<GunAmmo> ReadGunAmmo(std::uintptr_t player, const GunTables& guns,
 // have a magazine for a hand, and a reload by hand is for those alone.
 std::optional<GunAmmo> ReadGunRounds(std::uintptr_t player, const GunTables& guns, const GunAmmoTables& types) noexcept;
 
-// Fills the magazine of the gun in the player's hand when it is `model`, a launcher too, and gives what it holds. For trials on
+// Fills only the exact gun just made by a trial, a launcher too, and gives what it holds. For trials on
 // save copies: a weapon that the game was asked to make comes empty. Nothing while another gun, or none, is in the hand.
-std::optional<std::uint32_t> LoadGun(std::uintptr_t player, const GunTables& guns, const GunAmmoTables& types, std::uint16_t model) noexcept;
+// An opt-in reload trial also gets three spare rounds, only for a newly created empty gun with finite ammunition.
+std::optional<std::uint32_t> LoadGun(std::uintptr_t player, const GunTables& guns, const GunAmmoTables& types,
+                                     std::uint16_t model, std::uintptr_t made, bool reload_trial = false) noexcept;
 
 }  // namespace decima

@@ -334,7 +334,7 @@ Address PccInventoryOwner(Address player, const GunTables& tables, Gun held) noe
 }
 
 GunTrade TradeLongGun(Address player, const GunTables& tables, Address inventory, const GunMaker& make,
-                      std::uint16_t from, std::uint16_t to) noexcept {
+                      std::uint16_t from, std::uint16_t to, Address previous) noexcept {
     const auto parts = Locate(player, tables);
     const auto start = inventory + kEntries;
     Selection selection;
@@ -355,7 +355,7 @@ GunTrade TradeLongGun(Address player, const GunTables& tables, Address inventory
         // On the way back he may carry a second gun of the old model. It must not keep the given one in its slot (S035, 22:26:21).
         if (item->id == to && !from) return {GunTrade::Carried};
         // The gun that a trial was given may be a pistol: only the first one that makes room has to be a long gun.
-        if (place || (from ? item->id != from : GearOf(entity, *item) != core::Gear::LongGun)) continue;
+        if (place || (from ? item->id != from || entity != previous : GearOf(entity, *item) != core::Gear::LongGun)) continue;
         place = i;
         was = item->id;
     }
@@ -364,8 +364,10 @@ GunTrade TradeLongGun(Address player, const GunTables& tables, Address inventory
     make.empty(reinterpret_cast<void*>(slot));
     make.fill(reinterpret_cast<void*>(slot), to);
     Mark(inventory + kSlotsChanged, changed, 1);  // the script call raises it too, for the rest of this update
-    const auto made = Weapon(Pointer(slot + offsetof(Entry, entity)));
-    return {made && made->id == to ? GunTrade::Done : GunTrade::Failed, was};
+    const auto entity = Pointer(slot + offsetof(Entry, entity));
+    const auto made = Weapon(entity);
+    if (!made || made->id != to) return {GunTrade::Failed, was};
+    return {GunTrade::Done, was, entity};
 }
 
 std::optional<BuilderUnits> ReadBuilderUnits(Address weapon, const GunTables& tables) noexcept {

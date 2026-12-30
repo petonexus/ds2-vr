@@ -23,11 +23,12 @@ struct GunMaker {
 struct GunTrade {
     enum Result { NotNow, Carried, NoGun, Done, Failed } result = NotNow;
     std::uint16_t was = 0;  // the gun that made room
+    std::uintptr_t made = 0;  // identity only, never used as an address across updates
 };
 
 // Trades a long gun that the player carries for `to`: `from` itself, or with zero the first one, unless `to` is carried already. Only inside
 // this inventory's own update, with nothing in the hand and the game's selector at rest. For trials on save copies: no scene has a sniper rifle.
 GunTrade TradeLongGun(std::uintptr_t player, const GunTables& tables, std::uintptr_t inventory, const GunMaker& make,
-                      std::uint16_t from, std::uint16_t to) noexcept;
+                      std::uint16_t from, std::uint16_t to, std::uintptr_t previous) noexcept;
 
 }  // namespace decima

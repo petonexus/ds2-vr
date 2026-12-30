@@ -124,9 +124,10 @@ std::optional<GunAmmo> ReadGunRounds(std::uintptr_t player, const GunTables& gun
     return ReadTwice(player, guns, types, true);
 }
 
-std::optional<std::uint32_t> LoadGun(Address player, const GunTables& guns, const GunAmmoTables& types, std::uint16_t model) noexcept {
+std::optional<std::uint32_t> LoadGun(Address player, const GunTables& guns, const GunAmmoTables& types,
+                                     std::uint16_t model, Address made, bool reload_trial) noexcept {
     const auto gun = player ? PlayersGun(player, guns) : std::nullopt;
-    if (!gun || gun->id != model || AmmoPointer(gun->weapon) != types.weapon) return {};
+    if (!gun || !made || gun->weapon != made || gun->id != model || AmmoPointer(gun->weapon) != types.weapon) return {};
     const auto behavior = AmmoPointer(gun->weapon + kBehavior), table = behavior ? AmmoPointer(behavior) : 0;
     if (!table || AmmoPointer(behavior + kBehaviorOwner) != gun->weapon || !CountsAsGuns(table, types)) return {};
     const auto mode = AmmoPointer(behavior + kAmmoMode), parameters = mode ? AmmoPointer(mode + kAmmoParameter) : 0;
@@ -135,12 +136,29 @@ std::optional<std::uint32_t> LoadGun(Address player, const GunTables& guns, cons
         !ReadMemory(parameters + kCapacity, capacity) || !capacity || capacity > 1000 || loaded > capacity) return {};
     std::uint32_t stored;
     if (!ReadMemory(behavior + kStoredRounds, stored) || stored > capacity) return {};
-    const auto fill = [&](std::size_t at, std::uint32_t was) {
+    if (reload_trial) {
+        const auto before = ReadGunAmmo(player, guns, types);
+        if (loaded || stored || capacity <= 1 || !before || before->id != model || before->entity != made ||
+            (before->state != 1 && before->state != 2) || before->mode != mode || before->parameters != parameters ||
+            before->loaded || before->reserve || before->capacity != capacity || !before->consumes_rounds || !before->consumes_reserve ||
+            before->magazine_count != 0u || AmmoPointer(made + kBehavior) != behavior) return {};
+    }
+    const auto fill = [&](std::size_t at, std::uint32_t was, std::uint32_t rounds) {
         const auto count = reinterpret_cast<volatile LONG*>(behavior + at);
-        return InterlockedCompareExchange(count, static_cast<LONG>(capacity), static_cast<LONG>(was)) == static_cast<LONG>(was);
+        return InterlockedCompareExchange(count, static_cast<LONG>(rounds), static_cast<LONG>(was)) == static_cast<LONG>(was);
     };
     // The stored count first: the game copies it over the one in use when a weapon comes into the hand.
-    return fill(kStoredRounds, stored) && fill(kAmmoCounts, loaded) ? std::optional(capacity) : std::nullopt;
+    if (!fill(kStoredRounds, stored, capacity) || !fill(kAmmoCounts, loaded, capacity)) return {};
+    if (reload_trial) {
+        // One round for a partial reload, then two for a dry reload and its control shot. Never top up existing stock.
+        const auto stock = ReadGunAmmo(player, guns, types);
+        if (stock && (stock->state == 1 || stock->state == 2) && stock->id == model && stock->entity == gun->weapon &&
+            stock->mode == mode && stock->parameters == parameters &&
+            stock->consumes_rounds && stock->consumes_reserve && stock->loaded == capacity && stock->capacity == capacity &&
+            !stock->reserve && stock->magazine_count == 0u && AmmoPointer(gun->weapon + kBehavior) == behavior)
+            fill(kAmmoCounts + sizeof(std::uint32_t), 0, 3);
+    }
+    return capacity;
 }
 
 }  // namespace decima

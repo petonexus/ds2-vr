@@ -37,10 +37,15 @@ std::atomic<bool> g_enabled = false;
 // "set gun.give 24" on the development host trades a stowed long gun of a save copy for gun 24, and zero trades it back.
 // Always zero in the player's build.
 const std::atomic<double>* g_give = nullptr;
+const std::atomic<double>* g_reload_trial = nullptr;
 decima::GunMaker g_make;
 double g_given = 0;
 std::uint16_t g_made_room = 0;  // the gun that comes back
 std::uint16_t g_empty = 0;      // the gun made, until it is in the hand and loaded
+struct GivenGun {
+    std::uintptr_t player = 0, inventory = 0, weapon = 0;
+    bool reload_trial = false;
+} g_trial_gun;
 void (*g_log)(const char*) = nullptr;
 std::mutex g_lock;
 std::optional<Selection> g_request;
@@ -65,9 +70,13 @@ bool Offered(const decima::Placement& read, std::uint16_t model) {
 
 void Give(void* inventory) {
     const double wanted = g_give ? g_give->load() : 0;
-    if (g_empty) {
+    if (!wanted && !g_given) return;
+    const auto player = reinterpret_cast<std::uintptr_t>(PlayerEntity()), owner = reinterpret_cast<std::uintptr_t>(inventory);
+    if (g_trial_gun.weapon && (player != g_trial_gun.player || owner != g_trial_gun.inventory)) return;
+    const bool stock = wanted && g_reload_trial && g_reload_trial->load() == wanted;
+    if (g_empty && wanted == g_empty && stock == g_trial_gun.reload_trial) {
         static const auto types = decima::ResolveGunAmmoTables();
-        const auto holds = types ? decima::LoadGun(reinterpret_cast<std::uintptr_t>(PlayerEntity()), g_tables, *types, g_empty) : std::nullopt;
+        const auto holds = types ? decima::LoadGun(player, g_tables, *types, g_empty, g_trial_gun.weapon, stock) : std::nullopt;
         if (holds && g_log) g_log(("gun.give: gun " + std::to_string(g_empty) + " is loaded with " + std::to_string(*holds)).c_str());
         if (holds) g_empty = 0;
     }
@@ -75,13 +84,13 @@ void Give(void* inventory) {
     const auto from = static_cast<std::uint16_t>(g_made_room ? g_given : 0);
     const auto to = wanted >= 1 && wanted <= 0xFFFF ? static_cast<std::uint16_t>(wanted) : g_made_room;
     decima::GunTrade trade{decima::GunTrade::NoGun};
-    if (to) trade = decima::TradeLongGun(reinterpret_cast<std::uintptr_t>(PlayerEntity()), g_tables,
-                                         reinterpret_cast<std::uintptr_t>(inventory), g_make, from, to);
+    if (to) trade = decima::TradeLongGun(player, g_tables, owner, g_make, from, to, g_trial_gun.weapon);
     if (trade.result == decima::GunTrade::NotNow) return;  // at the next update
     g_given = wanted;
     if (trade.result != decima::GunTrade::Done || to == g_made_room) g_made_room = 0;
     else if (!g_made_room) g_made_room = trade.was;
-    g_empty = trade.result == decima::GunTrade::Done && wanted > 0 ? to : 0;
+    g_empty = g_made_room && trade.result == decima::GunTrade::Done && wanted > 0 ? to : 0;
+    g_trial_gun = g_empty ? GivenGun{player, owner, trade.made, stock} : GivenGun{};
     constexpr const char* names[]{"", "is carried already", "found no long gun to trade", "is carried now", "was not made by the game"};
     char line[96];
     std::snprintf(line, sizeof line, "gun.give: gun %u %s, in the place of %u", to, names[trade.result], trade.was);
@@ -135,8 +144,10 @@ void StartPccSelection(const live::Host& host, const decima::GunTables& tables) 
     g_log = host.log;
     g_make = {reinterpret_cast<decima::EmptyGunSlot*>(Find(host, decima::kEmptyGunSlot)),
               reinterpret_cast<decima::FillGunSlot*>(Find(host, decima::kFillGunSlot))};
-    g_given = g_made_room = 0;
+    g_given = g_made_room = g_empty = 0;
+    g_trial_gun = {};
     g_give = host.value("gun.give", 0);
+    g_reload_trial = host.value("gun.reload_trial", 0);
     g_populate = reinterpret_cast<decima::PopulatePccRows*>(Find(host, decima::kPopulatePccRows));
     g_queue = reinterpret_cast<decima::QueuePccRow*>(Find(host, decima::kQueuePccRow));
     auto* process = Find(host, decima::kProcessPccRows);

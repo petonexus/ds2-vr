@@ -73,7 +73,7 @@ void LoadsTheGunInTheHand() {
     for (auto* table : {&rifle, &launcher}) table->Put(81 * 8, Address{41}), table->Put(82 * 8, Address{42});
     other.Put(81 * 8, Address{41}), other.Put(82 * 8, Address{43});
     f.types.behaviors[0] = rifle.at();
-    const auto load = [&](std::uint16_t model) { return decima::LoadGun(f.player.at(), f.guns, f.types, model); };
+    const auto load = [&](std::uint16_t model) { return decima::LoadGun(f.player.at(), f.guns, f.types, model, f.weapon.at()); };
     const auto rounds = [&] { std::array<std::uint32_t, 2> two; std::memcpy(two.data(), f.behavior.bytes.data() + 0x624, 8); return two; };
     f.behavior.Put(0, other.at());
     Check(!load(43) && rounds()[0] == 3, "a weapon that counts otherwise is not written to");
@@ -88,6 +88,54 @@ void LoadsTheGunInTheHand() {
     std::uint32_t stored = 0;
     std::memcpy(&stored, f.behavior.bytes.data() + 0x2F8, sizeof stored);
     Check(stored == 18, "and so is the count that the game copies from when the weapon comes into the hand");
+}
+
+void ReserveForANewTrialGun() {
+    Fixture f;
+    Object<83 * 8> rifle;
+    rifle.Put(81 * 8, Address{41});
+    rifle.Put(82 * 8, Address{42});
+    f.types.behaviors[0] = rifle.at();
+    f.behavior.Put(0, rifle.at());
+    f.attack.Put(0x118, std::uint8_t{2});
+    f.weapon.Put(0x2188, std::uint16_t{19});
+    f.behavior.Put(0x590, std::uint32_t{0});
+    const auto empty = [&] {
+        for (auto offset : {0x2F8, 0x624, 0x628}) f.behavior.Put(offset, std::uint32_t{0});
+    };
+    const auto load = [&] { return decima::LoadGun(f.player.at(), f.guns, f.types, 19, f.weapon.at(), true); };
+    empty();
+    Check(!decima::LoadGun(f.player.at(), f.guns, f.types, 19, f.controller.at(), true) && !f.Read()->loaded && !f.Read()->reserve,
+          "a different copy of the same model receives no ammunition");
+    empty();
+    Check(load() && f.Read()->loaded == 18 && f.Read()->reserve == 3, "a newly made reload trial gun has stock for both reloads");
+    empty();
+    Check(decima::LoadGun(f.player.at(), f.guns, f.types, 19, f.weapon.at()) && !f.Read()->reserve, "ordinary trials leave the reserve alone");
+    empty();
+    f.behavior.Put(0x628, std::uint32_t{1});
+    Check(!load() && f.Read()->reserve == 1 && !f.Read()->loaded, "never change a weapon with an existing reserve");
+    empty();
+    f.attack.Put(0x118, std::uint8_t{8});
+    Check(!load() && !f.Read()->reserve && !f.Read()->loaded, "no stock while a reload is running");
+    f.attack.Put(0x118, std::uint8_t{2});
+    empty();
+    f.behavior.Put(0x590, std::uint32_t{1});
+    Check(!load() && !f.Read()->reserve && !f.Read()->loaded, "no stock with loose pieces");
+    f.behavior.Put(0x590, std::uint32_t{0});
+    for (auto offset : {0x2F8, 0x624}) {
+        empty();
+        f.behavior.Put(offset, std::uint32_t{1});
+        Check(!load() && !f.Read()->reserve && f.Read()->loaded == (offset == 0x624 ? 1u : 0u), "leave existing ammunition alone");
+    }
+    for (auto offset : {0x154, 0x155}) {
+        empty();
+        f.parameters.Put(offset, std::uint8_t{1});
+        Check(!load() && !f.Read()->reserve && !f.Read()->loaded, "infinite modes are not test stock");
+        f.parameters.Put(offset, std::uint8_t{0});
+    }
+    empty();
+    f.weapon.Put(0x2188, std::uint16_t{22});
+    Check(!load() && !f.Read()->reserve && !f.Read()->loaded, "a different model cannot receive test ammunition");
 }
 
 void ReadsNativeCountsAndPartSlots() {
@@ -138,6 +186,7 @@ void UnknownOwnerAndBoundsAreRejected() {
 
 int main() {
     LoadsTheGunInTheHand();
+    ReserveForANewTrialGun();
     ReadsNativeCountsAndPartSlots();
     UnknownOwnerAndBoundsAreRejected();
 }
