@@ -234,6 +234,12 @@ Some game graphics options are limited during VR. The mod keeps the installed ve
 BALANCE AND CARGO
 While walking or running, spread your arms without squeezing anything. You can also hold both straps
 at your chest with the Grips. To take the pack off, keep squeezing the Grips as you pull your hands apart.
+To fit the gesture, open Settings → Comfort → Arm reach for balance in VR and choose Measure.
+Look ahead, release both triggers and Grips and spread your arms to the sides as far as feels comfortable.
+Hold for 1 second. A pulse confirms the measurement. The panel shows how far to reach on each side.
+You can bend your elbows as you play. Each side engages at 60% of its reach (at least 36 cm) and
+holds down to 50% (at least 31 cm). Choose Measure to repeat or Default to return to 45 cm per side.
+Cancel keeps your previous measurement.
 To collect crystals, wait for the prompt. Even when standing still, reach down and out to one side with an
 open hand. Keep your other hand close to your body. Pause and repeat the reach to collect again.
 To open the cargo list, start with your right hand open and empty in front of you. Move it behind your

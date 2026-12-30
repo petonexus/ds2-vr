@@ -126,6 +126,11 @@ struct PanelCompare {
     std::optional<std::size_t> alone;  // in PanelView::settings: the strip changes this one, in place of the form
 };
 
+struct PanelArms {
+    std::string hint;
+    bool measuring = false, can_measure = true, can_reset = false;
+};
+
 struct PanelView {
     std::vector<PanelGroup> groups;
     std::vector<PanelSetting> settings;
@@ -141,6 +146,7 @@ struct PanelView {
     PanelCompare compare;
     std::string dev_rates{};  // live readings at the top of the development panel only
     int wheel_tutorial = 0;  // in Guide: -1 when tips are disabled, otherwise the player's progress
+    std::optional<PanelArms> arms;  // above the numbered rows in Comfort (Hands and body in Dev)
 };
 
 struct WristDetailCopy {
@@ -158,7 +164,7 @@ struct PanelPlace {
 };
 
 struct PanelAction {
-    enum class Kind { Less, More, Mark, Close, Recenter, Rehearsal, Compare, Form, Best, Whole, SkipWheel, ReplayWheel } kind;
+    enum class Kind { Less, More, Mark, Close, Recenter, Rehearsal, Compare, Form, Best, Whole, SkipWheel, ReplayWheel, MeasureArms, ResetArms } kind;
     std::size_t index = 0;  // the setting, the item or the form of the picture
     int mark = 0;           // for Mark: 1 ok, 2 not ok, 0 cleared
 };
@@ -237,7 +243,7 @@ public:
     std::uint64_t page_picture() const;  // as above, but moving the laser over identical content keeps this number
 
     // Where a named item was drawn in the last Frame, in pixels: x, y, width, height, the part that can be seen. Names:
-    // "tab.settings", "tab.run", "tab.controls", "tab.guide", "close", "recenter", "group.<i>", "setting.<i>.less", "setting.<i>.more",
+    // "tab.settings", "tab.run", "tab.controls", "tab.guide", "close", "recenter", "arms.measure", "arms.reset", "group.<i>", "setting.<i>.less", "setting.<i>.more",
     // "check.<i>.ok", "check.<i>.not_ok" and "check.<i>" for the entire checklist row. In the group of the forms of the picture:
     // "compare.start" and "compare.form.<i>". In the strip: "compare.previous", "compare.next", "compare.best" and "compare.back", or
     // "setting.<i>.less", "setting.<i>.more" and "compare.back" when it changes a setting.

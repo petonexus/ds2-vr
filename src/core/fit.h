@@ -9,6 +9,7 @@
 #include <string>
 #include <string_view>
 
+#include "core/arm_reach.h"
 #include "core/tip_memory.h"
 #include "core/ui_language.h"
 #include "core/wheel_tutorial.h"
@@ -72,6 +73,8 @@ public:
     // knows it all for good.
     const TipMemory& tips() const { return tips_; }
     bool SetTips(const TipMemory& tips);
+    ArmReach arm_reach() const { return arm_reach_; }
+    void SetArmReach(ArmReach reach) { arm_reach_ = reach.measured() ? reach : ArmReach{}; }
     UiLanguage language() const { return language_; }
     void SetLanguage(UiLanguage language) { language_ = language; }
     PlayerOptions& Player();
@@ -94,6 +97,7 @@ private:
     std::array<float, static_cast<std::size_t>(FitKey::Count)> values_;
     std::optional<float> old_sharpness_;  // of the file, which nothing uses
     TipMemory tips_;
+    ArmReach arm_reach_;
     std::optional<PlayerOptions> player_;
     UiLanguage language_ = UiLanguage::English;
 };

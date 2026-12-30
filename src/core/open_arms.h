@@ -4,7 +4,7 @@
 //   - Held straps end that word. So once begun it goes on for as long as the arms are out: with his spread for five seconds they
 //     were taken and let go five times (session S024, voice 36:51).
 //   - In his four recordings of 23 December 2026, 76 minutes, both hands were never farther out than 35 cm at once. One alone
-//     reached 62 cm. So 45 cm on both sides is no other move of his.
+//     reached 62 cm. The default is 45 cm on both sides. A measured player has a limit for each side.
 //   - Wide hands on their way up to a jump can take longer than kSettleMs to pass, but keep rising.
 #pragma once
 
@@ -15,20 +15,21 @@
 #include <cstdint>
 #include <optional>
 
+#include "core/arm_reach.h"
+#include "core/cargo_list.h"
 #include "core/hand_signs.h"
 
 namespace core {
 
 class OpenArms {
 public:
-    static constexpr float kOut = .45f, kStaysOut = .38f;  // metres from the eyes to each side
     static constexpr float kRise = .12f;  // one metre a second over the settling time
     static constexpr float kLow = -.50f, kHigh = .10f, kAhead = .35f, kTilt = .35f, kMore = .08f;  // the last: forgiven once they are out
     static constexpr std::uint64_t kSettleMs = 120, kLostMs = 300, kSteadyMs = 600;
 
     // A warning can arrive just before the arms come up. A step has no such grace period.
     bool Follow(std::uint64_t now, const std::optional<Pose>& head, const std::optional<FloorAxes>& axes, const SignHands& hands, bool falls,
-                bool moving, bool allowed) {
+                bool moving, bool allowed, ArmReach reach = {}) {
         if (!allowed || now < last_) *this = {};
         last_ = now;
         if (!allowed) return false;
@@ -38,7 +39,7 @@ public:
             since_.reset();
             return false;
         }
-        if (Spread(head, axes, hands, warned)) {
+        if (Spread(head, axes, hands, warned, reach)) {
             const float up = std::min(hands[0].grip->position.y, hands[1].grip->position.y) - head->position.y;
             if (!since_ || (!holding_ && !warned && up > began_at_ + kRise)) {
                 since_ = now;
@@ -55,17 +56,21 @@ public:
 
 private:
     static bool Seen(const SignHands& hands) { return hands[0].grip && hands[1].grip; }
-    bool Spread(const std::optional<Pose>& head, const std::optional<FloorAxes>& axes, const SignHands& hands, bool warned) const {
+    bool Spread(const std::optional<Pose>& head, const std::optional<FloorAxes>& axes, const SignHands& hands, bool warned,
+                ArmReach reach) const {
         if (!head || !axes || !Seen(hands)) return false;
         // Pulling the backpack off can finish just as wide, but with both grips closed.
         if (!warned && !std::ranges::all_of(hands, [](const SignHand& h) { return h.curl.grip <= .4f && h.curl.index <= .4f; })) return false;
         const float more = holding_ ? kMore : 0;
         const std::array at{PlaceOf(*head, *axes, hands[0].grip->position, 0), PlaceOf(*head, *axes, hands[1].grip->position, 1)};
-        return std::abs(at[0].up - at[1].up) <= kTilt + more && std::ranges::all_of(at, [&](const FromEyes& hand) {
-            // A hand reaching behind the hip for the cargo list must come clear of the brace.
-            const float out = holding_ && hand.ahead >= -.14f ? kStaysOut : kOut;
+        const auto wide = [&](std::size_t side) {
+            const auto& hand = at[side];
+            // Even the smallest reach must release the right hand for the short stroke behind the hip.
+            if (side == 1 && hand.ahead < -.14f && hand.up <= -.33f && hand.out <= CargoListHand::kSide) return false;
+            const float out = reach.OutCm(side, holding_ && hand.ahead >= -.14f) / 100.f;
             return hand.out >= out && hand.up >= kLow - more && hand.up <= kHigh + more && std::abs(hand.ahead) <= kAhead + more;
-        });
+        };
+        return std::abs(at[0].up - at[1].up) <= kTilt + more && wide(0) && wide(1);
     }
 
     std::optional<std::uint64_t> fell_, since_;

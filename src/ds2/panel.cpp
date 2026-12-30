@@ -201,6 +201,7 @@ void Panel::Say(const std::string& line) const {
 // What the layout is shown: the fit, the list and the controls as they are now.
 void Panel::Refresh() {
     view_ = {};
+    ArmRow();
     view_.can_recenter = true;
     rows_.clear();
     const auto language = fit_.language();
@@ -359,6 +360,7 @@ void Panel::Lay(render::PanelTab tab) {
     for (std::size_t group = 0; group < view_.groups.size(); ++group) {
         auto view = view_;
         view.groups.clear();
+        if (group != 1) view.arms.reset();
         std::erase_if(view.settings, [group](const render::PanelSetting& setting) { return setting.group != group; });
         for (const char* value : {"0123456789", "-., cm%°/s"}) {
             for (auto& setting : view.settings) setting.value = value;
@@ -374,6 +376,7 @@ void Panel::Open(const core::EyePair& eyes) {
     height_ = LastHeight(QpcSeconds());
     recenter_.reset();
     recentered_.reset();
+    arms_ = {};
     comparing_ = false;
     alone_.reset();
     Refresh();
@@ -401,7 +404,14 @@ void Panel::Stand(const core::EyePair& eyes) {  // a fresh plane for the whole p
 void Panel::Act(const render::PanelAction& action) {
     using Kind = render::PanelAction::Kind;
     tick_ = core::StrongerTick(tick_, kLand);
+    if (arms_.active() && action.kind != Kind::MeasureArms) {
+        arms_ = {};
+        ArmRow();
+    }
     switch (action.kind) {
+    case Kind::MeasureArms: case Kind::ResetArms:
+        ArmAction(action.kind);
+        break;
     case Kind::Close:
         open_ = false;
         break;
@@ -476,19 +486,6 @@ void Panel::Act(const render::PanelAction& action) {
     }
 }
 
-std::optional<core::RecenterRequest> Panel::PendingRecenter() const {
-    const std::lock_guard lock(lock_);
-    return open_ ? recenter_ : std::nullopt;
-}
-
-void Panel::RecenterResult(core::RecenterResult result) {
-    const std::lock_guard lock(lock_);
-    if (!open_ || !recenter_ || recenter_->id != result.id) return;
-    recenter_.reset();
-    recentered_ = result.applied;
-    Refresh();
-}
-
 bool Panel::Follow(xr::ControllerFrame& controllers, const std::optional<core::EyePair>& eyes, std::string_view seen,
                    std::uint64_t now, bool world, bool touched, bool scene) {
     const std::lock_guard lock(lock_);
@@ -533,6 +530,7 @@ bool Panel::Follow(xr::ControllerFrame& controllers, const std::optional<core::E
         pointer_ = input.pointer;
         ui_.SetLanguage(fit_.language());
         for (const auto& action : ui_.Frame(input, view_)) Act(action);
+        if (arms_.active()) ReadArms(controllers, eyes, now);
         const auto hovered = ui_.hovered();
         if (!hovered.empty() && hovered != hovered_) tick_ = core::StrongerTick(tick_, kHover);
         hovered_ = hovered;
@@ -604,6 +602,7 @@ std::string Panel::Report() const {
         .Raw("rehearsal", has_rehearsals && rehearsal_ ? selection.Text() : "null")
         .Add("hovered", open_ ? ui_.hovered() : std::string()).Raw("pointer", at).Add("frames", drawn_.load())
         .Add("height_control", core::RangeOf(height.Key()).key).Add("recenter_note", open_ ? view_.recenter_note : std::string())
+        .Add("arms_note", open_ && view_.arms ? view_.arms->hint : std::string())
         .Raw("standing_cm", height.standing_cm ? std::to_string(*height.standing_cm) : "null")
         .Add("language", core::LanguageCode(fit_.language()))
         .Raw("fit", FitText(fit_)).Raw("list", list_ ? list.Text() : "null").Text();

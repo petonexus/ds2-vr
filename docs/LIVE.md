@@ -130,7 +130,7 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | Blow with a crate | Swing the crate quickly at an enemy in front of you. The crate leaves your hand on impact | Nothing |
 | Guard | Hold both fists close together in front of your mouth or face | Nothing |
 | Dodge | While guarding, move your head quickly to either side | Nothing |
-| Losing your balance | Walking or running, spread both arms with hands open or grip both straps at your chest. If the load pulls, that hand vibrates harder. Grab the opposite strap | Nothing |
+| Losing your balance | Walk or run with arms spread and hands open, or grip both straps. If one hand vibrates harder, grab the opposite strap. Adjust in Arm reach for balance | Nothing |
 | Break free | If something grabs you, shake your hands back and forth or press B repeatedly | Nothing |
 | Right B | Cancel. To punch with B, enable Punch on B too | B |
 | Cargo | Situation | Nothing |

@@ -43,6 +43,50 @@ void GiveWay() {
     Check(p.triggers == std::pair{0, 0}, "a fresh weapon reply must never receive the brace");
 }
 
+void BentElbows() {
+    Rig p;
+    p.c.input.left.stick_y = 1;
+    const auto put = [&](float left, float right) {
+        p.Put(0, left, -.28f, .18f);
+        p.Put(1, right, -.24f, .21f);
+    };
+    const core::ArmReach reach{{70, 55}};
+    put(.43f, .37f);
+    p.Run(300);
+    Check(!p.feed.arms_open(), "untouched profiles keep 45 cm on each side");
+    p.feed.SetArmReach(reach);
+    put(.41f, .58f);
+    p.Run(240);
+    Check(!p.feed.arms_open(), "one long reach cannot make up for the other");
+    put(.53f, .35f);
+    p.Run(240);
+    Check(!p.feed.arms_open(), "the shorter arm must also clear the margin of ordinary play");
+    put(.43f, .37f);
+    for (int i = 0; i != 20; ++i) {
+        p.feed.SetArmReach(reach);  // as the VR session does on every frame
+        p.Frame1();
+        if (i < 11) Check(!p.feed.arms_open(), "settle as before");
+    }
+    Check(p.feed.arms_open() && p.triggers == std::pair{255, 255}, "a comfortable spread holds both straps");
+    put(.36f, .32f);
+    p.Run(350);
+    Check(p.feed.arms_open(), "both elbows can bend further after activation");
+    put(.34f, .37f);
+    p.Frame1();
+    Check(!p.feed.arms_open() && p.triggers == std::pair{0, 0}, "one arm coming in lets go");
+    put(.46f, .41f);
+    p.Run(200);
+    Check(p.feed.arms_open(), "can brace again");
+    p.Put(1, .39f, -.44f, -.17f);
+    p.Run(300);
+    Check(!p.feed.arms_open() && p.triggers == std::pair{0, 0}, "the shorter arm can still reach behind for the cargo list");
+    put(.44f, .38f);
+    p.Run(200);
+    p.feed.SetArmReach({});
+    p.Run(250);
+    Check(!p.feed.arms_open(), "reset does not inherit the previous hold margin");
+}
+
 void CargoOffered() {
     for (const bool spread : {false, true}) {
         Rig p;
@@ -146,6 +190,7 @@ void StationaryReach() {
 }  // namespace
 
 int main() {
+    BentElbows();
     WidePull();
     GiveWay();
     CargoOffered();

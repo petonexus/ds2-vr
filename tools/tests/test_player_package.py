@@ -77,9 +77,11 @@ class PlayerPackage(unittest.TestCase):
         files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
         for name, note, title, terms in (
             ("README.txt", "Local test build", "BALANCE AND CARGO",
-             ("without squeezing", "both straps", "crystals", "standing still", "cargo list", "right Grip")),
+             ("without squeezing", "both straps", "crystals", "standing still", "cargo list", "right Grip",
+              "Settings → Comfort → Arm reach for balance", "Measure", "Default", "60%", "50%", "45 cm")),
             ("LEIA-ME.txt", "Versão de teste local", "EQUILÍBRIO E CARGA",
-             ("sem apertar", "duas alças", "cristais", "parado", "lista de carga", "Grip direito")),
+             ("sem apertar", "duas alças", "cristais", "parado", "lista de carga", "Grip direito",
+              "Ajustes → Conforto → Braços e equilíbrio", "Medir", "Padrão", "60%", "50%", "45 cm")),
         ):
             guide = files[name].decode("utf-8-sig").replace("\r\n", "\n")
             self.assertIn(note, guide.split("\n\n", 2)[1])

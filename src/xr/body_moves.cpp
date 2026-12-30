@@ -124,7 +124,7 @@ void BodyFeed::Move(Step& s) {
     const bool balance = backpack_ && empty && !fights && !breath && !s.guarding && !m.pack.taking() && !shakes &&
                          !m.hop.InAir(s.located) && !arm_jump_.InAir(s.located) && !by_cargo &&
                          (hands[0].free || at_straps_[0]) && (hands[1].free || at_straps_[1]);
-    const bool spread = m.open_arms.Follow(s.located, head, axes, hands, correction_ || s.previous_warning || lean_.side(), moving, balance);
+    const bool spread = m.open_arms.Follow(s.located, head, axes, hands, correction_ || s.previous_warning || lean_.side(), moving, balance, arm_reach_);
     m.keeps_run = false;
     if (balance) {
         const auto grips = [&](std::size_t i) {

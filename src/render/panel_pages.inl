@@ -194,6 +194,22 @@ void Settings(const PanelView& view) {
     ImDrawList* list = ImGui::GetWindowDrawList();
     const float width = ImGui::GetContentRegionAvail().x;
     std::size_t focused = 0;
+    if (view.arms && (view.groups.empty() || group == 1)) {
+        const auto& arms = *view.arms;
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        constexpr float wide = 184;
+        const float x = at.x + width - kInset - 2 * wide - kButtonGap, top = at.y + (kSettingRow - kButtonHeight) / 2;
+        RowWords(list, at, x - at.x - kInset - 24, T("Arm reach for balance", "Braços e equilíbrio"), arms.hint);
+        if (Button("arms.measure", {x, top}, {wide, kButtonHeight}, Glyph::Text,
+                   arms.measuring ? T("Cancel", "Cancelar") : T("Measure", "Medir"), false, arms.can_measure))
+            actions.push_back({PanelAction::Kind::MeasureArms});
+        if (Button("arms.reset", {x + wide + kButtonGap, top}, {wide, kButtonHeight}, Glyph::Text,
+                   T("Default", "Padrão"), false, arms.can_reset))
+            actions.push_back({PanelAction::Kind::ResetArms});
+        Rule(list, at, width, at.y + kSettingRow, kCyanFaint);
+        ImGui::SetCursorScreenPos(at);
+        ImGui::Dummy(ImVec2(width, kSettingRow));
+    }
     for (std::size_t i = 0; i < view.settings.size(); ++i) {
         const PanelSetting& setting = view.settings[i];
         if (!view.groups.empty() && setting.group != group) continue;

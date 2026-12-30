@@ -173,6 +173,14 @@ class Kept(unittest.TestCase):
         self.assertNotIn("player_scale_min", self.file())
         self.assertNotIn("player_scale_min", json.loads(fit.text(fit.values({}), False, {})))
 
+    def test_vr_arm_measurement_survives_desktop_edits_as_a_pair(self):
+        for pair in ([60, 78], [40, 105], [0, 72], [60], [True, 70], [75.5, 75], [50, 106], "other"):
+            with self.subTest(pair=pair):
+                kept = {"version": 4, "arm_reach_cm": pair}
+                (self.lab / "fit.json").write_text(json.dumps(kept), encoding="utf-8")
+                self.assertTrue(self.launcher.set_fit("turn_degrees", 60)["ok"])
+                self.assertEqual(self.file().get("arm_reach_cm"), pair if pair in ([60, 78], [40, 105]) else None)
+
     def test_each_kind_of_frames_keeps_a_render_scale_of_its_own(self):
         (self.lab / "fit.json").write_text('{"version": 4, "render_scale_percent": 60, "own_render_scale_percent": 75}', encoding="utf-8")
         self.assertEqual((self.shown()["render_scale_percent"], self.shown()["own_render_scale_percent"]), (60, 75))

@@ -127,6 +127,10 @@ public:
     float turned() const { return stance_.degrees(); }
     // How far below where the session began the head goes to crouch the player, in metres, from the player's fit.
     void SetCrouchDepth(float metres) { head_down_.SetDepth(metres); }
+    void SetArmReach(core::ArmReach reach) {
+        if (arm_reach_ != reach) moves_.open_arms = {};
+        arm_reach_ = reach;
+    }
     void SetImmersiveGrenades(bool on) {
         if (immersive_grenades_ != on) grenade_grip_.Reset();
         immersive_grenades_ = on;
@@ -584,6 +588,7 @@ private:
     bool board_ = false;  // the last accepted report says the board
     core::RunCarry run_carry_;
     BodyMoves moves_;
+    core::ArmReach arm_reach_;
     core::Deeds deeds_;                   // for the tutorial
     std::optional<std::uint64_t> b_at_;   // when his own B was last down, for the reload that it asks for
     std::array<bool, 2> carried_{};       // the hands that had a box in the last frame, and so in the one in which they let it go

@@ -18,6 +18,7 @@ void Calibration(player::Files files) {
     fit.Set(core::FitKey::OwnRenderScale, 90);
     fit.Set(core::FitKey::RenderScale, 85);
     fit.Set(core::FitKey::SmoothTurn, 105);
+    fit.SetArmReach({{68, 75}});
     Save(profile, fit.Json());
     const auto initial = Read(profile);
     const player::Card card{"NVIDIA GeForce test fixture", 16000, true, false};
@@ -92,6 +93,8 @@ void Calibration(player::Files files) {
     const auto applied = Ask(app, reply("apply", offer(app)));
     Require(Field(applied, "own_scale").number == 100 && Field(applied, "other_scale").number == 85 &&
             Field(applied, "picture").number == 2 && offer(reopened).empty(), "only the suggested native scale changes");
+    const auto saved = core::Fit::FromJson(Read(profile));
+    Require(saved && saved->arm_reach() == fit.arm_reach(), "desktop picture calibration preserves the reach measured in VR");
     Save(profile, initial);
     Save(result, completed(arm(), 80, true));
     Ask(app, reply("apply", offer(app)));

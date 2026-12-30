@@ -235,6 +235,12 @@ Algumas opções gráficas do jogo ficam limitadas durante o VR. O mod deixa o D
 EQUILÍBRIO E CARGA
 Ao andar ou correr, abra os braços sem apertar nada. Também vale segurar as duas alças com os Grips
 junto ao peito. Se quiser tirar a mochila, segure as alças e afaste as mãos mantendo os Grips apertados.
+Para adaptar o gesto, abra Ajustes → Conforto → Braços e equilíbrio no visor e escolha Medir.
+Olhe à frente, solte os gatilhos e os Grips e abra os braços para os lados até onde for confortável.
+Mantenha a posição por 1 segundo. Uma vibração confirma a medida. O painel mostra a distância para
+ativar o apoio de cada lado. Ao jogar, você pode dobrar os cotovelos. O apoio começa em 60% do alcance
+de cada lado (mínimo de 36 cm) e se mantém até 50% (mínimo de 31 cm). Escolha Medir para repetir
+ou Padrão para voltar a 45 cm por lado. Cancelar mantém a medida anterior.
 Para coletar cristais, espere aparecer a opção. Mesmo parado, estenda uma mão aberta para baixo e para
 o lado. Mantenha a outra junto ao corpo. Faça uma pausa e repita o gesto para coletar de novo.
 Para abrir a lista de carga, comece com a mão direita vazia e aberta à frente. Leve-a para trás da cintura

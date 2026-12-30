@@ -141,6 +141,9 @@ def text(found, portuguese, kept):
         out[OLD] = old
     if isinstance(learned, dict):
         out[LEARNED] = learned
+    reach = kept.get("arm_reach_cm")
+    if isinstance(reach, list) and len(reach) == 2 and all(is_number(cm) and 40 <= cm <= 105 and int(cm) == cm for cm in reach):
+        out["arm_reach_cm"] = [int(cm) for cm in reach]
     if portuguese:
         out[LANGUAGE] = 1
     return json.dumps(out, indent=2) + "\n"

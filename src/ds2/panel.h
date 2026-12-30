@@ -19,6 +19,7 @@
 #include "core/ideas.h"
 #include "core/eyes.h"
 #include "core/fit.h"
+#include "core/measure_arms.h"
 #include "core/pair_pace.h"
 #include "core/panel_place.h"
 #include "core/rumble.h"
@@ -151,6 +152,9 @@ private:
     void Changed(core::FitKey key);
     void ChangeWheelTutorial(int stage);  // the caller holds lock_
     void SetLanguage(core::UiLanguage language);
+    void ArmRow();
+    void ArmAction(render::PanelAction::Kind action);
+    void ReadArms(const xr::ControllerFrame& controllers, const std::optional<core::EyePair>& eyes, std::uint64_t now);
     void SaveFit();
     void SaveList();
     void Say(const std::string& line) const;
@@ -168,6 +172,7 @@ private:
     render::PanelUi ui_;
     render::PanelView view_;
     core::Fit fit_;
+    core::MeasureArms arms_;
     HeightReference height_{};
     std::optional<core::RecenterRequest> recenter_;
     std::uint64_t recenter_id_ = 0;

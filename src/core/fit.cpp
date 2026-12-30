@@ -173,6 +173,8 @@ std::string Fit::Json() const {
         if (Get(FitKey::RenderScale) < 80 || Get(FitKey::OwnRenderScale) < 80)
             out += ",\n  \"player_scale_min\": 50";
     }
+    if (arm_reach_.measured())
+        out += ",\n  \"arm_reach_cm\": [" + std::to_string(arm_reach_.cm[0]) + ", " + std::to_string(arm_reach_.cm[1]) + "]";
     if (tips_.Tried()) out += ",\n  \"tips_learned\": " + tips_.Json();
     if (language_ == UiLanguage::Portuguese) out += ",\n  \"ui_language\": 1";
     return out + "\n}\n";
@@ -183,6 +185,12 @@ std::optional<Fit> Fit::FromJson(std::string_view json) {
     const auto root = ReadJson(json, error);
     if (!root || !root->IsObject()) return std::nullopt;
     Fit fit;
+    if (const auto* reach = root->Find("arm_reach_cm"); reach && reach->IsArray() && reach->items.size() == 2 &&
+        std::ranges::all_of(reach->items, [](const JsonValue& v) {
+            return v.IsNumber() && v.number >= ArmReach::kMin && v.number <= ArmReach::kMax && std::trunc(v.number) == v.number;
+        })) {
+        fit.SetArmReach({{static_cast<int>(reach->items[0].number), static_cast<int>(reach->items[1].number)}});
+    }
     // Only new profiles with an explicit low scale opt into the wider range.
     // Initialise Player defaults before reading their separate manual scales.
     if (const auto* minimum = root->Find("player_scale_min"); minimum && minimum->IsNumber() &&

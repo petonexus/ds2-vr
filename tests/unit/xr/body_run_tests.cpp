@@ -623,9 +623,11 @@ void Lost() {
 constexpr auto kPack = R"(, "hands": ["free", "free"], "bare": true, "backpack": true)";
 
 void BraceInStride() {
+    for (const auto reach : {core::ArmReach{}, core::ArmReach{{60, 70}}})
     for (const unsigned ms : {8u, 11u, 33u}) for (const bool run : {false, true}) for (const float up : {-.28f, -.39f, -.24f}) {
         const bool spread = up == -.28f;
         Rig r(kPack);
+        r.body.SetArmReach(reach);
         r.ms = ms;
         r.Walk(1);
         r.swings = run;
@@ -633,9 +635,9 @@ void BraceInStride() {
         Check(r.running == run && !r.body.arms_open() && Triggers(r.game) == std::pair{0, 0}, "ordinary strides need no brace");
         r.Clear();
         r.body.TakeTicks();
-        r.place = [spread, up](std::size_t side) {
+        r.place = [spread, up, reach](std::size_t side) {
             const float sign = side ? 1.f : -1.f;
-            return spread ? core::Vec3{sign * .56f, up, -.05f} : core::Vec3{sign * .16f, up, -.03f};
+            return spread ? core::Vec3{sign * (reach.measured() ? .43f : .56f), up, -.05f} : core::Vec3{sign * .16f, up, -.03f};
         };
         if (!spread) {
             r.hands.input.left.squeeze = 1;

@@ -556,6 +556,7 @@ bool VrSession::Frame(std::string& error) {
         }
         out.body->SetTurn(static_cast<int>(fit.Get(core::FitKey::TurnDegrees)), fit.Get(core::FitKey::SmoothTurn));
         out.body->SetPictureAge(out.own ? out.own->lead() : 0);
+        out.body->SetArmReach(fit.arm_reach());
         out.body->SetCrouchDepth(fit.Get(core::FitKey::CrouchDepth) / 100), out.body->SetSoonerHands(fit.On(core::FitKey::SoonerHands));
         out.body->SetImmersiveGrenades(fit.On(core::FitKey::ImmersiveGrenades)), out.body->SetClimbWithBoth(fit.On(core::FitKey::ClimbWithBoth));
         out.body->SetManualReload(!fit.On(core::FitKey::AutoReload)), out.body->SetImmersiveClimbing(fit.On(core::FitKey::ImmersiveClimbing));
