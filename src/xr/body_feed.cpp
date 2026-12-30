@@ -294,7 +294,11 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
     const auto bound = [&](Hand side) {
         const auto& hand = s.controllers.input[side];
         const auto source = static_cast<std::size_t>(s.controllers.StickHand(side));
-        return hand.HasInput() && !hand.stick_inactive && s.grips.grips[source] && std::isfinite(hand.stick_x) && std::isfinite(hand.stick_y);
+        // Losing the other stick's pose must not turn a visor tap into a dismount.
+        // The left ear still requires a tracked left hand and live actions.
+        const bool visor = side == Hand::Left && ride_visor() != RideVisor::Hidden;
+        return hand.HasInput() && !hand.stick_inactive && (s.grips.grips[source] || visor) &&
+               std::isfinite(hand.stick_x) && std::isfinite(hand.stick_y);
     };
     if (!bound(Hand::Left)) ear_grips[0].reset();
     const auto& grip = s.controllers.input.left;

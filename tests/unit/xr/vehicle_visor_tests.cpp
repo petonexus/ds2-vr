@@ -102,6 +102,17 @@ void Interruptions() {
         edge.Step(coffin, up);  // the tap came in the same sample as the end of the visor
         edge.Step(coffin, up);
     }
+    Player swapped(coffin);
+    swapped.hands.sticks_swapped = true;
+    Raise(swapped, coffin);
+    swapped.hands.pose.right.grip.tracked = false;
+    swapped.Send(coffin);
+    Check(swapped.feed.ride_visor() == Full, "losing the other stick's pose keeps the left visor open");
+    swapped.hands.input.left.primary = true;
+    swapped.Step(coffin, up);
+    swapped.hands.pose.left.grip.tracked = false;
+    swapped.Step(coffin, up);
+    Check(swapped.feed.ride_visor() == Hidden, "the visor still needs the physical left hand");
     Player repeated(truck);
     repeated.feed.SetRideVisor(true, true, true);
     Raise(repeated, truck);

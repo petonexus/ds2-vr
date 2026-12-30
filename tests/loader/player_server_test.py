@@ -449,7 +449,7 @@ def exercise(server):
         assert state["control_profile"] == profile and state["control_map"] == active and state["control_other"] == inactive
         assert state["menu_button"] == 0 and action("state")["control_map"] == active
         return state
-    save_controls(1, index, quest)
+    assert "R Grip" in visor(save_controls(1, index, quest))["hint"]
     save_controls(0, quest, index)
     previous = action("save", frames=0, revision=action("state")["revision"], **fields)
     assert previous["control_map"] == quest and previous["control_other"] == index

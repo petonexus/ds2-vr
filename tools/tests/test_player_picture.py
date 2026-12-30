@@ -298,6 +298,7 @@ class Picture(unittest.TestCase):
           assert.match(text(),/press Right A/);
           assert.match(text(),/press Right B/);
           assert.match(text(),/Right Grip and tap Left B/);
+          assert.match(text(),/tap Left A when marking/);
           assert.match(text(),/left ear and move the right stick/);
           change('bind-4',4);
           assert.match(text(),/press Right A/);
@@ -306,7 +307,10 @@ class Picture(unittest.TestCase):
           assert.match(text(),/feche com A direito/);
           assert.match(text(),/confirme com B direito/);
           assert.match(text(),/Grip direito e toque em B esquerdo/);
+          assert.match(text(),/toque em A esquerdo quando puder marcar/);
           assert.match(text(),/orelha esquerda e mova o analógico direito/);
+          setControllerChoices({...saved,control_profile:0,control_map:swapControl(originalControls(),5,4)});
+          assert.match(text(),/toque em B direito quando puder marcar/);
         """.replace('WORDS', json.dumps(words)))
 
     def test_ultra_restores_only_on_request_and_graphics_do_not_reset_vr(self):

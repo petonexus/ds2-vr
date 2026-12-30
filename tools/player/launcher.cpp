@@ -35,8 +35,10 @@ std::string Fields(const core::Fit& fit) {
     for (const auto key : kFields) {
         const auto& range = core::RangeOf(key);
         const auto words = ds2::FitWords(key, fit.language());
+        std::string label(words.label), hint(words.hint);
+        ds2::SettingControls(fit, key, label, hint);
         if (out.size() > 1) out += ",";
-        out += core::Json().Add("key", range.key).Add("label", words.label).Add("hint", words.hint)
+        out += core::Json().Add("key", range.key).Add("label", label).Add("hint", hint)
             .Add("min", range.least).Add("max", range.most).Add("step", range.step).Add("unit", range.unit)
             .Add("value", fit.Get(key)).Add("toggle", core::IsChoice(key)).Text();
     }

@@ -386,9 +386,9 @@ function bindGuide(profile,map) {
   // so a swap cannot replace text that came from another control.
   if (!profile && map.every((v,i)=>v===i)) return;
   const sources=controlSources(profile);
-  const tokens=pt?{'gatilho direito':8,'B':4,'Menu':0,'analógico direito':12,'Grip direito':10,'Y':6,
+  const tokens=pt?{'gatilho direito':8,'B':4,'Menu':0,'analógico direito':12,'Grip direito':10,'Y':6,'X':5,
     'Grip esquerdo':9,'analógico esquerdo':11,'A no controle direito':3}:
-    {'right trigger':8,'B':4,'Menu':0,'right stick':12,'right Grip':10,'Y':6,
+    {'right trigger':8,'B':4,'Menu':0,'right stick':12,'right Grip':10,'Y':6,'X':5,
       'left Grip':9,'left stick':11,'A on the right controller':3};
   const labels=new RegExp('\\b('+Object.keys(tokens).join('|')+')\\b','g');
   for (const p of document.querySelectorAll('#guide .first-steps p[data-pt],#guide .menu-tip p[data-pt],#guide .guide-tips p[data-pt]')) {
@@ -406,7 +406,7 @@ function bindGuide(profile,map) {
     } else {
       p.textContent=text.replace(labels,token=>{
         const i=tokens[token];
-        if (i===map[i] && !(profile && [0,4,6].includes(i))) return token;
+        if (i===map[i] && !(profile && [0,4,5,6].includes(i))) return token;
         const source=map[i];
         if (source===0 && profile && !touchFallback(profile)) return t('the left trackpad','o trackpad esquerdo');
         if (source===13) return t('the right trackpad','o trackpad direito');
