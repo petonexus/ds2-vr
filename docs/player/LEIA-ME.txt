@@ -292,10 +292,12 @@ O Player distingue a primeira entrada de um retorno e avisa se o estéreo voltar
 Isso funciona com a gravação detalhada desligada. Confira o texto antes de usar Copiar diagnóstico para IA.
 O botão copia uma mensagem curta para a área de transferência. Você decide se quer colar em um chat.
 
-Se o PICO Quality continuar ativo, o mod verifica a resolução de saída e a disponibilidade do DLSS.
-Com a resolução dinâmica e a geração de quadros do jogo desligadas, o mod pode desenhar os dois olhos
-com escala de até 60% e usar DLSS por olho. O limite temporário mantém a imagem dentro do espaço que
-o PICO reservou. Ao sair do estéreo, o mod restaura o PICO. A escala de VR salva continua a mesma.
+Na GeForce com DLSS, mantenha a escala de VR desejada no Player, por exemplo 80%.
+Se o PICO Quality continuar ativo com a resolução dinâmica e a geração de quadros do jogo desligadas,
+o Player desliga o upscaling do PICO quando o jogo aplica a resolução de VR. O PICO pode continuar
+aparecendo como antisserrilhamento. Assim que o jogo renderiza em resolução nativa, o mod usa a
+escala escolhida para o DLSS. Se o jogo mantiver as texturas reduzidas do PICO e os tamanhos forem
+confirmados, o mod ainda pode desenhar os dois olhos a até 60%. Esse limite temporário preserva a escala salva.
 Se o Player avisar sobre o PICO, teste o antisserrilhamento nativo (100%) no jogo sem o mod e reabra em VR.
 Mantenha a escala de VR do Player como está.
 
@@ -344,7 +346,7 @@ ATUALIZAÇÃO
 Este Player reconhece a Alpha 2 (dbcf53d), a 2.1 (cc4c1e4), a 2.2 (28da782), a 2.3 (ee74ae8),
 a prévia da Alpha 2 (35e6e73), a candidata da Alpha 2.4 (e9c15dd) e a Alpha 2.4 (4ba4ac5).
 O Player também reconhece a candidata local da Alpha 3 (d513745), o teste de estéreo (4d1b8f7)
-e a versão com diagnóstico de PICO (67583c4).
+e as versões com diagnóstico (67583c4) e recuperação do PICO (1cfdf72).
 Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
 Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.
 O novo Player confere o tamanho e o SHA-256 de novo antes de remover a DLL, mesmo em instalações manuais.

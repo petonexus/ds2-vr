@@ -70,6 +70,7 @@ public:
     }
 
     Route route() const noexcept { return route_; }
+    bool ProtectedGeForce() const noexcept { return route_ == Route::Player && protected_ && adapter_ && !Failure(); }
     bool Matches(std::uint64_t adapter) const noexcept { return route_ == Route::Radeon && adapter_ == adapter && !Failure(); }
     bool CheckPresent(std::uint64_t adapter) noexcept {
         if (route_ != Route::Radeon) return true;

@@ -340,6 +340,39 @@ void ExternalOptions(std::byte* game) {
     }
 }
 
+void NativePicoAtApply(std::byte* game, std::vector<std::byte>& app, std::byte& dlss) {
+    constexpr auto active = 0x808, queued = 0x910, pending = 0xA5A;
+    const auto original = app;
+    std::memcpy(app.data() + queued, app.data() + active, queued - active);
+    const auto idle = app;
+    Check(!PrepareNativePico(game, app.data()) && app == idle, "no unsolicited display changes");
+    app[pending] = std::byte{1};
+    const auto pico = app;
+    Check(!PrepareNativePico(nullptr, app.data()) && !PrepareNativePico(game, app.data() + 8) && app == pico,
+          "only the game's current app may apply the queued settings");
+    dlss = std::byte{};
+    Check(!PrepareNativePico(game, app.data()) && app == pico, "a missing DLSS backend keeps the normal request");
+    dlss = std::byte{1};
+    for (const int field : {0x8C, 0xC4, 0xC8, 0x50, 0x100}) {
+        Put(app.data(), queued + field, 2);
+        const auto other = app;
+        Check(!PrepareNativePico(game, app.data()) && app == other, "leave unrelated or conflicting graphics requests alone");
+        std::memcpy(app.data(), pico.data(), pico.size());
+    }
+    auto expected = app;
+    Put(expected.data(), queued + 0xC4, 0);
+    Check(PrepareNativePico(game, app.data()) && app == expected && CanReplacePico(game),
+          "leave the old PICO profile intact so the game sees the change and reallocates its targets");
+    Check(!PrepareNativePico(game, app.data()) && app == expected, "native input needs no further edit");
+    std::memcpy(app.data() + active, app.data() + queued, queued - active);
+    app[pending] = std::byte{};
+    const auto native = app;
+    auto eyes = SwapOptions(game, kDlss, Options{3, 0});
+    Check(eyes && Asked(game) && RestoreOptions(game, eyes) && app == native,
+          "normal stereo can take and return the native profile after the game applies it");
+    std::memcpy(app.data(), original.data(), original.size());
+}
+
 void OptionsComeBack() {
     auto* game = static_cast<std::byte*>(VirtualAlloc(nullptr, 0xA200000, MEM_RESERVE, PAGE_NOACCESS));
     Check(game && VirtualAlloc(game + 0xA1BB000, 0x1000, MEM_COMMIT, PAGE_READWRITE), "a stand-in for the executable");
@@ -370,6 +403,7 @@ void OptionsComeBack() {
     Put(app.data(), 0x808 + 0x50, 0);
     const auto pico = app;
     Check(CanReplacePico(game) && !CanReplacePico(nullptr), "the game confirms PICO and a DLSS card");
+    NativePicoAtApply(game, app, card[0x0A]);
     auto eyes = SwapOptions(game, kDlss, kPico);
     Check(eyes && Asked(game) && RestoreOptions(game, eyes) && app == pico, "the eyes return the exact PICO options");
     card[0x0A] = std::byte{};

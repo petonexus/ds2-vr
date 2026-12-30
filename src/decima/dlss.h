@@ -146,5 +146,8 @@ bool RestoreOptions(const void* game, std::optional<OptionChange>& change) noexc
 bool Asked(const void* game) noexcept;
 // The app still has PICO as its upscaler and can switch to DLSS for the eyes.
 bool CanReplacePico(const void* game) noexcept;
+// At the start of a native graphics apply on the game thread. Leave the active
+// profile alone so the game sees the method change and rebuilds its targets.
+bool PrepareNativePico(const void* game, void* applying) noexcept;
 
 }  // namespace decima::dlss

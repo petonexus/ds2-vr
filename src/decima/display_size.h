@@ -10,6 +10,12 @@
 
 namespace decima {
 
+// Slot 41, called by the game's own tick before the swapchain receives its settings.
+using ApplyGraphics = std::uint8_t(void* app);
+inline constexpr Signature kApplyGraphics{
+    "NxAppImpl apply queued graphics",
+    "40 53 48 81 EC 60 01 00 00 48 8B 01 48 8B D9 FF 90 40 01 00 00 84 C0 75 09 48 81 C4 60 01 00 00 5B C3"};
+
 // The swapchain's own thread calls this to size the picture each time display settings are applied, and once when the
 // swapchain is made. `swapchain` is the game's NxSwapChainImpl and `settings` the display settings it applies. It writes two
 // sizes into the swapchain: the one of the swapchain's buffers and the one the game draws at, with the tiles of both, and
