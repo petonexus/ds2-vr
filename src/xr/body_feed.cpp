@@ -597,7 +597,7 @@ void BodyFeed::End() {
     board_jump_ = {}; board_boost_ = {}; turbo_word_.reset();
     board_lean_ = {};
     ears_ = {}; chord_ = {}; map_hands_ = {};
-    moves_ = {}; deeds_ = {}; b_at_.reset(); carried_ = {}; use_offer_ = core::UseOffer::None; collects_ = ride_piece_ = false; prompts_.reset();
+    moves_ = {}; deeds_ = {}; b_at_.reset(); carried_ = {}; SetUseOffer(core::UseOffer::None); collects_ = ride_piece_ = false; prompts_.reset();
     screen_touch_ = {}; flat_screen_ = false;
     arm_run_ = {}; run_carry_ = {}; run_press_ = {}; run_word_.reset(); run_pushed_ = false; on_foot_at_ = 0;
     motion_ = {};

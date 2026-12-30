@@ -25,6 +25,7 @@ public:
     }
     decima::RideAction source() const { return previous_.action; }
     decima::RideAction offered() const { return confirmed_; }  // what X does now, also while the game shows its own prompt
+    std::uint64_t truck_target() const { return confirmed_ == decima::RideAction::Truck ? previous_.target : 0; }
     std::optional<unsigned> disabled_reason() const { return previous_.disabled_reason; }
     bool cargo_denied() const { return cargo_denied_; }
     // The game asks for a cut-in as the player gets on it.

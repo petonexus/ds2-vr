@@ -338,6 +338,23 @@ int Reach(Rig& p, core::UseOffer offer, float ahead = .5f) {
 }
 
 void Use() {
+    for (std::size_t side = 0; side < 2; ++side) {
+        const auto door = [&](std::uint64_t target, std::uint64_t after, float out, float ahead) {
+            Rig driver;
+            driver.Put(side, out, -.32f, ahead);
+            driver.feed.SetUseOffer(core::UseOffer::Tap, target);
+            driver.Run(400);
+            driver.Close(side, 1);
+            driver.Run(66);
+            driver.feed.SetUseOffer(after ? core::UseOffer::Tap : core::UseOffer::None, after);
+            driver.Run(500);
+            return driver.all & core::kPadX;
+        };
+        Check(door(42, 42, .40f, .27f), "either hand can take its own side's truck door diagonally ahead");
+        Check(!door(42, 42, -.40f, .27f) && !door(42, 42, .40f, .15f), "no cross-body or sideways grab");
+        Check(!door(0, 43, .40f, .27f), "a truck appearing after the hand closed gets no tap");
+        Check(!door(42, 43, .40f, .27f) && !door(42, 0, .40f, .27f), "the first truck has to be there through the closing");
+    }
     Rig p;
     Check(!Reach(p, core::UseOffer::None), "a hand that closes on nothing presses nothing");
     Check(Reach(p, core::UseOffer::Tap), "one that closes on what the game offers uses it");

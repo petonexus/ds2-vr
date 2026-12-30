@@ -237,6 +237,8 @@ Uma prévia do mapa ao lado dos pedidos fica parada. Em Preparações finais, v�
 uma vez para cima para destacar Sair.
 No mapa interativo, o analógico esquerdo move a vista. Para escolher opções com o direcional,
 leve a mão esquerda à orelha e use o mesmo analógico. Baixe a mão para voltar a mover o mapa.
+Ao lado de uma das portas do caminhão, espere aparecer a opção de entrar. Toque em X ou estenda a
+mão do lado da porta na diagonal para a frente e feche devagar. Deixe a outra mão aberta.
 Em qualquer veículo, inclusive na prancha e no transportador flutuante, segure o Grip esquerdo junto
 à orelha esquerda para ver a bússola, as distâncias e as marcações como a pé. Olhe para um ponto
 e toque em X quando puder marcar. Os gatilhos mantêm as funções de sempre.

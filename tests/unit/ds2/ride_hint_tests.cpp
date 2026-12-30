@@ -114,7 +114,7 @@ void AMissedLookLosesNoClosing() {
                 }, pressed);
                 if (now >= closes) hands[1].curl.grip = 1;
                 pressed = use.Follow(now, head, core::FloorAxesOf(head), hands,
-                                     hint.offered() == Truck ? core::UseOffer::Tap : core::UseOffer::None, true);
+                                     hint.offered() == Truck ? core::UseOffer::Tap : core::UseOffer::None, true, hint.truck_target());
                 if (pressed) break;
             }
             ++closings;
@@ -152,13 +152,13 @@ int main() {
     int calls = 0;
     decima::RideOffer offered{Truck, 1, 42};
     const auto read = [&](const void*) { ++calls; return offered; };
-    Check(hint.Follow(&a, 100, false, read) == None, "one transient record is insufficient");
+    Check(hint.Follow(&a, 100, false, read) == None && !hint.truck_target(), "one transient record is insufficient");
     Check(hint.Follow(&a, 105, false, read) == None && calls == 1, "headset ticks do not all read player memory");
-    Check(hint.Follow(&a, 150, false, read) == Truck && calls == 2, "same ticket and target on two observations");
+    Check(hint.Follow(&a, 150, false, read) == Truck && calls == 2 && hint.truck_target() == 42, "same ticket and target on two observations");
     Check(hint.Follow(&a, 151, true, read) == None, "a native prompt owns its space immediately");
     Check(hint.Follow(&a, 200, false, read) == Truck, "the confirmed offer is still active");
     offered.target = 43;
-    Check(hint.Follow(&a, 250, false, read) == None, "a different vehicle needs its own confirmation");
+    Check(hint.Follow(&a, 250, false, read) == None && !hint.truck_target(), "a different vehicle needs its own confirmation");
     ++offered.ticket;
     Check(hint.Follow(&a, 300, false, read) == None, "an offer returning to the same vehicle is still new");
     offered.action = Motorcycle;

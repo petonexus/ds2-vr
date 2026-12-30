@@ -103,6 +103,9 @@ by up to 10°. Small corrections near the initial direction and turns of 60° or
 Release and pull again to choose a new angle.
 In either alternative, hold the left trigger for a preview, tap X to switch lengths when available, then pull the right trigger to place or release the left to cancel.
 
+At either truck door, wait for the entry prompt. Extend an open hand forward or diagonally
+towards the door on the same side, then close it slowly. Keep the other hand open. You can also tap X.
+
 **Settings → Experimental → Light aim damping** smooths small rotations when aiming a long gun on foot.
 It starts off. Try it with one hand and with the support grip. Large turns and reload gestures stay direct.
 

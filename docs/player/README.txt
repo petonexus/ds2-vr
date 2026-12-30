@@ -236,6 +236,8 @@ At a delivery terminal, lower your hand and use the left stick for lists and con
 The map preview beside the orders stays still. In Final Preparations, tap up from the top row to highlight Exit.
 On the interactive map, the left stick pans the view. For D-pad options, raise your left hand to your ear
 and use the same stick. Lower your hand to pan again.
+At either truck door, wait for the entry prompt. Tap X or reach diagonally forward with the hand
+on that side and close it slowly. Keep the other hand open.
 On any vehicle, including the board and floating carrier, hold the left Grip by your left ear for the same
 compass, distances and markers as on foot. Look at a spot and tap X when marking is available.
 The triggers keep their usual functions. Before using X to get off, release Grip or lower your hand

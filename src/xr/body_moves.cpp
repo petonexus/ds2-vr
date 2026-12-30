@@ -95,7 +95,7 @@ void BodyFeed::Move(Step& s, bool cargo_list) {
     // truck behind it, also before the game says "near" of that very hand.
     if (prompts_) out |= PickPrompt(s, head, axes, hands, quiet && !likes && !armed_ && !grenade_ && !magazines_.pickup && !s.strap_in_use && !s.guarding);
     else press(m.reach.Follow(s.located, head, axes, hands, use_offer_,
-                         idle && !likes && !s.strap_in_use && !s.guarding && !by_cargo),
+                         idle && !likes && !s.strap_in_use && !s.guarding && !by_cargo, truck_target_),
           core::kPadX);
 
     // Both open hands at the mouth (core::MouthCall) press nothing: the player holds them so for a moment before he closes them
