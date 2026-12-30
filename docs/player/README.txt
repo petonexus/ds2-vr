@@ -366,6 +366,13 @@ Without the launcher, check version.dll against the SHA-256 in the installed ver
 If it matches, remove only that version.dll from the game folder.
 Keep %LOCALAPPDATA%\ds2vr. It contains your save backups, settings and logs.
 
+RETURNING TO ALPHA 2.4
+Close the game, VR and both Players. If %LOCALAPPDATA%\ds2vr\fit.json exists, keep a copy.
+Use the Alpha 3 Player to remove Alpha 3, then close it. Open the Alpha 2.4 Player and choose Install.
+Saving settings in 2.4 can drop your arm measurements, aim damping and choice to keep controller
+compatibility off. To recover your Alpha 3 settings after reinstalling Alpha 3, close the game and
+Player, keep a copy of the current file and restore only the Alpha 3 fit.json.
+
 SWITCHING VERSIONS
 To use the Dev launcher, close the game and click Remove in a Player that recognizes the installed build.
 To return to the Player, end the Dev session and wait for cleanup before installing. Keep your settings.
