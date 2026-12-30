@@ -133,6 +133,13 @@ class PlayerPackage(unittest.TestCase):
                 self.assertIn(step, section)
                 section = section.split(step, 1)[1]
 
+    def test_player_explains_one_sample_in_the_counter_and_both_guides(self):
+        page = (ROOT / "tools/player/player.html").read_text(encoding="utf-8")
+        help_text = page.split('id="fps-guide"', 1)[1].split("</details>", 1)[0]
+        for name, example in (("README.txt", "30 | 80 of 90"), ("LEIA-ME.txt", "30 | 80 de 90")):
+            self.assertIn(example, help_text)
+            self.assertIn(example, (ROOT / "docs/player" / name).read_text(encoding="utf-8"))
+
     def test_player_guides_follow_the_headset_panel(self):
         files = package.contents(ROOT, self.deps, self.dll, self.launcher, "1.2.3", "abc1234")
         for name, expected, stale in (

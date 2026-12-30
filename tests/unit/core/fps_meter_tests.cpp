@@ -46,6 +46,24 @@ void Count() {
     Check(!meter.reading().ready, "clock discontinuities do not mix sessions");
 }
 
+void Overlap() {
+    using enum core::FpsFrame;
+    core::FpsMeter meter;
+    meter.Observe(0, 100, Submitted, false);
+    for (unsigned i = 1; i <= 180; ++i) {
+        const bool fresh = i <= 90 ? i % 9 != 0 : i % 3 != 0;
+        meter.Observe(i * 1000 / 90, 100 + i / 3, fresh ? Generated : Submitted, false);
+        if (i >= 90 && i < 180)
+            Check(meter.reading() == core::FpsReading{30, 80, 90, true}, "80 generated out of 90 sent, not 110");
+    }
+    Check(meter.reading() == core::FpsReading{30, 60, 90, true}, "same input and output rates with fewer generated frames");
+    meter.Observe(2500, 175, Generated, false);
+    meter.Observe(2600, 162, Submitted, false);
+    Check(!meter.reading().ready, "a rollback above the baseline still invalidates the whole sample");
+    meter.Observe(3600, 192, Submitted, false);
+    Check(meter.reading() == core::FpsReading{30, 0, 1, true}, "input and output both restart at the rollback");
+}
+
 void UpperRight(float aspect) {
     const core::Quat look = core::Multiply({0, .70710678f, 0, .70710678f}, {.25881905f, 0, 0, .96592583f});
     const core::Vec3 at{1, 1.6f, -2}, delta = core::Rotate(look, {.034f, 0, 0});
@@ -74,6 +92,7 @@ void UpperRight(float aspect) {
 
 int main() {
     Count();
+    Overlap();
     UpperRight(504.f / 162.f);
     UpperRight(2.4f);
 }

@@ -105,19 +105,22 @@ class Page(unittest.TestCase):
     def test_the_optional_counter_supplements_the_live_pair_rate_without_a_false_total(self):
         samples = self.run_page("""
           const rows = [];
-          for (const [language, generated] of [['en', 57], ['pt-BR', 0], ['en', null], ['pt-BR', undefined]]) {
+          for (const [language, generated, original] of [['en', 80, 30], ['pt-BR', 0, 29], ['en', null, 29],
+                                                        ['pt-BR', 80, 30], ['pt-BR', 60, null], ['pt-BR', undefined]]) {
             state.language = language;
             state.game = {running:true};
             state.vr = {state:'eyes', pairs_per_second:31, pair_limit_hz:30};
-            if (generated !== undefined) Object.assign(state.vr, {fps_original:29, fps_generated:generated, fps_submitted:89});
+            if (generated !== undefined) Object.assign(state.vr, {fps_original:original, fps_generated:generated, fps_submitted:90});
             await refresh();
             rows.push([element('pairs').textContent, element('fps-extra').textContent, element('fps-extra').hidden]);
           }
           console.log(JSON.stringify(rows));""")
         self.assertEqual(samples, [
-            ["29.0 (target 30)", "Generated 57 · Submitted 89 FPS", False],
-            ["29,0 (alvo 30)", "Gerados 0 · Enviados 89 FPS", False],
-            ["29.0 (target 30)", "Generated -- · Submitted 89 FPS", False],
+            ["30.0 (target 30)", "80 generated out of 90 FPS submitted", False],
+            ["29,0 (alvo 30)", "0 gerados de 90 FPS enviados", False],
+            ["29.0 (target 30)", "Generated -- · Submitted 90 FPS", False],
+            ["30,0 (alvo 30)", "80 gerados de 90 FPS enviados", False],
+            ["31,0 (alvo 30)", "", True],
             ["31,0 (alvo 30)", "", True],
         ])
 
