@@ -151,6 +151,88 @@ void JumpThrough() {
     Check((p.all & core::kPadA) && !(p.all & (core::kPadB | core::kPadY)), "the wide throw still jumps");
 }
 
+void BraceThroughAWarning() {
+    for (const bool spread : {false, true}) for (const unsigned ms : {11u, 20u, 33u}) {
+        Rig p;
+        p.feed.SetArmReach({{60, 75}});
+        p.c.input.left.stick_y = .55f;
+        const auto step = [&] {
+            p.tick += ms - 11;
+            p.Frame1();
+        };
+        // A run begun by the arms, with a thumb only partway forward.
+        bool running = false;
+        for (unsigned t = 0; t < 1500; t += ms) {
+            const float swing = std::sin(static_cast<float>(t) * 6.2831853f / 700);
+            for (std::size_t side = 0; side < 2; ++side) {
+                const float arm = side ? swing : -swing;
+                p.Put(side, .18f - .09f * arm, -.53f + .2f * arm, .05f + .12f * arm);
+            }
+            p.feed.SetRun(core::RunWord{running});
+            step();
+            if (Buttons(p.game) & core::kPadLeftStick) running = true;
+            Check(!p.feed.arms_open() && p.triggers == std::pair{0, 0}, "swinging to run does not brace");
+        }
+        Check(p.feed.arms_run() && p.all == core::kPadLeftStick, "only the run was requested");
+        p.Clear();
+        p.feed.TakeTicks();
+        std::array<int, 2> clicks{};
+        for (unsigned t = 0; t < 2500; t += ms) {
+            // The second hand arrives later. The game only asks for support halfway through the hold.
+            const bool both = t >= 110;
+            p.more = t >= 1000 && t < 1300 ? R"(, "backpack": true, "unstable": true)" : R"(, "backpack": true)";
+            const float sway = .015f * std::sin(static_cast<float>(t) * .018f);
+            for (std::size_t side = 0; side < 2; ++side) {
+                const bool ready = side || both;
+                const float reach = side ? .46f : .37f;
+                p.Put(side, spread && ready ? reach : .16f, -.31f + (side ? sway : -sway), .04f);
+                p.Close(side, !spread && ready ? .65f : 0.f);
+            }
+            step();
+            const auto ticks = p.feed.TakeTicks();
+            clicks[0] += ticks.left.Any();
+            clicks[1] += ticks.right.Any();
+            if (!both) Check(p.triggers == std::pair{0, 0}, "one hand alone gives no preventive support");
+            if (t >= 300) {
+                Check(p.triggers == std::pair{255, 255} && p.feed.arms_open() == spread, "both ways hold through a warning");
+                Check(p.feed.arms_run() && !p.all, "neither gesture stops the run, jumps, strikes or takes the pack off");
+            }
+        }
+        Check(clicks == (spread ? std::array{0, 0} : std::array{1, 1}), "one confirmation per real grip");
+        p.c.input.left.stick_y = 0;
+        p.feed.SetRun(core::RunWord{});
+        p.Run(500);
+        Check(!p.feed.arms_run() && !p.all, "letting the stick go ends the run without a click");
+        p.c.input.left.stick_y = .55f;
+        p.Run(500);
+        Check(!p.feed.arms_run() && !p.all, "a held brace cannot start a new run");
+    }
+}
+
+void LostSpread() {
+    for (const bool late : {false, true}) {
+        Rig p;
+        p.c.input.left.stick_y = 1;
+        for (std::size_t side = 0; side < 2; ++side) p.Put(side, .50f, -.28f, .04f);
+        p.Run(250);
+        Check(p.feed.arms_open(), "first spread before the missing samples");
+        const auto seen = p.tick;
+        p.c.input.right.squeeze_inactive = true;
+        p.Run(280);
+        Check(p.feed.arms_open(), "a brief loss keeps the brace");
+        // The first usable pose can be the one that crosses the loss deadline.
+        p.c.input.right.squeeze_inactive = false;
+        p.Put(1, .40f, -.28f, .04f);
+        p.tick = seen + core::OpenArms::kLostMs + (late ? 1 : 0) - 11;
+        p.Frame1();
+        Check(p.feed.arms_open() == !late && p.triggers == (late ? std::pair{0, 0} : std::pair{255, 255}),
+              "a returning hand keeps the bent elbow margin only through the loss deadline");
+        p.Put(1, .50f, -.28f, .04f);
+        p.Run(180);
+        Check(p.feed.arms_open() && p.triggers == std::pair{255, 255}, "a fresh spread still braces");
+    }
+}
+
 void ListAndCollect() {
     for (unsigned side : {0u, 1u}) {
         Rig p;
@@ -210,6 +292,8 @@ void StationaryReach() {
 }  // namespace
 
 int main() {
+    BraceThroughAWarning();
+    LostSpread();
     BentElbows();
     WidePull();
     GiveWay();
