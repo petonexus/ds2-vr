@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -17,14 +18,21 @@ struct WristOrder {
     bool operator==(const WristOrder&) const = default;
 };
 
-// EDSUIWeightGaugeState. The enum is known, but the on-foot state source still needs verification.
+// EDSUIWeightGaugeState. The HUD chooses a text color when drawing the displayed weight.
 enum class WeightGaugeState : std::uint8_t { Normal = 0, Warning = 1, Over = 2 };
 
 struct WristCargo {
     std::array<std::optional<std::uint16_t>, 3> pieces;
     std::optional<float> weight, capacity;
-    // Missing and observed Normal are distinct. Never derive this from the rounded weight.
-    std::optional<WeightGaugeState> gauge{};
+    std::optional<float> warning_at{};
+    std::optional<WeightGaugeState> Gauge() const {
+        if (!weight || !capacity || !warning_at || !std::isfinite(*weight) || !std::isfinite(*capacity) ||
+            !std::isfinite(*warning_at) || *weight < 0 || *capacity <= 0) return {};
+        // The wrist shows the settled total. Compare before rounding, upper limit first.
+        if (*weight >= *capacity) return WeightGaugeState::Over;
+        if (*warning_at >= 0 && *weight >= *warning_at) return WeightGaugeState::Warning;
+        return WeightGaugeState::Normal;
+    }
     bool operator==(const WristCargo&) const = default;
 };
 
