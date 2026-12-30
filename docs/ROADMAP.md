@@ -10,7 +10,7 @@ This roadmap can change. I may add features, revisit priorities and reorder the 
 
 ## Now · Alpha
 
-An earlier R47 build was tested for about an hour in a headset. The [Alpha 2 test build](https://github.com/petonexus/ds2-vr/tree/c9efc5118cd32af2513774ae2776270e43d152a7) adds an FPS counter and a way to see the full picture when choices are cropped. Both changes still need headset testing.
+An earlier R47 build was tested for about an hour in a headset. Alpha 3.1 provides the code base for this work (`1de5609`). The changes combined on this branch are still being tested and need headset validation. No release of this branch has been announced.
 
 | Priority | Next check | What success looks like |
 | --- | --- | --- |
@@ -30,32 +30,32 @@ In a test on R34, the game dropped from roughly 30 to 8 real stereo pairs per se
 
 ### Balance while walking and running
 
-**Spreading both arms should give the same stability as holding both backpack straps.** Players should be able to brace before a balance warning, without squeezing the grips, and stay braced as long as their arms are spread.
+**Spreading both arms and holding both backpack straps are available ways to brace.** The arms-open gesture works without squeezing the grips and can begin before a balance warning. Whether the two gestures give equivalent stability while running still needs headset testing.
 
-Players who prefer the straps should be able to grab them near the chest even as the pack bounces during a run. Give each hand feedback when it catches a strap so players can grab it without tracking the moving pack.
+Players can grab the straps near the chest even as the pack bounces during a run. Each hand vibrates when it catches a strap, so players need not track the moving pack. Check both hands during a run in a headset.
 
 Compare both gestures on the same route with the same load, walking and running. Try each before and during a loss of balance. A natural arm swing should not engage the brace, and spreading the arms for balance should leave the backpack on.
 
 ## In parallel · Immersion
 
-### First, steer the board by leaning
+### First, check optional board steering by leaning
 
-Players currently steer the board with the left stick and can use gestures to boost and jump. The proposal is to let players lean left or right to control how sharply they turn.
+An optional Experimental setting lets players lean their head and torso together to steer the board. It starts off, and the left stick takes priority. Gestures for boosting and jumping remain available.
 
-1. Start from a comfortable neutral position. A small lean makes a gentle turn. Returning to center stops the turn.
-2. Let players look around, crouch to boost and jump without steering by accident.
-3. Give the stick priority for corrections. Compare straight runs, wide bends and tight turns, both seated and standing.
+1. Start from a comfortable neutral position. Check that a small lean makes a gentle turn and returning to center stops the turn.
+2. Look around, crouch to boost and jump. Check for unintended turns.
+3. Check that the stick takes priority for corrections. Compare straight runs, wide bends and tight turns, both seated and standing.
 
 ### Then, refine frequent gestures
 
 | Gesture | Desired outcome |
 | --- | --- |
-| Check weight at the wrist | Show the load and carrying capacity. Match the game’s yellow and red load warnings and add a text cue so players can tell them apart without relying on color. |
-| Use the private room | Stay in first person and look around freely during actions such as drinking. Make the room controls available again when the action ends. |
+| Check weight at the wrist | The wrist readout now shows load, capacity, and warning and critical states. It shows excess weight in kg when over capacity and space allows. Check legibility and the game’s alert thresholds in both eyes in a headset. |
+| Use the private room | Stationary actions such as drinking can now stay in first person with free look. Check the view and return of room controls in a headset. The camera must retain its protection during walking, changes of place and scenes. |
 | Aim and switch targets | Try a little more inertia to give the weapon a sense of weight. Keep target changes responsive, shots accurate and two-handed aim steady. |
 | Stow cargo | Feel when it's safe to release a case into the backpack without overreaching. Keep dropping and throwing distinct from stowing. |
 | Collect and equip | Tell when the hand is within reach and when the item in hand can be equipped. |
-| Reload by hand | If the magazine misses the opening, it should stop against the gun without passing through it. Once aligned, it should slide in with some resistance, lock into place and stay there when released. |
+| Reload by hand | Optional physical magazine insertion now requires alignment and a full push until it clicks. The stop and resistance are visual and conveyed by controller vibration, with no physical force. Check alignment and feedback for each gun in a headset. Assisted insertion remains available. |
 | Climb and fight | Reduce strain and unintended actions during repeated movements. Preserve alternatives on the VR controllers. |
 
 If a gesture blocks progress or makes a required action uncomfortable, it becomes a priority for 1.0. Other immersion improvements can continue beyond that release.

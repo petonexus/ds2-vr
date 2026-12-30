@@ -10,7 +10,7 @@ Este plano pode mudar. Posso acrescentar recursos, rever prioridades e mudar a o
 
 ## Agora · Alpha
 
-Testamos uma versão anterior da R47 por cerca de uma hora no visor. A [versão de teste da Alpha 2](https://github.com/petonexus/ds2-vr/tree/c9efc5118cd32af2513774ae2776270e43d152a7) traz um contador de FPS e uma forma de exibir a cena inteira para ler escolhas. Ainda precisamos testar essas mudanças no visor.
+Testamos uma versão anterior da R47 por cerca de uma hora no visor. A Alpha 3.1 é a base de código deste trabalho (`1de5609`). As mudanças reunidas nesta branch ainda estão em teste e precisam de validação no visor. Nenhum lançamento desta branch foi anunciado.
 
 | Prioridade | Próximo teste | Como reconhecer uma melhoria |
 | --- | --- | --- |
@@ -30,32 +30,32 @@ Em um teste da R34, a taxa caiu de cerca de 30 para 8 pares de imagens reais por
 
 ### Equilíbrio ao caminhar e correr
 
-**Abrir os dois braços deve dar a mesma estabilidade que segurar as duas alças da mochila.** O jogador deve poder se firmar antes do aviso de desequilíbrio, sem apertar os controles, e manter o apoio enquanto estiver com os braços abertos.
+**Abrir os dois braços e segurar as duas alças da mochila já são formas de se firmar.** O gesto de braços abertos funciona sem apertar os controles e pode começar antes do aviso de desequilíbrio. Ainda precisamos testar no visor se os dois gestos oferecem estabilidade equivalente durante a corrida.
 
-Quem preferir as alças deve conseguir pegá-las junto ao peito mesmo com o balanço da corrida. Dar uma confirmação em cada mão quando ela segurar a alça, sem exigir que o jogador acompanhe o movimento da mochila.
+Quem preferir as alças já pode pegá-las junto ao peito mesmo com o balanço da corrida. Cada mão vibra ao segurar uma alça, sem exigir que o jogador acompanhe o movimento da mochila. Conferir as duas mãos durante a corrida no visor.
 
 Para comparar os gestos, percorrer o mesmo trecho com a mesma carga, andando e correndo. Testar os dois antes e durante a perda de equilíbrio. O balanço natural dos braços não deve acionar o apoio, e abrir os braços para se equilibrar não deve tirar a mochila.
 
 ## Em paralelo · Imersão
 
-### Primeiro, fazer curvas com o corpo na prancha
+### Primeiro, conferir as curvas opcionais com o corpo na prancha
 
-Hoje o analógico esquerdo controla a direção. A prancha já reconhece gestos de turbo e salto. A proposta é permitir que o jogador incline o corpo para a esquerda ou para a direita para dosar a curva.
+Uma opção em Experimental permite inclinar a cabeça e o tronco juntos para dirigir a prancha. Ela começa desligada, e o analógico esquerdo tem prioridade. Os gestos de turbo e salto continuam disponíveis.
 
-1. Começar com uma posição neutra confortável. Uma inclinação pequena faz uma curva suave. Voltar ao centro encerra a curva.
-2. Permitir olhar para os lados, agachar para usar o turbo e saltar sem desviar da trajetória por acidente.
-3. Dar prioridade ao analógico quando o jogador quiser corrigir a rota. Comparar uma reta e curvas abertas e fechadas, sentado e em pé.
+1. Começar com uma posição neutra confortável. Conferir se uma inclinação pequena faz uma curva suave e se voltar ao centro encerra a curva.
+2. Olhar para os lados, agachar para usar o turbo e saltar. Conferir se há desvios acidentais.
+3. Conferir se o analógico tem prioridade ao corrigir a rota. Comparar uma reta e curvas abertas e fechadas, sentado e em pé.
 
 ### Depois, refinar os gestos mais usados
 
 | Gesto | Resultado desejado |
 | --- | --- |
-| Consultar o peso no pulso | Mostrar o peso e a capacidade. Usar amarelo e vermelho conforme os alertas de carga do jogo, com um aviso em texto para quem não distingue as cores. |
-| Interagir no quarto privado | Manter a visão em primeira pessoa e o olhar livre durante ações como beber. Ao terminar, deixar os comandos do quarto disponíveis novamente. |
+| Consultar o peso no pulso | O indicador no pulso já mostra peso, capacidade e estados de alerta e crítico. Quando há peso acima da capacidade, o excesso em kg aparece se houver espaço. Conferir no visor a leitura nos dois olhos e os limites de alerta do jogo. |
+| Interagir no quarto privado | Ações estacionárias como beber já podem permanecer em primeira pessoa com o olhar livre. Conferir no visor a imagem e o retorno dos comandos do quarto. A proteção da câmera deve continuar ao caminhar, mudar de lugar e entrar em cenas. |
 | Mirar e trocar de alvo | Experimentar um pouco mais de inércia para sentir o peso da arma. Preservar a resposta ao trocar de alvo, a precisão do disparo e a estabilidade com as duas mãos. |
 | Guardar carga | Perceber quando já dá para soltar a caixa na mochila sem esticar demais o braço. Continuar podendo largar e arremessar sem guardar por engano. |
 | Coletar e equipar | Entender quando a mão está no alcance e quando o item na mão pode ser equipado. |
-| Recarga manual | Fora do encaixe, o carregador deve parar ao tocar na arma, sem atravessá-la. Quando alinhado, deve entrar com resistência, travar no fim do curso e ficar preso ao ser solto. |
+| Recarga manual | A inserção física opcional já exige alinhar o carregador e empurrá-lo até o encaixe completo. O batente e a resistência são visuais e transmitidos pela vibração do controle, sem força física. Conferir no visor o alinhamento e a resposta de cada arma. A inserção assistida continua disponível. |
 | Escalar e combater | Reduzir esforço e comandos acidentais em sequências repetidas. Preservar alternativas nos controles de VR. |
 
 Se um gesto impedir o avanço ou tornar uma ação obrigatória desconfortável, ele passa a ter prioridade no caminho para a 1.0. As outras melhorias de imersão podem continuar depois dela.

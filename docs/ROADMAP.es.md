@@ -10,7 +10,7 @@ Esta hoja de ruta puede cambiar. A medida que juego, recibo informes de quienes 
 
 ## Ahora · Alfa
 
-Con una compilación anterior de R47 se jugó cerca de una hora con el visor. [Alpha 2](https://github.com/petonexus/ds2-vr/tree/c9efc5118cd32af2513774ae2776270e43d152a7), en pruebas, incorpora un contador de FPS y opciones para mostrar la escena completa cuando se recorta el texto de las decisiones. Aún falta validar ambos cambios en el visor.
+Con una compilación anterior de R47 se jugó cerca de una hora con el visor. Alpha 3.1 es la base de código de este trabajo (`1de5609`). Los cambios reunidos en esta rama siguen en pruebas y necesitan validación con el visor. No se ha anunciado ningún lanzamiento de esta rama.
 
 | Prioridad | Próxima prueba | Cómo saber si funciona |
 | --- | --- | --- |
@@ -30,32 +30,32 @@ En una prueba anterior con R34, el juego pasó de unos 30 a 8 pares de imágenes
 
 ### Equilibrio al caminar y correr
 
-**Abrir los dos brazos debe dar la misma estabilidad que sujetar las dos correas de la mochila.** El jugador debe poder estabilizarse antes del aviso de desequilibrio, sin apretar los mandos, y mantener el apoyo mientras tenga los brazos abiertos.
+**Abrir los dos brazos y sujetar las dos correas de la mochila ya son dos formas de estabilizarse.** El gesto de brazos abiertos funciona sin apretar los mandos y puede iniciarse antes del aviso de desequilibrio. Aún hay que probar con el visor si ambos gestos ofrecen una estabilidad equivalente al correr.
 
-Quien prefiera las correas debe poder agarrarlas a la altura del pecho aunque la mochila se mueva al correr. Confirmar el agarre en cada mano sin exigir que el jugador siga el movimiento de la mochila.
+Quien prefiera las correas ya puede agarrarlas a la altura del pecho aunque la mochila se mueva al correr. Cada mano vibra al agarrar una correa, sin necesidad de seguir el movimiento de la mochila. Comprobar ambas manos durante una carrera con el visor.
 
 Comparar ambos gestos en el mismo tramo y con la misma carga, caminando y corriendo. Probar cada uno antes de perder el equilibrio y durante el desequilibrio. El balanceo natural de los brazos no debe activar el apoyo, y abrirlos para equilibrarse no debe quitar la mochila.
 
 ## En paralelo · Inmersión
 
-### Primero, dirigir la tabla inclinando el cuerpo
+### Primero, comprobar el giro opcional de la tabla al inclinar el cuerpo
 
-Actualmente se dirige la tabla con la palanca izquierda. Ya se puede activar el turbo y saltar mediante gestos. La propuesta es que puedas inclinar el cuerpo hacia la izquierda o la derecha para controlar cuánto gira la tabla.
+Una opción de Experimental permite dirigir la tabla inclinando la cabeza y el torso a la vez. Está desactivada inicialmente y tiene prioridad la palanca izquierda. Los gestos para activar el turbo y saltar siguen disponibles.
 
-1. Partir de una posición neutra y cómoda. Una ligera inclinación produce un giro suave. Al volver al centro, la tabla deja de girar.
-2. Permitir que mires a tu alrededor, te agaches para activar el turbo y saltes sin desviarte por accidente.
-3. Dar prioridad a la palanca para corregir el rumbo. Comparar tramos rectos, curvas amplias y curvas cerradas, tanto de pie como en posición sentada.
+1. Partir de una posición neutra y cómoda. Comprobar que una ligera inclinación produce un giro suave y que al volver al centro la tabla deja de girar.
+2. Mirar alrededor, agacharse para activar el turbo y saltar. Comprobar si se producen giros involuntarios.
+3. Comprobar que la palanca tiene prioridad al corregir el rumbo. Comparar tramos rectos, curvas amplias y curvas cerradas, tanto de pie como en posición sentada.
 
 ### Después, ajustar los gestos más frecuentes
 
 | Gesto | Resultado deseado |
 | --- | --- |
-| Consultar el peso en la muñeca | Mostrar el peso y la capacidad de carga. Usar amarillo y rojo según las alertas de carga del juego y añadir un aviso de texto para distinguirlas sin depender del color. |
-| Usar la habitación privada | Mantener la vista en primera persona y poder mirar alrededor durante acciones como beber. Recuperar los controles de la habitación al terminar. |
+| Consultar el peso en la muñeca | La pantalla de la muñeca ya muestra el peso, la capacidad y los estados de aviso y crítico. Si se supera la capacidad, muestra el exceso en kg cuando hay espacio. Comprobar con el visor la legibilidad en ambos ojos y los umbrales de alerta del juego. |
+| Usar la habitación privada | Las acciones estacionarias, como beber, ya pueden mantenerse en primera persona con la mirada libre. Comprobar con el visor la vista y la recuperación de los controles de la habitación. La protección de la cámara debe mantenerse al caminar, cambiar de lugar y entrar en escenas. |
 | Apuntar y cambiar de objetivo | Probar un poco más de inercia para sentir el peso del arma. Conservar la rapidez al cambiar de objetivo, la precisión del disparo y la estabilidad al apuntar con ambas manos. |
 | Guardar carga | Saber cuándo se puede soltar una caja en la mochila sin estirar demasiado el brazo. Poder dejarla caer o lanzarla sin guardarla por error. |
 | Recoger y equipar objetos | Distinguir cuándo un objeto está al alcance de la mano y cuándo se puede equipar el que se sostiene. |
-| Recarga manual | Si el cargador está desalineado, debe detenerse al tocar el arma sin atravesarla. Una vez alineado, debe entrar con cierta resistencia, encajar hasta el fondo y quedar fijo al soltarlo. |
+| Recarga manual | La inserción física opcional ya exige alinear el cargador y empujarlo hasta que encaje por completo. El tope y la resistencia son visuales y se comunican mediante la vibración del mando, sin ejercer fuerza física. Comprobar con el visor la alineación y la respuesta de cada arma. Sigue disponible la inserción asistida. |
 | Escalar y combatir | Reducir el esfuerzo y las acciones involuntarias al repetir movimientos. Conservar los controles alternativos en los mandos de VR. |
 
 Si un gesto impide avanzar o hace incómoda una acción obligatoria, pasa a ser prioritario para la versión 1.0. Las demás mejoras de inmersión pueden continuar después del lanzamiento.
