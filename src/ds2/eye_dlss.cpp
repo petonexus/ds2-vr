@@ -715,8 +715,9 @@ bool CanReplacePico(const PicoInput& sample) {
 bool ReplacePico(const PicoInput& sample) {
     if (g_before || !g_hooked || g_native_fsr) return false;
     g_before = BorrowPicoInput(sample);
-    if (g_before) LimitForPico(true);
-    return g_before && Asked(GetModuleHandleW(nullptr));
+    if (!g_before || !ConfirmPicoInput(sample, *g_before)) return false;
+    LimitForPico(true);
+    return true;
 }
 
 void AskForDlss() {

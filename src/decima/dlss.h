@@ -147,6 +147,8 @@ bool RestoreOptions(const void* game, std::optional<OptionChange>& change) noexc
 bool Asked(const void* game) noexcept;
 // Only an observed game apply can authorize PICO AA with its method already off.
 bool CanReplacePico(const void* game, const void* expected_app = nullptr, Options expected = kPico) noexcept;
+// Verify what the fallback actually took before enabling the limit or sending a pair.
+bool PicoHeld(const OptionChange& loan) noexcept;
 // At the start of a native graphics apply on the game thread. Leave the active
 // profile alone so the game sees the method change and rebuilds its targets.
 bool PrepareNativePico(const void* game, void* applying, const fsr::Selection& player) noexcept;

@@ -356,13 +356,15 @@ bool FsrOnly(const void* game) noexcept {
            Read(upscaler, 0xA8, direct) && !direct && fsr::Available(upscaler);
 }
 
-bool CanReplacePico(const void* game, const void* expected_app, Options expected) noexcept {
+namespace {
+bool PicoProfile(const void* game, const void* expected_app, Options expected, bool borrowed) noexcept {
     if (!fsr::selection.MayBorrowGraphics() || fsr::selection.route() == fsr::Route::Radeon) return false;
     std::byte* app = nullptr;
     const void* upscaler = nullptr;
     std::uint8_t has = 0;
     std::uint32_t frame_generation = 1, dynamic = 1, quality = 0;
-    if (ReadOptions(game, app) != expected || (expected_app && expected_app != app)) return false;
+    if (ReadOptions(game, app) != (borrowed ? kDlss : expected) || (expected_app && expected_app != app) ||
+        (borrowed && !ApplyIdle(app))) return false;
     if (expected != kPico) {
         std::array<std::byte, kGraphicsOptionsBytes> queued{};
         if (expected != kPicoAa || !expected_app || !fsr::selection.ProtectedPlayer() || !ApplyIdle(app) ||
@@ -374,6 +376,16 @@ bool CanReplacePico(const void* game, const void* expected_app, Options expected
            Read(app, 0x808 + 0x50, dynamic) && !dynamic && Read(app, 0x808 + 0xC8, quality) && quality == 3 &&
            Read(game, kUpscaler, upscaler) &&
            Read(upscaler, kHasDlss, has) && has == 1;
+}
+
+}  // namespace
+
+bool CanReplacePico(const void* game, const void* expected_app, Options expected) noexcept {
+    return PicoProfile(game, expected_app, expected, false);
+}
+
+bool PicoHeld(const OptionChange& loan) noexcept {
+    return loan.app && loan.active == kDlss && PicoProfile(loan.game, loan.app, loan.before, true);
 }
 
 bool PrepareNativePico(const void* game, void* applying, const fsr::Selection& player) noexcept {

@@ -137,6 +137,11 @@ std::optional<decima::dlss::OptionChange> BorrowPicoInput(const PicoInput& sampl
     return g_pico_inputs.Borrow(GetModuleHandleW(nullptr), sample, current, GetTickCount64());
 }
 
+bool ConfirmPicoInput(const PicoInput& sample, const decima::dlss::OptionChange& loan) {
+    const PicoTarget current{Held(g_app), Held(g_swapchain), ConfirmedRenderSize()};
+    return g_pico_inputs.Confirm(sample, loan, current);
+}
+
 void GiveBackRenderSize(bool exiting) {
     if (!g_lent.exchange(false)) return;
     g_asked = decima::Size{};

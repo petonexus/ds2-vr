@@ -28,6 +28,7 @@ bool AskRenderSize(core::PictureSize size);
 std::array<std::int32_t, 2> ConfirmedRenderSize();
 std::optional<PicoInput> SamplePicoInput();
 std::optional<decima::dlss::OptionChange> BorrowPicoInput(const PicoInput& sample);
+bool ConfirmPicoInput(const PicoInput& sample, const decima::dlss::OptionChange& loan);
 void ForgetPicoInput(const PicoInput* canceled = nullptr);
 // The desktop's size again. Does not wait.
 void GiveBackRenderSize(bool exiting = false);

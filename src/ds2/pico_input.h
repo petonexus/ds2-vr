@@ -67,6 +67,18 @@ public:
         return change;
     }
 
+    // Other writers need not share this lock. Keep the loan for the normal, guarded
+    // release even on failure. Never restore an individual field over a later edit.
+    bool Confirm(const PicoInput& sample, const decima::dlss::OptionChange& loan, PicoTarget current) {
+        const std::lock_guard lock(mutex_);
+        const auto spent = sample.profile == decima::dlss::kPicoAa ? 1u : 0u;
+        if (revision_ != sample.revision + spent) return false;
+        if (sample.target == current && loan.app == current.app && loan.before == sample.profile &&
+            decima::dlss::PicoHeld(loan)) return true;
+        Reset();
+        return false;
+    }
+
 private:
     void Reset() {
         ++revision_;

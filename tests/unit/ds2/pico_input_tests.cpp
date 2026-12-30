@@ -141,6 +141,42 @@ void Recheck(std::byte* image) {
     }
 }
 
+void AfterWrite(std::byte* image) {
+    for (bool normalized : {false, true}) for (int mode = 0; mode < 12; ++mode) {
+        Game g(image);
+        const auto initial = g.Sample(0);
+        Check(initial.has_value(), "available 3/1");
+        const auto source = normalized ? g.Reduced() : *initial;
+        auto loan = g.inputs.Borrow(image, source, g.target, 261);
+        Check(loan.has_value(), "acquired before an independent edit");
+        auto current = g.target;
+        auto alternate = g.app;
+        if (mode == 0) Put(g.app.data(), kActive + kMethod, 1);
+        if (mode == 1) Put(g.app.data(), kActive + kAA, 2);
+        if (mode == 2) Put(g.app.data(), kActive + kQuality, 2);
+        if (mode == 3) Put(g.app.data(), kActive + kDynamic, 1);
+        if (mode == 4) Put(g.app.data(), kActive + kGeneration, 1);
+        if (mode == 5) g.app[decima::kPendingChangeAt] = std::byte{1};
+        if (mode == 6) Put(image, kApp, alternate.data());
+        if (mode == 7) current.chain = &current;
+        if (mode == 8) current.output[1] -= 16;
+        if (mode == 9) g.card[0x0A] = std::byte{};
+        if (mode == 10) decima::fsr::selection.PlayerGraphicsReady(false);
+        if (mode == 11) g.inputs.Forget();
+        auto expected = g.app;
+        const auto other = alternate;
+        Check(!g.inputs.Confirm(source, *loan, current), "late change cannot authorize a pair or enable the ceiling");
+        decima::fsr::selection.PlayerGraphicsReady(true);
+        const bool owned = mode != 0 && mode != 1 && mode != 6;
+        if (owned) {
+            Put(expected.data(), kActive + kAA, source.profile.antialiasing);
+            Put(expected.data(), kActive + kMethod, source.profile.upscaler);
+        }
+        Check(RestoreOptions(image, loan) == owned && !loan && expected == g.app && other == alternate,
+              "return only a fully owned profile, preserve concurrent edits and never write another app");
+    }
+}
+
 void Return(std::byte* image) {
     Game g(image);
     const auto source = g.Reduced();
@@ -148,7 +184,8 @@ void Return(std::byte* image) {
     auto eyes = g.inputs.Borrow(image, source, g.target, 261);
     auto expected = before;
     Put(expected.data(), kActive + kAA, 4);
-    Check(eyes && eyes->before == kPicoAa && g.app == expected && Asked(image), "only AA changes, method stays off");
+    Check(eyes && g.inputs.Confirm(source, *eyes, g.target) && eyes->before == kPicoAa && g.app == expected && Asked(image),
+          "only AA changes, method stays off");
 
     DualViewTrial trial;
     DualViewFrame frame{7, 12, 1, {0, 0, 2392, 1352}, ViewHead::Tracked, g.target.output};
@@ -195,6 +232,7 @@ int main() {
     Check(player.Begin({0x10DE, 42, true, true, true, true, true, 42}), "verified GeForce route");
     Origin(image);
     Recheck(image);
+    AfterWrite(image);
     Return(image);
     Radeon(image);
     VirtualFree(image, 0, MEM_RELEASE);
