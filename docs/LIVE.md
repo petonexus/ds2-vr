@@ -93,6 +93,9 @@ seated or standing position when you mount the board. Lean your head and torso t
 Return to center to go straight. The left stick overrides leaning. Center the stick and your
 body before leaning into the next turn. If you sit down or stand up mid-ride, stop and recenter.
 
+To stow a case, pause with it in one hand just behind that shoulder. A short pulse means it
+fits in your backpack. Release Grip there. Two pulses confirm the case reached the pack.
+
 The reload gesture applies to manual reloads. If the magazine behaves differently, open
 **Comfort → Advanced → Combat and reloading** in Player and check **Automatic reload** and **Eject only with B**.
 

@@ -251,6 +251,11 @@ To open the cargo list, start with your right hand open and empty in front of yo
 waist with fingers pointing back and pause briefly. Choose with the right stick and take the item with
 right Grip. Bring your hand forward to close the list.
 
+STOWING A CASE
+Hold the case in one hand. Pause just behind that shoulder. One short buzz means the case fits
+in your backpack. Release Grip there. Two pulses confirm the case reached the pack.
+If you feel no cue, bring the case forward and check for space before trying again.
+
 WRIST WEIGHT
 Look at your left wrist for the weight and capacity below the item count. When limits are available,
 the wrist shows Caution in yellow in the warning range and Critical in red at capacity or above.

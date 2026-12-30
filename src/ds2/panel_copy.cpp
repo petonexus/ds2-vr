@@ -208,7 +208,7 @@ std::vector<core::ControlRow> GuideWords(core::UiLanguage language) {
         {"Cinco gestos", "", ""},
         {"Orelha direita", "Encoste nela para acionar o sensor e ver o terreno.", ""},
         {"Pulso esquerdo", "Olhe para o pulso para ver a vida, o objetivo e a carga.", ""},
-        {"Pegar carga", "Encoste a mão na carga e segure o Grip. Solte atrás do ombro para guardar.", ""},
+        {"Pegar carga", "Encoste na carga e segure o Grip. Com a caixa em uma mão, pare atrás do ombro. Uma vibração indica espaço. Solte ali para guardar.", ""},
         {"Alças da mochila", "Ao andar ou correr, abra os braços sem apertar nada ou segure as alças no peito. Em Ajustes, Conforto, use Medir para adaptar o gesto.", ""},
         {"Porta, veículo ou terminal", "Quando aparecer o X, estenda uma mão e feche devagar. Mantenha a outra aberta.", ""},
         {"Mais gestos", "Abra Controles para consultar todos os gestos. Volte a este guia quando quiser.", ""}};
@@ -227,7 +227,7 @@ std::vector<core::ControlRow> GuideWords(core::UiLanguage language) {
         {"Five gestures", "", ""},
         {"Right ear", "Touch it to scan the ground around you.", ""},
         {"Left wrist", "Look at your wrist to check your health, objective and cargo.", ""},
-        {"Pick up cargo", "Touch the cargo and hold Grip. Release behind your shoulder to stow it.", ""},
+        {"Pick up cargo", "Touch the cargo and hold Grip. With a case in one hand, pause behind your shoulder. One pulse means it fits. Release there to stow it.", ""},
         {"Backpack straps", "When walking or running, spread both arms with hands open or grip both straps at your chest. Choose Measure in Settings under Comfort to adjust your reach.", ""},
         {"Door, vehicle or terminal", "When X appears, reach out and slowly close one hand. Keep the other hand open.", ""},
         {"More gestures", "Open Controls for the full list. You can return to this guide at any time.", ""}};
