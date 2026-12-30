@@ -247,6 +247,8 @@ Point with your right hand and use the right trigger to choose Settings → Rece
 Wait for Recentered, then press B to close. If you change position or recentering fails, keep both controllers
 in view of the headset and reopen the panel to try again.
 To adjust your height on foot, open Settings → Comfort → Camera height.
+Hold left Grip by your left ear. On foot with empty hands, look at a spot and pull the right trigger
+to mark it. One pulse confirms a new marker. Two mean no marker was confirmed.
 While walking, tap your chosen Menu button for the VR panel. Hold it for the game's menu.
 In the game's menus or while interacting in your room, hold Menu for a second to open the VR panel.
 During an active cutscene, the game handles Menu. Wait until the cutscene ends to open the panel.
@@ -256,8 +258,6 @@ At a delivery terminal, lower your hand and use the left stick for lists and con
 The map preview beside the orders stays still. In Final Preparations, tap up from the top row to highlight Exit.
 On the interactive map, the left stick pans the view. For D-pad options, raise your left hand to your ear
 and use the same stick. Lower your hand to pan again.
-Hold left Grip by your left ear. On foot with empty hands, look at a spot and pull the right trigger
-to mark it. One pulse confirms a new marker. Two mean no marker was confirmed.
 On any vehicle, including the board and floating carrier, hold the left Grip by your left ear for the same
 compass, distances and markers as on foot. Look at a spot and tap X when marking is available.
 The triggers keep their usual functions. Before using X to get off, release Grip or lower your hand

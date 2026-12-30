@@ -39,9 +39,12 @@ public:
             const float direct = std::min(.75f, .060f * ms) * half_degree;
             const float soft = std::min(.22f * half_degree, .45f * direct);
             if (sine < direct) {
+                const auto raw = aim;
                 constexpr float kTimeMs = 27.f;
                 const float weight = std::min(1.f, (direct - sine) / (direct - soft));
-                aim = Between(aim, pointed_, strength * weight * std::exp(-ms / kTimeMs));
+                aim = Between(aim, pointed_, weight * std::exp(-ms / kTimeMs));
+                // Apply the shoulder blend to the final pose, independently of the small-turn response.
+                if (strength < 1) aim = Between(raw, aim, std::max(0.f, strength));
             }
         }
         last_ = now;

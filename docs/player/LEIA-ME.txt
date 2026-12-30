@@ -247,6 +247,8 @@ Aponte com a mão direita e use o gatilho direito para escolher Ajustes → Cent
 Aguarde Centralizado e feche com B. Se mudar de posição ou se a centralização falhar, mantenha os dois
 controles à vista do visor, reabra o painel e tente de novo.
 Para ajustar a altura a pé, abra Ajustes → Conforto → Altura da câmera.
+Segure o Grip esquerdo perto da orelha esquerda. A pé e com as mãos vazias, olhe para um ponto e
+aperte o gatilho direito para marcá-lo. Uma vibração confirma o marcador. Duas indicam que ele não foi confirmado.
 Enquanto anda, toque no botão Menu escolhido para abrir o painel. Segure para abrir o menu do jogo.
 Nos menus do jogo ou ao interagir no quarto, segure Menu por um segundo para abrir o painel do mod.
 Durante uma cena ativa, o próprio jogo recebe o botão. Espere a cena terminar para abrir o painel.
@@ -257,8 +259,6 @@ Uma prévia do mapa ao lado dos pedidos fica parada. Em Preparações finais, v�
 uma vez para cima para destacar Sair.
 No mapa interativo, o analógico esquerdo move a vista. Para escolher opções com o direcional,
 leve a mão esquerda à orelha e use o mesmo analógico. Baixe a mão para voltar a mover o mapa.
-Segure o Grip esquerdo perto da orelha esquerda. A pé e com as mãos vazias, olhe para um ponto e
-aperte o gatilho direito para marcá-lo. Uma vibração confirma o marcador. Duas indicam que ele não foi confirmado.
 Em qualquer veículo, inclusive na prancha e no transportador flutuante, segure o Grip esquerdo junto
 à orelha esquerda para ver a bússola, as distâncias e as marcações como a pé. Olhe para um ponto
 e toque em X quando puder marcar. Os gatilhos mantêm as funções de sempre.
