@@ -139,8 +139,12 @@ def picture_and_controls(page):
         assert picture.count(f'id="{target}"') == 1
     choices = re.findall(r'data-hz="(\d+)" data-factor="(\d+)"', page)
     assert sorted(choices) == sorted([("72", "2"), ("72", "3"), ("80", "3"), ("80", "4"), ("90", "3"), ("120", "4")])
-    for target in ("ultra", "graphics-advanced", "graphics-level", "graphics-fields", "ultra-reset", "quad80"):
+    for target in ("ultra", "graphics-advanced", "graphics-level", "graphics-fields", "ultra-reset", "quad80",
+                   "picture-presets", "intermediate"):
         assert picture.count(f'id="{target}"') == 1, target
+    presets = picture.split('id="picture-presets"', 1)[1].split('</div>', 1)[0]
+    assert presets.index('id="ultra-reset"') < presets.index('id="intermediate"')
+    assert 'data-pt="Intermediário">Intermediate</span>' in presets
     assert picture.index('id="pixels"') < picture.index('id="quality"')
     guide = picture.split('<details id="ofxr-guide">', 1)[1].split("</details>", 1)[0]
     assert "OFXRBridgeTray.exe" in guide and "F6" in guide and 'id="bridge"' not in guide

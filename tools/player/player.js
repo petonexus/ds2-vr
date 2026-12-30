@@ -171,7 +171,7 @@ function language() {
   });
   reportNotice();
 }
-function edit() { dirty=true; closePreview(); say(''); actions(state); measurement(state); }
+function edit() { dirty=true; ultraPreview(); closePreview(); say(''); actions(state); measurement(state); }
 function select(group,index) {
   [...$(group).children].forEach((button,i)=>{
     button.classList.toggle('on',i===index);
@@ -196,7 +196,6 @@ for (const field of graphicsFields) {
 function graphicsSummary() {
   const level=$('graphics-level'), first=graphicsFields[0].value;
   level.value=graphicsFields.every(field=>field.value===first) ? first : 'custom';
-  $('graphics-summary').textContent=level.selectedOptions[0].textContent;
 }
 function graphicsValues(values) {
   graphicsFields.forEach((field,index)=>field.value=String(values?.[index]??0));
@@ -206,17 +205,6 @@ $('graphics-level').onchange=()=>{
   graphicsValues(graphicsFields.map(()=>$('graphics-level').value));
   edit();
 };
-function ultraPreview() {
-  const active=$('ultra').checked;
-  $('graphics-advanced').hidden=!active;
-  const start='Native Framegen · '+(state.amd?'AMD FSR':'Balanced')+t(' · Light · 80% · 72 Hz × 3',' · Leve · 80% · 72 Hz × 3');
-  $('ultra-start').textContent=active ?
-    t('Fine-tune game graphics below. Set your refresh rate in the headset app.',
-      'Ajuste os gráficos do jogo abaixo. Escolha a frequência no aplicativo do visor.') :
-    t('Starting settings · ','Ajustes iniciais · ')+start;
-  $('ultra-defaults').textContent=t('Restore sets all graphics to Low and resets these VR settings · ',
-    'Restaurar coloca os gráficos em Baixo e repõe estes ajustes de VR · ')+start+' · 80 Hz × 4';
-}
 function vrChoices() {
   return {frames:+$('frames').value,picture:+$('forms').dataset.value,quality:+$('quality').dataset.value,
     ...scales,preferred_hz:+$('preferred-hz').value,triple:$('triple').checked,quad80:$('quad80').checked};
@@ -231,23 +219,51 @@ function setVrChoices(data) {
   select('forms',data.picture);
   select('quality',data.quality);
 }
-function ultraDefaults() {
-  setVrChoices({frames:0,picture:0,quality:0,own_scale:80,other_scale:scales.other_scale,preferred_hz:72,triple:true,quad80:true});
+// A preset only owns the choices it changes. Keep the other frame mode's scale,
+// Radeon's hidden preferences and the independent 72/80 Hz switches at 90 Hz.
+const economy={vr:{frames:0,quality:0,preferred_hz:72,triple:true,quad80:true},scale:80,graphics:Array(8).fill(0)};
+const intermediate={vr:{frames:0,quality:2,preferred_hz:90},scale:100,graphics:[2,1,2,0,2,1,0,1]};
+function presetVr(preset) {
+  return state.amd ? preset.vr : {...preset.vr,picture:0,own_scale:preset.scale};
+}
+function ultraPreview() {
+  const active=$('ultra').checked, vr=vrChoices();
+  $('graphics-advanced').hidden=!active;
+  const match=active ? [economy,intermediate].findIndex(preset=>
+    Object.entries(presetVr(preset)).every(([key,value])=>vr[key]===value) &&
+    graphicsFields.every((field,index)=>+field.value===preset.graphics[index])) : -1;
+  select('picture-presets',match);
+  $('graphics-summary').textContent=match===1 ? t('Intermediate','Intermediário') : $('graphics-level').selectedOptions[0].textContent;
 }
 let beforeUltra;
+function pictureSettings(data) {
+  beforeUltra=null;
+  $('ultra').checked=!!data.ultra;
+  graphicsValues(data.graphics);
+  setVrChoices(data);
+  const describe=(preset,size)=>(data.amd?'AMD FSR':'Balanced')+' · '+size+' · '+
+    (data.amd?80:preset.scale)+'% · '+preset.vr.preferred_hz+' Hz × 3';
+  $('economy-settings').textContent=describe(economy,t('Light','Leve'));
+  $('intermediate-settings').textContent=describe(intermediate,t('Detail','Detalhe'));
+  ultraPreview();
+}
+function applyPreset(preset) {
+  if (!$('ultra').checked && !state.ultra) beforeUltra=vrChoices();
+  $('ultra').checked=true;
+  setVrChoices({...vrChoices(),...presetVr(preset)});
+  graphicsValues(preset.graphics);
+  image();edit();
+}
+$('ultra-reset').onclick=()=>applyPreset(economy);
+$('intermediate').onclick=()=>applyPreset(intermediate);
 $('ultra').onchange=()=>{
   if ($('ultra').checked && !state.ultra) {
     beforeUltra=vrChoices();
-    ultraDefaults();
+    setVrChoices({...beforeUltra,...presetVr(economy)});
   } else if (!$('ultra').checked && beforeUltra) {
     setVrChoices(beforeUltra);
     beforeUltra=null;
   }
-  ultraPreview();image();edit();
-};
-$('ultra-reset').onclick=()=>{
-  graphicsValues(graphicsFields.map(()=>0));
-  ultraDefaults();
   image();edit();
 };
 // The help rows also supply the supported choices in Picture. A preferred rate
@@ -717,11 +733,7 @@ function render(data) {
   $('record').value=recording(data);
   $('profile').hidden=!!data.revision;
   $('profile').textContent=explain(Error('profile'));
-  beforeUltra=null;
-  $('ultra').checked=!!data.ultra;
-  graphicsValues(data.graphics);
-  ultraPreview();
-  setVrChoices(data);
+  pictureSettings(data);
   settings(data.fields);
   activity(data);
   if (selected==='guide') showGuide();

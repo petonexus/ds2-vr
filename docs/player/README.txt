@@ -108,7 +108,7 @@ ULTRA PERFORMANCE
 With the game closed, go to Picture → Ultra Performance to reduce VRAM use.
 Player selects it automatically on a supported card with up to 12 GB of detected VRAM if you have no saved profile.
 If you already have settings, they stay in place. You can enable this profile on any supported card.
-The preset starts at Light (up to 1280 × 1440 per eye), 80% scale, Native Framegen and Low game graphics.
+The Economy preset starts at Light (up to 1280 × 1440 per eye), 80% scale, Native Framegen and Low game graphics.
 It uses Balanced on GeForce and experimental FSR on Radeon. Playability with 12 GB is still unverified.
 In Advanced · in-game VR graphics, set Overall quality → Low for all eight groups.
 Click Save settings and try a familiar route. Check how smooth it feels to walk and turn your head.
@@ -116,8 +116,18 @@ If comfortable, close the game and raise only Textures and filtering to Medium. 
 Save, restart and repeat the same route. Raise one group at a time while play feels smooth.
 If you notice stuttering or visual glitches, undo the last change, save and test again.
 Overall quality sets all groups to Low, Medium or High at once. Your desktop graphics settings stay intact.
-Restore Ultra Performance resets the VR starting settings and all eight groups. Save to keep the change.
+Economy resets the VR starting settings and all eight groups. Save to keep the change.
 Turning Ultra Performance off keeps your custom levels for later.
+
+INTERMEDIATE
+With the game closed, choose Picture → Intermediate. The preset enables Ultra Performance and Native Framegen.
+On GeForce it uses Balanced, Detail (up to 1792 × 2016 per eye) and 100% scale. Radeon keeps FSR at 80%.
+The target is 30 real pairs/s at 90 Hz with 3× generation. Select 90 Hz in the headset app too.
+High · Textures and filtering, terrain and level of detail.
+Medium · Clouds and volumetric lighting, reflections and translucency.
+Low · Shadows and ambient occlusion (off).
+Open Advanced to adjust each group. The mixed levels appear as Custom under Overall quality.
+Choose Save settings to confirm or Discard changes to return to your saved values.
 
 PICTURE
 Outside Ultra Performance on GeForce, start with Native Framegen, Balanced, 80% and 90 Hz.
@@ -131,7 +141,7 @@ Under Picture → Advanced, choose your desired rate and check the target in rea
 Select the same Hz in your headset app. The mod follows the actual refresh rate reported by OpenXR.
 At 72 Hz, the default targets 36 pairs/s at 2×. Economy targets 24 at 3× and may increase latency.
 At 80 Hz, the default targets about 26.7 pairs/s at 3×. Economy targets 20 at 4× and may increase latency.
-Ultra Performance enables both Economy options and suggests 72 Hz. Only the option for the active rate applies.
+The Economy preset enables both Economy options and suggests 72 Hz. Only the option for the active rate applies.
 OpenXR now shows a reading from the running game. Last Player reading refers to the previous session.
 The refresh rate in Hz and the rendering scale in percent are separate settings.
 If you change Economy in the headset, restart the game to apply it. Check comfort before playing for longer.
@@ -281,7 +291,7 @@ To return to the Player, end the Dev session and wait for cleanup before install
 
 UPDATING
 This Player recognizes Alpha 2 (dbcf53d), 2.1 (cc4c1e4), 2.2 (28da782), 2.3 (ee74ae8),
-the Alpha 2 preview (35e6e73) and the earlier Alpha 2.4 candidate (e9c15dd).
+the Alpha 2 preview (35e6e73), the Alpha 2.4 candidate (e9c15dd) and Alpha 2.4 (4ba4ac5).
 Close the game and VR. Extract the new ZIP to a separate folder outside the game and open the new Player.
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
 The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.
