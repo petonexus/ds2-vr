@@ -8,7 +8,9 @@ namespace ds2::hand_cargo {
 
 void StowCue::Feel(std::uint64_t now, std::optional<core::Vec3> position, bool inside) {
     constexpr float kDrift = .02f;  // tolerate small movements of the hand relative to the shoulder
-    if (!position || now < last_ || now - last_ > kFreshMs) *this = {};
+    // A slow frame invalidates an outstanding offer. Once felt, the signal stays
+    // spent until the hand leaves or loses its grip, tracking or piece.
+    if (!position || now < last_ || (!felt_ && now - last_ > kFreshMs)) *this = {};
     if (!position) return;
     last_ = now;
     if (felt_) return;

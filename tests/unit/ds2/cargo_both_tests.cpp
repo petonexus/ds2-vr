@@ -305,6 +305,40 @@ void ReadyToStow() {
     }
 }
 
+void OneSignalPerReach() {
+    for (int side : {0, 1}) for (int fps : {30, 45, 60, 72, 90, 120, 144}) for (float lower : {0.f, .28f}) {
+        g_case = "shoulder at " + std::to_string(fps) + " Hz, hand " + std::to_string(side) + ", lower " + std::to_string(lower);
+        Shoulder scene(side);
+        scene.session.shoulders[side]->z -= lower;
+        scene.spot.z -= lower;
+        int checks = 0, pulses = 0;
+        scene.session.game.fits = [&](std::uint8_t kind) {
+            if (kind == decima::kBackSlot) ++checks;
+            return true;
+        };
+        const auto rest = [&] {
+            const double ms = 1000. / fps;
+            for (int i = 0; i < fps / 2; ++i) {
+                scene.hands[side].at = scene.spot + Vec3{i % 2 ? .004f : -.004f, 0, 0};
+                scene.session.Frame(ms);
+                if (scene.Pulse() == ds2::CargoFeel::WouldStay) {
+                    ++pulses;
+                    Check((i + 1) * ms >= 100 && (i + 1) * ms <= 230, "one short pause before the signal");
+                }
+            }
+        };
+        rest();
+        Check(pulses == 1 && checks == 1, "one native check and signal despite small hand movements");
+        scene.session.Frame(100);  // a slow frame while still closed on the same piece
+        rest();
+        Check(pulses == 1 && checks == 1, "a slow frame does not start another reach");
+        scene.hands[side].at.y = .20f;
+        scene.session.Frame(1000. / fps);
+        rest();
+        Check(pulses == 2 && checks == 2 && !scene.requests, "leaving and returning gives a fresh signal");
+    }
+}
+
 void LeavingTheShoulder() {
     using ds2::CargoFeel;
     {
@@ -517,6 +551,7 @@ int main() {
     ClosedOverAGap();
     OverByTheHandle();
     ReadyToStow();
+    OneSignalPerReach();
     LeavingTheShoulder();
     StaysOnALimb();
 }
