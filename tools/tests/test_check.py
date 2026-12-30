@@ -29,7 +29,7 @@ class Check(unittest.TestCase):
         self.runs, self.now, self.together, self.lock = [], [], [], threading.Lock()
         self.parallel_start = None
         self.begun = []  # how much had run when the check stepped back
-        self.tools = types.SimpleNamespace(ran={"test_a.py": 4}, green={"test_b.py": GREEN}, failed={}, wait=0, fresh=[])
+        self.tools = types.SimpleNamespace(ran={"test_a.py": 4}, green={"test_b.py": GREEN}, failed={}, wait=None, fresh=[])
         self.enterContext(patch.object(machine, "toolchain", return_value=({}, {})))
         self.enterContext(patch.object(machine, "local_settings", return_value={"lab_dir": str(self.root)}))
         self.enterContext(patch.object(native, "workers", return_value="2"))
@@ -41,7 +41,8 @@ class Check(unittest.TestCase):
 
     def tool_run(self, root, folder, count, fresh):
         self.tools.fresh.append(fresh)
-        time.sleep(self.tools.wait)
+        if self.tools.wait is not None:
+            self.assertTrue(self.tools.wait.wait(timeout=10), "the serial round never waited for tools")
         self.runs.append(("tools", "", [], ""))
         return self.tools.ran, self.tools.green, self.tools.failed
 
@@ -108,8 +109,19 @@ class Check(unittest.TestCase):
         self.assertEqual(self.begun, [0], "once, before anything of it starts")
 
     def test_timed_tests_wait_for_the_tool_tests(self):
-        self.tools.wait = .5
-        self.check()
+        # Finish the tools when the native runner reaches its wait, even on a busy build host.
+        self.tools.wait = threading.Event()
+        run = check.run_tests
+
+        def observe(plans, jobs, account, quiet):
+            def wait_for_tools():
+                self.tools.wait.set()
+                quiet()
+            return run(plans, jobs, account, wait_for_tools)
+
+        with patch.object(check, "run_tests", observe):
+            code, output = self.check()
+        self.assertEqual(code, 0, output)
         order = [run[1] or run[0] for run in self.runs]
         self.assertLess(order.index("rest"), order.index("tools"))
         self.assertLess(order.index("tools"), order.index("serial"))
