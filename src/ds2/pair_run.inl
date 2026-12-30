@@ -143,7 +143,8 @@ SceneView ViewOfShot(const SceneRequest& shot) {
 // The first sample precedes HookEyeDlss. Check the backend only once it has been installed.
 DualViewFrame StartFrame() {
     auto frame = g_pair.route->frame;
-    if (g_pair.settings && decima::ScaledPico(*g_pair.settings) && !CanReplacePico()) frame.pico_output = {};
+    if (g_pair.settings && decima::ScaledPico(*g_pair.settings) &&
+        (!g_pair.pico || !CanReplacePico(*g_pair.pico))) frame.pico_output = {};
     return frame;
 }
 
@@ -151,8 +152,9 @@ DualViewFrame StartFrame() {
 void BeginProfile() {
     if (g_last_profile == g_dual.original_profile()) {
         if (!decima::ScaledPico(*g_last_profile)) return AskForDlss();
-        if (g_pair.route->frame.pico_output == ConfirmedRenderSize() && ReplacePico()) return;
+        if (g_pair.pico && g_pair.route->frame.pico_output == ConfirmedRenderSize() && ReplacePico(*g_pair.pico)) return;
     }
+    if (g_pair.pico) ForgetPicoInput(&*g_pair.pico);
     g_pair.state = "route lost";  // a new sample even if the camera stayed on the same route
     g_dual.Cancel("the original renderer profile changed");
 }

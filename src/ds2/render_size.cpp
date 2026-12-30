@@ -52,12 +52,23 @@ void* Held(void* const* global) {
     return object;
 }
 
+PicoInputs g_pico_inputs;
+
+PicoTarget RequestedPicoTarget() {
+    const auto size = g_asked.load();
+    return {Held(g_app), Held(g_swapchain), {size.width, size.height}};
+}
+
 // The VR resize and subsequent changes from the graphics menu come through here.
 // Only the game decides when to apply. A request alone never authorizes a bigger pair.
 std::uint8_t OnApplyGraphics(live::Original<decima::ApplyGraphics>& original, void* app) {
-    if (g_asked.load().width && app == Held(g_app) && decima::ApplyPending(app))
-        decima::dlss::PrepareNativePico(GetModuleHandleW(nullptr), app, decima::fsr::selection);
-    return original(app);
+    if (!g_asked.load().width || app != Held(g_app) || !decima::ApplyPending(app)) return original(app);
+    const auto target = RequestedPicoTarget();
+    const auto game = GetModuleHandleW(nullptr);
+    const auto id = target.app == app && target.output[0] ? g_pico_inputs.Begin(game, target) : 0;
+    const auto result = original(app);
+    if (id) g_pico_inputs.Applied(game, id, RequestedPicoTarget());
+    return result;
 }
 
 // Tells the game to apply the display settings it holds, in its own tick, and waits for it to clear the flag. The computation
@@ -97,6 +108,7 @@ bool AskRenderSize(core::PictureSize size) {
     if (g_asked.load() == asked) return true;
     g_lent = true;  // from here the game may take the size, even if it applies it after the wait gives up
     const auto before = g_asked.exchange(asked);
+    ForgetPicoInput();
     if (Apply(true)) return true;
     g_asked = before;  // the game did not take it: the size it has is the size it keeps
     return false;
@@ -113,9 +125,22 @@ std::array<std::int32_t, 2> ConfirmedRenderSize() {
     return {asked.width, asked.height};
 }
 
+void ForgetPicoInput(const PicoInput* canceled) { g_pico_inputs.Forget(canceled); }
+
+std::optional<PicoInput> SamplePicoInput() {
+    const PicoTarget current{Held(g_app), Held(g_swapchain), ConfirmedRenderSize()};
+    return g_pico_inputs.Sample(GetModuleHandleW(nullptr), current, GetTickCount64());
+}
+
+std::optional<decima::dlss::OptionChange> BorrowPicoInput(const PicoInput& sample) {
+    const PicoTarget current{Held(g_app), Held(g_swapchain), ConfirmedRenderSize()};
+    return g_pico_inputs.Borrow(GetModuleHandleW(nullptr), sample, current, GetTickCount64());
+}
+
 void GiveBackRenderSize(bool exiting) {
     if (!g_lent.exchange(false)) return;
     g_asked = decima::Size{};
+    ForgetPicoInput();
     if (!exiting) Apply(false);  // no new display request after the native main loop is done
 }
 

@@ -197,8 +197,10 @@ void SamplePair(const void* renderer, const void* source, std::uint64_t sequence
         head = g_route->frustum;
     }
     trial.settings = decima::ObserveRenderSettings(renderer);
-    if (trial.settings && decima::ScaledPico(*trial.settings))
+    if (trial.settings && decima::ScaledPico(*trial.settings)) {
         trial.route->frame.pico_output = ConfirmedRenderSize();
+        trial.pico = SamplePicoInput();
+    } else ForgetPicoInput();
     trial.state = "builder refused";
     if (const auto pair = MakeEyes(source, head, trial.builders, trial.route->frame.viewport)) {
         trial.flags = pair->flags;

@@ -287,10 +287,11 @@ bool ReplaceOptions(const void* game, std::byte* app, Options from, Options to) 
 }
 }  // namespace
 
-std::optional<OptionChange> SwapOptions(const void* game, Options next, std::optional<Options> expected) noexcept {
+std::optional<OptionChange> SwapOptions(const void* game, Options next, std::optional<Options> expected,
+                                        const void* expected_app) noexcept {
     std::byte* app = nullptr;
     const auto before = ReadOptions(game, app);
-    if (!before || (expected && before != expected)) return {};
+    if (!before || (expected && before != expected) || (expected_app && (expected_app != app || !ApplyIdle(app)))) return {};
     // The fallback changes the live options, independently of the queued resize.
     // Never block returning an earlier loan if the guard went away meanwhile.
     if (*before != next && !fsr::selection.MayBorrowGraphics()) return {};
@@ -355,13 +356,21 @@ bool FsrOnly(const void* game) noexcept {
            Read(upscaler, 0xA8, direct) && !direct && fsr::Available(upscaler);
 }
 
-bool CanReplacePico(const void* game) noexcept {
+bool CanReplacePico(const void* game, const void* expected_app, Options expected) noexcept {
     if (!fsr::selection.MayBorrowGraphics() || fsr::selection.route() == fsr::Route::Radeon) return false;
     std::byte* app = nullptr;
     const void* upscaler = nullptr;
     std::uint8_t has = 0;
     std::uint32_t frame_generation = 1, dynamic = 1, quality = 0;
-    return ReadOptions(game, app) == kPico && Read(app, 0x808 + 0x100, frame_generation) && !frame_generation &&
+    if (ReadOptions(game, app) != expected || (expected_app && expected_app != app)) return false;
+    if (expected != kPico) {
+        std::array<std::byte, kGraphicsOptionsBytes> queued{};
+        if (expected != kPicoAa || !expected_app || !fsr::selection.ProtectedPlayer() || !ApplyIdle(app) ||
+            !Read(app, 0x910, queued) || Get<std::int32_t>(queued, 0x8C) != kPicoAa.antialiasing ||
+            Get<std::int32_t>(queued, 0xC4) != 0 || Get<std::uint32_t>(queued, 0xC8) != 3 ||
+            Get<std::uint32_t>(queued, 0x50) || Get<std::uint32_t>(queued, 0x100)) return false;
+    }
+    return Read(app, 0x808 + 0x100, frame_generation) && !frame_generation &&
            Read(app, 0x808 + 0x50, dynamic) && !dynamic && Read(app, 0x808 + 0xC8, quality) && quality == 3 &&
            Read(game, kUpscaler, upscaler) &&
            Read(upscaler, kHasDlss, has) && has == 1;

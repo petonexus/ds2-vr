@@ -132,20 +132,21 @@ struct Options {
     bool operator==(const Options&) const = default;
 };
 inline constexpr Options kDlss{4, 0};  // the game's DLAA, which is DLSS at whatever size the renderer draws
-inline constexpr Options kPico{3, 1};
+inline constexpr Options kPico{3, 1}, kPicoAa{3, 0};
 struct OptionChange {
     const void* game;
     std::byte* app;
     Options before, active;
 };
 // Even an unchanged profile may be used for a pair. It requires no write on entry or exit.
-std::optional<OptionChange> SwapOptions(const void* game, Options next, std::optional<Options> expected = {}) noexcept;
+std::optional<OptionChange> SwapOptions(const void* game, Options next, std::optional<Options> expected = {},
+                                        const void* expected_app = nullptr) noexcept;
 // Consume this change on the same callback. Never apply it to later settings or another app.
 bool RestoreOptions(const void* game, std::optional<OptionChange>& change) noexcept;
 // A reduced pair needs the selected per-eye upscaler (DLSS or FSR) to be available.
 bool Asked(const void* game) noexcept;
-// The app still has PICO as its upscaler and can switch to DLSS for the eyes.
-bool CanReplacePico(const void* game) noexcept;
+// Only an observed game apply can authorize PICO AA with its method already off.
+bool CanReplacePico(const void* game, const void* expected_app = nullptr, Options expected = kPico) noexcept;
 // At the start of a native graphics apply on the game thread. Leave the active
 // profile alone so the game sees the method change and rebuilds its targets.
 bool PrepareNativePico(const void* game, void* applying, const fsr::Selection& player) noexcept;
