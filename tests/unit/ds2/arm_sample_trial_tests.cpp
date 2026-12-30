@@ -6,6 +6,7 @@
 #include <cstdlib>
 
 #include "core/support_grip.h"
+#include "ds2/player_fit.h"
 
 namespace {
 
@@ -45,6 +46,53 @@ struct Fixture {
         return trial.Observe(pose, anchor, holding, input.tick, equipment, view);
     }
 };
+
+void LightAimDamping() {
+    const auto before = ds2::PlayerFit();
+    const auto enabled = core::Fit::FromJson(R"({"version":4,"aim_weight":1})");
+    Check(enabled.has_value(), "a saved experimental aiming preference");
+    const ds2::Equipment rifle{2, decima::WeaponGrip::LongGun, false, 10, true};
+    const ds2::Equipment heavy{2, decima::WeaponGrip::LongGun, false, 158, true, true};
+    for (const auto& gun : {rifle, heavy}) for (bool use : {false, true}) for (bool two : {false, true}) {
+        ds2::SetPlayerFit(use ? *enabled : before);
+        Fixture f;
+        if (gun.heavy) f.input.grips[1]->position = {.2f, -.40f, .05f};
+        const auto frame = [&](float x, ds2::Equipment weapon, ds2::ArmView view = ds2::ArmView::OnFoot) {
+            const core::Quat raw{x, 0, 0, std::sqrt(1 - x * x)};
+            f.input.grips[1]->orientation = raw;
+            f.input.grips[0] = gun.heavy ? core::Placed(*f.input.grips[1], core::kHeavyGunHold) : core::SupportGrip(*f.input.grips[1], true);
+            Check(f.Frame({}, weapon, view), "tracked rifle pose");
+            const auto& current = *f.trial.report().current;
+            Check(current.gun_orientation && current.arms[1], "report the orientation of the posed gun");
+            Check(f.trial.right_input()->orientation.x == x, "gestures keep the real shooting wrist");
+            return current.gun_orientation->x;
+        };
+        frame(0, gun);
+        if (two) f.input.curls[0].grip = 1;
+        for (int i = 0; i < 50; ++i) frame(0, gun);
+        Check(f.trial.Supporting() == two, "the preference leaves the support grip alone");
+        const float small = frame(.001f, gun);
+        if (use) Check(small > 0 && small < .0007f, "a fine movement has a little weight with one or two hands");
+        else Check(std::abs(small - .001f) < .00001f, "existing profiles keep the usual direct response");
+        Check(std::abs(frame(.25f, gun) - .25f) < .0001f, "a target change stays direct");
+        auto other = gun;
+        other.entity = 7;
+        Check(std::abs(frame(.251f, other) - .251f) < .00001f, "a new weapon cannot inherit the old motion");
+        f.input.curls[0].grip = 0;
+        f.input.magazine = true;
+        Check(std::abs(frame(.252f, other) - .252f) < .00001f, "magazine handling follows the controller");
+        f.input.magazine = false;
+        f.trial.WaitForBolt(true);
+        Check(std::abs(frame(.253f, other) - .253f) < .00001f, "bolt handling is direct");
+        f.trial.WaitForBolt(false);
+        other.aimed = false;
+        Check(std::abs(frame(.254f, other) - .254f) < .00001f, "lowering the weapon clears the history");
+        other.aimed = true;
+        Check(std::abs(frame(.255f, other) - .255f) < .00001f, "aiming again starts at the real pose");
+        Check(std::abs(frame(.256f, other, ds2::ArmView::Cab) - .256f) < .00001f, "no damping in a vehicle");
+    }
+    ds2::SetPlayerFit(before);
+}
 
 void ABriefNativeFingerGapKeepsTheTrackedWrist() {
     Fixture f;
@@ -690,6 +738,7 @@ int main(int argc, char** argv) {
         OccupiedHandCannotLatchOntoGun();
         return 0;
     }
+    LightAimDamping();
     ABriefNativeFingerGapKeepsTheTrackedWrist();
     AHandAtHisFloorIsAtTheGround();
     HeadLossStopsBody();

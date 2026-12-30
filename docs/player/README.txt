@@ -254,6 +254,11 @@ Look at your left wrist for the weight and capacity below the item count. When l
 the wrist shows Caution in yellow in the warning range and Critical in red at capacity or above.
 The color uses your load before rounding.
 
+AIMING LONG GUNS
+In VR, open Settings → Experimental → Light aim damping. It starts off.
+When aiming on foot, it smooths small movements with one hand or both. Large turns stay direct.
+Try holding a distant point, then switch targets. Turn it off if fine corrections feel slow.
+
 MANUAL RELOAD
 With manual reload on, press B to eject a detachable magazine early. Hold left Grip at your hip and
 bring the fresh magazine up under the gun. If the tip catches on the rim, lower it a little and line it up

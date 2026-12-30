@@ -118,6 +118,7 @@ FitCopy FitWords(core::FitKey key, core::UiLanguage language) {
         case RunPace: return {"Correr com os braços", "Aumento da velocidade ao correr balançando os braços"};
         case FpsOverlay: return {"Mostrar FPS em VR", "Pico é o maior intervalo entre pares novos. Enviados inclui gerados e repetidos. Veja a saída do OFXR com F6."};
         case LadderPlacement: return {"Posicionar escada", "Mire com as mãos, com a mira estabilizada do controle direito ou com o centro da visão."};
+        case AimWeight: return {"Inércia leve na mira", "Suaviza movimentos pequenos ao mirar com armas longas. Giros amplos continuam diretos."};
         default: break;
         }
     }

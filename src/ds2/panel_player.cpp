@@ -65,7 +65,7 @@ std::size_t Panel::PlayerGroup(core::FitKey key) {
     case SceneWay: case RoomEyes: case TipsWhen: case Tips: case TipsSeen: return Comfort;
     case OwnRenderScale: case RenderScale: return Picture;
     case FpsOverlay: return Performance;
-    case LadderPlacement: return Experimental;
+    case LadderPlacement: case AimWeight: return Experimental;
     default: return Advanced;
     }
 }

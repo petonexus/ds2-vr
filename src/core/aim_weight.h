@@ -1,0 +1,53 @@
+// Optional, short angular damping of the posed long gun. No position, trigger or gesture input.
+#pragma once
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <numbers>
+#include <optional>
+
+#include "core/pose.h"
+
+namespace core {
+
+class AimWeight {
+public:
+    void Reset() { last_.reset(); }
+
+    Quat Follow(Quat aim, std::uint64_t now, bool supported) {
+        const float norm = aim.x * aim.x + aim.y * aim.y + aim.z * aim.z + aim.w * aim.w;
+        if (!(std::abs(norm - 1) < .003f)) {
+            Reset();
+            return aim;
+        }
+        // Never drag an old aim through a tracking break, a support change or a slow frame.
+        constexpr std::uint64_t kGapMs = 80;
+        if (last_ && supported_ == supported && now >= *last_ && now - *last_ < kGapMs) {
+            if (now == *last_) return pointed_;
+            const float ms = static_cast<float>(now - *last_);
+            const auto turn = Multiply(Conjugate(pointed_), aim);
+            // The vector part measures sin(half the turn) even when two nearby rotations round
+            // to a dot product of one. Quaternion sign changes leave its length unchanged.
+            const float sine = Length({turn.x, turn.y, turn.z});
+            constexpr float half_degree = std::numbers::pi_v<float> / 360.f;
+            const float direct = std::min(.75f, .060f * ms) * half_degree;
+            const float soft = std::min(.22f * half_degree, .45f * direct);
+            if (sine < direct) {
+                constexpr float kTimeMs = 27.f;
+                const float weight = std::min(1.f, (direct - sine) / (direct - soft));
+                aim = Between(aim, pointed_, weight * std::exp(-ms / kTimeMs));
+            }
+        }
+        last_ = now;
+        supported_ = supported;
+        return pointed_ = aim;
+    }
+
+private:
+    std::optional<std::uint64_t> last_;
+    Quat pointed_;
+    bool supported_ = false;
+};
+
+}  // namespace core

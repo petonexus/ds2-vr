@@ -170,6 +170,7 @@ std::optional<std::uint64_t> ParseArmDuration(std::string_view arguments) {
 
 void ArmSampleTrial::ModelUnavailable() {
     magazine_fit_ = {};
+    aim_weight_.Reset();
     if (support_) report_.support_block = SupportTransition{tick_.value_or(0), "model unavailable", {}};
     report_.current.reset();
     support_ = false;
@@ -185,6 +186,7 @@ void ArmSampleTrial::BlockSupport(const char* reason) {
 }
 
 void ArmSampleTrial::ClearTracking() {
+    aim_weight_.Reset();
     equipped_ = {};
     support_ = wants_support_ = gripped_ = resume_ = false;  // a new lease starts with the hands off the gun
     on_barrel_.reset();
@@ -344,6 +346,7 @@ ArmPacketReply ArmSampleTrial::Submit(const ArmPacket& packet, std::uint64_t now
     ladder_ = packet.ladder;
     magazine_ = packet.magazine;
     if (paused_ || !head_ || !grips_[0] || !grips_[1]) magazine_fit_ = {};
+    if (magazine_ || paused_ || !head_ || !grips_[0] || !grips_[1]) aim_weight_.Reset();
     if (!head_) {
         standing_.reset();
         if (report_.current) report_.current->torso.reset();
@@ -480,8 +483,9 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
     behind_ = standing_ ? core::Eased(behind_, hangs, elapsed, cab && grown ? kGrowsMs : kStandMs) : hangs;
     legs_ = standing_ ? core::Eased(legs_, cab ? 0.f : 1.f, elapsed, kStandMs) : cab ? 0.f : 1.f;
     // A body of the player's height first, and then its trunk and arms. On another ride the seat holds the hips.
-    const float lower = PlayerFit().Get(core::FitKey::ShouldersLower) / 100;
-    auto size = SizeFor(static_cast<float>(core::SteadyEye::kStanding) + PlayerFit().Get(core::FitKey::CameraHeight) / 100, lower);
+    const auto fit = PlayerFit();
+    const float lower = fit.Get(core::FitKey::ShouldersLower) / 100;
+    auto size = SizeFor(static_cast<float>(core::SteadyEye::kStanding) + fit.Get(core::FitKey::CameraHeight) / 100, lower);
     size.legs *= legs_;
     const float made = upright * behind_;
     if (!head_) calm_ = {};
@@ -538,6 +542,7 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
     auto reaching = drawn;
     if (weapon != equipped_) {
         magazine_fit_ = {};
+        aim_weight_.Reset();
         equipped_ = weapon;
         aim_offset_ = {};
         hold_.reset();
@@ -550,6 +555,9 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
     const bool left_busy = holding[0];
     if (left_busy && !cord) BlockSupport("left hand occupied");
     const bool rifle = weapon.entity && weapon.grip == decima::WeaponGrip::LongGun && reaching[1];
+    const bool weight = rifle && weapon.aimed && on_foot && head_ && grips_[0] && !paused_ && !held && !left_busy &&
+                        !magazine_ && !bolt_ && !bolt_from_ && !on_bolt_ && fit.On(core::FitKey::AimWeight);
+    if (!weight) aim_weight_.Reset();
     if (rifle) {
         // Keep smoothing a voluntary opening. An occupied or untracked hand relinquishes aim immediately.
         if (left_busy || paused_ || !grips_[0]) aim_offset_ = {};
@@ -581,6 +589,8 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
         aim_offset_ = core::Between(aim_offset_, target, core::Eased(0.f, 1.f, elapsed, kTakeMs));
         auto& right = *reaching[1];
         right.orientation = core::Multiply(aim_offset_, right.orientation);
+        // Both the IK and the muzzle reference use this pose. Gestures continue to use grips_.
+        if (weight) right.orientation = aim_weight_.Follow(right.orientation, now, wants_support_);
         const auto box = head_ ? decima::ShoulderBox(weapon.id) : std::nullopt;
         aside_ = aside_ + ((box ? BesideHead(*box, right, *head_) : core::Vec3{}) - aside_) * core::Eased(0.f, 1.f, elapsed, kTakeMs);
         right.position = right.position + aside_;

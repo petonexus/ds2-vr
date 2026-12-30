@@ -61,6 +61,10 @@ void LadderPlacement(core::UiLanguage language) {
     const auto where = bench.Ask("panel where ladder_placement.more");
     Check(where.Find("ok")->yes && where.Find("full")->yes, "Ladder placement fits the Experimental page");
     Check(bench.Fit("ladder_placement") == 0, "existing players keep immersive placement");
+    const auto weight = bench.Ask("panel where aim_weight.more");
+    Check(weight.Find("ok")->yes && weight.Find("full")->yes, "aim damping fits below ladder placement");
+    Check(bench.Fit("aim_weight") == 0, "direct aim by default");
+    bench.Click("aim_weight.more");
     bench.Click("ladder_placement.more");
     Check(bench.Fit("ladder_placement") == 1, "select stabilized placement");
     bench.Click("ladder_placement.more");
@@ -68,10 +72,12 @@ void LadderPlacement(core::UiLanguage language) {
     bench.Start();
     bench.panel->Welcome(language);
     Check(bench.Fit("ladder_placement") == 2 && bench.Fit("immersive_climbing") == 1, "head aiming survives reopening independently of climbing");
+    Check(bench.Fit("aim_weight") == 1, "light damping survives a restart");
     bench.OpenIt();
     bench.Click("group.5");
     bench.Click("ladder_placement.less");
     bench.Click("ladder_placement.less");
+    bench.Click("aim_weight.less");
     bench.panel->Flush();
     Check(bench.Kept(file) == fit.Json(), "going back to immersive restores the original preferences");
 }

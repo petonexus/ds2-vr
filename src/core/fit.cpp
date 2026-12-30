@@ -47,6 +47,7 @@ constexpr std::array<FitRange, static_cast<std::size_t>(FitKey::Count)> kRanges{
     {"run_pace_percent", "Run with your arms", "%", "Extra running speed while swinging your arms", 0, 60, 10, 20, 0},
     {"fps_overlay", "Show FPS in VR", "", "Peak is the longest gap between new pairs. Submitted includes generated frames and repeats. Press F6 for OFXR.", 0, 1, 1, 0, 0},
     {"ladder_placement", "Ladder placement", "mode", "Aim with your hands, a level right controller or the center of your view.", 0, 2, 1, 0, 0},
+    {"aim_weight", "Light aim damping", "", "Smooth small movements while aiming long guns. Large turns stay direct.", 0, 1, 1, 0, 0},
 }};
 
 std::size_t Index(FitKey key) { return static_cast<std::size_t>(key); }

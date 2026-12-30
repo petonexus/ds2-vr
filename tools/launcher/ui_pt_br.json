@@ -272,6 +272,8 @@
   "Extra running speed while swinging your arms": "Aumento da velocidade ao correr balançando os braços",
   "Show FPS in VR": "Mostrar FPS em VR",
   "Ladder placement": "Posicionar escada",
+  "Light aim damping": "Inércia leve na mira",
+  "Smooth small movements while aiming long guns. Large turns stay direct.": "Suaviza movimentos pequenos ao mirar com armas longas. Giros amplos continuam diretos.",
   "Aim with your hands, a level right controller or the center of your view.": "Mire com as mãos, com a mira estabilizada do controle direito ou com o centro da visão.",
   "Immersive": "Imersivo",
   "Stabilized": "Estabilizado",

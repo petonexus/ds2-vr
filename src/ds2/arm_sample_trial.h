@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string_view>
 
+#include "core/aim_weight.h"
 #include "core/barrel_hold.h"
 #include "core/hand_curl.h"
 #include "core/ladder_hold.h"
@@ -179,6 +180,7 @@ private:
     std::optional<core::Pose> hold_;        // where the left hand is on this gun, on its way to the measured place
     core::Vec3 aside_{};  // of a launcher that would go through the face: beside_head.h
     core::Quat aim_offset_;  // shortest turn from the raw shooting wrist to the two handed aim
+    core::AimWeight aim_weight_;
     std::optional<core::Pose> head_;
     std::optional<float> floor_;
     unsigned paused_ = 0;

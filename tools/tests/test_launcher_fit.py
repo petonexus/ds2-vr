@@ -29,7 +29,8 @@ class TheModsOwnList(unittest.TestCase):
         ours = [(one["key"], one["label"], one["unit"], one["hint"], *(float(one[name]) for name in ("least", "most", "step", "standard", "decimals")))
                 for one in fit.SETTINGS]
         theirs = [(key, label, unit, fit.BY_KEY[key]["hint"] if key in OWN_HINT else hint, *map(float, rest)) for key, label, unit, hint, *rest in rows]
-        self.assertEqual(len(rows), 35)
+        self.assertEqual(len(rows), 36)
+        self.assertEqual((fit.BY_KEY["aim_weight"]["group"], fit.BY_KEY["aim_weight"]["standard"]), (fit.GEAR, 0))
         ladder = fit.BY_KEY["ladder_placement"]
         self.assertEqual((ladder["standard"], ladder["words"]), (0, ["Immersive", "Stabilized", "Head aiming"]))
         self.assertEqual((fit.BY_KEY["fps_overlay"]["group"], fit.BY_KEY["fps_overlay"]["standard"]), (fit.PICTURE, 0))

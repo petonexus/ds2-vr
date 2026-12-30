@@ -255,6 +255,11 @@ Olhe para o pulso esquerdo e compare o peso com a capacidade abaixo da contagem 
 Quando o jogo informa os limites, o pulso mostra Atenção em amarelo na faixa de aviso e Crítico
 em vermelho ao atingir a capacidade. A cor usa o peso antes do arredondamento.
 
+MIRA COM ARMAS LONGAS
+No visor, abra Ajustes → Experimental → Inércia leve na mira. A opção vem desligada.
+Ao mirar a pé com uma ou duas mãos, ela suaviza movimentos pequenos. Giros amplos continuam diretos.
+Mire em um ponto distante e depois troque de alvo. Desligue a opção se sentir demora nos ajustes finos.
+
 RECARGA MANUAL
 Com a recarga manual ativa, aperte B para ejetar um carregador removível antes de esvaziar.
 Segure o Grip esquerdo no quadril e leve o novo carregador por baixo da arma. Se a ponta parar na borda,

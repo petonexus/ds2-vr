@@ -85,6 +85,9 @@ With **Head aiming**, look at the base before pulling the left trigger. The dot 
 at most level, while you look up or turn sideways. Release and pull again to choose a new angle.
 In either alternative, hold the left trigger for a preview, tap X to switch lengths when available, then pull the right trigger to place or release the left to cancel.
 
+**Settings → Experimental → Light aim damping** smooths small rotations when aiming a long gun on foot.
+It starts off. Try it with one hand and with the support grip. Large turns and reload gestures stay direct.
+
 The reload gesture applies to manual reloads. If the magazine behaves differently, open
 **Comfort → Advanced → Combat and reloading** in Player and check **Automatic reload** and **Eject only with B**.
 
