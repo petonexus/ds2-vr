@@ -53,6 +53,12 @@ struct PairTrial {
     std::int64_t tick = 0;
     std::optional<Route> route;
     std::optional<PicoInput> pico;
+
+    // A camera retry can only help a fresh sample taken on a supported, fixed renderer profile.
+    bool RetryBuilder(std::uint64_t now) const {
+        return state == "builder refused" && sequence && tick > 0 && route && now < deadline && settings &&
+               decima::StereoRenderSettings(*settings).has_value();
+    }
 };
 
 struct Observation {
