@@ -50,12 +50,12 @@ constexpr ControlTranslation kPortuguese[] = {
     {"Blow with a crate", {"Golpe com uma caixa", "Golpeie o inimigo à frente com um movimento rápido da caixa. Ela sai da mão no impacto.", "Nenhuma ação."}},
     {"Guard", {"Defesa", "Mantenha os dois punhos fechados e juntos diante da boca ou do rosto.", "Nenhuma ação."}},
     {"Dodge", {"Esquiva", "Em posição de defesa, mova a cabeça rapidamente para um dos lados.", "Nenhuma ação."}},
-    {"Losing your balance", {"Ao perder o equilíbrio", "A mão do lado para onde a carga puxa vibra cada vez mais. Segure a alça oposta, segure as duas ou abra os braços.", "Nenhuma ação."}},
+    {"Losing your balance", {"Equilíbrio", "Ao andar ou correr, abra os braços sem apertar nada ou segure as duas alças no peito. A mão vibra mais do lado que puxa. Pegue a alça oposta.", "Nenhuma ação."}},
     {"Break free", {"Se soltar", "Se algo agarrar você, sacuda as mãos de um lado para o outro ou aperte B várias vezes.", "Nenhuma ação."}},
     {"Right B", {"B da direita", "Cancela a ação. Para atacar com B, ative Soco no B também.", "B"}},
     {"Cargo", {"Carga", "Carga", "Nenhuma ação."}},
     {"One grip", {"Uma pegada", "Segure pela alça ou borda. Solte para largar, atrás do ombro para guardar, no braço oposto para deixar a carga ou durante um movimento rápido para arremessar.", "Botão de ombro do mesmo lado. No mapa, segure e arraste com a mão."}},
-    {"Both grips", {"As duas pegadas", "Carregue volumes grandes com as duas mãos. Solte uma para manter a carga na outra. Com as mãos livres, segure as alças da mochila para se equilibrar.", "Botões de ombro. No mapa, afaste ou junte as mãos para dar zoom."}},
+    {"Both grips", {"As duas pegadas", "Carregue volumes grandes com as duas mãos. Solte uma para manter a carga na outra. Cada mão vibra uma vez ao pegar uma alça da mochila.", "Botões de ombro. No mapa, afaste ou junte as mãos para dar zoom."}},
     {"Catch a piece", {"Pegar no ar", "Feche uma mão vazia sobre a carga enquanto ela estiver no ar.", "Nenhuma ação."}},
     {"Cargo list", {"Lista da carga", "Mantenha a mão direita aberta atrás da cintura, dedos para trás. Escolha com o analógico direito e pegue com o Grip direito. Traga a mão à frente para fechar.", "Nenhuma ação."}},
     {"Arrange the load", {"Arrumar a carga", "Com a lista aberta, empurre a base da mochila para cima com a mão aberta ou escolha a última opção. A lista avisa se a carga já estava organizada.", "Nenhuma ação."}},
@@ -207,7 +207,7 @@ std::vector<core::ControlRow> GuideWords(core::UiLanguage language) {
         {"Orelha direita", "Encoste nela para acionar o sensor e ver o terreno.", ""},
         {"Pulso esquerdo", "Olhe para o pulso para ver a vida, o objetivo e a carga.", ""},
         {"Pegar carga", "Encoste a mão na carga e segure o Grip. Solte atrás do ombro para guardar.", ""},
-        {"Alças da mochila", "Feche as duas mãos nas alças para manter o equilíbrio.", ""},
+        {"Alças da mochila", "Para se equilibrar ao andar ou correr, abra os braços sem apertar os Grips ou segure as duas alças no peito.", ""},
         {"Porta, veículo ou terminal", "Quando aparecer o X, estenda uma mão e feche devagar. Mantenha a outra aberta.", ""},
         {"Mais gestos", "Abra Controles para consultar todos os gestos. Volte a este guia quando quiser.", ""}};
     return {
@@ -226,7 +226,7 @@ std::vector<core::ControlRow> GuideWords(core::UiLanguage language) {
         {"Right ear", "Touch it to scan the ground around you.", ""},
         {"Left wrist", "Look at your wrist to check your health, objective and cargo.", ""},
         {"Pick up cargo", "Touch the cargo and hold Grip. Release behind your shoulder to stow it.", ""},
-        {"Backpack straps", "Grab both straps to keep your balance.", ""},
+        {"Backpack straps", "To steady yourself while walking or running, spread your arms with hands open or grip both straps at your chest.", ""},
         {"Door, vehicle or terminal", "When X appears, reach out and slowly close one hand. Keep the other hand open.", ""},
         {"More gestures", "Open Controls for the full list. You can return to this guide at any time.", ""}};
 }

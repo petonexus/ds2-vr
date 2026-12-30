@@ -128,12 +128,12 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | Blow with a crate | Swing the crate quickly at an enemy in front of you. The crate leaves your hand on impact | Nothing |
 | Guard | Hold both fists close together in front of your mouth or face | Nothing |
 | Dodge | While guarding, move your head quickly to either side | Nothing |
-| Losing your balance | The hand on the side pulling you off balance vibrates harder. Grab the opposite strap, hold both straps or spread your arms | Nothing |
+| Losing your balance | Walking or running, spread both arms with hands open or grip both straps at your chest. If the load pulls, that hand vibrates harder. Grab the opposite strap | Nothing |
 | Break free | If something grabs you, shake your hands back and forth or press B repeatedly | Nothing |
 | Right B | Cancel. To punch with B, enable Punch on B too | B |
 | Cargo | Situation | Nothing |
 | One grip | Grab a handle or edge. Release to drop, behind your shoulder to stow, against the opposite upper arm to leave cargo or mid-swing to throw | Same-side shoulder button. On the map, hold Grip and move your hand to pan |
-| Both grips | Carry large cargo with both hands. Release one Grip to keep it in the other hand. With empty hands, grip both backpack straps for balance | Both shoulder buttons. On the map, spread hands to zoom in, pinch to zoom out |
+| Both grips | Carry large cargo with both hands. Release one Grip to keep it in the other hand. Each hand vibrates once when it catches a backpack strap | Both shoulder buttons. On the map, spread hands to zoom in, pinch to zoom out |
 | Catch a piece | Close an empty hand around cargo in midair | Nothing |
 | Cargo list | Hold your open right hand low behind your back, fingers pointing back. Select with the right stick and grab with right Grip. Bring your hand forward to close | Nothing |
 | Arrange the load | With the list open, push your open hand up under the pack or choose the last entry. The list tells you if the load was already organized | Nothing |
