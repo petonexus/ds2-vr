@@ -590,7 +590,7 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
         auto& right = *reaching[1];
         right.orientation = core::Multiply(aim_offset_, right.orientation);
         // Both the IK and the muzzle reference use this pose. Gestures continue to use grips_.
-        if (weight) right.orientation = aim_weight_.Follow(right.orientation, now, wants_support_);
+        if (weight) right.orientation = aim_weight_.Follow(right.orientation, now, wants_support_, *tick_);
         const auto box = head_ ? decima::ShoulderBox(weapon.id) : std::nullopt;
         aside_ = aside_ + ((box ? BesideHead(*box, right, *head_) : core::Vec3{}) - aside_) * core::Eased(0.f, 1.f, elapsed, kTakeMs);
         right.position = right.position + aside_;

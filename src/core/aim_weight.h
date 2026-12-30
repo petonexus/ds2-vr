@@ -15,7 +15,7 @@ class AimWeight {
 public:
     void Reset() { last_.reset(); }
 
-    Quat Follow(Quat aim, std::uint64_t now, bool supported) {
+    Quat Follow(Quat aim, std::uint64_t now, bool supported, std::optional<std::uint64_t> input = {}) {
         const float norm = aim.x * aim.x + aim.y * aim.y + aim.z * aim.z + aim.w * aim.w;
         if (!(std::abs(norm - 1) < .003f)) {
             Reset();
@@ -23,6 +23,11 @@ public:
         }
         // Never drag an old aim through a tracking break, a support change or a slow frame.
         constexpr std::uint64_t kGapMs = 80;
+        // Two model poses can share a clock tick while a new controller sample arrives between them.
+        // Conversely, repeated poses of the same sample must not hide a long break in controller input.
+        const auto sample = input.value_or(now);
+        if (last_ && (sample < sample_ || sample - sample_ >= kGapMs || (sample != sample_ && now == *last_))) Reset();
+        sample_ = sample;
         if (last_ && supported_ == supported && now >= *last_ && now - *last_ < kGapMs) {
             if (now == *last_) return pointed_;
             const float ms = static_cast<float>(now - *last_);
@@ -46,6 +51,7 @@ public:
 
 private:
     std::optional<std::uint64_t> last_;
+    std::uint64_t sample_ = 0;
     Quat pointed_;
     bool supported_ = false;
 };

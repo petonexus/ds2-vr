@@ -91,6 +91,27 @@ void LightAimDamping() {
         Check(std::abs(frame(.255f, other) - .255f) < .00001f, "aiming again starts at the real pose");
         Check(std::abs(frame(.256f, other, ds2::ArmView::Cab) - .256f) < .00001f, "no damping in a vehicle");
     }
+    ds2::SetPlayerFit(*enabled);
+    Fixture f;
+    const auto submit = [&](std::uint64_t tick, float x) {
+        f.input.tick = tick;
+        f.input.grips[1]->orientation = {x, 0, 0, std::sqrt(1 - x * x)};
+        return f.trial.Submit(f.input, tick);
+    };
+    const auto observe = [&](std::uint64_t now) {
+        Check(f.trial.Observe(f.pose, f.anchor, {}, now, rifle), "observe a new or repeated controller sample");
+        const auto& angle = f.trial.report().current->gun_orientation;
+        Check(angle.has_value(), "the posed gun has an orientation");
+        return angle->x;
+    };
+    Check(f.Frame({}, rifle) && observe(1020) == 0, "another model pose before the next controller packet");
+    Check(submit(1020, .1f) == ds2::ArmPacketReply::Accepted, "fresh packet on the same model clock tick");
+    Check(std::abs(observe(1020) - .1f) < .00001f, "the new target is direct even on a repeated model tick");
+    Check(submit(1020, .2f) == ds2::ArmPacketReply::Stale, "one packet per controller tick");
+    Check(std::abs(observe(1020) - .1f) < .00001f, "a stale packet cannot replace the new target");
+    for (unsigned t = 1030; t < 1120; t += 10) observe(t);
+    Check(submit(1120, .101f) == ds2::ArmPacketReply::Accepted, "controller resumes after 100 ms");
+    Check(std::abs(observe(1120) - .101f) < .00001f, "model frames do not hide a controller gap");
     ds2::SetPlayerFit(before);
 }
 
