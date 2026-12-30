@@ -116,6 +116,84 @@ void Side(unsigned ms) {
     Check(!p.opens, "and without the fingers, as with the place turned off, the side opens nothing");
 }
 
+// The shorter reach ends between the holster and the old 20 cm limit. The wrist turns back on the way there.
+void ReachBack(Player& p, float end = -.17f, float out = .28f, float up = -.53f) {
+    for (unsigned t = 0; t < 300; t += p.ms) {
+        const float part = static_cast<float>(t) / 300;
+        p.At(out, up, .10f + (end - .10f) * part);
+        p.For(p.ms);
+    }
+    p.At(out, up, end);
+}
+
+void ShortReach(unsigned ms) {
+    constexpr core::Vec3 back{0, -.8660254f, .5f};
+    for (float out : {.14f, .28f, .36f}) {
+        Player p(ms);
+        p.hand.fingers = back;
+        ReachBack(p, -.17f, out);
+        p.For(120);
+        Check(!p.opens, "swinging through the short reach is not enough");
+        p.For(150);
+        Check(p.opens == 1 && p.list.open(), "a short open reach and pause open the list");
+        p.For(800);
+        p.hand.grip = 1;
+        p.For(100);
+        Check(p.opens == 1 && p.takes == 1, "a grip still takes once");
+        p.hand.grip = 0;
+        p.At(.24f, -.5f, .1f);
+        p.For(100);
+        Check(p.closes == 1, "bringing the hand forward still closes the list");
+    }
+    Player jump(ms);
+    jump.hand.fingers = back;
+    jump.At(.28f, -.53f, -.17f);
+    jump.For(1000);
+    Check(!jump.opens, "a position without the path is not a reach");
+    Player holster(ms);
+    holster.hand.fingers = back;
+    ReachBack(holster, -.13f);
+    holster.For(500);
+    holster.hand.grip = 1;
+    holster.For(200);
+    Check(!holster.opens && !holster.takes, "the holster still belongs to the draw");
+
+    enum Block { Swing, Stow, Squeeze, Trigger, Lost, Menu };
+    for (auto skip : {Swing, Stow, Squeeze, Trigger, Lost, Menu}) {
+        Player p(ms);
+        p.hand.fingers = back;
+        if (skip == Swing) p.hand.fingers = core::Vec3{0, -1, 0};
+        if (skip == Stow) p.hand.free = false;
+        if (skip == Squeeze) p.hand.grip = 1;
+        if (skip == Trigger) p.hand.index = 1;
+        if (skip == Lost) p.hand.tracked = false;
+        if (skip == Menu) p.allowed = false;
+        ReachBack(p);
+        p.hand.free = p.hand.tracked = p.allowed = true;
+        p.hand.grip = p.hand.index = 0;
+        p.hand.fingers = back;
+        p.For(800);
+        Check(!p.opens, "no short reach after a swing, stow, squeeze, trigger, lost tracking or menu");
+    }
+    Player bend(ms);
+    bend.hand.fingers = back;
+    bend.At(.28f, -.53f, .1f);
+    for (unsigned t = 0; t < 300; t += ms) {
+        bend.head.position.z = -.27f * static_cast<float>(t) / 300;
+        bend.For(ms);
+    }
+    bend.head.position.z = -.27f;
+    bend.For(500);
+    Check(!bend.opens, "leaning forward past a stationary hand is not a reach");
+    Player walk(ms);
+    walk.hand.fingers = back;
+    for (unsigned t = 0; t < 8000; t += ms) {
+        walk.At(.28f, -.65f, .19f * std::cos(static_cast<float>(t) * .00628f));
+        walk.For(ms);
+    }
+    Check(!walk.opens, "even fingers angled back during a walking swing do not open the list");
+}
+
 void NotOpened(unsigned ms) {
     const auto stays_shut = [&](const char* why, auto change) {
         Player p(ms);
@@ -274,6 +352,7 @@ int main() {
         Opens(ms);
         Place(ms);
         Side(ms);
+        ShortReach(ms);
         NotOpened(ms);
         Takes(ms);
         OutOfSight(ms);

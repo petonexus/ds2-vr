@@ -65,9 +65,11 @@ public:
             last_ = now;
             return was ? Step::Closes : Step::None;
         }
+        if (now - last_ > 100) path_.reset();
         last_ = now;
         const auto axes = head ? FloorAxesOf(*head) : std::nullopt;
         if (!axes || !hand.at) {
+            path_.reset();
             rests_ = mark_at_ = std::nullopt;
             return open_ ? Close(now, hand) : Step::None;
         }
@@ -84,12 +86,13 @@ public:
         if (!hand.free) came_empty_ = false;
         else if (hand.tracked && place.ahead > -kFront) came_empty_ = true;
         const bool slow = Slow(now, *hand.at - head->position);
-        if (!came_empty_ || !slow || !seen_ || now - *seen_ > kBlindMs || !Reaches(place, *axes, hand.fingers) || !(hand.grip <= kOpen && hand.index <= kOpen)) {
+        const bool empty = came_empty_ && hand.grip <= kOpen && hand.index <= kOpen;
+        const bool short_reach = ShortReach(now, hand, place, *axes, empty, slow);
+        if (!empty || !slow || !seen_ || now - *seen_ > kBlindMs || !Reaches(place, *axes, hand.fingers)) {
             rests_.reset();
-            return Step::None;
-        }
-        if (!rests_) rests_ = now;
-        if (now - *rests_ < kRestMs) return Step::None;
+        } else if (!rests_) rests_ = now;
+        if (!short_reach && (!rests_ || now - *rests_ < kRestMs)) return Step::None;
+        path_.reset();
         rests_.reset();
         open_ = opened_hand_ = true;
         return Step::Opens;
@@ -98,6 +101,41 @@ public:
     bool open() const { return open_; }
 
 private:
+    // Only a tracked stroke earns the shorter reach. Check travel in the room too, so leaning over a hand or
+    // turning the head cannot substitute for moving it back. Leave the old deep reach available out of sight.
+    struct Path {
+        std::uint64_t start;
+        Vec3 hand, forward;
+        bool crossed = false;
+        std::optional<std::uint64_t> rest;
+    };
+    bool ShortReach(std::uint64_t now, const ListHand& hand, FromEyes at, const FloorAxes& axes, bool empty, bool slow) {
+        constexpr float kShort = .16f;  // clear of the holster, which ends at 14 cm
+        constexpr std::uint64_t kPauseMs = 200, kStrokeMs = 900;
+        if (!empty || !hand.tracked || !hand.fingers) {
+            path_.reset();
+            return false;
+        }
+        if (at.ahead >= 0) path_ = Path{now, *hand.at, axes.forward, false, {}};
+        if (!path_) return false;
+        if (at.ahead > -kFront) {
+            if (path_->crossed) path_.reset();
+            return false;
+        }
+        if (now - path_->start > kStrokeMs || !(Dot(*hand.fingers, axes.forward) <= -kPointsBack)) {
+            path_.reset();
+            return false;
+        }
+        if (at.ahead > -kShort) path_->crossed = true;
+        if (!slow || !path_->crossed || !(at.ahead <= -kShort && at.out >= .10f && at.out <= kSide &&
+            at.up >= -.73f && at.up <= -.40f && Dot(path_->hand - *hand.at, path_->forward) >= .14f)) {
+            path_->rest.reset();
+            return false;
+        }
+        if (!path_->rest) path_->rest = now;
+        return now - *path_->rest >= kPauseMs;
+    }
+
     // A closing asks once, and only while the cameras see the hand: the game gives nothing to one that it has lost.
     Step Close(std::uint64_t now, const ListHand& hand) {
         if (hand.grip <= kOpen) {
@@ -128,6 +166,7 @@ private:
     }
 
     std::uint64_t last_ = 0;
+    std::optional<Path> path_;
     std::optional<std::uint64_t> seen_, rests_, mark_at_, closing_;
     Vec3 mark_{};
     bool open_ = false, opened_hand_ = false, came_empty_ = false, slow_ = false;

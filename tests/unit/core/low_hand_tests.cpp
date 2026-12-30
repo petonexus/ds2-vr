@@ -1,4 +1,4 @@
-// An open hand held low and out while he walks collects what the game offers, and nothing else.
+// Collect what is offered with a low open hand, walking or reaching out from rest.
 #include "core/low_hand.h"
 
 #include <algorithm>
@@ -87,9 +87,65 @@ void OnlyThere() {
     Check(!presses(.45f, -.54f, kOpen, true, true, true), "nor one that is not low");
     Check(!presses(.45f, -.65f, kFist, true, true, true), "nor a closed one");
     Check(!presses(.45f, -.65f, {1, 0, 0}, true, true, true), "nor one with the trigger pulled");
-    Check(!presses(.45f, -.65f, kOpen, false, true, true), "nor while he stands");
+    Check(!presses(.45f, -.65f, kOpen, false, true, true), "nor a hand already out at rest");
     Check(!presses(.45f, -.65f, kOpen, true, false, true), "nor one that holds or could take something");
     Check(!presses(.45f, -.65f, kOpen, true, true, false), "nor where the body says no");
+}
+
+void Reach(Walker& p, std::size_t side) {
+    p.Put(side, .22f, -.65f, .1f);
+    p.For(100);
+    for (int i = 1; i <= 10; ++i) {
+        p.Put(side, .22f + .023f * static_cast<float>(i), -.65f, .1f);
+        p.For(p.ms);
+    }
+}
+
+void FromRest() {
+    for (const unsigned ms : {8u, 11u, 33u}) for (const std::size_t side : {std::size_t{0}, std::size_t{1}}) {
+        Walker p(ms);
+        p.walks = false;
+        Reach(p, side);
+        p.For(150);
+        Check(!p.presses, "a short sweep from rest is not a collection");
+        p.For(1500);
+        Check(p.presses == 1 && p.ticks[side] == 1, "one reach from rest collects once, with feedback on the reaching hand");
+        Reach(p, side);
+        p.For(400);
+        Check(p.presses == 2, "bring the hand in and reach again for the next crystal");
+
+        Walker q(ms);
+        q.walks = false;
+        q.offered = false;
+        Reach(q, side);
+        q.For(500);
+        q.offered = true;
+        q.For(1000);
+        Check(!q.presses, "a new offer under a parked hand cannot start a reach");
+        Reach(q, side);
+        q.For(100);
+        q.hands[side].grip.reset();
+        q.For(150);
+        q.Put(side, .45f, -.65f, .1f);
+        q.For(600);
+        Check(!q.presses, "tracking recovery is not a reach");
+    }
+}
+
+void OfferEnds() {
+    for (const bool walks : {true, false}) {
+        Walker p(10);
+        p.walks = walks;
+        Reach(p, 0);
+        p.For(300);
+        Check(p.held, "a tap has started");
+        p.offered = false;
+        p.For(10);
+        Check(!p.held, "the same button may mean something else as soon as the offer ends");
+        p.offered = true;
+        p.For(150);
+        Check(!p.held && p.presses == 1, "a flickering offer cannot resume or repeat the interrupted tap");
+    }
 }
 
 // Arms that swing: out to 45 cm at the end of each way, which lasts a fifth of a second there.
@@ -125,6 +181,8 @@ void Gaps() {
 int main() {
     Collects();
     OnlyThere();
+    FromRest();
+    OfferEnds();
     Swings();
     Gaps();
     std::puts("low hand: ok");

@@ -97,7 +97,7 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | Left stick | Walks where you look. Click to sprint or swing both arms | Main menu, lists and map. For the D-pad, center it and use it by your left ear |
 | Right stick | Turns you left or right. Click to jump. Push down or lower your head to crouch | Same as the right stick on a gamepad |
 | Right A | Pick up, collect or hand over an item | A |
-| Crystals | Keep walking with one hand open, low and out to the side | Nothing |
+| Crystals | When prompted, reach down and out to the side with an open hand. Pause briefly. Reach again or walk with your hand out | Nothing |
 | Left X | Talk, interact, ride or rest. Follow the on-screen prompt to tap or hold | X |
 | Door, vehicle or terminal | When X appears, reach out and slowly close one hand. Keep the other hand open | Nothing |
 | Like a structure or cargo | Near another player's item, hold Grip with your thumb off the buttons and give a thumbs-up. A small icon confirms the Like | Nothing |
@@ -137,7 +137,7 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | One grip | Grab a handle or edge. Release to drop, behind your shoulder to stow, against the opposite upper arm to leave cargo or mid-swing to throw | Same-side shoulder button. On the map, hold Grip and move your hand to pan |
 | Both grips | Carry large cargo with both hands. Release one Grip to keep it in the other hand. With empty hands, grip both backpack straps for balance | Both shoulder buttons. On the map, spread hands to zoom in, pinch to zoom out |
 | Catch a piece | Close an empty hand around cargo in midair | Nothing |
-| Cargo list | Hold your open right hand low behind your back, fingers pointing back. Select with the right stick and grab with right Grip. Bring your hand forward to close | Nothing |
+| Cargo list | Move your empty, open right hand behind your waist, fingers pointing back. Pause. Select with the right stick, grab with right Grip and bring your hand forward to close | Nothing |
 | Arrange the load | With the list open, push your open hand up under the pack or choose the last entry. The list tells you if the load was already organized | Nothing |
 | Gun from the cargo | Hold the packed weapon in your right hand and tap it with your open left hand to equip it. Press Y to holster it | Nothing |
 | Box in the hand | Hold the case still near your face and look at it to check its weight, condition and handling instructions | Nothing |
