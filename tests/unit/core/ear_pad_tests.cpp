@@ -111,6 +111,20 @@ void TerminalWheel() {
 }
 
 void RightEarWheel() {
+    for (auto done : {core::kPadA, core::kPadB, core::kPadStart}) for (bool right : {true, false}) {
+        Rig r;
+        r.map = true;
+        r.hands[right] = Grip(right ? kRightEar : kLeftEar);
+        const auto push = [&] { return r.Step(right ? 0.f : -1.f, 0, right ? -1.f : 0.f, 0); };
+        r.Step(0, 0, 0, 0);
+        Check(Bits(push()) && r.ears.on_wheel(), "either ear can open the wheel");
+        r.keys.buttons = done;
+        Check(push().keys.buttons == done && !r.ears.on_wheel(), "closing the wheel ends the arrow at either ear");
+        r.keys = {};
+        Check(!Bits(push()) && !r.ears.on_wheel(), "holding the closing arrow cannot reopen the wheel");
+        r.Step(0, 0, 0, 0);
+        Check(Bits(push()) && r.ears.on_wheel(), "a new press can open it again");
+    }
     for (bool together : {false, true}) for (const float pan : {0.f, 1.f}) {
         Rig rig;
         rig.map = true;

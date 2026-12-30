@@ -19,8 +19,8 @@ void BodyFeed::RideZipline(Step& s) {
         s.pad.keys.buttons &= static_cast<std::uint16_t>(~kChoiceKeys);
         s.punch = s.reload = s.recall = false;
     }
-    if (was_zipline || on_zipline_) {
-        zipline_down_ = !s.bound || s.thumb.stick_y < -.3f;
+    if ((was_zipline || on_zipline_) && (!s.bound || s.thumb.stick_y < -.3f)) {
+        zipline_down_ = true;
     } else if (s.bound && std::hypot(s.thumb.stick_x, s.thumb.stick_y) <= .3f) zipline_down_ = false;
     if (on_zipline_ || was_zipline || zipline_grips_) {
         for (std::size_t i = 0; i < pressures_.size(); ++i) {

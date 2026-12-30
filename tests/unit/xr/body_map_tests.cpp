@@ -43,6 +43,29 @@ struct Rig {
     bool Still() const { return Stick() == std::pair{0, 0} && Stick(1) == std::pair{0, 0} && !Buttons(game) && Triggers(game) == std::pair{0, 0}; }
 };
 
+void LostEarSqueeze() {
+    Rig r(true, core::MenuStick::Analog);
+    auto& left = r.hands.input.left;
+    r.at[0] = {-.14f, 1.66f, .07f};
+    left.squeeze = 1;
+    r.Run(3);
+    Check(r.feed.shows_interface(), "the ear owns this grip");
+    left.squeeze_inactive = true;
+    left.squeeze = 0;
+    r.Step();
+    Check(!r.feed.shows_interface(), "no visor with a missing squeeze binding");
+    r.at[0] = {-.2f, 1.2f, -.4f};
+    left.squeeze_inactive = false;
+    left.squeeze = r.hands.input.right.squeeze = 1;
+    r.Run(3);
+    Check(Triggers(r.game) == std::pair{0, 0}, "a synthetic zero cannot hand the visor grip to the straps");
+    left.squeeze = 0;
+    r.Run(3);
+    left.squeeze = 1;
+    r.Run(3);
+    Check(Triggers(r.game) == std::pair{255, 255}, "a real release and squeeze can hold both straps");
+}
+
 void Moves(bool world) {
     Rig r(world);
     Check(r.feed.taken() && r.feed.taken()->what == core::Taken::Map && !r.feed.TakeDeeds().doing, "the open map is the moment for what two hands do there");
@@ -293,6 +316,7 @@ void Elsewhere() {
 }  // namespace
 
 int main() {
+    LostEarSqueeze();
     Moves(true);
     Moves(false);
     Keeps();

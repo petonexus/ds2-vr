@@ -311,7 +311,7 @@ void PlacementModes() {
     }
     Check(!gaze.presses, "looking around does not place the ladder");
 
-    for (const auto mode : {Head, Stabilized}) for (bool released : {false, true}) {
+    for (const auto mode : {Head, Stabilized, Immersive}) for (bool released : {false, true}) {
         Builder repeat(107, R"(, "builder_accepts": true)", false);
         repeat.feed.SetLadderPlacement(mode);
         repeat.pitch = -.4f;
@@ -545,6 +545,36 @@ void LeftAlone() {
     g_left = 1;
 }
 
+void LostProjectButton() {
+    Builder b(104);
+    auto& left = b.hands.input.left;
+    const auto changes = [&] { return std::count(b.game.requests.begin(), b.game.requests.end(), "gun project next"); };
+    left.primary = true;
+    b.Run(3);
+    Check(changes() == 1, "X selects a new PCC project");
+    left.primary_inactive = true;
+    left.primary = false;
+    b.Run(3);
+    left.primary_inactive = false;
+    left.primary = true;
+    b.Run(35);
+    Check(changes() == 1, "a disconnected X is not a release and a second project");
+    left.primary = false;
+    b.Run(2);
+    left.primary = true;
+    b.Run(2);
+    Check(changes() == 2, "a deliberate new press still cycles the project");
+    left.primary_inactive = true;
+    left.primary = false;
+    left.trigger = 0;
+    b.game.armed = false;
+    b.game.firearm.clear();
+    b.Run(35);
+    b.hands.input.right.trigger = 1;
+    b.Run(3);
+    Check(Triggers(b.game).second == 255, "the missing X of a stowed PCC cannot block the next use of the trigger");
+}
+
 void OneHand() {
     Builder player;
     player.Run(20);
@@ -566,6 +596,7 @@ int main() {
     LeftAlone();
     OneHand();
     PlacementModes();
+    LostProjectButton();
     LookUpFromBase();
     HeldGripsAcrossModeChange();
     InterruptedLadderGrips();

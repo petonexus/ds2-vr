@@ -62,6 +62,25 @@ struct Rig {
 };
 
 void WatchAcrossPages() {
+    for (unsigned duration : {66u, 165u}) for (bool changing : {false, true}) {
+        Rig watch;
+        watch.menu = core::MenuStick::TerminalMap;
+        watch.Run(500);
+        watch.Finger(.02f);
+        watch.Run(duration);
+        const auto count = watch.presses;
+        Check(count == (duration >= 100), "the old page only gets a completed contact");
+        if (changing) {
+            watch.menu = core::MenuStick::Changing;
+            watch.Run(220);
+        }
+        watch.menu = core::MenuStick::List;
+        watch.Run(11);
+        Check(!watch.held, "the next page never receives the tail of a View press");
+        watch.Run(400);
+        Check(watch.presses == count && !watch.others, "a contact cannot finish on a different page");
+        Check(watch.Touch() == 1, "a new contact on the new page still works");
+    }
     Rig r;
     r.menu = core::MenuStick::TerminalMap;
     r.Run(500);

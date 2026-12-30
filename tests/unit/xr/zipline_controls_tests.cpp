@@ -118,6 +118,25 @@ void LostGrip() {
 }
 
 void LostThumb() {
+    for (bool lost : {false, true}) {
+        Ride edge;
+        auto& thumb = edge.hands.input.right;
+        edge.Step(true);
+        thumb.stick_inactive = lost;
+        thumb.stick_y = lost ? 0.f : -1.f;
+        edge.Step(true);
+        thumb.stick_inactive = false;
+        thumb.stick_x = .9f;
+        thumb.stick_y = -.2f;
+        edge.Step(false);
+        thumb.stick_x = 0;
+        thumb.stick_y = -1;
+        Check(!edge.Step(false), "a lateral sweep on arrival is not a return to centre");
+        thumb.stick_y = 0;
+        edge.Step(false);
+        thumb.stick_y = -1;
+        Check(edge.Step(false) == core::kPadRightShoulder, "centring restores the crouch gesture");
+    }
     Ride r;
     r.Step(true);
     r.hands.input.right.stick_inactive = true;  // the stick's binding goes away during the ride

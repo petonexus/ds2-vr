@@ -199,6 +199,7 @@ public:
         if (!arms_.id.empty()) for (auto& hand : pressures_) hand.interrupted = true;
     }
     void OnMenu(core::MenuStick menu) {
+        if (menu != menu_) screen_touch_ = {};
         if (menu != core::MenuStick::Analog) {
             ClearWalkingHands(); lever_.LetGo("menu"); bars_.LetGo("menu"); throttle_ = {}; board_lean_.Interrupt();
         }
@@ -283,7 +284,7 @@ public:
     // What the spray in the closed right hand points at.
     std::optional<core::SprayAt> spray_at() const { return !focused_ || held_ || !InWorld() ? std::nullopt : spray_at_; }
     void SetFlatScreen(bool up) { flat_screen_ = up; }  // a menu, the map or a scene stands there instead of both eyes
-    bool hears_screen() const { return flat_screen_ && focused_ && !held_ && !InWorld(); }  // so a finger on the watch presses View
+    bool hears_screen() const { return flat_screen_ && focused_ && !held_ && !InWorld() && menu_ != core::MenuStick::Changing; }
     void GiveCanteen() { moves_.drink.Give(); }  // he chose it in that wheel
     void PressAction(core::ActionPress press) { moves_.action.Begin(press); }  // and this. On foot only, or not at all
     // The game's last word: this hand holds nothing, and nothing is near to take.

@@ -157,6 +157,20 @@ void LookAndJump() {
         jump |= (Buttons(r.game) & core::kPadA) != 0;
     }
     Check(boost && jump, "crouch and jump still reach the board");
+    Rider menu;
+    menu.Ready();
+    menu.hands.input.right.trigger = 1;
+    menu.feed.SetBoardTurbo(core::BoostWord{});
+    menu.turn = false;  // the panel is distinguishing a short Menu press from a hold
+    for (int t = 0; t <= 80; ++t) {
+        const float down = 1.f - std::abs(t - 40) / 40.f;
+        menu.arm_height = t < 40 ? -.7f : -.7f * down;
+        menu.Send(.14f * down, 12.f * down, -.29f * down);
+        Check(!(Buttons(menu.game) & (core::kPadLeftStick | core::kPadA)), "no gesture during the Menu decision");
+    }
+    menu.turn = true;
+    menu.Hold();
+    Check(!(Buttons(menu.game) & (core::kPadLeftStick | core::kPadA)), "the old crouch cannot fire on release");
 }
 
 void Interruptions() {

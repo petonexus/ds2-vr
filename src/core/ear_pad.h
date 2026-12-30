@@ -53,7 +53,7 @@ public:
     // holds something: cargo, a strap or a magazine. Such a hand has to open before the ear takes its squeeze.
     void Update(const std::optional<Pose>& head, const std::array<std::optional<Pose>, 2>& grips, PadSample& pad,
                 MenuStick menu = MenuStick::Analog, bool world = true, std::optional<float> squeeze = {},
-                bool right_stick_available = true);
+                bool right_stick_available = true, bool left_squeeze_available = true);
     bool at_left_ear() const { return hands_[0].at_ear; }
     bool at_right_ear() const { return hands_[1].at_ear; }
     bool on_wheel() const { return wheel_; }  // the wheel over the map is open, and the left stick turns it

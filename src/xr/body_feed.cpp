@@ -295,9 +295,11 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
         return hand.active && !hand.stick_inactive && std::isfinite(hand.stick_x) && std::isfinite(hand.stick_y);
     };
     if (!bound(s.controllers.input.left)) ear_grips[0].reset();
+    const auto& grip = s.controllers.input.left;
     ears_.Update(s.head.rotation && s.head.position ? std::optional(core::Pose{*s.head.rotation, *s.head.position}) : std::nullopt,
                  ear_grips, s.pad, focused_ && !held_ ? menu_ : core::MenuStick::Analog, focused_ && !held_ && InWorld(),
-                 EarSqueeze(s), ear_grips[1] && bound(s.controllers.input.right));
+                 EarSqueeze(s), ear_grips[1] && bound(s.controllers.input.right),
+                 focused_ && grip.active && !grip.squeeze_inactive && grip.squeeze >= 0 && grip.squeeze <= 1);
     if (ears_.has_squeeze()) {
         s.pad.keys.buttons &= static_cast<std::uint16_t>(~core::kPadLeftShoulder);
         s.grips.curls[0].grip = 0;
@@ -332,7 +334,8 @@ bool BodyFeed::Read(Step& s, bool allow_turn) {
     s.centred = head_center_.centred() != centred_;
     if (s.centred) board_lean_ = {};
     // A direction consumed by a menu is not a physical return to centre.
-    s.board_controls = allow_turn && bound(s.controllers.input.left) && s.physical[0] && !s.grips.paused && s.sticks.left == left_stick;
+    s.board_gestures = allow_turn;
+    s.board_controls = bound(s.controllers.input.left) && s.physical[0] && !s.grips.paused && s.sticks.left == left_stick;
     s.bound = s.thumb.active && s.grips.grips[1] && !s.thumb.stick_inactive && !s.thumb.stick_click &&
               std::isfinite(s.thumb.stick_x) && std::isfinite(s.thumb.stick_y) && !s.controllers.input.left.menu;
     if (focused_ && s.bound) {
@@ -356,7 +359,7 @@ std::optional<float> BodyFeed::EarSqueeze(const Step& s) const {
     const auto use = hand_uses_[0];
     if (use == core::HandUse::Cargo || use == core::HandUse::Strap || straps_[0].Uses() || on_ladder_ ||
         on_rope_ || on_zipline_ || ledge_pull_.holding() || reload_.Carrying(s.located)) return {};
-    return left.active && !left.squeeze_inactive ? left.squeeze : 0.f;
+    return left.squeeze;
 }
 
 // Whether the pad waits for the reply of the arms, which can still change it.
@@ -481,13 +484,15 @@ void BodyFeed::Press(Step& s) {
     if (!TriggerLadder()) {
         PressPlant(s, placing, tool);
         LayWithBoth(s, placing);
-    } else if (s.duplicate && placing.left_trigger <= PlacementTriggers::kReleased) {
+    }
+    if (placement_.ladder() && s.duplicate && placing.left_trigger <= PlacementTriggers::kReleased) {
         // A real release can end the old ray between two game ticks. Only a fresh tick can arm a new confirmation.
         placement_.CancelPreview();
     }
     placement_.Apply(s.pad.keys, placing, tool, s.weapon.has_value(), tracked_triggers, tool_context, s.duplicate);
     if (placement_.PccCycle(s.pad.keys, placing, s.now, tool_context && tracked_triggers, s.duplicate,
-                            s.bound ? std::optional(s.sticks.right) : std::nullopt)) ask_("gun project next");
+                            s.bound ? std::optional(s.sticks.right) : std::nullopt,
+                            (BoundFaces(s.controllers) & core::kPadX) != 0)) ask_("gun project next");
     if (!TriggerLadder()) StretchLadder(s, tool);
     PressStrikes(s);
     PressMoves(s);

@@ -31,14 +31,16 @@ public:
     }
 
     bool PccCycle(core::PadKeys& pad, const core::PadKeys& physical, std::uint64_t now,
-                  bool ready_context, bool repeated, std::optional<core::PadStick> stick = {}) {
+                  bool ready_context, bool repeated, std::optional<core::PadStick> stick = {}, bool x_bound = true) {
         const bool held = (physical.buttons & core::kPadX) != 0;
-        if (!held) project_x_ = false;
+        if (!held || !x_bound) project_x_ = false;
         const bool configuring = tool_ >= 104 && tool_ <= 106 && physical.left_trigger > 30;
         const bool prepared = configuring && pad.left_trigger > 30 && ready_context;
-        const bool pressed = held && prepared && !x_down_ && !repeated && physical.right_trigger <= 16;
-        if (!repeated) x_down_ = held;
-        if (held && (configuring || project_x_)) {
+        const bool pressed = x_bound && held && prepared && !x_down_ && !repeated && physical.right_trigger <= 16;
+        // A synthesized zero on loss of the binding cannot rearm the same X press.
+        if (!x_bound) x_down_ = true;
+        else if (!repeated) x_down_ = held;
+        if (x_bound && held && (configuring || project_x_)) {
             project_x_ = true;
             pad.buttons &= static_cast<std::uint16_t>(~core::kPadX);
         }

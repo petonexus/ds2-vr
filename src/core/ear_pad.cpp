@@ -53,7 +53,7 @@ void EarPad::Squeeze(bool may, bool behind, std::optional<float> squeeze) {
 }
 
 void EarPad::Update(const std::optional<Pose>& head, const std::array<std::optional<Pose>, 2>& grips, PadSample& pad,
-                    MenuStick menu, bool world, std::optional<float> squeeze, bool right_stick_available) {
+                    MenuStick menu, bool world, std::optional<float> squeeze, bool right_stick_available, bool left_squeeze_available) {
     // Opening the wheel leaves the map's page stack unchanged. Only a fresh D-pad left on
     // that map can start it. A selection, a lost controller or a different page ends it.
     const bool closing = (pad.keys.buttons & (kPadA | kPadB | kPadStart)) != 0;
@@ -62,7 +62,8 @@ void EarPad::Update(const std::optional<Pose>& head, const std::array<std::optio
     const bool can_pan = menu == MenuStick::TerminalMap || menu == MenuStick::RouteMap;
     const auto previous = std::exchange(menu_, menu);
     const bool list = menu == MenuStick::List, was_list = previous == MenuStick::List;
-    const bool changed = (wheel_ && !on_map) || list != was_list;
+    const bool leaving_wheel = wheel_ && !on_map;
+    const bool changed = leaving_wheel || list != was_list;
     // A lost controller sends a synthetic zero. Losing only the head still leaves a real stick
     // for walking, except while a wheel, list or page transition owns its direction.
     const bool navigating = wheel_ || was_list || list || menu == MenuStick::Changing;
@@ -102,7 +103,7 @@ void EarPad::Update(const std::optional<Pose>& head, const std::array<std::optio
         const bool other_arrow = shared && side != first && hands_[first].held;
         // A list owns the stick even while confirming or cancelling. A partly released
         // arrow is still enough analog travel to move the next map or walk on return.
-        const bool leaving = menu == MenuStick::Changing || (list && closing);
+        const bool leaving = menu == MenuStick::Changing || (list && closing) || leaving_wheel;
         // A scene can end without a button or an intermediate page. At either ear
         // retire the old arrow, leaving a fresh push on the first frame available.
         const bool carried = previous != menu && had && hand.pad && hand.held;
@@ -133,7 +134,9 @@ void EarPad::Update(const std::optional<Pose>& head, const std::array<std::optio
         const bool showed = marks_;
         if (presses) {
             const bool behind = tracked && Rotate(Conjugate(head->orientation), grips[0]->position - head->position).z > kBehind;
-            Squeeze(world, behind, squeeze);
+            // Losing the binding hides the visor, but is not the open hand that returns a squeeze to the game.
+            if (left_squeeze_available) Squeeze(world, behind, squeeze);
+            else marks_ = false;
         }
         // A hand that is found there, as when the headset comes back or the hand's tracking returns, did not come: no scan.
         if (!presses && hand.at_ear && !was && hand.away) scan_ = true;

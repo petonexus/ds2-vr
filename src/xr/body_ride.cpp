@@ -73,7 +73,9 @@ void BodyFeed::DriveBars(Step& s) {
 }
 
 void BodyFeed::JumpBoard(Step& s) {
-    const bool rides = board_ && vehicle_ == true, his = InWorld() && focused_ && !held_ && !s.centred && !s.leaving;
+    // The physical Menu press has already claimed the controls while the panel is timing it.
+    const bool rides = board_ && vehicle_ == true;
+    const bool his = s.board_gestures && InWorld() && focused_ && !held_ && !s.centred && !s.leaving;
     const bool jumps = rides && his && core::Ideas::On(core::Idea::BoardJump);
     std::array<std::optional<core::Vec3>, 2> hands;
     for (std::size_t side = 0; side < hands.size(); ++side) if (s.physical[side]) hands[side] = s.physical[side]->position;
