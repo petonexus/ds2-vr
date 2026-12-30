@@ -88,6 +88,14 @@ std::optional<ControlArt> InMenu(const AskedButton& asked) {
 }
 
 ControlArt Styled(ControlArt art, PictureStyle style) {
+    // Apply the swap to the VR control, after choosing any gesture or world-specific action.
+    if (style.menu_button != core::MenuButton::LeftMenu) {
+        const bool left = style.menu_button == core::MenuButton::LeftStick;
+        const auto click = left ? ControlArt::LeftClick : ControlArt::RightClick;
+        if (art == ControlArt::Menu) return click;
+        if (art == click) return ControlArt::Menu;
+        if (art == ControlArt::BothClicks) return left ? ControlArt::MenuRightClick : ControlArt::MenuLeftClick;
+    }
     if (!style.hands || style.by_place) switch (art) {  // by its place a button has no letter to put a hand beside
         case ControlArt::AHand: art = ControlArt::A; break;
         case ControlArt::XHand: art = ControlArt::X; break;

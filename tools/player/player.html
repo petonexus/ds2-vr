@@ -78,6 +78,15 @@
           <div id="last"></div>
           <div id="home-rate" class="small"></div>
           <div class="small" id="controllers"></div>
+          <label class="line tall">
+            <span data-pt="Botão Menu">Menu button</span>
+            <select id="menu-button" aria-describedby="menu-button-help">
+              <option value="0" data-pt="Menu esquerdo (padrão)">Left Menu (default)</option>
+              <option value="1" data-pt="Clique no analógico esquerdo (L3)">Left stick click (L3)</option>
+              <option value="2" data-pt="Clique no analógico direito (R3)">Right stick click (R3)</option>
+            </select>
+          </label>
+          <div class="small" id="menu-button-help" data-pt="Se escolher L3, use o Menu original para correr. Se escolher R3, use-o para pular. Se o visor bloquear esse botão, os gestos continuam disponíveis, mas o atalho para desmontar veículos fica indisponível. Salve e reabra o jogo.">Choose L3 to move sprint to the original Menu button, or R3 to move jump there. If your headset blocks that button, you can still use gestures, but the shortcut to take vehicles apart is unavailable. Save and restart the game.</div>
           <label class="line">
             <span data-pt="Compatibilidade dos controles VR">VR Controller Compatibility</span>
             <input id="vr-controller-compatibility" type="checkbox" checked aria-describedby="controller-help">
@@ -327,7 +336,8 @@
           </li>
           <li>
             <h3><svg class="glyph" aria-hidden="true"><use href="#i-game"/></svg><span data-pt="Abrir o painel">Open the panel</span></h3>
-            <p data-pt="A pé, toque em Menu no controle esquerdo. Segure para o menu do jogo. Nos menus ou ao interagir no quarto, segure por 1 s para o painel VR. Em cena, o botão fica com o jogo.">On foot, tap Menu on the left controller. Hold for the game menu. In menus or while interacting in your room, hold for 1 s for the VR panel. In a cutscene, Menu goes to the game.</p>
+            <div class="highlight" id="guide-menu-button"></div>
+            <p data-pt="A pé, toque em Menu para abrir o painel VR. Segure para abrir o menu do jogo. Nos menus ou ao interagir no quarto, segure por 1 s para o painel VR. Em cena, o botão fica com o jogo.">On foot, tap Menu for the VR panel. Hold it for the game menu. In menus or while interacting in your room, hold for 1 s for the VR panel. In a cutscene, Menu goes to the game.</p>
           </li>
           <li>
             <h3><svg class="glyph" aria-hidden="true"><use href="#i-comfort"/></svg><span data-pt="Ajustar altura">Adjust height</span></h3>

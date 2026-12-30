@@ -19,6 +19,29 @@ void MenuInstructions(core::UiLanguage language) {
               has(pt ? "Compatibilidade dos controles VR" : "VR Controller Compatibility") &&
               has(pt ? "reabra o jogo" : "restart the game"),
           "the guide names the Player setting to try if the menu still ignores input");
+    Check(has(pt ? "Menu no controle esquerdo" : "Menu on the left controller"), "the default guide names the left Menu button");
+    for (const auto binding : {core::MenuButton::LeftStick, core::MenuButton::RightStick}) {
+        const bool left = binding == core::MenuButton::LeftStick;
+        const auto button = left ? "L3" : "R3";
+        const auto click = left ? "LeftClick" : "RightClick";
+        guide.clear();
+        for (const auto& row : ds2::GuideWords(language, binding)) guide.append(row.world);
+        Check(has(button) && !has(pt ? "Menu no controle esquerdo" : "Menu on the left controller"),
+              "the guide identifies the selected stick click instead of the original Menu button");
+        for (const auto& original : core::VrControls()) {
+            const auto row = ds2::ControlWords(original, language, binding);
+            const auto pictures = ds2::ControlPictures(original.control, binding);
+            if (original.control.starts_with("Menu button"))
+                Check(row.control.starts_with(button) && !pictures.empty() && pictures.front() == click,
+                      "both Menu presses show the selected button and drawing");
+            if (original.control == (left ? "Left stick" : "Right stick"))
+                Check(row.world.find("Menu") != std::string_view::npos, "the selected stick explains the displaced action");
+            if (original.control == "Take a vehicle apart")
+                Check(row.world.find(left ? "R3" : "L3") != std::string_view::npos && pictures.size() == 2 &&
+                          pictures.front() == "Menu" && pictures.back() == (left ? "RightClick" : "LeftClick"),
+                      "vehicle dismantling uses the physical Menu button and the other stick");
+        }
+    }
 }
 
 void LanguageSetting() {

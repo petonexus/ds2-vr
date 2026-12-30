@@ -74,6 +74,7 @@
 #include "xr/frame_generation.h"
 #include "xr/gap_head.h"
 #include "xr/gear_wheel.h"
+#include "xr/menu_button.h"
 #include "xr/motion_log.h"
 #include "xr/session.h"
 #include "xr/vibrator.h"
@@ -507,7 +508,7 @@ bool VrSession::Frame(std::string& error) {
         tracked_controllers_ = static_cast<unsigned>(out.controllers.pose.left.grip.tracked) +
                                static_cast<unsigned>(out.controllers.pose.right.grip.tracked);
         const unsigned raw = xr::GunButtons(out.controllers);
-        // It has the menu button, and the hands while it is open; with no picture it has no head to stand before, so it stays shut.
+        xr::BindMenu(out.controllers, PlayerMenuBinding());  // the panel and scene must see the same press
         const bool menu = out.controllers.input.left.menu, menu_lost = xr::MenuLost(out.controllers);
         NotePicture(*out.panel, GetTickCount64());
         const bool panel_open = out.panel->Follow(out.controllers, out.panel_picture && xr::Tracked(frame, true) ? std::optional(xr::ToEyes(frame.views)) : std::nullopt,

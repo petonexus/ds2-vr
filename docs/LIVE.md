@@ -2,9 +2,21 @@
 
 [Documentation](README.md) · [Item wheel](#item-wheel-and-weapons) · [Scene choices](#reading-a-choice) · [FPS in VR](#fps-in-vr) · [Control table](#control-table) · [Editing the guide](#editing-the-guide)
 
-On foot, tap **Menu** on the left controller to open the VR panel. Hold it to open the game's menu.
+On foot, tap **Menu** to open the VR panel. Hold it to open the game's menu.
 While in a game menu, hold **Menu** for about a second to open the VR panel.
 Find illustrated gestures under **Controls** in VR or **How to play** in the Player launcher.
+
+## Change the Menu button
+
+In Player, open **Home → Headset and controllers → Menu button**. Choose the left controller's **Menu** button
+(default), the left stick click (**L3**) or the right stick click (**R3**). Save and restart the game.
+Player stores this choice as `menu_button` in `%LOCALAPPDATA%\ds2vr\fit.json` (`0`, `1` or `2`, respectively).
+If your OpenXR runtime doesn't report the chosen click, restore the default in Player.
+
+Choosing a stick swaps its click with the original Menu button. Tilting the stick still works as before.
+For example, if you choose R3, press the original Menu button to jump. Hold that button and L3 together to
+take a vehicle apart. If your headset reserves the original Menu button, you lose the selected stick's old
+click action and the two-button vehicle shortcut. You can still swing both arms to sprint and raise them to jump.
 
 ## Item wheel and weapons
 
@@ -71,7 +83,7 @@ An unavailable reading is `null` in status and `--` on screen. With OFXR, press 
 ## Control table
 
 The table uses Touch button names. Grip is the side button under your middle finger.
-Rows marked **Situation** start a new group of controls.
+This table shows the default buttons. Rows marked **Situation** start a new group of controls.
 
 The map wheel in the **In a menu** column opens on the interactive terminal map.
 The route map also lets you pan, but does not open the map wheel.

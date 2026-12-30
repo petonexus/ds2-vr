@@ -11,6 +11,7 @@ core::Fit g_fit;
 HeightReference g_height;
 double g_seen = -1;
 std::atomic<bool> g_own_scale = false;
+std::atomic<core::MenuButton> g_menu_button = core::MenuButton::LeftMenu;
 
 }  // namespace
 
@@ -19,9 +20,12 @@ core::Fit PlayerFit() {
     return g_fit;
 }
 
+core::MenuButton PlayerMenuBinding() noexcept { return g_menu_button.load(std::memory_order_relaxed); }
+
 void SetPlayerFit(const core::Fit& fit) {
     const std::lock_guard lock(g_lock);
     g_fit = fit;
+    g_menu_button.store(fit.MenuBinding(), std::memory_order_relaxed);
 }
 
 void UseOwnRenderScale(bool own) { g_own_scale = own; }
