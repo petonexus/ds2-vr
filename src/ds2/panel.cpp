@@ -250,9 +250,7 @@ void Panel::Refresh() {
             hint = tr("Standing ", "Em pé: ") + std::to_string(cm) + tr(" cm. With fit ", " cm. Com ajuste: ") +
                    std::to_string(cm + static_cast<int>(fit_.Get(key))) + " cm.";
         }
-        if (player_ && scale)
-            hint = key == RenderScaleKey() ? tr("Current session. Steps of 5%.", "Sessão atual. Passos de 5%.") :
-                                             tr("Next launch. Steps of 5%.", "Ao reabrir. Passos de 5%.");
+        if (player_ && scale) hint = PlayerScaleHint(key);
         if (key == core::FitKey::SmoothTurn)
             hint = tr("Set zero for snap turn. Raise the speed for smooth turn.", "Em zero, giro em passos. Aumente para giro contínuo.");
         auto value = fit_.Value(key);

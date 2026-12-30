@@ -143,6 +143,7 @@ struct PictureNow {
     std::array<unsigned, 3> measured_px{};  // measured left width, right width and height at the upscaler input. drawn_px is an estimate.
     bool ofxr_loaded = false;  // A layer was detected in this process. It need not be generating frames.
     std::array<unsigned, 2> measured_single{};  // one actual input, width and height. Never assign pixels to the reconstructed eye.
+    unsigned pico_limit = 0;  // temporary ceiling, in percent. A voluntary low scale has no ceiling here.
 };
 
 // When a form is whole after a change, and when it draws both eyes in place of one. For one thread, about once a frame.

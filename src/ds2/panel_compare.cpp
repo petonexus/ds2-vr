@@ -21,7 +21,7 @@ std::string DevRates(unsigned pairs, unsigned hz, core::UiLanguage language) {
 
 bool Same(const PictureNow& a, const PictureNow& b) {
     return a.offered == b.offered && a.changing == b.changing && a.both == b.both && a.full == b.full && a.room == b.room && a.pairs == b.pairs && a.card == b.card && a.drawn == b.drawn &&
-           a.ofxr_loaded == b.ofxr_loaded &&
+           a.ofxr_loaded == b.ofxr_loaded && a.pico_limit == b.pico_limit &&
            a.drawn_px == b.drawn_px && a.measured_px == b.measured_px && a.measured_single == b.measured_single &&
            a.dlss_px == b.dlss_px && a.headset_px == b.headset_px;
 }
@@ -144,7 +144,7 @@ void Panel::SetPicture(const PictureNow& now, std::int64_t period_ns, unsigned v
     }
     const bool update_hint = open_ && player_ &&
         (form != form_ || now.offered != picture_.offered || now.changing != picture_.changing || now.both != picture_.both ||
-         now.ofxr_loaded != picture_.ofxr_loaded ||
+         now.ofxr_loaded != picture_.ofxr_loaded || now.pico_limit != picture_.pico_limit ||
          now.full != picture_.full || now.room.refused != picture_.room.refused || now.drawn_px != picture_.drawn_px ||
          now.room.build_failed != picture_.room.build_failed ||
          now.measured_px != picture_.measured_px || now.measured_single != picture_.measured_single ||

@@ -121,6 +121,7 @@ private:
     void Compare(bool strip, std::optional<std::size_t> alone = {});
     void Choose(PictureForm form);
     void PlayerRows();
+    std::string PlayerScaleHint(core::FitKey key) const;
     void UpdatePlayerImage();
     void UpdatePlayerRate(unsigned hz);
     std::string PlayerImageTold() const;

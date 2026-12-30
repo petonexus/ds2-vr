@@ -74,6 +74,16 @@ bool Panel::ProblemChanged() {
     return problem_version_ != PlayerIssues().version.load();
 }
 
+std::string Panel::PlayerScaleHint(core::FitKey key) const {
+    const auto tr = [this](const char* en, const char* pt) { return core::UiText(fit_.language(), en, pt); };
+    const bool current = key == RenderScaleKey();
+    if (!picture_.pico_limit) return current ? tr("Current session. Steps of 5%.", "Sessão atual. Passos de 5%.") :
+                                             tr("Next launch. Steps of 5%.", "Ao reabrir. Passos de 5%.");
+    const auto cap = tr("PICO · Up to ", "PICO · Até ") + std::to_string(picture_.pico_limit) + tr("% for now.", "% por enquanto.");
+    return cap + (current ? tr("\nYour choice stays saved.", "\nSua escolha fica salva.") :
+                            tr("\nEdit for next launch.", "\nAjuste para quando reabrir."));
+}
+
 // Show the effective output limit even if a layer loads while the panel is open.
 // The saved Maximum comes back in compatible modes until the player chooses a different size.
 void Panel::UpdatePlayerImage() {
@@ -114,6 +124,10 @@ void Panel::UpdatePlayerImage() {
     else if (picture_.both && form_ == PictureForm::OneEye)
         hint = tr("Drawing both eyes for now.", "Desenhando os dois olhos por enquanto.");
     else hint = player_image_hint_;
+    // A temporary cap can change while both the selected scale and the measured pixels stay the same.
+    for (std::size_t i = player_rows_; i < rows_.size(); ++i)
+        if (rows_[i] == core::FitKey::RenderScale || rows_[i] == core::FitKey::OwnRenderScale)
+            view_.settings[i].hint = PlayerScaleHint(rows_[i]);
 }
 
 std::string Panel::PlayerImageTold() const {
@@ -124,7 +138,7 @@ std::string Panel::PlayerImageTold() const {
     told += " | " + rate.label + " | " + (rate.read_only ? rate.value : rate.less ? rate.on : rate.off) + " | " + rate.hint;
     for (std::size_t i = player_rows_; i < rows_.size(); ++i) {
         if (rows_[i] == core::FitKey::RenderScale || rows_[i] == core::FitKey::OwnRenderScale)
-            told += " | " + view_.settings[i].value;
+            told += " | " + view_.settings[i].hint + " | " + view_.settings[i].value;
     }
     return told;
 }
@@ -206,7 +220,9 @@ void Panel::PerformanceRows() {
 
     const auto input = RenderSize(now, fit_.language());
     const auto prefix = now.measured_single[0] ? "" : tr("Per eye · ", "Por olho · ");
-    line(tr("Render scale", "Escala de renderização"), std::string(prefix) + (input.empty() ? unavailable : input),
+    const auto scale = now.pico_limit ? tr("Render scale · PICO", "Escala de renderização · PICO") :
+                                        tr("Render scale", "Escala de renderização");
+    line(scale, std::string(prefix) + (input.empty() ? unavailable : input),
          now.drawn > 0 ? std::to_string(now.drawn) + " %" : unavailable);
 }
 
