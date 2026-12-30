@@ -85,6 +85,7 @@ struct Overlay {
     std::function<void()> shown;  // an image was released or the last one can be used again
     DrawOverlay speck{};  // paints the speck that goes right before this one; none: nothing goes there
     bool as_sent = false;  // its picture is right only at this plane: see KeepAsSent
+    std::optional<std::size_t> attached_to{};  // an optional label needs the image it names in an earlier slot
 
     // The size of the swapchain that it needs. Another size destroys the old one and makes a new one.
     std::pair<std::uint32_t, std::uint32_t> Image() const {
@@ -97,11 +98,17 @@ struct Overlay {
     }
 };
 
-// The top layer gets the first available command list. Keep the original indices for composition.
-inline auto DrawOverlayStack(std::size_t count, const auto& draw) {
+// The top layer gets the first available command list. Optional labels draw last so that they cannot
+// take a command list from the original. Keep the original indices for composition.
+inline auto DrawOverlayStack(std::span<const Overlay> overlays, const auto& draw) {
+    auto count = overlays.size();
     std::array<bool, MaximumOverlays> ready{};
     if (count > ready.size()) count = ready.size();
-    for (auto i = count; i > 0; --i) ready[i - 1] = draw(i - 1);
+    for (auto i = count; i > 0; --i) if (!overlays[i - 1].attached_to) ready[i - 1] = draw(i - 1);
+    for (auto i = count; i > 0; --i) {
+        const auto base = overlays[i - 1].attached_to;
+        if (base && *base < i - 1 && ready[*base]) ready[i - 1] = draw(i - 1);
+    }
     return ready;
 }
 
@@ -123,11 +130,14 @@ inline std::size_t ListOverlays(std::span<const Overlay> overlays, const std::ar
     for (std::size_t i = 0; i < overlays.size() && i < ready.size(); ++i) {
         if (!ready[i]) continue;
         const auto& overlay = overlays[i];
+        const auto base = overlay.attached_to;
+        if (base && (*base >= i || !ready[*base])) continue;
         if (overlay.speck && count < i) {
             const auto speck = SpeckBefore(overlay);
             if (const XrSwapchain made = draw_speck(speck)) shown[count++] = {made, speck.plane, speck.width, speck.height};
         }
-        shown[count++] = {swapchain(i), overlay.plane, overlay.width, overlay.height, overlay.as_sent};
+        const bool as_sent = base ? overlays[*base].as_sent : overlay.as_sent;
+        shown[count++] = {swapchain(i), overlay.plane, overlay.width, overlay.height, as_sent};
         if (overlay.shown) overlay.shown();
     }
     return count;

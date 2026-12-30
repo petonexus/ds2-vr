@@ -258,7 +258,7 @@ bool Session::RunQuadFrame(const DrawStereo& draw, const QuadPlane& plane, std::
 }
 
 std::size_t Session::DrawOverlays(std::span<const Overlay> overlays, std::array<OverlayLayer, MaximumOverlays>& shown) {
-    const auto ready = DrawOverlayStack(overlays.size(), [&](std::size_t i) {
+    const auto ready = DrawOverlayStack(overlays, [&](std::size_t i) {
         return DrawOverlayImage(overlays[i], overlay_swapchains_[i]);
     });
     return ListOverlays(overlays, ready, [&](std::size_t i) { return overlay_swapchains_[i].handle; }, [&](const Overlay& speck) {

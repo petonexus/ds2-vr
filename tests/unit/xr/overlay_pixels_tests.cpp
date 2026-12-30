@@ -65,13 +65,30 @@ int main() {
     available = true;
     check(overlay.Next(true, drawn) == OverlayAction::Draw, "a busy frame does not disable the next attempt");
     unsigned calls = 0;
-    const auto ready = xr::DrawOverlayStack(3, [&](std::size_t) { return ++calls <= 2; });
+    std::array<xr::Overlay, xr::MaximumOverlays + 1> stack{};
+    const auto three = std::span(stack).first(3);
+    const auto ready = xr::DrawOverlayStack(three, [&](std::size_t) { return ++calls <= 2; });
     check(calls == 3 && !ready[0] && ready[1] && ready[2] && !ready[3],
           "draw the interactive top layer first and keep composition indices when the queue fills");
     calls = 0;
-    xr::DrawOverlayStack(0, [&](std::size_t) { ++calls; return true; });
-    xr::DrawOverlayStack(xr::MaximumOverlays + 1, [&](std::size_t) { ++calls; return true; });
+    xr::DrawOverlayStack({}, [&](std::size_t) { ++calls; return true; });
+    xr::DrawOverlayStack(stack, [&](std::size_t) { ++calls; return true; });
     check(calls == xr::MaximumOverlays, "empty and oversized stacks stay within the swapchains");
+    stack[2].attached_to = 1;
+    calls = 0;
+    const auto busy = xr::DrawOverlayStack(three, [&](std::size_t) { return ++calls == 1; });
+    check(busy[1] && !busy[2], "one command list must show the native marks before their optional caption");
+    calls = 0;
+    const auto missing = xr::DrawOverlayStack(three, [&](std::size_t i) { ++calls; return i != 1; });
+    check(!missing[1] && !missing[2] && missing[0] && calls == 2, "skip the caption when the native overlay failed");
+    const auto all_ready = xr::DrawOverlayStack(three, [](std::size_t) { return true; });
+    check(all_ready[0] && all_ready[1] && all_ready[2], "a ready picture admits its label");
+    for (const std::size_t invalid : {std::size_t{2}, std::size_t{3}, xr::MaximumOverlays}) {
+        stack[2].attached_to = invalid;
+        check(!xr::DrawOverlayStack(three, [](std::size_t) { return true; })[2], "an attachment requires an earlier valid slot");
+    }
+    stack[2].attached_to.reset();
+    check(xr::DrawOverlayStack(three, [](std::size_t i) { return i != 1; })[2], "a panel using the same slot stands on its own again");
 
     // OFXR makes up the first two quads. The backdrop is the first, so a big overlay needs one more quad before it.
     std::array<xr::Overlay, xr::MaximumOverlays> list{};
@@ -100,6 +117,12 @@ int main() {
     all.fill(true);
     check(count(all) == xr::MaximumOverlays && !specks && shown[1].swapchain == chain(1),
           "with every place in use the overlays go first");
+    list[1].as_sent = true;
+    list[4].attached_to = 1;
+    check(count({false, true, false, false, true}) == 3 && shown[1].swapchain == chain(1) &&
+              shown[2].swapchain == chain(4) && shown[2].as_sent, "the caption follows the marks through generated frames and turns");
+    check(count({false, false, false, false, true}) == 0, "a caption cannot be submitted alone");
+    list[4].attached_to.reset();
 
     // His head at the ear on 22 December 2026 (S017, 8:15 to 9:07): between two pictures the look that they are drawn
     // for turns by 0.33 degrees in the middle of all cases, by 1.6 in one of ten and by 13 at most.

@@ -392,6 +392,7 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
     const auto sight = aiming ? core::GunSight(core::HeadFromEyes(xr::ToEyes(frame.views)), right,
                                                 muzzle ? std::optional(muzzle->line) : std::nullopt) : std::nullopt;
     auto& overlay = overlays[kPanelPlace];
+    overlay.attached_to.reset();
     overlay.keep = open && panel->CanKeep();  // never carry over another page or a different use of this slot
     overlay.draw = overlays[kRayPlace].draw = nullptr;
     const auto count = scope.shown() || gear.open() ? 0 : photo.left(now);
@@ -494,8 +495,10 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
         overlay.width = render::kRideWidth;
         overlay.height = render::kRideHeight;
         place = *entry;
-        if (!entry_line && render::IsRoomGuide(entry_kind)) overlay.shown = [kind = entry_kind] { RoomCaptionShown(kind); };
-        else if (!entry_line && entry_kind != render::Interaction::CargoDoesNotFit) overlay.shown = [&notices] { ++notices; };
+        if (!entry_line && render::IsRoomGuide(entry_kind)) {
+            overlay.attached_to = 1;  // draw and turn with the room's own marks
+            overlay.shown = [kind = entry_kind] { RoomCaptionShown(kind); };
+        } else if (!entry_line && entry_kind != render::Interaction::CargoDoesNotFit) overlay.shown = [&notices] { ++notices; };
     } else if (cargo_view.label()) {
         place = cargo_view.DrawLabel(panel->ui(), overlay.width, overlay.height);
         overlay.shown = [] { ++g_cargo_label_frames; };
