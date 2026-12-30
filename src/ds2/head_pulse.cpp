@@ -231,6 +231,14 @@ bool HeadPulse::TrackedInContext(std::uint64_t now) const {
     return deadline > now && service_ && Age(now, context_at_) <= kFreshnessMs && Serial(now) != 0;
 }
 
+std::uint64_t HeadPulse::StalledSerial(std::uint64_t now, std::uint64_t route_age) const {
+    if (deadline_.load(std::memory_order_relaxed) <= now || !service_ || Age(now, context_at_) > kFreshnessMs ||
+        !SampleExpired(now) || stream_->returning || !stream_->end_reason.empty()) return 0;
+    // Tracking must still have been valid at the last verified view, or have advanced since then.
+    if (route_age > now || Age(now - route_age, *stream_->tick) >= kPacketAgeMs) return 0;
+    return stream_->target_serial;
+}
+
 void HeadPulse::Cancel(std::string_view reason) {
     ended_.Set(reason);
     deadline_ = 0;

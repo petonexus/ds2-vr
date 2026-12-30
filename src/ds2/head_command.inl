@@ -40,6 +40,7 @@ bool HeadCommand(const live::Host& host, std::string_view request, char* answer,
             if (result == HeadReply::Stale) reply.Add("stale", true);
             else if (result == HeadReply::Expired) {
                 reply.Add("expired", true);
+                g_startup_camera.Expired(*packet, now);
                 CheckCamera(reply, packet->id, now);
             } else if (const auto crouched = g_steady.crouched(QpcSeconds())) reply.Add("crouched", *crouched);
         }

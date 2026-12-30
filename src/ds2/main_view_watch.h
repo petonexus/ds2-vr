@@ -16,6 +16,7 @@ struct MainViewSample {
     std::optional<bool> same_thread;            // absent when the head has no initial route
     std::int32_t producer;
     std::optional<std::uint64_t> submitted;     // absent outside a pair request
+    const char* startup = nullptr;              // static reason from the first-camera check
 
     bool Stale() const noexcept { return route_age_ms && *route_age_ms > HeadPulse::kFreshnessMs; }
     bool Available() const noexcept {
@@ -28,7 +29,8 @@ struct MainViewSample {
         const auto head = !same_thread ? "missing" : *same_thread ? "same thread" : "different thread";
         return std::string("VR: main view refused: frustum=") + (frustum ? "ok" : "missing") + ", renderer route=" + age +
                ", head route=" + head + ", producer=" + std::to_string(producer) +
-               ", pairs submitted=" + (submitted ? std::to_string(*submitted) : "no request");
+               ", pairs submitted=" + (submitted ? std::to_string(*submitted) : "no request") +
+               (startup ? std::string(", startup=") + startup : "");
     }
 };
 
