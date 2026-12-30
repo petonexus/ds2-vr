@@ -12,6 +12,10 @@ from launcher import rehearsals
 
 
 REQUIRED = {
+    "alpha-continuity": (
+        "scene-read scene-choice terminal zipline tower catapult mounted return reload pause counter crowd road lights",
+        set(),
+    ),
     "retest": ("board-exit body crouch wrist goal wheel two-hands reload punch grenade truck turn", set()),
     "play": ("view movement hands tools ride return", set()),
     "delivery": (

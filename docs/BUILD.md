@@ -73,6 +73,32 @@ The default build uses synthetic input for motion tests. Some test files also co
 
 If you maintain your own fixtures, set `replay_dir` in `local.toml` to an existing external directory with inputs organized by layer. **These files compile as C++ code.** Use only trusted inputs. [CMake](../cmake/replays.cmake) receives `DS2VR_REPLAY_DIR` for test targets only. Remove the setting to return to synthetic cases and report which set you used.
 
+Run all suites compiled with motion samples in either preset. The command uses the CTest `replay` label assigned alongside the compile definition, so it follows changes to the suite list. The suites still run as unit tests in `check`. Without a configured sample folder, `--replays` stops before building.
+
+```powershell
+python tools/vrdev.py test --replays
+python tools/vrdev.py test --replays asan
+```
+
+### Alpha checks
+
+The optional [Controls, recovery and performance](../tools/launcher/rehearsals/alpha-continuity.json) rehearsal is available in Dev under **Session → Headset rehearsal**. Leave unobserved steps blank. Before a headset session, exercise the control transitions, recovery timers and save safeguards with synthetic inputs and a stand-in for the Player.
+
+```powershell
+python tools/vrdev.py test '^(body_map|body_screen|ear_pad|zipline_controls|head_timing|return_watch|loader_player_actions|fps_meter|fps_overlay|rehearsal_layout)$'
+python -m unittest tools.tests.test_saves tools.tests.test_rehearsal_coverage tools.tests.test_bench_review tools.tests.test_launcher_rates
+```
+
+For each route, record the time at approach, during the slowdown and on exit. Keep the headset rate, resolution and rendering settings fixed. Compare a busy area, a road crossing and a lit area at night separately. For a baseline without VR, compare game frame times along the same route. A headset submission rate measures different work.
+
+Use an existing Dev run ID and offsets in seconds from its first telemetry sample. Each interval includes its start and excludes its end, so adjacent intervals never count a sample twice. For example, to inspect seconds 20 through 39 of a run, including any memory readings and gaps, run
+
+```powershell
+python tools/vrdev.py bench performance 20261218-100100 --start 20 --end 40 --samples
+```
+
+Read `fps_original`, `fps_generated` and `fps_submitted` independently. The rates overlap. When available, `fps_pair_peak_ms` reports the longest gap between pairs in a reading. A null summary means there were no valid readings for that counter in the interval. Check the sample count `n` before comparing medians. The [VR counter guide](LIVE.md#fps-in-vr) explains each reading.
+
 ## Player and Dev
 
 ### Package the Player

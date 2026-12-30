@@ -1,0 +1,127 @@
+{
+  "revision": 1,
+  "ready": true,
+  "scenes": [],
+  "en": {
+    "title": "Alpha · Controls, recovery and performance",
+    "items": [
+      {
+        "id": "scene-read",
+        "text": "In a real-time scene, check depth and text in both eyes. Try both scene modes. With the stick centered, raise a hand to your ear. The full choice should appear without selecting it."
+      },
+      {
+        "id": "scene-choice",
+        "text": "Push once to select a direction. Center the stick and lower your hand. Check for a single answer and a return to the previous view after the cut."
+      },
+      {
+        "id": "terminal",
+        "text": "At a terminal, open the map. Touch your watch once for View and release. Cancel and return to walking. Check for repeated actions or movement with both sticks centered."
+      },
+      {
+        "id": "zipline",
+        "text": "Use only VR controllers. Change the zipline destination, cancel and try again. Confirm a ride, get off and release both grips. Check that the next menu stays still."
+      },
+      {
+        "id": "tower",
+        "text": "If you find a watchtower, enter with the VR controllers, look around, then exit. Check that turning and walking work again."
+      },
+      {
+        "id": "catapult",
+        "text": "If a catapult is available, open its controls, aim and cancel. Check that the item stays put and the controls return to walking."
+      },
+      {
+        "id": "mounted",
+        "text": "At a fixed weapon, use the VR controls to enter, aim and leave. Check whether fire is available and stops on release. Leave this blank if untested."
+      },
+      {
+        "id": "return",
+        "text": "After a failed attempt, check whether both eyes and movement return. If the picture freezes, note the time and whether the desktop image still moves."
+      },
+      {
+        "id": "reload",
+        "text": "After a normal save and exit, check the same checkpoint in a new test session. Confirm progress and controls before marking this step."
+      },
+      {
+        "id": "pause",
+        "text": "After a visible stall, check for a flat view or a sudden camera jump. Note the location, time and whether depth returns on its own."
+      },
+      {
+        "id": "counter",
+        "text": "Enable the FPS counter. Close the menu and wait for a fresh reading. Record original, generated and submitted rates separately. Leave unknown readings blank."
+      },
+      {
+        "id": "crowd",
+        "text": "In a busy area, note the time and original rate before, during and after the busiest stretch. Check whether the rate recovers as you leave."
+      },
+      {
+        "id": "road",
+        "text": "Approach a road at steady speed. Note the time and rate before reaching it, at the crossing and beyond. Check for a pause at the same spot on a second pass."
+      },
+      {
+        "id": "lights",
+        "text": "At night, enter a lit area, pause and leave. Keep the same settings. Note the time of each step and whether the rate recovers while you are still there."
+      }
+    ]
+  },
+  "pt-BR": {
+    "title": "Alpha · Controles, retomada e desempenho",
+    "items": [
+      {
+        "id": "scene-read",
+        "text": "Em uma cena em tempo real, confira profundidade e texto nos dois olhos nos dois modos de cena. Com o analógico no centro, leve a mão à orelha. Leia a escolha sem selecionar nada."
+      },
+      {
+        "id": "scene-choice",
+        "text": "Incline o analógico uma vez, volte ao centro e abaixe a mão. Confira se saiu uma só resposta e se a vista anterior voltou após o corte."
+      },
+      {
+        "id": "terminal",
+        "text": "No terminal, abra o mapa. Toque no relógio uma vez para enviar View e solte. Cancele e volte a andar. Confira se houve repetição ou movimento com os dois analógicos no centro."
+      },
+      {
+        "id": "zipline",
+        "text": "Só com os controles de VR, troque o destino da tirolesa, cancele e tente de novo. Confirme a viagem, desça e solte os dois Grips. O menu seguinte deve ficar parado."
+      },
+      {
+        "id": "tower",
+        "text": "Se encontrar uma torre de observação, entre com os controles de VR, olhe ao redor e saia. Confira se consegue voltar a virar e andar."
+      },
+      {
+        "id": "catapult",
+        "text": "Se houver uma catapulta, abra os controles, mire e cancele. Confira se a carga ficou no lugar e se os comandos de caminhada voltaram."
+      },
+      {
+        "id": "mounted",
+        "text": "Em uma arma fixa, use os controles de VR para entrar, mirar e sair. Confira se dá para disparar e se o disparo cessa ao soltar. Deixe em branco se não testar."
+      },
+      {
+        "id": "return",
+        "text": "Após uma tentativa sem sucesso, confira se a imagem volta aos dois olhos e se dá para andar. Se travar, anote o horário e se a imagem no monitor ainda se move."
+      },
+      {
+        "id": "reload",
+        "text": "Após salvar e sair normalmente, confira o mesmo ponto em uma nova sessão de teste. Confirme o progresso e os controles antes de marcar esta etapa."
+      },
+      {
+        "id": "pause",
+        "text": "Depois de uma pausa perceptível, veja se a imagem fica plana ou a câmera salta. Anote o local, o horário e se a profundidade volta sozinha."
+      },
+      {
+        "id": "counter",
+        "text": "Ative o contador de FPS. Feche o menu e aguarde uma nova leitura. Anote as taxas de quadros originais, gerados e enviados separadamente. Deixe em branco os dados indisponíveis."
+      },
+      {
+        "id": "crowd",
+        "text": "Em uma área movimentada, anote horário e taxa de quadros originais antes, durante e depois do trecho mais cheio. Confira se a taxa se recupera ao sair."
+      },
+      {
+        "id": "road",
+        "text": "Aproxime-se de uma estrada em velocidade constante. Anote horário e taxa antes, na travessia e depois. Passe de novo e veja se a pausa acontece no mesmo lugar."
+      },
+      {
+        "id": "lights",
+        "text": "À noite, entre em uma área iluminada, pare e saia. Mantenha os ajustes. Anote o horário de cada etapa e veja se a taxa volta ao normal ainda no local."
+      }
+    ]
+  }
+}

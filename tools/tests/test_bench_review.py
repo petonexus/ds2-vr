@@ -57,6 +57,44 @@ class Review(unittest.TestCase):
         self.assertNotIn("samples", self.call("performance", self.session)["sessions"][0]["groups"][0])
         self.call("performance", "../private", expected=1)
 
+    def test_adjacent_route_windows_keep_the_three_rates_separate_and_skip_the_menu(self):
+        def sample(t, rate, generated, submitted, **fields):
+            return dict(at=100+t, state="eyes", first_person=True, eye_width=80, eye_height=90, frame_generation=False,
+                        pairs_per_second=rate, fps_original=rate, fps_generated=generated, fps_submitted=submitted,
+                        card=dict(used_mb=9000+t)) | fields
+
+        rows = [sample(0, 30, 72, 90), sample(2, 8, None, 89, fps_pair_peak_ms=170),
+                sample(4, 2, 0, 12, panel=True, fps_pair_peak_ms=300),
+                sample(6, 8, 0, 80, fps_pair_peak_ms=220), sample(8, 30, 60, 90, fps_pair_peak_ms=True)]
+        (self.folder / "headset.jsonl").write_text("".join(json.dumps(row)+"\n" for row in rows)+"{")
+
+        def window(a, b):
+            result = self.call("performance", self.session, "--start", str(a), "--end", str(b), "--samples")
+            self.assertEqual(result["sessions"][0]["invalid_lines"], 1)
+            return result["sessions"][0]["groups"][0]
+
+        before, low, after = window(0, 2), window(2, 8), window(8, 10)
+        self.assertEqual([g["fps_original"]["median"] for g in (before, low, after)], [30, 8, 30])
+        self.assertEqual(before["fps_submitted"]["median"], 90)
+        self.assertEqual(low["fps_pair_peak_ms"]["max"], 220)
+        self.assertIsNone(after["fps_pair_peak_ms"])
+        self.assertEqual([s["t"] for s in low["samples"]], [2, 6])
+        self.assertIsNone(low["samples"][0]["fps_generated"])
+        self.assertEqual((low["fps_generated"]["n"], low["fps_generated"]["median"]), (1, 0))
+        self.assertEqual((low["memory_mb"]["max"], len(low["slow"])), (9006, 2))
+        for a, b in ((-1, 1), (1, 1), (4, 3), (0, float("inf"))):
+            self.call("performance", self.session, "--start", str(a), "--end", str(b), expected=1)
+
+    def test_performance_keeps_legacy_pair_samples_without_inventing_a_counter(self):
+        sample = dict(state="eyes", first_person=True, eye_width=80, eye_height=90, frame_generation=False, pairs_per_second=25)
+        rows = [sample | dict(at=10), sample | dict(at=12, fps_original=25, fps_generated=12, fps_submitted=10),
+                sample | dict(at=14, fps_original=True, fps_generated=1, fps_submitted=90)]
+        (self.folder / "headset.jsonl").write_text("".join(json.dumps(row)+"\n" for row in rows))
+        group, = self.call("performance", self.session)["sessions"][0]["groups"]
+        self.assertEqual(group["pairs_s"]["n"], 3)
+        for key in ("fps_original", "fps_generated", "fps_submitted"):
+            self.assertIsNone(group[key])
+
     def test_panel_and_failed_status_never_score_as_gameplay_but_keep_timed_marks(self):
         sample = dict(state="eyes", first_person=True, pairs_per_second=5, eye_width=80, eye_height=90,
                       frame_generation=False)

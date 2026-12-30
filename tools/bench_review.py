@@ -28,14 +28,32 @@ def stats(values):
             "p10": ordered[math.ceil(len(ordered) / 10) - 1]}
 
 
-def performance(lab, runs, samples=False):
+def fps_sample(row):
+    """One headset interval. A frame can contribute to multiple rates."""
+    original, generated, submitted = (row.get(name) for name in ("fps_original", "fps_generated", "fps_submitted"))
+    if not all(type(value) is int and 0 <= value <= 9999 for value in (original, submitted)):
+        return {}
+    if generated is not None and not (type(generated) is int and 0 <= generated <= submitted):
+        return {}
+    result = dict(fps_original=original, fps_generated=generated, fps_submitted=submitted)
+    peak = row.get("fps_pair_peak_ms")
+    if type(peak) is int and 0 < peak <= 10000:
+        result["fps_pair_peak_ms"] = peak
+    return result
+
+
+def performance(lab, runs, samples=False, start=0, end=None):
+    if not data.numeric(start) or start < 0 or (end is not None and (not data.numeric(end) or end <= start)):
+        raise ValueError("need a nonnegative start and a later end in seconds")
     if not runs:
         runs = sorted(p.parent.name for p in (lab / "evidence/game").glob("*/headset.jsonl") if data.RUN.fullmatch(p.parent.name))
-    return dict(sessions=[session_stats(lab, run, samples) for run in runs], slow_below=SLOW,
-                scope="First-person eye samples outside the panel only. Pair rates are sampled, not frame times. Different runs are not controlled A/B.")
+    return dict(sessions=[session_stats(lab, run, samples, start, end) for run in runs], slow_below=SLOW,
+                start_s=start, end_exclusive_s=end,
+                scope="First-person eye samples outside the panel. FPS counters overlap. "
+                      "Invalid lines count the entire session because they may lack a time. Compare routes under matched conditions.")
 
 
-def session_stats(lab, run, include_samples):
+def session_stats(lab, run, include_samples, start=0, end=None):
     groups = {}
     marks = []
     source = None
@@ -50,6 +68,8 @@ def session_stats(lab, run, include_samples):
         t, row = item
         if source is None:
             source = data.telemetry_source(row)
+        if t < start or (end is not None and t >= end):
+            continue
         # A checklist change often arrives with the panel open. Keep the time, never score that row.
         if isinstance(row.get("incidents"), list):
             marks.extend(dict(t=t, id=key) for key in row["incidents"]
@@ -71,7 +91,7 @@ def session_stats(lab, run, include_samples):
         group = groups.setdefault(key, dict(frame_generation=layer, eye=[width, height], version=version, samples=[], slow=[]))
         card = row.get("card") if isinstance(row.get("card"), dict) else {}
         ofxr = row.get("ofxr") if layer and isinstance(row.get("ofxr"), dict) else {}
-        sample = dict(t=t, pairs_s=rate)
+        sample = dict(t=t, pairs_s=rate, **fps_sample(row))
         if group["samples"] and (key != previous_group or not 0 < t - group["samples"][-1]["t"] <= 5):
             sample["break_before"] = True
         previous_group = key
@@ -89,7 +109,8 @@ def session_stats(lab, run, include_samples):
         group["samples"].append(sample)
     for group in groups.values():
         points = group["samples"]
-        for field in ("pairs_s", "memory_mb", "busy_percent", "latency_ms", "output_fps"):
+        for field in ("pairs_s", "memory_mb", "busy_percent", "latency_ms", "output_fps",
+                      "fps_original", "fps_generated", "fps_submitted", "fps_pair_peak_ms"):
             group[field] = stats(p.get(field) for p in points)
         if not include_samples:
             del group["samples"]

@@ -54,6 +54,8 @@ def options(words):
     stability.add_argument("--checkout")
     perf = cmd.add_parser("performance", help="first-person pair rates, memory and slow intervals by headset configuration")
     perf.add_argument("runs", nargs="*", metavar="RUN")
+    perf.add_argument("--start", type=float, default=0, help="include samples from this second after the first sample")
+    perf.add_argument("--end", type=float, help="stop before this second after the first sample")
     perf.add_argument("--samples", action="store_true", help="include individual samples for plotting")
     pairs = cmd.add_parser("headset-pairs", help="count fresh and reused stereo IDs in adjacent headset samples")
     pairs.add_argument("run")
@@ -107,7 +109,7 @@ def answer(lab, args):
     if args.action == "stability":
         return bench_log.stability(lab, args.checkout)
     if args.action == "performance":
-        return bench_review.performance(lab, args.runs, args.samples)
+        return bench_review.performance(lab, args.runs, args.samples, args.start, args.end)
     if args.action == "headset-pairs":
         return bench_pairs.headset(lab, args.run, args.start, args.end, args.samples)
     if args.action == "trace-pairs":
