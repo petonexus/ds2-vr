@@ -308,12 +308,16 @@ O Player distingue a primeira entrada de um retorno e avisa se o estéreo voltar
 Isso funciona com a gravação detalhada desligada. Confira o texto antes de usar Copiar diagnóstico para IA.
 O botão copia uma mensagem curta para a área de transferência. Você decide se quer colar em um chat.
 
+O menu do jogo pode mostrar PICO como antisserrilhamento mesmo com a ampliação do jogo desligada.
+Ao desenhar os dois olhos com DLSS ou FSR, o mod usa o método escolhido no lugar do PICO.
+As opções gráficas que você salvou para jogar sem VR ficam preservadas.
+
 Na GeForce com DLSS, mantenha a escala de VR desejada no Player, por exemplo 80%.
 Se o PICO Quality continuar ativo com a resolução dinâmica e a geração de quadros do jogo desligadas,
-o Player desliga o upscaling do PICO quando o jogo aplica a resolução de VR. O PICO pode continuar
-aparecendo como antisserrilhamento. Assim que o jogo renderiza em resolução nativa, o mod usa a
-escala escolhida para o DLSS. Se o jogo mantiver as texturas reduzidas do PICO e os tamanhos forem
-confirmados, o mod ainda pode desenhar os dois olhos a até 60%. Esse limite temporário preserva a escala salva.
+o Player pede ao jogo para desligar a ampliação do PICO ao aplicar a resolução de VR.
+Assim que o jogo prepara as imagens em tamanho nativo, o mod usa a escala escolhida para o DLSS.
+Se o jogo mantiver as texturas reduzidas do PICO, o mod confere os tamanhos. Se forem compatíveis,
+o mod ainda pode desenhar os dois olhos a até 60%. Esse limite temporário preserva a escala salva.
 No visor, Imagem mostra o limite temporário do PICO. Desempenho mostra a escala usada naquele momento.
 Se a tela continuar plana e o Player avisar sobre o PICO sem indicar recuperação, teste o antisserrilhamento
 nativo (100%) no jogo sem o mod e reabra em VR.

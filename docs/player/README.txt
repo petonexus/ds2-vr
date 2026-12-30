@@ -307,10 +307,14 @@ The Player distinguishes first startup from a later return and reports when ster
 This works with detailed recording off. Review the text before using Copy diagnosis for AI.
 The button copies a short prompt to the clipboard. You decide whether to paste it into a chat.
 
+The game menu may still list PICO for antialiasing when the game's upscaling is off.
+When the mod renders both eyes with DLSS or FSR, that method replaces PICO.
+Your saved graphics settings for playing outside VR stay intact.
+
 On GeForce with DLSS, leave your VR scale in the Player at the value you want, for example 80%.
 If PICO Quality is still active with dynamic resolution and the game's frame generation off,
-the Player turns off PICO upscaling when the game applies the VR resolution. PICO can still appear
-as antialiasing. Once the game draws at native resolution, the mod uses your chosen scale for DLSS.
+the Player asks the game to turn off PICO upscaling when it applies the VR resolution.
+Once the game prepares full-size images, the mod uses your chosen scale for DLSS.
 If the game keeps its smaller PICO buffers, the mod can still draw both eyes at up to 60% when
 their sizes are confirmed. This temporary limit does not change your saved scale.
 In VR, Picture shows the temporary PICO limit. Frame stats shows the current render scale.
