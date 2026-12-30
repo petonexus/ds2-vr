@@ -106,6 +106,33 @@ class Child(test_launcher.Folder):
 class Page(unittest.TestCase):
     run_page = test_launcher_page.Script.run_page
 
+    def test_a_temporary_pico_limit_keeps_the_choice_and_the_measured_input_visible(self):
+        rows = self.run_page("""
+          const rows = [];
+          for (const language of ['pt-BR','en']) {
+            state.language = language;
+            state.image = {age_ms:50, expires_ms:3000, delivery:'fresh', render_scale_percent:80, eye_percent:60,
+              pico_limit_percent:60, dlss_input_left:1072, dlss_input_right:1072, dlss_input_height:1208};
+            await refresh();
+            const visible = element('measured').textContent;
+            delete state.image.pico_limit_percent;
+            await refresh();
+            const manual = element('measured').textContent;
+            state.image.pico_limit_percent = 60;
+            await refresh();
+            const saved = element('renderscale').textContent;
+            expireImage(performance.now() + 4000);
+            rows.push([saved, visible, manual, element('measured').hidden]);
+          }
+          console.log(JSON.stringify(rows));""")
+        for (saved, visible, manual, expired), words in zip(rows, ('Limite temporário do PICO', 'Temporary PICO limit'), strict=True):
+            self.assertEqual(saved, '80%')
+            self.assertIn(words + ' · 60%', visible)
+            self.assertIn('1072 × 1208', visible)
+            self.assertIn('60%', manual)
+            self.assertNotIn('PICO', manual)
+            self.assertTrue(expired)
+
     def test_the_optional_counter_supplements_the_live_pair_rate_without_a_false_total(self):
         samples = self.run_page("""
           const rows = [];

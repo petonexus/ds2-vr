@@ -57,6 +57,27 @@ class Review(unittest.TestCase):
         self.assertNotIn("samples", self.call("performance", self.session)["sessions"][0]["groups"][0])
         self.call("performance", "../private", expected=1)
 
+    def test_session_separates_manual_and_limited_scales_and_breaks_on_recovery(self):
+        def sample(t, scale, **fields):
+            return dict(at=100 + t, state='eyes', first_person=True, pairs_per_second=7, eye_width=1792,
+                        eye_height=2016, frame_generation=False, eye_percent=scale, **fields)
+        rows = [sample(0, 60, pico_limit_percent=0), sample(1, 60, pico_limit_percent=60),
+                sample(2, 55, pico_limit_percent=60), sample(3, 80, pico_limit_percent=0),
+                sample(4, 60), sample(5, 80, pico_limit_percent=60), sample(6, None, pico_limit_percent=True)]
+        (self.folder / "headset.jsonl").write_text("".join(json.dumps(r)+"\n" for r in rows))
+        record, = self.call("performance", "--samples")["sessions"]
+        normal, limited, unknown = record["groups"]
+        self.assertEqual(normal["pico_limit_percent"], 0)
+        self.assertEqual([p["eye_percent"] for p in normal["samples"]], [60, 80])
+        self.assertTrue(normal["samples"][1]["break_before"])
+        self.assertEqual([s["n"] for s in normal["slow"]], [1, 1])
+        self.assertEqual(limited["pico_limit_percent"], 60)
+        self.assertEqual(limited["eye_percent"]["min"], 55)
+        self.assertEqual(limited["eye_percent"]["max"], 60)
+        self.assertIsNone(unknown.get("pico_limit_percent"))
+        self.assertEqual(unknown["pairs_s"]["n"], 3)
+        self.assertEqual(unknown["eye_percent"]["n"], 2)
+
     def test_adjacent_route_windows_keep_the_three_rates_separate_and_skip_the_menu(self):
         def sample(t, rate, generated, submitted, **fields):
             return dict(at=100+t, state="eyes", first_person=True, eye_width=80, eye_height=90, frame_generation=False,

@@ -15,6 +15,47 @@ ROWS = [[0, 17000, 40000, 90000], [33333, 17000, 41000, 90000], [35000, 17000, 3
 
 
 class PairArrivals(unittest.TestCase):
+    def test_a_gap_can_follow_a_jump_by_two_intervals_while_the_game_keeps_presenting(self):
+        # Three unseen pairs. The linked interval spans 120 ms on the game's clock. Each Present is 30 ms apart.
+        rows = [[30000, 14000, 40000, seen] for seen in (90000, 0, 0, 0, -10000, -12000, 83000, 290000)]
+        raw = status(8, rows)
+        raw["pair_load"]["display_links"] = {"5": 1}
+        report = pair_arrivals.summary([raw])
+        self.assertEqual((report["display_jumps"], report["skipped_pairs"]), (1, 3))
+        self.assertEqual(report["worst_jumps"], [dict(before=1, after=5, skipped=3, peak_pair=7,
+                                                     peak_ms=125, longest_present_ms=30)])
+        self.assertEqual(report["lost"], 0)  # there was a completion for each of the unseen pairs
+        self.assertEqual(pair_arrivals.summary([raw], after=1)["display_jumps"], 0)
+        del raw["pair_load"]["display_links"]
+        self.assertEqual(pair_arrivals.summary([raw])["worst_jumps"], [])
+
+    def test_a_second_jump_or_a_menu_closes_the_first_observation(self):
+        rows = [[30000, 14000, 40000, seen] for seen in (90000, 0, 60000, 0, 120000, 300000)]
+        raw = status(6, rows)
+        raw["pair_load"]["display_links"] = {"3": 1, "5": 3, "6": 0}
+        report = pair_arrivals.summary([raw])
+        self.assertEqual((report["display_jumps"], report["skipped_pairs"]), (2, 2))
+        self.assertEqual([jump["peak_ms"] for jump in report["worst_jumps"]], [120, 30])
+        rows[3][1] = 0  # no time recorded for this Present
+        another = pair_arrivals.summary([raw])["worst_jumps"]
+        self.assertIsNone(another[0]["longest_present_ms"])
+        self.assertEqual(another[1]["longest_present_ms"], 30)
+
+    def test_counts_include_every_jump_but_the_list_keeps_only_the_sixteen_longest(self):
+        rows = [[30000, 14000, 40000, 0 if i % 2 else 90000] for i in range(43)]
+        raw = status(len(rows), rows)
+        raw["pair_load"]["display_links"] = {str(i): i - 2 for i in range(3, 44, 2)}
+        result = pair_arrivals.summary([raw])
+        self.assertEqual((result["display_jumps"], result["skipped_pairs"], len(result["worst_jumps"])), (21, 21, 16))
+
+    def test_the_same_active_scale_with_a_new_pico_limit_breaks_a_comparison(self):
+        def row(n, cap):
+            return dict(status(n, ROWS[:n]), state="eyes", frames=n*3, pairs=n,
+                        eye_percent=60, pico_limit_percent=cap)
+        report = pair_arrivals.portion([(0, row(2, 0), 2), (1, row(4, 60), 4)])
+        self.assertEqual(report["interruptions"], ["pico_limit_percent"])
+        self.assertIsNone(report["pairs_hz"])
+
     def test_a_flat_detour_between_two_stereo_observations_keeps_its_pause_out_of_the_steady_rate(self):
         cells = [[us, 12000, 22000, 52000] for us in (0, 33333, 33333, 838000, 33333, 33333, 33333)]
 

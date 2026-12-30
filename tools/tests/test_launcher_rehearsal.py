@@ -87,6 +87,22 @@ class Rehearsal(unittest.TestCase):
                 self.assertIsNone(image.get('eye_percent'))
                 self.assertEqual(image['render_scale_percent'], 70)
 
+    def test_only_an_explicit_current_pico_limit_explains_a_small_input(self):
+        def sample(scale, limit):
+            sample = dict(self.vr, eye_percent=scale, pico_limit_percent=limit)
+            return app.image_status.image_status(sample, 10_000_000_000)
+
+        for actual in (55, 60, 60.0000038):
+            image = sample(actual, 60)
+            self.assertEqual(image.get("pico_limit_percent"), 60)
+            self.assertEqual((image["eye_percent"], image["render_scale_percent"]), (actual, 70))
+        for limit in (None, 0, True, 60.5, '60', -1, 101):
+            self.assertNotIn("pico_limit_percent", sample(60, limit))
+        self.assertNotIn("pico_limit_percent", sample(80, 60))
+        self.assertNotIn("pico_limit_percent", sample(None, 60))
+        self.vr.update(eye_percent=60, pico_limit_percent=60)
+        self.assertIsNone(app.image_status.image_status(self.vr, 13_000_000_000))
+
     def test_expired_or_incompatible_samples_do_not_reappear(self):
         with patch.object(app.time, "perf_counter_ns", return_value=30_000_000_000):
             self.assertIsNone(self.launcher.state()["image"])

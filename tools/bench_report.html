@@ -155,7 +155,8 @@ for(const [key,[label]] of Object.entries(reasons))if(totals[key]){
 if(filters.firstChild){filter(filters.firstChild.dataset.key);$("search").oninput=()=>filter(statusKey)}
 else{$("guidance").textContent="Nenhum caso pendente na análise dos registros."; $("search").hidden=true;$("queue").hidden=true}
 const groups=d.sessions.flatMap(s=>s.groups.map(g=>({...g,run:s.run,checkout:s.checkout,dll:s.requested_dll_sha256})));
-const name=g=>short(g.run)+(g.version!=null?" · v"+g.version:"")+(g.frame_generation?" · Com geração":" · Sem geração");
+const name=g=>short(g.run)+(g.version!=null?" · v"+g.version:"")+(g.frame_generation?" · Com geração":" · Sem geração")+
+ (g.pico_limit_percent==null?" · PICO sem informação":g.pico_limit_percent?" · Limite PICO "+g.pico_limit_percent+"%":" · Sem limite PICO");
 $("stamp").textContent=date+"   /   Análise local";
 $("footer").textContent=f(d.history.count)+" ensaios salvos  ·  "+f(d.history.outcomes.passed||0)+" passaram  ·  "+f(d.history.outcomes.failed||0)+" falharam  ·  "+f(d.history.outcomes.unknown||0)+" inconclusivos  ·  "+f(d.history.outcomes.broken||0)+" com falha na bancada. Relatório offline, sem imagens do jogo.";
 if(d.unavailable.length)$("footer").textContent+=" Sem dados suficientes para o painel em "+d.unavailable.slice(0,5).map(short).join(", ")+(d.unavailable.length>5?" e mais "+(d.unavailable.length-5):"")+".";
@@ -173,6 +174,8 @@ function chart(focus){
  if(g.checkout)pair($("details"),"Origem",g.checkout);
  if(g.dll)pair($("details"),"DLL solicitada",g.dll.slice(0,12));
  pair($("details"),"Amostras",f(g.pairs_s.n));pair($("details"),"Uso mediano da GPU",f(g.busy_percent?.median)+" %");
+ if(g.eye_percent)pair($("details"),"Escala ativa mediana",f(g.eye_percent.median)+" %");
+ if(g.fps_pair_peak_ms)pair($("details"),"Maior pico entre pares",f(g.fps_pair_peak_ms.max)+" ms");
  pair($("details"),"Saída mediana",g.output_fps?f(g.output_fps.median)+" FPS":"—");
  pair($("details"),"Latência mediana",g.latency_ms?f(g.latency_ms.median)+" ms":"—");
  const end=Math.max(1,points.at(-1).t), ymax=Math.max(20,Math.ceil(g.pairs_s.max/10)*10);
@@ -192,7 +195,9 @@ function chart(focus){
  function select(i){
   const p=points[i];cursor.value=i;
   for(let a of ["x1","x2"])line.setAttribute(a,x(p.t));dot.setAttribute("cx",x(p.t));dot.setAttribute("cy",y(p.pairs_s));
-  $("readout").textContent=clock(p.t)+"  ·  "+p.pairs_s+" pares/s  ·  "+f(p.memory_mb)+" MB"+(p.latency_ms!=null?"  ·  "+f(p.latency_ms)+" ms de latência":"")
+  $("readout").textContent=clock(p.t)+"  ·  "+p.pairs_s+" pares/s  ·  "+f(p.memory_mb)+" MB"+
+   (p.eye_percent!=null?"  ·  escala "+f(p.eye_percent)+"%":"")+(p.fps_pair_peak_ms?"  ·  pico "+f(p.fps_pair_peak_ms)+" ms":"")+
+   (p.latency_ms!=null?"  ·  "+f(p.latency_ms)+" ms de latência":"")
  }
  function nearest(t){return points.reduce((i,p,j)=>Math.abs(p.t-t)<Math.abs(points[i].t-t)?j:i,0)}
  graph.onpointermove=event=>{let box=graph.getBoundingClientRect();select(nearest(((event.clientX-box.left)/box.width*740-36)/682*end))};

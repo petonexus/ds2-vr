@@ -14,6 +14,18 @@ def percent(value, minimum):
     return value if type(value) in (int, float) and minimum <= value <= 100 else None
 
 
+def pico_limit(vr):
+    """Only the active session knows why a scale is low. Zero explicitly rules out a PICO limit."""
+    limit = vr.get("pico_limit_percent")
+    if type(limit) is not int:
+        return None
+    if limit == 0:
+        return 0
+    scale = percent(vr.get("eye_percent"), 50)
+    # The native scale is a float and can round just above its integer ceiling.
+    return limit if 50 <= limit <= 100 and scale is not None and scale <= limit + .0001 else None
+
+
 def single_input(vr, path, last):
     """A measured primary input, tied to this publication. A reused image keeps its original time."""
     one, room = path.get("measured_single"), vr.get("picture_whole")
@@ -101,6 +113,8 @@ def image_status(vr, observed_ns):
               "eye_percent": percent(vr.get("eye_percent"), 50),
               "eye_copy": {**{key: copy[key] for key in SIZES}, "transfer": transfer,
                            "pixel_matched": matched, "detail_percent": detail}}
+    if limit := pico_limit(vr):
+        result["pico_limit_percent"] = limit
     # A profile transition can update the submitted view count before the transfer snapshot catches up.
     one_view = vr.get("views_sent") == 1 or vr.get("one_eye") is True or path.get("measured_single") is not None
     if not one_view and last.get("native") == "two_eyes" and all(positive(last.get(key)) for key in DLSS):

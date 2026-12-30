@@ -888,6 +888,7 @@ function showImage(image, requestMs = 0) {
   $('dlssoutput').textContent = dlss('output');
   const size = dlss('input');
   const current = [image?.eye_percent != null && t('Active scale · {scale}', {scale: percent(image.eye_percent)}),
+    image?.pico_limit_percent && t('Temporary PICO limit · {scale}', {scale: percent(image.pico_limit_percent)}),
     size !== dash && t('Measured in game · {size}', {size})].filter(Boolean);
   $('measured').hidden = !current.length;
   $('measured').textContent = current.join(' · ');

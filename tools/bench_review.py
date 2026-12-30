@@ -9,6 +9,7 @@ from statistics import median
 import uuid
 
 import bench_data as data
+from launcher import image_status
 import machine
 from picture_pose import uncovered
 import saves
@@ -83,15 +84,19 @@ def session_stats(lab, run, include_samples, start=0, end=None):
             previous = previous_group = None
             continue
         version = row.get("version") if type(row.get("version")) is int else None
-        key = (layer, width, height, version)
+        limit = image_status.pico_limit(row)
+        key = (layer, width, height, version, limit)
         counts = {k: row[k] for k in data.COUNTERS if type(row.get(k)) is int and row[k] >= 0}
         if any(counts[k] < last_counts[k] for k in counts.keys() & last_counts.keys()):
             previous = previous_group = None
         last_counts = counts
-        group = groups.setdefault(key, dict(frame_generation=layer, eye=[width, height], version=version, samples=[], slow=[]))
+        group = groups.setdefault(key, dict(frame_generation=layer, eye=[width, height], version=version,
+                                            pico_limit_percent=limit, samples=[], slow=[]))
         card = row.get("card") if isinstance(row.get("card"), dict) else {}
         ofxr = row.get("ofxr") if layer and isinstance(row.get("ofxr"), dict) else {}
         sample = dict(t=t, pairs_s=rate, **fps_sample(row))
+        if (scale := image_status.percent(row.get("eye_percent"), 50)) is not None:
+            sample["eye_percent"] = scale
         if group["samples"] and (key != previous_group or not 0 < t - group["samples"][-1]["t"] <= 5):
             sample["break_before"] = True
         previous_group = key
@@ -110,7 +115,7 @@ def session_stats(lab, run, include_samples, start=0, end=None):
     for group in groups.values():
         points = group["samples"]
         for field in ("pairs_s", "memory_mb", "busy_percent", "latency_ms", "output_fps",
-                      "fps_original", "fps_generated", "fps_submitted", "fps_pair_peak_ms"):
+                      "fps_original", "fps_generated", "fps_submitted", "fps_pair_peak_ms", "eye_percent"):
             group[field] = stats(p.get(field) for p in points)
         if not include_samples:
             del group["samples"]

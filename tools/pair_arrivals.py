@@ -62,6 +62,35 @@ def shown_intervals(pairs):
     return (gap.shown for gap in intervals(pairs))
 
 
+def display_jumps(pairs, steps):
+    """Link skips only. Compare individual Present calls with the jump and at most two following first displays."""
+    known = {pair.number: pair for pair in pairs}
+    for i, gap in enumerate(steps):
+        skipped = gap.end - gap.start - 1
+        if skipped < 1:
+            continue
+        # A burst can arrive at the previous predicted display time. The long interval can come one
+        # or two pairs later. Never borrow a pause from a new jump, an interrupted link or a menu.
+        peak, last = gap, gap.end
+        for following in steps[i + 1:i + 3]:
+            if following.start != last or following.end != last + 1:
+                break
+            last = following.end
+            if following.shown > peak.shown:
+                peak = following
+        # gap.game crosses every intermediate pair. Compare consecutive calls on the game clock instead.
+        longest = 0
+        for number in range(gap.start + 1, peak.end + 1):
+            a, b = known[number - 1], known[number]
+            dt = b.since + b.present - a.present
+            if a.present <= 0 or b.present <= 0 or dt <= 0:
+                longest = 0
+                break
+            longest = max(longest, dt)
+        yield dict(before=gap.start, after=gap.end, skipped=skipped, peak_pair=peak.end,
+                   peak_ms=peak.shown / 1000, longest_present_ms=longest / 1000 if longest else None)
+
+
 def refreshes(pairs, period_ms):
     """How many refreshes after the pair before each one was first shown, as a histogram."""
     return dict(sorted(collections.Counter(round(us / 1000 / period_ms) for us in shown_intervals(pairs)).items()))
@@ -195,13 +224,14 @@ def matched_hitches(statuses, gaps):
 def summary(statuses, after=0):
     all_pairs, shown, counts = [], [], collections.Counter()
     uncertain = []
-    clocks, hitches = collections.defaultdict(list), []
+    clocks, hitches, jumps = collections.defaultdict(list), [], []
     gaps = missing = 0
     for (period_ns, rate), pairs, batch in stretches(statuses, after, uncertain):
         all_pairs.extend(pairs)
         missing += lost(pairs)
         gaps += sum(b.number != a.number + 1 for a, b in zip(pairs, pairs[1:]))
         steps = list(intervals(pairs))
+        jumps.extend(display_jumps(pairs, steps))
         durations = [gap.shown for gap in steps]
         hitches.extend(matched_hitches(batch, steps))
         shown.extend(durations)
@@ -232,11 +262,13 @@ def summary(statuses, after=0):
                 camera_to_finished_ms=milliseconds([p.finished for p in all_pairs if p.finished > 0]),
                 first_shown_ms=milliseconds(shown), refreshes=dict(sorted(counts.items())), pace=pace,
                 recorded_hitches=len(hitches), worst_hitches=sorted(hitches, key=lambda h: -h["shown_gap_ms"])[:16],
+                display_jumps=len(jumps), skipped_pairs=sum(j["skipped"] for j in jumps),
+                worst_jumps=sorted(jumps, key=lambda j: -j["peak_ms"])[:16],
                 lost=missing, threads=busiest(statuses)[:8])
 
 
 SETTINGS = ("display_period_ns", "pair_limit_hz", "picture_form", "eye_percent", "eye_width", "eye_height",
-            "render_scale_percent", "sharpness_percent", "own_frames", "frame_generation")
+            "render_scale_percent", "pico_limit_percent", "sharpness_percent", "own_frames", "frame_generation")
 COUNTERS = ("pairs", "frames", "frames_repeated", "own_made", "own_plain", "own_guides_refused", "one_eye_single",
             "one_eye_both", "one_eye_made", "one_eye_skipped", "two_view_pairs", "xr_failures")
 
