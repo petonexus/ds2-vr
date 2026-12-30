@@ -70,7 +70,6 @@ HeadPulse g_head;
 SceneSites g_scene_sites{};
 std::optional<Route> g_route, g_head_route;
 std::string_view g_route_issue = "no renderer observation";
-MainViewWatch g_main_view;
 std::string g_lens_gap;  // what the lens check saw when it last gave the lease up, for the end that carries this number
 std::uint64_t g_lens_gap_for = 0;
 std::uint32_t g_wide_kept = 0;  // lenses of the first person held through a zoom of more than a tenth, and the last one's ratio
@@ -134,7 +133,7 @@ void CheckSource(const Observation& observation, const void* renderer, std::uint
             g_route_issue = {};
         }
     }
-    if (!g_head.Active(now)) return;
+    if (!g_head.Active(now)) return g_startup_camera.Observe(g_route ? &*g_route : nullptr, g_dual, now);
     if (!g_route || !g_head_route || g_route->frame.thread != g_head_route->frame.thread) {
         g_head.Cancel("the renderer's single-view route changed");
     } else if (g_route->Left(*g_head_route, g_last_verified || build->pulse == g_head.id())) {
@@ -274,6 +273,7 @@ std::optional<decima::EyeRecords> PreparePair(void* renderer, const void* source
         }
         g_last_profile = decima::ObserveRenderSettings(renderer);
         if (g_last_frame) g_dual.ConfirmRestore(*g_last_frame, g_last_profile);
+        g_startup_camera.Observe(route ? &*route : nullptr, g_dual, GetTickCount64());
     }
     g_dual_activity = g_dual.requested() || g_dual.releasing();
     return {};
