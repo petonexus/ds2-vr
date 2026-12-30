@@ -8,7 +8,7 @@ STEPS = ("loosen", "drop", "take", "back", "seat", "click", "slide", "rack", "re
 
 
 class MagazinePlayer:
-    """One long gun (158) and one handgun (43) on the wheel, and the hands that the simulator moves."""
+    """The slope-2 long guns and handgun, with a shared round counter for checking the whole trial."""
 
     empties, takes_reserve, racks_itself, refills_dry = 1, True, False, False
     keeps_pieces, loses_rounds = False, 0  # of a gun that was changed or put away in the middle of a reload
@@ -17,7 +17,9 @@ class MagazinePlayer:
 
     def __init__(self):
         self.time, self.context, self.notes, self.pictures = 0.0, {"scene": "slope-2", "scene_sha256": "x"}, {}, []
-        self.fit, self.drawn, self.slot = 1, False, 4
+        self.fit = {"auto_reload": 1, "magazine_on_b": 1, "physical_reload": 1}
+        self.wheel, self.drawn, self.slot = {4: 43, 12: 158, 13: 47}, False, 4
+        self.no_magazine = {43}
         self.loaded, self.capacity, self.reserve, self.shots = 5, 5, 40, 0
         self.place, self.fell = "in", 0.0
         self.steps = dict.fromkeys(STEPS, 0)
@@ -86,7 +88,7 @@ class MagazinePlayer:
 
     def pause(self, seconds):
         self.time += seconds
-        if self.slot == 12 and self.trigger and self.place == "in":
+        if self.slot != 4 and self.trigger and self.place == "in":
             for _ in range(int(seconds / .03)):
                 self.shoot()
 
@@ -100,13 +102,13 @@ class MagazinePlayer:
             return
         self.loaded -= 1
         self.shots += 1
-        if not self.loaded and self.slot == 12:
+        if not self.loaded and self.slot != 4 and not self.fit["magazine_on_b"]:
             if self.refills_dry:
                 self.loaded = 1
             self.drop()
 
     def drop(self):
-        if self.place != "in" or self.slot != 12 or self.fit:
+        if self.place != "in" or self.slot == 4 or self.fit["auto_reload"]:
             return
         self.fell = self.time
         self.steps["loosen"] += self.empties
@@ -124,7 +126,8 @@ class MagazinePlayer:
                 self.drop()
             elif line == "btn y press 170" and self.grip:
                 self.whole()
-                self.slot = 16 - self.slot
+                slots = list(self.wheel)
+                self.slot = slots[(slots.index(self.slot) + 1) % len(slots)]
             elif found := re.fullmatch(r"hand l valid (on|off)", line):
                 self.look_for_hand()
                 self.seen, self.lost_at = found[1] == "on", self.time
@@ -174,13 +177,14 @@ class MagazinePlayer:
             raise stages.Broken("the game stopped answering")
         self.time += .004
         self.look_for_hand()
-        model, kind = (158, "long") if self.slot == 12 else (43, "pistol")
+        model, kind = self.wheel[self.slot], "pistol" if self.slot == 4 else "long"
         state = 4 if self.aim else 2
         if words == ("panel",):
-            return {"fit": {"auto_reload": self.fit}}
-        if words[:3] == ("panel", "set", "auto_reload"):
-            self.fit = int(words[3])
-            return {"ok": True}
+            return {"fit": self.fit.copy()}
+        if words[:2] == ("panel", "set"):
+            assert words[2] in self.fit
+            self.fit[words[2]] = int(words[3])
+            return {"ok": True, "fit": self.fit.copy()}
         if words == ("vr", "status"):
             return {"state": self.view, "gun_controls": {"count": 1, "recent": [[0, 0]]}}
         if words == ("vr", "off"):
@@ -200,5 +204,5 @@ class MagazinePlayer:
         height = max(0.0, 1.4 - 4.9 * (self.time - self.fell) ** 2)
         pieces = [{"visible": True, "motion": 3, "x": 0, "y": 0, "z": height},
                   {"visible": self.place == "hand", "motion": 2, "x": self.hand[0], "y": self.hand[2], "z": self.hand[1]}]
-        return {"ok": True, "available": self.slot == 12 and not self.fit, "place": self.place, "loaded": self.loaded,
+        return {"ok": True, "available": model not in self.no_magazine and not self.fit["auto_reload"], "place": self.place, "loaded": self.loaded,
                 "reserve": self.reserve, "steps": dict(self.steps), "pieces": pieces if out else [None, None]}
