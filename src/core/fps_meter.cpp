@@ -8,14 +8,15 @@
 namespace core {
 
 void FpsMeter::Observe(std::uint64_t now, std::uint64_t pairs, FpsFrame frame, bool external) {
-    if (!start_ || now < last_ || now - last_ > 2000 || pairs < baseline_ || reading_.external != external) {
+    if (!start_ || now < last_ || now - last_ > 2000 || pairs < last_pairs_ || reading_.external != external) {
         reading_ = {.external = external};
         start_ = last_ = now;
-        baseline_ = pairs;
+        baseline_ = last_pairs_ = pairs;
         made_ = sent_ = 0;
         return;
     }
     last_ = now;
+    last_pairs_ = pairs;
     if (frame == FpsFrame::Generated && !external) ++made_;
     if (frame != FpsFrame::Missed) ++sent_;
     const auto elapsed = now - *start_;

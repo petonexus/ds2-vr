@@ -158,6 +158,8 @@ The counter is off by default. It follows your head at the top right during firs
 Close the panel and wait one second. The counter hides in menus and starts a new reading when you return.
 Original counts stereo pairs from the game. Generated counts new frames made by Native Framegen.
 Submitted counts stereo frames the mod sent to OpenXR, including repeats. Hz is the reported refresh rate.
+With 30 | 80 of 90, the game produced 30 pairs in one second.
+Of the 90 frames submitted that second, 80 were generated.
 Do not add Original and Generated. A newly generated frame can already use the latest original.
 With OFXR, Generated shows --. Press F6 to check the external layer's own output.
 

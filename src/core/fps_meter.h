@@ -26,7 +26,7 @@ public:
 private:
     FpsReading reading_{};
     std::optional<std::uint64_t> start_;
-    std::uint64_t last_ = 0, baseline_ = 0, made_ = 0, sent_ = 0;
+    std::uint64_t last_ = 0, last_pairs_ = 0, baseline_ = 0, made_ = 0, sent_ = 0;
 };
 
 PanelPlane FpsCorner(const EyePair& eyes, const std::array<Frustum, 2>& fields, float aspect);
