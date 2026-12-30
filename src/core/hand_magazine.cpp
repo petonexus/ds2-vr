@@ -58,7 +58,8 @@ MagazineStep HandMagazine::Step(const MagazineView& view) {
         Home();
     } else if (loose && view.loaded > before) return Restore();  // loaded by something else than this hand
 
-    if (failed_) return MagazineStep::None;
+    // An empty gun may still be ready while the game owns its reload. Stop after any cleanup above.
+    if (!view.by_hand || failed_) return MagazineStep::None;
     switch (place_) {
         case MagazinePlace::In:
             seat_ = rack_ = false;

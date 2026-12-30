@@ -324,6 +324,32 @@ void TheGameInterrupts() {
     }
 }
 
+void LeaveNativeReloadAlone() {
+    for (const bool drum : {false, true}) {
+        Game g;
+        g.loaded = 0;
+        g.by_hand = false;
+        g.drum = drum;
+        g.magazine.Ask(Wish::Drop);
+        g.Run(100);
+        Check(g.steps.empty() && !g.magazine.failed() && g.place() == In, "a dry native gun never drops a magazine");
+        g.loaded = 3;
+        g.by_hand = true;
+        g.Run();
+        Check(g.steps.empty(), "an old request cannot drop a magazine when manual reload returns");
+    }
+    for (const bool taken : {false, true}) {
+        Game g;
+        g.loaded = 0;
+        g.Run();
+        g.by_hand = false;
+        g.parts = !taken;
+        g.Run(100);
+        Check(g.restored == (taken ? 0 : 1) && g.loosened == 1 && g.fallen == 1 && !g.magazine.failed() && g.place() == In,
+              "switching reload mode while dry returns the loose pieces once, only if still present");
+    }
+}
+
 void AGunThatDoesNotFollow() {
     Game none;
     none.loaded = 0;
@@ -369,6 +395,7 @@ int main() {
     LiftAloneAndSecondThoughts();
     NoRoundsLeft();
     TheGameInterrupts();
+    LeaveNativeReloadAlone();
     AGunThatDoesNotFollow();
     LeftoversOfAStoppedMod();
 }
