@@ -285,6 +285,7 @@ class Picture(unittest.TestCase):
           assert.match(copied,/fsr\/memory.*72 Hz/);
           for(const [reason,en,br] of [
             ['adapter',/graphics cards/,/placas de vídeo/],['protect',/protect/,/proteger/],
+            ['card_lost',/original graphics card/,/placa de vídeo original/],
             ['second_eye',/second eye/,/segundo olho/],
             ['setup',/prepare/,/preparar/],['memory',/video memory/,/memória de vídeo/],
             ['pairs',/both eyes/,/dois olhos/],['restore',/restor/,/restaur/],['teardown',/shut down/,/encerr/]

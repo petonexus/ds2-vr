@@ -41,6 +41,10 @@ public:
     bool Begin(const Support& support) noexcept {
         accepted_ = false;
         if (Failure()) return false;
+        // Only a previous Radeon session can lose its FSR device. Keep the
+        // initial checks and other vendors independent of FSR diagnostics.
+        if (route_ == Route::Radeon && (!support.hardware || support.adapter != adapter_ || support.vendor != 0x1002))
+            return Refuse(core::FsrStop::kLostAdapter);
         if (!support.adapter || !support.hardware) return Refuse("VR stopped. Could not verify the game's graphics card.");
         if (adapter_ && adapter_ != support.adapter) return Refuse("VR stopped. The game's graphics card changed.");
         const bool different = support.headset && support.headset != support.adapter;
@@ -87,7 +91,7 @@ public:
     bool Matches(std::uint64_t adapter) const noexcept { return route_ == Route::Radeon && adapter_ == adapter && !Failure(); }
     bool CheckPresent(std::uint64_t adapter) noexcept {
         if (route_ != Route::Radeon) return true;
-        if (adapter != adapter_) return Refuse("VR stopped. The game's graphics card changed.");
+        if (adapter != adapter_) return Refuse(core::FsrStop::kLostAdapter);
         return !Failure();
     }
     const char* Failure() const noexcept { return failure_; }

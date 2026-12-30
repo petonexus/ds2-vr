@@ -12,6 +12,7 @@ void FsrStops() {
         Require(core::FsrStop::Parse(line) == code, "the Player records only the known FSR category");
     };
     check("VR stopped. The headset and game are on different graphics cards.", "adapter");
+    check("VR stopped. Could not confirm the original AMD FSR graphics card.", "card_lost");
     check("VR stopped. Desktop graphics settings could not be protected.", "protect");
     Require(core::FsrStop{}.Once("VR stopped. Desktop graphics settings could not be protected.", false) == "fsr stopped second_eye",
             "a failed second eye prevented the graphics guard from being requested");

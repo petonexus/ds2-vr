@@ -212,6 +212,9 @@ void PlayerCard() {
     const bool refused_headset = !headset.Begin(attached) && headset.Failure() && !headset.Begin(card);
     const bool refused_present = !present.CheckPresent(attached.headset) && present.Failure() && !present.Begin(card);
     Check(refused_headset && refused_present, "both a different OpenXR card and a changed Present card must stop retries");
+    Check(core::FsrStop{}.Once(headset.Failure()) == "fsr stopped adapter" &&
+          core::FsrStop{}.Once(present.Failure()) == "fsr stopped card_lost" && !present.ProtectedPlayer(),
+          "distinguish a different headset adapter from losing the presenting card");
     Selection missed;
     missed.PlayerGraphicsReady(true);
     Check(missed.Begin(card), "begin missing-camera example");
@@ -239,6 +242,18 @@ void PlayerCard() {
     auto changed = card;
     changed.adapter = 43;
     Check(other.Begin(card) && !other.Begin(changed), "a changed presenting adapter cannot inherit the original route");
+    Check(core::FsrStop{}.Once(other.Failure()) == "fsr stopped card_lost", "report a different Radeon on reopening");
+    Selection missing, wrong_vendor, geForce;
+    missing.PlayerGraphicsReady(true);
+    wrong_vendor.PlayerGraphicsReady(true);
+    geForce.PlayerGraphicsReady(true);
+    Check(missing.Begin(card) && !missing.Begin({}) && core::FsrStop{}.Once(missing.Failure()) == "fsr stopped card_lost",
+          "report a missing Radeon on reopening");
+    Check(wrong_vendor.Begin(card) && !wrong_vendor.Begin({0x10DE, card.adapter, true}) &&
+          core::FsrStop{}.Once(wrong_vendor.Failure()) == "fsr stopped card_lost",
+          "a matching identifier cannot certify a new vendor");
+    Check(geForce.Begin({0x10DE, 7, true}) && !geForce.Begin({}) && geForce.Failure() &&
+          core::FsrStop{}.Once(geForce.Failure()).empty(), "do not report an FSR error for a lost GeForce");
 }
 
 void NativeInputs() {

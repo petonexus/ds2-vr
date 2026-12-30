@@ -12,6 +12,7 @@ struct FsrStop {
     static constexpr std::string_view kPrefix = "fsr stopped ";
 
     static constexpr const char* kAdapter = "VR stopped. The headset and game are on different graphics cards.";
+    static constexpr const char* kLostAdapter = "VR stopped. Could not confirm the original AMD FSR graphics card.";
     static constexpr const char* kProtect = "VR stopped. Desktop graphics settings could not be protected.";
     static constexpr const char* kMemory = "VR stopped. There is too little available video memory for both FSR eyes.";
     static constexpr const char* kUnavailable = "VR stopped. The game's AMD FSR upscaler is unavailable.";
@@ -32,6 +33,7 @@ struct FsrStop {
     struct Rule { std::string_view failure, code; };
     static constexpr Rule kRules[] = {
         {kAdapter, "adapter"},
+        {kLostAdapter, "card_lost"},
         {kProtect, "protect"},
         {kMemory, "memory"},
         {kUnavailable, "setup"},
