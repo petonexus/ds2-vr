@@ -61,8 +61,8 @@ private:
 };
 
 // Whether a hand that lets go reaches over its shoulder to the back: behind the shoulder, and not down at the hip.
-// `forward` and `up` are the chest's.
-bool BehindTheShoulder(Vec3 hand, Vec3 shoulder, Vec3 forward, Vec3 up);
+// `forward` and `up` are the chest's. A cue can leave room for the hand to move while it opens.
+bool BehindTheShoulder(Vec3 hand, Vec3 shoulder, Vec3 forward, Vec3 up, float margin = 0);
 
 // The hand can grasp cargo at its own backpack shoulder, away from the opposite shoulder and either hip.
 bool AtBackpackShoulder(Vec3 hand, Vec3 shoulder, Vec3 forward, Vec3 up);

@@ -397,55 +397,6 @@ bool OnReleaseSlot(live::Original<decima::ReleaseSlot>& original, std::uintptr_t
     return ran;
 }
 
-void StowHeld(void* holding, std::uintptr_t player, int side, std::uint64_t id) {
-    const bool fits = g_stow && decima::CanStowHeld(holding, player, side, id, *g_hand_tables, g_fits);
-    {
-        const std::lock_guard lock(g_lock);
-        auto& hand = g_hands[side];
-        if (!g_ready || !CurrentLocked(GetTickCount64()) || g_player != player || !hand.palm || hand.stow ||
-            hand.stow_asked || hand.letting != Letting::Back || !hand.grab.Controls(id)) return;
-        // An unsuccessful return must not turn into a later drop as the arm lowers.
-        hand.stow_asked = true;
-        hand.grab.FinishRelease();
-        if (!fits) {
-            ++hand.stow_blocked;
-            hand.feel = CargoFeel::Blocked;
-            return;
-        }
-        // Cancel a shoulder gesture already armed when the native hand starts returning its item.
-        for (auto& other : g_hands) other.backpack.Feel(0, 0, 0, false);
-        g_drop = false;
-    }
-    const bool queued = decima::QueueBackpack(holding, id, g_stow);
-    const std::lock_guard lock(g_lock);
-    auto& hand = g_hands[side];
-    if (g_player != player || !hand.stow_asked) return;
-    if (queued) {
-        ++hand.stow_requests;
-        hand.stow_checked = 0;
-        hand.stow = StowConfirmation{GetTickCount64(), id};
-    } else {
-        ++hand.stow_blocked;
-        hand.feel = CargoFeel::Blocked;
-    }
-}
-
-void ConfirmStow(Hand& hand, std::uint64_t now, bool holding) {
-    if (!hand.stow || hand.stow->started > now) return;
-    auto result = hand.stow->Verify(now, {});
-    if (!holding && result == StowConfirmation::Result::Waiting && (!hand.stow_checked || now - hand.stow_checked >= kLookMs)) {
-        hand.stow_checked = now;
-        result = hand.stow->Verify(now, decima::ReadCargoInventory(g_player, *g_hand_tables));
-    }
-    if (result == StowConfirmation::Result::Waiting) return;
-    if (result == StowConfirmation::Result::Arrived) {
-        ++hand.stowed;
-        hand.stow_id = hand.stow->id;
-        hand.feel = std::max(hand.feel, CargoFeel::Stowed);
-    } else ++hand.stow_unconfirmed;
-    hand.stow.reset();
-}
-
 void ObservePiece(std::uintptr_t player) {
     const auto now = GetTickCount64();
     using namespace std::chrono;
@@ -475,6 +426,7 @@ void OnHoldingUpdate(live::Original<decima::HoldingUpdate>& original, void* hold
     std::uintptr_t observer = 0;
     if (g_ready) {
         Letting letting = Letting::No;
+        std::uint64_t check_back = 0;
         bool stow_asked = false, down_asked = false, thrown = false;
         std::optional<core::Limb> goes, rests;
         std::uintptr_t player{};
@@ -491,11 +443,17 @@ void OnHoldingUpdate(live::Original<decima::HoldingUpdate>& original, void* hold
                 if (side == 1 && g_piece_trace) observer = player;
                 auto& hand = g_hands[*side];
                 id = decima::HeldPiece(holding);
-                if (hand.held_id != id) hand.held_at.reset();
+                if (hand.held_id != id) {
+                    hand.held_at.reset();
+                    hand.stow_cue = {};
+                }
                 hand.held_id = id;
                 hand.held_id_at = now;
                 // A native transfer can replace the item before a pending put-down or stow.
-                if (id != decima::kNoPiece && hand.grab.Controls(id)) letting = hand.letting;
+                if (id != decima::kNoPiece && hand.grab.Controls(id)) {
+                    letting = hand.letting;
+                    if (letting == Letting::No && g_stow && !StowingLocked() && hand.stow_cue.Check(now)) check_back = now;
+                } else hand.stow_cue = {};
                 stow_asked = hand.stow_asked, down_asked = hand.put_down_felt, thrown = hand.toss.has_value();
                 goes = hand.goes, rests = hand.rest.touched();
             }
@@ -504,8 +462,11 @@ void OnHoldingUpdate(live::Original<decima::HoldingUpdate>& original, void* hold
             // Only the game knows whether the slot takes this piece, and only on its own thread.
             const auto piece = rests && id != decima::kNoPiece ? decima::FirstPiece(decima::HandSlot(player, *side, *g_hand_tables)) : 0;
             const bool fits = piece && decima::PieceId(piece) == id && RoomFor(player, piece, SlotOf(*rests));
+            const bool back = check_back && decima::CanStowHeld(holding, player, *side, id, *g_hand_tables, g_fits);
             const std::lock_guard lock(g_lock);
-            g_hands[*side].fits = fits ? rests : std::nullopt;
+            auto& hand = g_hands[*side];
+            hand.fits = fits ? rests : std::nullopt;
+            if (back && g_player == player && hand.held_id == id) hand.stow_cue.Allow(check_back);
         } else if (side && letting == Letting::Over) HandOver(player, *side, id);
         else if (side && letting == Letting::Limb && goes) PutOnLimb(player, *side, id, *goes);
         else if (side && letting == Letting::Load) LoadHeld(holding, player, *side, id);
@@ -589,6 +550,7 @@ void LoseCargoHands(bool left, bool right) {
         auto& hand = g_hands[side];
         hand.grab.Feel(0, 0, 0, false);
         hand.backpack.Feel(0, 0, 0, false);
+        hand.stow_cue = {};
         hand.toss.reset();
         hand.palm.reset();
         hand.glove.reset();
@@ -724,6 +686,11 @@ void FeelHandCargo(std::uint64_t now, const HandsNow& hands) {
         const bool slapped = hand.palm && SlapStowsLocked(side);
         const bool back = slapped || (hand.palm && hands.shoulders[side] &&
                                       core::BehindTheShoulder(*hand.palm, *hands.shoulders[side], hands.forward, hands.up));
+        const bool over = hand.held_id != decima::kNoPiece && other.also == hand.held_id;
+        const bool cue = back && !slapped && !over && g_holding[side] && hand.grab.closed() && !StowingLocked();
+        constexpr float kMargin = .02f;  // reserve two centimetres for opening the hand, without changing the release area
+        const bool inside = cue && core::BehindTheShoulder(*hand.palm, *hands.shoulders[side], hands.forward, hands.up, kMargin);
+        hand.stow_cue.Feel(now, cue ? std::optional(*hand.palm - *hands.shoulders[side]) : std::nullopt, inside);
         const bool throw_open = !back && hand.palm && swing && swing->Fresh(now);
         const bool lets_go = hand.grab.LetsGo(now, hands.held->cargo[side], input.grip, input.index, throw_open) || (slapped && g_holding[side]);
         if (!lets_go) {
@@ -733,7 +700,6 @@ void FeelHandCargo(std::uint64_t now, const HandsNow& hands) {
             hand.stow_asked = hand.put_down_felt = false;
             hand.opened_at = 0;
         } else if (hand.letting == Letting::No) {
-            const bool over = hand.held_id != decima::kNoPiece && other.also == hand.held_id;
             const bool load = !back && !throw_open && LoadsLocked(side);
             const auto limb = back || throw_open || load ? std::nullopt : hand.stays;
             hand.letting = over ? Letting::Over : back ? Letting::Back : load ? Letting::Load : limb ? Letting::Limb : Letting::Down;
@@ -763,7 +729,11 @@ bool DropFromBack() {
 
 std::array<CargoFeel, 2> TakeCargoFeel() {
     const std::lock_guard lock(g_lock);
-    return {std::exchange(g_hands[0].feel, CargoFeel::None), std::exchange(g_hands[1].feel, CargoFeel::None)};
+    const auto take = [now = GetTickCount64()](Hand& hand) {
+        const auto feel = std::exchange(hand.feel, CargoFeel::None);
+        return feel == CargoFeel::None && hand.stow_cue.Take(now) ? CargoFeel::WouldStay : feel;
+    };
+    return {take(g_hands[0]), take(g_hands[1])};
 }
 
 CargoSample UpdateCargoSample(std::uint64_t now, const std::array<std::optional<core::Swing>, 2>& swings) {

@@ -50,7 +50,7 @@ constexpr Lesson kLessons[] = {
     {Rope, When::Always, "RopeUp", "CLOSE HIGHER, PULL DOWN", "Climb the rope", "FECHE ACIMA E PUXE", "Subir pela corda"},
     {Rope, When::Always, "RopeDown", "CLOSE LOWER, PUSH UP", "Go down the rope", "FECHE ABAIXO E EMPURRE", "Descer pela corda"},
 
-    {Cargo, When::Always, "Stow", "OPEN BEHIND THE SHOULDER", "Stow it on the back", "ABRA ATRÁS DO OMBRO", "Guardar nas costas"},
+    {Cargo, When::Always, "Stow", "STOW BEHIND SHOULDER", "Open when it buzzes", "GUARDE ATRÁS DO OMBRO", "Abra a mão ao vibrar"},
     {Cargo, When::Always, "BoxFace", "HOLD IT NEAR THE FACE", "Weight and condition", "SEGURE PERTO DO ROSTO", "Peso e estado"},
     {Cargo, When::Always, "ThrowBox", "OPEN IN A FAST SWING", "Throw it", "ABRA NUM GOLPE RÁPIDO", "Arremessar"},
 

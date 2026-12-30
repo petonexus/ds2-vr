@@ -28,9 +28,25 @@ inline constexpr std::uint64_t kNearMs = 300;    // how long what a hand saw nea
 // Down to the ground, onto the back, over to the other hand that holds the piece too, onto a limb, or onto the vehicle beside him.
 enum class Letting { No, Down, Back, Over, Limb, Load };
 
+// A brief pause inside the shoulder release area. Only the native holding update can
+// check the backpack, and only a still-current pose may use that answer for a pulse.
+class StowCue {
+public:
+    void Feel(std::uint64_t now, std::optional<core::Vec3> position, bool inside);
+    bool Check(std::uint64_t now);
+    void Allow(std::uint64_t checked);
+    bool Take(std::uint64_t now);
+
+private:
+    core::Vec3 start_{};
+    std::uint64_t since_ = 0, last_ = 0, checked_ = 0;
+    bool ready_ = false, felt_ = false;
+};
+
 struct Hand {
     core::HandGrab grab;
     core::HandGrab backpack;
+    StowCue stow_cue;
     std::optional<core::Vec3> palm, glove;
     Letting letting = Letting::No;  // chosen when the hand opens, kept until it is empty
     std::optional<CargoThrow> toss;
@@ -69,6 +85,9 @@ struct Hand {
     bool passed = false;                      // and this closing left the piece at the waist alone
     std::uint64_t left_on = 0;                // how many did
 };
+
+void StowHeld(void* holding, std::uintptr_t player, int side, std::uint64_t id);
+void ConfirmStow(Hand& hand, std::uint64_t now, bool holding);
 
 inline bool g_hooked = false;  // commands and mod stop are serialized by the host
 inline std::atomic<bool> g_ready = false;

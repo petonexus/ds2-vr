@@ -110,9 +110,9 @@ bool HandGrab::LetsGo(std::uint64_t now, bool holding, float grip_input, float t
     return false;
 }
 
-bool BehindTheShoulder(Vec3 hand, Vec3 shoulder, Vec3 forward, Vec3 up) {
+bool BehindTheShoulder(Vec3 hand, Vec3 shoulder, Vec3 forward, Vec3 up, float margin) {
     const auto from = hand - shoulder;
-    return Dot(from, forward) < -kBehind && Dot(from, up) > -kBelow;
+    return Dot(from, forward) < -kBehind - margin && Dot(from, up) > -kBelow + margin;
 }
 
 bool AtBackpackShoulder(Vec3 hand, Vec3 shoulder, Vec3 forward, Vec3 up) {

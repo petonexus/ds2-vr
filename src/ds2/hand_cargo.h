@@ -1,6 +1,7 @@
 // Cargo in the tracked hands. A grip that closes with the palm near a piece lying free asks the game's own hand to take it.
 // Opening the hand, grip and trigger both, has the game put it down, or stow it on the back when the hand is behind the
-// shoulder. The other hand can close on the piece too: then both turn it, and either keeps it when the other lets go. A small
+// shoulder. A pause there gives one pulse if the case fits. Two taps confirm its arrival on the back.
+// The other hand can close on the piece too: then both turn it, and either keeps it when the other lets go. A small
 // piece held against the other upper arm stays there when the hand opens, once the hand has felt the pulse.
 #pragma once
 

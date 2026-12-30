@@ -555,6 +555,7 @@ public:
     Game game;
     std::array<Controller, 2> controllers;
     Body body;
+    std::array<std::optional<Vec3>, 2> shoulders{};
     core::Limbs limbs{};
     std::optional<core::Pose> head;  // of the player, in model space, or nothing that the mod knows of it
 
@@ -709,6 +710,7 @@ public:
         hands.held->action = 1;
         hands.held->flags[0] = 4;
         hands.wrist_joints = {1, 2};
+        hands.shoulders = shoulders;
         hands.limbs = limbs;
         hands.head = head;
         for (int side : {0, 1}) {
