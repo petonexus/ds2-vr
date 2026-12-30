@@ -17,6 +17,7 @@ import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import quote
 
 import gpu_meter
 import machine
@@ -65,11 +66,19 @@ def copy(source, target, names):
         return dict(zip(names, pool.map(lambda name: saves.copy_hashed(source / name, target / name), names)))
 
 
+def database_uri(path):
+    # as_uri() drops the Windows extended path prefix. Keep it as part of SQLite's
+    # filename and escape the question mark before adding the read-only options.
+    if os.name == "nt" and str(path).startswith("\\\\?\\"):
+        return "file:" + quote(str(path), safe=":")
+    return path.resolve().as_uri()
+
+
 def entries(folder):
     """How many entries the Direct3D databases hold, once SQLite has found every page of them whole."""
     total = 0
     for path in sorted((folder / "D3DSCache").rglob("*.dxcache")):
-        with contextlib.closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as database:
+        with contextlib.closing(sqlite3.connect(f"{database_uri(path)}?mode=ro", uri=True)) as database:
             if database.execute("pragma quick_check(1)").fetchone() != ("ok",):
                 raise sqlite3.DatabaseError(f"{path.name} is damaged")
             total += database.execute("select count(*) from keys").fetchone()[0]
@@ -81,7 +90,7 @@ def merged(folder):
     total = 0
     for path in (Path(folder) / "D3DSCache").rglob("*.dxcache"):
         try:
-            with contextlib.closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro&immutable=1", uri=True)) as database:
+            with contextlib.closing(sqlite3.connect(f"{database_uri(path)}?mode=ro&immutable=1", uri=True)) as database:
                 total += database.execute("select count(*) from keys").fetchone()[0]
         except sqlite3.Error:
             return -1
@@ -105,7 +114,14 @@ def kept(home):
 
 
 def place(lab, game, driver, shelf="kept"):
-    return Path(lab) / "shaders" / shelf / f"{game}-{driver}"
+    # The game hash, driver, timestamp and device-specific filenames can push an
+    # otherwise short lab past MAX_PATH. Keep the existing archive layout.
+    root = Path(lab)
+    if os.name == "nt":
+        name = os.path.abspath(root)
+        if not name.startswith(("\\\\?\\", "\\\\.\\")):
+            root = Path("\\\\?\\UNC\\" + name[2:] if name.startswith("\\\\") else "\\\\?\\" + name)
+    return root / "shaders" / shelf / f"{game}-{driver}"
 
 
 def waits(lab, game, driver):

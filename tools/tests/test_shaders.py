@@ -92,6 +92,21 @@ class Fixture(unittest.TestCase):
 
 
 class Kept(Fixture):
+    def test_long_private_lab_path_keeps_the_database_and_its_log(self):
+        suffix = Path("shaders/kept") / f"{GAME}-{self.version}" / ("0" * 20) / DATABASE
+        # A short live profile can still cross MAX_PATH when archived by game, driver and time.
+        padding = max(1, 268 - len(str(self.lab / suffix)) - 1)
+        self.lab /= "l" * padding
+        self.lab.mkdir()
+        # TemporaryDirectory's own cleanup walks the tree with ordinary Windows paths.
+        self.addCleanup(self.lab.rename, self.root / "short")
+        self.assertGreaterEqual(len(str(self.lab / suffix)), 268)
+        self.session("warm", "still in the log")
+        saved = self.said
+        _, local, start = self.opening()
+        self.assertEqual(start["entries"], 2, saved + self.said)
+        self.assertEqual(self.compiled(local), {"warm", "still in the log"})
+
     def test_the_next_session_starts_with_all_that_the_last_one_compiled(self):
         self.assertEqual(self.session("a", "b"), {"driver": "621.47", "from": None, "entries": 0, "on": True})
         run, local, start = self.opening()
