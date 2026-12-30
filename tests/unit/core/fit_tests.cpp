@@ -70,6 +70,7 @@ void Ranges() {
         {FitKey::BreathPace, "breath_pace_percent", "Crouch speed while holding breath", "%", "Extra crouch speed while holding your breath", 0, 60, 10, 30, 0},
         {FitKey::RunPace, "run_pace_percent", "Run with your arms", "%", "Extra running speed while swinging your arms", 0, 60, 10, 20, 0},
         {FitKey::FpsOverlay, "fps_overlay", "Show FPS in VR", "", "Top right in VR. Original, generated and submitted frames per second. For OFXR output, press F6.", 0, 1, 1, 0, 0},
+        {FitKey::LadderPlacement, "ladder_placement", "Ladder placement", "mode", "Aim with your hands, a level right controller or the center of your view.", 0, 2, 1, 0, 0},
     };
     Check(std::size(rows) == kCount, "a row for each key");
     const core::Fit standard;
@@ -88,6 +89,12 @@ void Ranges() {
 
 void Showing() {
     core::Fit fit;
+    Check(fit.Value(FitKey::LadderPlacement) == "Immersive" && fit.Step(FitKey::LadderPlacement, 1) &&
+              fit.Value(FitKey::LadderPlacement) == "Stabilized" && fit.Step(FitKey::LadderPlacement, 1) &&
+              fit.Value(FitKey::LadderPlacement) == "Head aiming" && !fit.Step(FitKey::LadderPlacement, 1),
+          "ladder placement has three modes with immersive first");
+    const auto unknown = core::Fit::FromJson(R"({"version":4,"ladder_placement":7})");
+    Check(unknown && unknown->Get(FitKey::LadderPlacement) == 0, "unknown modes keep immersive controls");
     Check(fit.Value(FitKey::TurnDegrees) == "45°" && fit.Value(FitKey::SubtitleDistance) == "1.75 m" &&
               fit.Value(FitKey::Vibration) == "100 %" && fit.Value(FitKey::CameraHeight) == "0 cm" &&
               fit.Value(FitKey::CrouchDepth) == "25 cm" && fit.Value(FitKey::Sharpness) == "0 %",

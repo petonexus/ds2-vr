@@ -46,6 +46,7 @@ constexpr std::array<FitRange, static_cast<std::size_t>(FitKey::Count)> kRanges{
     {"breath_pace_percent", "Crouch speed while holding breath", "%", "Extra crouch speed while holding your breath", 0, 60, 10, 30, 0},
     {"run_pace_percent", "Run with your arms", "%", "Extra running speed while swinging your arms", 0, 60, 10, 20, 0},
     {"fps_overlay", "Show FPS in VR", "", "Top right in VR. Original, generated and submitted frames per second. For OFXR output, press F6.", 0, 1, 1, 0, 0},
+    {"ladder_placement", "Ladder placement", "mode", "Aim with your hands, a level right controller or the center of your view.", 0, 2, 1, 0, 0},
 }};
 
 std::size_t Index(FitKey key) { return static_cast<std::size_t>(key); }
@@ -108,6 +109,7 @@ std::string Fit::Value(FitKey key) const {
     if (IsChoice(key)) return On(key) ? "On" : "Off";
     if (key == FitKey::SmoothTurn && Get(key) == 0) return "Off";
     if (key == FitKey::GameNotices) return std::array{"Off", "Important", "All"}.at(static_cast<std::size_t>(Get(key)));
+    if (key == FitKey::LadderPlacement) return std::array{"Immersive", "Stabilized", "Head aiming"}.at(static_cast<std::size_t>(Get(key)));
     if (key == FitKey::SceneWay) return std::array{"Window", "Around you"}.at(static_cast<std::size_t>(Get(key) - RangeOf(key).least));
     if (key == FitKey::TipsWhen) return std::array{"Never", "Until learned", "Always"}.at(static_cast<std::size_t>(Get(key)));
     if (key == FitKey::Tips) return std::array{"Small", "Large"}.at(static_cast<std::size_t>(Get(key) - RangeOf(key).least));
@@ -190,6 +192,7 @@ std::optional<Fit> Fit::FromJson(std::string_view json) {
     for (std::size_t i = 0; i < kRanges.size(); ++i) {
         const auto* found = root->Find(kRanges[i].key);
         if (!found || !found->IsNumber() || i == Index(FitKey::TipsSeen)) continue;  // up to R41 that was how often he had seen them
+        if (i == Index(FitKey::LadderPlacement) && (found->number > kRanges[i].most || std::trunc(found->number) != found->number)) continue;
         if (i == Index(FitKey::SceneWay) && found->number > kRanges[i].most) continue;  // 3 was a way tried in R41: back to the standard one
         const float value = Snap(kRanges[i], found->number);  // as a double: a float cannot hold them all
         if (i == Index(FitKey::Sharpness)) fit.old_sharpness_ = value;

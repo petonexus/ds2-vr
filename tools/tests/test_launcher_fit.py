@@ -29,7 +29,9 @@ class TheModsOwnList(unittest.TestCase):
         ours = [(one["key"], one["label"], one["unit"], one["hint"], *(float(one[name]) for name in ("least", "most", "step", "standard", "decimals")))
                 for one in fit.SETTINGS]
         theirs = [(key, label, unit, fit.BY_KEY[key]["hint"] if key in OWN_HINT else hint, *map(float, rest)) for key, label, unit, hint, *rest in rows]
-        self.assertEqual(len(rows), 34)
+        self.assertEqual(len(rows), 35)
+        ladder = fit.BY_KEY["ladder_placement"]
+        self.assertEqual((ladder["standard"], ladder["words"]), (0, ["Immersive", "Stabilized", "Head aiming"]))
         self.assertEqual((fit.BY_KEY["fps_overlay"]["group"], fit.BY_KEY["fps_overlay"]["standard"]), (fit.PICTURE, 0))
         self.assertEqual(ours, theirs)
         names = re.search(r"enum class FitKey : std::size_t \{(.*?), Count", source("core/fit.h"), re.S)[1].replace("\n", " ").split(",")
@@ -58,6 +60,8 @@ class TheModsOwnList(unittest.TestCase):
     def test_a_file_of_any_version_reads_as_the_mod_reads_it(self):
         """The cases of tests/unit/core/fit_tests.cpp."""
         for kept, expected in [
+                ({"version": 4, "ladder_placement": 2}, {"ladder_placement": 2}),
+                ({"version": 4, "ladder_placement": 7}, {"ladder_placement": 0}),
                 (None, {"truck_seat_cm": -11, "wrist_always": 1, "subtitle_distance_m": 1.75}),
                 ({"version": 4, "camera_height_cm": 5}, {"camera_height_cm": 5, "truck_seat_cm": -11, "motorcycle_seat_cm": -9}),
                 ({"version": 2, "camera_height_cm": 8, "truck_seat_cm": -3, "board_height_cm": -5},

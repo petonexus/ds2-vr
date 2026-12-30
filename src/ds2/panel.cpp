@@ -41,8 +41,7 @@ constexpr Withheld kAll{true, true, true, true, true, true, true};
 constexpr float kCloses = 0.7f, kOpens = 0.4f;
 constexpr const char* kTabs[]{"settings", "run", "controls", "guide"};
 constexpr std::size_t kFits = static_cast<std::size_t>(core::FitKey::Count);
-constexpr std::size_t kPictureGroup = 3;  // the picture, the subtitles and the language. After it comes only what compares pictures
-
+constexpr std::size_t kPictureGroup = 3;  // followed by the optional comparison and Experimental
 // The drawings of these names (core/gesture_art.h), without those that are none.
 template <typename Names>
 std::vector<std::vector<core::ArtShape>> ArtOf(const Names& names) {
@@ -140,7 +139,7 @@ std::size_t GroupOf(core::FitKey key) {
     using enum core::FitKey;
     switch (key) {
     case Vibration: case WristAlways: case GlovesOnly: case ClimbWithBoth: case ImmersiveClimbing: case LeanLight: case SoonerHands: case WatchBuzz: case PunchOnB: return 1;
-    case ShouldersLower: case BreathPace: case RunPace: return 1;
+    case ShouldersLower: case BreathPace: case RunPace: case LadderPlacement: return 1;
     case AutoReload: case ImmersiveGrenades: case ThrowStrength: case MagazineOnB: return 2;
     case SubtitleDistance: case SubtitleBelow: case GameNotices: case RenderScale: case OwnRenderScale: case FpsOverlay: return kPictureGroup;
     default: return 0;  // the eyes, turning, crouching and the player's room
@@ -238,7 +237,7 @@ void Panel::Refresh() {
             if (!fit_.Player().frames) key = core::FitKey::OwnRenderScale;
         } else key = InUse(key);
         if (!player_ && key == core::FitKey::CameraHeight) key = height_.Key();
-        const auto group = player_ ? PlayerGroup(key) : GroupOf(key);
+        const auto group = player_ ? PlayerGroup(key) : key == core::FitKey::LadderPlacement ? view_.groups.size() + picture_.offered : GroupOf(key);
         rows_.push_back(key);
         const auto copy = FitWords(key, language);
         auto lower = fit_, higher = fit_;
@@ -255,7 +254,8 @@ void Panel::Refresh() {
         if (key == core::FitKey::SmoothTurn)
             hint = tr("Set zero for snap turn. Raise the speed for smooth turn.", "Em zero, giro em passos. Aumente para giro contínuo.");
         auto value = fit_.Value(key);
-        if (language == core::UiLanguage::Portuguese) {
+        if (key == core::FitKey::LadderPlacement) LadderWords(fit_, value, hint);
+        else if (language == core::UiLanguage::Portuguese) {
             if (value == "Off") value = "Desligado";
             else if (value == "On") value = "Ligado";
             else if (value == "Important") value = "Importantes";
@@ -275,7 +275,7 @@ void Panel::Refresh() {
         const bool choice = core::IsChoice(key);
         const float least = range.least;
         view_.settings.push_back({std::string(copy.label), hint, value, fit_.Get(key) > least && lower.Step(key, -1), higher.Step(key, 1), group,
-                                  choice ? -1 : (std::max(fit_.Get(key), least) - least) / (range.most - least),
+                                  choice || key == core::FitKey::LadderPlacement ? -1 : (std::max(fit_.Get(key), least) - least) / (range.most - least),
                                   choice ? tr("Off", "Desligado") : "", choice ? tr("On", "Ligado") : ""});
     }
     const bool portuguese = language == core::UiLanguage::Portuguese;

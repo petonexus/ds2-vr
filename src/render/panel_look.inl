@@ -160,6 +160,15 @@ void Gauge(ImDrawList* list, ImVec2 at, float width, float high, float share) {
 void GroupSign(ImDrawList* list, PanelSign sign, ImVec2 mid, ImU32 ink) {
     constexpr float kLineWide = 3;
     switch (sign) {
+    case PanelSign::Flask:
+        list->AddLine(mid + ImVec2(-9, -17), mid + ImVec2(9, -17), ink, kLineWide);
+        for (const float side : {-1.f, 1.f}) {
+            list->AddLine(mid + ImVec2(side * 5, -17), mid + ImVec2(side * 5, -5), ink, kLineWide);
+            list->AddLine(mid + ImVec2(side * 5, -5), mid + ImVec2(side * 17, 16), ink, kLineWide);
+        }
+        list->AddLine(mid + ImVec2(-17, 16), mid + ImVec2(17, 16), ink, kLineWide);
+        list->AddLine(mid + ImVec2(-10, 5), mid + ImVec2(10, 5), ink, kLineWide);
+        break;
     case PanelSign::View:  // an eye
         list->PathLineTo(mid + ImVec2(-19, 0));
         list->PathBezierQuadraticCurveTo(mid + ImVec2(0, -22), mid + ImVec2(19, 0), 12);

@@ -78,6 +78,10 @@ The route map also lets you pan, but does not open the map wheel.
 To climb with the stick, turn off **Ropes and ladders by hand** under **Settings → Comfort** in VR.
 **Two hands on ledges** applies to pulling yourself over an edge.
 
+**Settings → Experimental → Ladder placement** starts in **Immersive**. The gestures in the table apply to that mode.
+**Stabilized** keeps the right controller's direction and removes wrist roll. **Head aiming** follows the dot at the center of your view.
+In either alternative, hold the left trigger for a preview, tap X to switch lengths when available, then pull the right trigger to place or release the left to cancel.
+
 The reload gesture applies to manual reloads. If the magazine behaves differently, open
 **Comfort → Advanced → Combat and reloading** in Player and check **Automatic reload** and **Eject only with B**.
 
@@ -99,10 +103,10 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | Left wrist | Release both Grips and triggers. Look at your left wrist. From center, tilt the right stick up for Weapons, down for Tools or right for Actions | On the map, look at your wrist and push the left stick left to open the wheel |
 | Wheel of items | Center the right stick again. Point with your right hand or tilt the stick. Press right Grip or Y. A changes tabs. X turns pages or takes a highlighted tool in its case | Nothing |
 | Jump with the body | Raise both arms above your head, even while running or holding a gun without aiming. As you land, your view stays up and only your hands are visible | Nothing |
-| Ladder or anchor | Hold the left trigger to aim. Move your hand sharply down or pull the right trigger to place the item | Nothing |
-| Length of a ladder | With the ladder out, close both hands. Spread them apart to extend the ladder or bring them together to shorten it | Nothing |
-| Ladder in both hands | Hold both Grips without touching the triggers to preview. Line up one hand ahead of the other to aim. Release both Grips to place the ladder | Nothing |
-| Left hand on a ladder | Hold the ladder with your left hand to preview. Aim with your right hand and release your left Grip to place it | Nothing |
+| Ladder or anchor | Hold the left trigger to aim and pull the right to place. A downward strike works with anchors and immersive ladders. Ladder modes are in Settings → Experimental | Nothing |
+| Length of a ladder | Press X during preview to change length when available. In Immersive, spread both closed hands to extend or bring them together to shorten | Nothing |
+| Ladder in both hands | In Immersive, hold both Grips to preview. Line up one hand ahead of the other to aim. Release both Grips to place the ladder | Nothing |
+| Left hand on a ladder | In Immersive, grip the ladder with your left hand to preview. Aim with your right hand and release the left Grip to place it | Nothing |
 | Backpack | Grab both straps, spread your arms and hold them out to remove the backpack. You can also hold Y to take it off or put it back on | Nothing |
 | Pod on the chest | Close both hands around the base of the pod. Wait until it follows your hands, then rock it gently. Open both hands to put it back | Nothing |
 | Hold the breath | Close an empty hand in front of your mouth. Open it to breathe again | Nothing |

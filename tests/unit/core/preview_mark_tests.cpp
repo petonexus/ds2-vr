@@ -28,6 +28,10 @@ core::Vec3 At(const core::PanelPlane& plane, float u, float v) {
 }  // namespace
 
 int main() {
+    const core::Pose tilted{core::Multiply(About({1, 0, 0}, -27), About({0, 0, 1}, 39)), {.2f, 1.4f, .15f}};
+    const auto dot = core::LadderAimDot(tilted);
+    Check(dot.width == dot.height && core::Length(At(dot, .5f, .5f) - tilted.position - core::Rotate(tilted.orientation, {0, 0, -2})) < .0001f,
+          "the dot is centered between the eyes even with a tilted head");
     // Standing and crouched. The first spot is the anchor's in run S076, trial 024, from the player's feet.
     for (const float eyes : {1.65f, .95f}) {
         for (const core::Vec3 spot : {core::Vec3{.01f, .41f, -1.59f}, {0, 0, -4}, {-3, 1.2f, -2}, {6, -2, 9}, {.3f, 0, -.4f}, {0, 6, -8}, {0, 0, -19}}) {

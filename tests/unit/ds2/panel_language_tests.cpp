@@ -46,6 +46,36 @@ void LanguageSetting() {
     Check(bench.Ask("panel").Find("language")->text == "en", "the same row restores English");
 }
 
+void LadderPlacement(core::UiLanguage language) {
+    Bench bench(false);
+    core::Fit fit;
+    fit.Player().guided = true;
+    fit.SetLanguage(language);
+    const auto file = bench.folder / "fit.json";
+    Write(file, fit.Json());
+    bench.Start();
+    bench.panel->Welcome(language);
+    bench.OpenIt();
+    Check(bench.Ask("panel where group.5").Find("ok")->yes, "Experimental is reachable below Frame stats");
+    bench.Click("group.5");
+    const auto where = bench.Ask("panel where ladder_placement.more");
+    Check(where.Find("ok")->yes && where.Find("full")->yes, "Ladder placement fits the Experimental page");
+    Check(bench.Fit("ladder_placement") == 0, "existing players keep immersive placement");
+    bench.Click("ladder_placement.more");
+    Check(bench.Fit("ladder_placement") == 1, "select stabilized placement");
+    bench.Click("ladder_placement.more");
+    bench.panel->Flush();
+    bench.Start();
+    bench.panel->Welcome(language);
+    Check(bench.Fit("ladder_placement") == 2 && bench.Fit("immersive_climbing") == 1, "head aiming survives reopening independently of climbing");
+    bench.OpenIt();
+    bench.Click("group.5");
+    bench.Click("ladder_placement.less");
+    bench.Click("ladder_placement.less");
+    bench.panel->Flush();
+    Check(bench.Kept(file) == fit.Json(), "going back to immersive restores the original preferences");
+}
+
 void Notices() {
     Bench bench;
     bench.OpenIt();
@@ -372,6 +402,8 @@ int main(int argc, char* argv[]) {
     MenuInstructions(core::UiLanguage::English);
     MenuInstructions(core::UiLanguage::Portuguese);
     LanguageSetting();
+    LadderPlacement(core::UiLanguage::English);
+    LadderPlacement(core::UiLanguage::Portuguese);
     Notices();
     Scenes();
     Tips();

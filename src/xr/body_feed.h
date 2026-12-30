@@ -25,6 +25,7 @@
 #include "core/head_anchor.h"
 #include "core/head_down.h"
 #include "core/hip_draw.h"
+#include "core/ladder_aim.h"
 #include "core/ladder_climb.h"
 #include "core/ladder_length.h"
 #include "core/ladder_pull.h"
@@ -166,6 +167,10 @@ public:
     }
     void SetClimbWithBoth(bool both) { climbs_with_both_ = both; }  // hands on an edge, before the pull that climbs it
     void SetImmersiveClimbing(bool on) { hands_climb_ = on; }  // no stick on a ladder but off its top, and only its way down on a rope that he hangs from
+    void SetLadderPlacement(core::LadderPlacement mode);
+    bool HeadLadderPreview() const {
+        return ladder_mode_ == core::LadderPlacement::Head && placement_.ladder() && placement_.previewing() && InWorld() && !held_ && focused_;
+    }
     // The panel holds the game's controls while it is open, so a head that bends its knees does not press the crouch button.
     // The head is followed all the same, and what it did meanwhile is answered once this is false again, as after a menu.
     void Hold(bool held) {
@@ -364,6 +369,8 @@ private:
     void FeelCrate(const Step& s);
     void PressStrikes(Step& s);
     void KeepPlantAim(Step& s);
+    bool TriggerLadder() const { return placement_.ladder() && ladder_mode_ != core::LadderPlacement::Immersive; }
+    void AimLadder(Step& s);
     void AimWithBoth(Step& s, const std::optional<core::Pose>& own);
     void DrawOnLadder(core::GripSample& drawn) const;
     void LayWithBoth(Step& s, core::PadKeys& trigger);
@@ -425,6 +432,7 @@ private:
     std::optional<Emptied> hand_emptied_;
     bool immersive_grenades_ = false;  // the player's choice: throw with the arm, not with the game's arc
     PlacementTriggers placement_;
+    core::LadderPlacement ladder_mode_ = core::LadderPlacement::Immersive;
     core::PlantStrike plant_;
     std::uint64_t plant_landed_ = 0, plant_pressed_ = 0;  // when its stroke ended, and when the trigger went down for it
     bool plant_accepted_ = false;                          // the last word of the game on the spot

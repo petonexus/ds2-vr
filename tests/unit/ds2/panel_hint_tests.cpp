@@ -31,13 +31,19 @@ int Letters(const render::PanelUi& ui, float right, float top, float bottom) {
     return count;
 }
 
-int Shown(const std::string& label, const std::string& hint) {
+int Shown(const std::string& label, const std::string& hint, const std::string& value = "Desligado", bool count_value = false) {
     render::PanelUi ui;
     render::PanelView view;
     view.groups = {{"Conforto", render::PanelSign::View}};  // beside the groups a row has the room that it has in the headset
-    view.settings.push_back({label, hint, "Desligado", true, true});
+    view.settings.push_back({label, hint, value, true, true});
     for (int i = 0; i < 3; ++i) ui.Frame({}, view);
     const auto less = ui.Rect("setting.0.less");
+    if (count_value && less) {
+        const auto more = ui.Rect("setting.0.more");
+        if (!more) return -1;
+        const float top = (*less)[1], bottom = top + (*less)[3], start = (*less)[0] + (*less)[2];
+        return Letters(ui, (*more)[0] - 1, top, bottom) - Letters(ui, start + 1, top, bottom);
+    }
     return less ? Letters(ui, (*less)[0] - 1, (*less)[1] - 20, (*less)[1] + 92) : -1;
 }
 
@@ -99,6 +105,21 @@ int main() {
             const auto letters = [](std::string_view text) {
                 return static_cast<int>(std::ranges::count_if(text, [](unsigned char c) { return c != ' ' && (c & 0xC0) != 0x80; }));
             };
+            if (key == static_cast<int>(core::FitKey::LadderPlacement)) {
+                core::Fit fit;
+                fit.SetLanguage(language);
+                for (int mode = 0; mode < 3; ++mode) {
+                    fit.Set(core::FitKey::LadderPlacement, static_cast<float>(mode));
+                    std::string value, hint;
+                    ds2::LadderWords(fit, value, hint);
+                    const auto label = std::string(words.label);
+                    const int words_drawn = Shown(label, hint) - row, value_drawn = Shown(label, hint, value, true) - Shown(label, hint, "", true);
+                    if (words_drawn == letters(label) + letters(hint) && value_drawn == letters(value)) continue;
+                    std::fprintf(stderr, "cut ladder text (%d/%d, %d/%d): %s / %s\n", value_drawn, letters(value),
+                                 words_drawn, letters(label) + letters(hint), value.c_str(), hint.c_str());
+                    ++cut;
+                }
+            }
             const int shown = Shown(std::string(words.label), std::string(words.hint)) - row;
             if (row >= 0 && shown == letters(words.label) + letters(words.hint)) continue;
             std::fprintf(stderr, "cut to %d letters: %s / %s\n", shown, words.label.data(), words.hint.data());

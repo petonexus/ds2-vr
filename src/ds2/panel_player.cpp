@@ -1,4 +1,4 @@
-// The player's settings. The checklist and experimental switches belong to the development host.
+// The player's settings. The checklist and development switches stay on the development host.
 #include "ds2/panel.h"
 
 #include <windows.h>
@@ -16,7 +16,7 @@ namespace {
 
 enum Row : std::size_t { MarkNow, ImageType, Quality, Record, MakeZip, Frames, HeadsetRate, RowCount };
 
-enum Group : std::size_t { Picture, Comfort, Advanced, ReportGroup, Performance };
+enum Group : std::size_t { Picture, Comfort, Advanced, ReportGroup, Performance, Experimental };
 
 int OutputCeiling(const core::PlayerOptions& options, const PictureNow& picture) {
     return !options.frames || picture.ofxr_loaded || fsr::Player() ? 2 : 3;
@@ -65,6 +65,7 @@ std::size_t Panel::PlayerGroup(core::FitKey key) {
     case SceneWay: case RoomEyes: case TipsWhen: case Tips: case TipsSeen: return Comfort;
     case OwnRenderScale: case RenderScale: return Picture;
     case FpsOverlay: return Performance;
+    case LadderPlacement: return Experimental;
     default: return Advanced;
     }
 }
@@ -242,7 +243,7 @@ void Panel::PlayerRows() {
     view_.wheel_tutorial = fit_.On(core::FitKey::TipsWhen) ? fit_.WheelTutorial() : -1;
     view_.groups = {{tr("Picture", "Imagem"), render::PanelSign::Picture}, {tr("Comfort", "Conforto"), render::PanelSign::View},
                     {tr("Advanced", "Avançado"), render::PanelSign::Gear}, {tr("Report", "Relatório"), render::PanelSign::New},
-                    {tr("Frame stats", "Desempenho"), render::PanelSign::Compare}};
+                    {tr("Frame stats", "Desempenho"), render::PanelSign::Compare}, {"Experimental", render::PanelSign::Flask}};
     for (const auto& row : GuideWords(language))
         view_.guide.push_back({std::string(row.control), std::string(row.world), std::string(row.menu)});
     const auto& options = fit_.Player();

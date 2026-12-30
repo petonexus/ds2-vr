@@ -223,7 +223,7 @@ struct PanelUi::State {
     ImFont* light = nullptr;
     ImDrawData* draw_data = nullptr;
     core::UiLanguage language = core::UiLanguage::English;
-    enum class StaticView { None, Guide, Bar, Sight, Wheel, Reader, Ride, Goal, Zipline, Monitor, Orders, Project, Mark, Ammo, Edge, Scope, Lean, CargoLabel, CargoList, Prompts, Touch, Dark, Count, Tip, Like, Case, Compass, Fps };
+    enum class StaticView { None, Guide, Bar, Sight, Wheel, Reader, Ride, Goal, Zipline, Monitor, Orders, Project, Mark, Ammo, Edge, Scope, Lean, CargoLabel, CargoList, Prompts, Touch, Dark, Count, Tip, Like, Case, Compass, Fps, LadderDot };
     bool goal_fits = false, tip_fits = false;
     WristDetailCopy wrist_detail_copy{};
     const char* T(const char* en, const char* pt) const { return core::UiText(language, en, pt); }

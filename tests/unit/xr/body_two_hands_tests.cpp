@@ -17,6 +17,9 @@ struct Builder {
     xr::ControllerFrame hands;
     int now = 1000;
     core::Vec3 left{-.05f, 1.2f, -.25f}, right{.05f, 1.0f, -.65f};
+    core::Quat wrist{};
+    float head_yaw = 0;
+    bool aim_tracked = true;
     int pressed = 0, presses = 0;  // frames with the right trigger down, and how often it went down
     bool down = false;
 
@@ -37,8 +40,9 @@ struct Builder {
     void Run(int frames) {
         for (int i = 0; i < frames; ++i) {
             hands.pose.left.grip = {true, true, {{}, left}};
-            hands.pose.right.grip = hands.pose.right.aim = {true, true, {{}, right}};
-            feed.Send(Frame(now), hands);
+            hands.pose.right.grip = hands.pose.right.aim = {true, true, {wrist, right}};
+            hands.pose.right.aim.tracked = aim_tracked;
+            feed.Send(Frame(now, head_yaw), hands);
             const bool is = Triggers(game).second > 30;
             pressed += is, presses += is && !down;
             down = is;
@@ -49,14 +53,114 @@ struct Builder {
     void OpenLeft() { hands.input.left.squeeze = hands.input.left.trigger = 0; }
     void OpenRight() { hands.input.right.squeeze = 0; }
     // The place of the aim that the game got.
-    core::Vec3 Aim() const {
+    core::Pose Ray() const {
         std::istringstream words(Sent(game, "arms"));
+        core::Pose ray;
+        auto& q = ray.orientation;
+        auto& at = ray.position;
         for (std::string word; words >> word;)
-            if (core::Vec3 at{}; word == "aim" && words >> at.x >> at.y >> at.z) return at;
+            if (word == "aim" && words >> at.x >> at.y >> at.z >> q.x >> q.y >> q.z >> q.w) return ray;
         Check(false, "the arms get an aim: " + Sent(game, "arms"));
         return {};
     }
+    core::Vec3 Aim() const { return Ray().position; }
 };
+
+void PlacementModes() {
+    using enum core::LadderPlacement;
+    const auto forward = [](core::Pose ray) { return core::Rotate(ray.orientation, {0, 0, -1}); };
+    const auto tilt = [](core::Pose ray) { return core::Rotate(ray.orientation, {1, 0, 0}).y; };
+    const auto rolled = core::Multiply({-.2f, 0, 0, std::sqrt(.96f)}, {0, 0, .5f, std::sqrt(.75f)});
+    for (float pitch : {-1.f, 1.f}) {
+        const auto vertical = core::LevelLadderAim({{pitch * std::sqrt(.5f), 0, 0, std::sqrt(.5f)}, {}});
+        Check(std::abs(forward(vertical).y - pitch) < .001f && std::abs(tilt(vertical)) < .001f, "a vertical ray stays finite");
+    }
+    Builder player;
+    player.wrist = rolled;
+    player.Run(4);
+    const auto original = player.Ray();
+    Check(tilt(original) > .7f, "immersive keeps the roll of the wrist");
+    player.feed.SetLadderPlacement(Stabilized);
+    player.hands.input.left.trigger = 0;
+    player.Run(5);
+    player.hands.input.left.trigger = 1;
+    player.Run(10);
+    player.Close();
+    const auto stable = player.Ray();
+    Check(core::Length(stable.position - original.position) < .001f && core::Length(forward(stable) - forward(original)) < .001f &&
+              std::abs(tilt(stable)) < .001f, "stabilized preserves the right ray and removes roll even with both grips held");
+    player.OpenLeft();
+    player.OpenRight();
+    player.Run(30);
+    Check(!player.presses && !player.feed.HeadLadderPreview(), "releasing grips cannot commit a stabilized ladder");
+
+    Builder head(108, R"(, "builder_accepts": true)", false);
+    head.feed.SetLadderPlacement(Head);
+    head.Run(6);
+    head.Close();
+    Check(!head.feed.HeadLadderPreview() && Triggers(head.game) == std::pair{0, 0}, "grips alone do not start head aiming");
+    head.aim_tracked = false;
+    head.hands.input.left.trigger = 1;
+    head.Run(12);
+    const auto straight = head.Ray();
+    Check(head.feed.HeadLadderPreview() && core::Length(straight.position) < .01f, "head aiming starts at the eyes without controller aim");
+    head.wrist = rolled;
+    for (int i = 0; i < 16; ++i) head.right.y -= .016f, head.Run(1);
+    head.OpenRight();
+    head.hands.input.left.squeeze = 0;
+    head.Run(8);
+    Check(!head.presses && core::Length(head.Aim() - straight.position) < .001f && core::Length(forward(head.Ray()) - forward(straight)) < .001f,
+          "a downward stroke or releasing grips cannot move or place a head-aimed ladder");
+    head.head_yaw = .25f;
+    head.Run(5);
+    Check(forward(head.Ray()).x < -.45f, "turning the head turns the ray");
+    head.hands.input.left.primary = true;
+    head.Run(2);
+    Check((Buttons(head.game) & core::kPadX) && head.feed.HeadLadderPreview() && !head.presses, "X switches length during preview without placing");
+    head.hands.input.left.primary = false;
+    head.Run(3);
+    head.hands.input.right.trigger = 1;
+    head.Run(2);
+    Check(head.presses == 1 && !head.feed.HeadLadderPreview(), "the trigger confirms the preview and clears its dot");
+    head.feed.SetLadderPlacement(Immersive);
+    head.aim_tracked = true;
+    head.Run(5);
+    Check(Triggers(head.game) == std::pair{0, 0}, "changing mode while pressing both triggers requires a fresh pull");
+    head.hands.input.left.trigger = head.hands.input.right.trigger = 0;
+    head.Run(4);
+    head.Close();
+    Check(Triggers(head.game) == std::pair{255, 0}, "the original two-grip preview works after switching back");
+    head.feed.SetLadderPlacement(Stabilized);
+    head.OpenLeft();
+    head.OpenRight();
+    head.Run(20);
+    Check(head.presses == 1 && Triggers(head.game) == std::pair{0, 0}, "changing mode cancels an outstanding two-grip placement");
+    head.hands.input.left.trigger = 1;
+    head.Run(10);
+    head.hands.input.right.trigger = 1;
+    head.Run(2);
+    Check(head.presses == 2, "the right trigger also confirms stabilized placement");
+
+    Builder lost(107, R"(, "builder_accepts": true)", false);
+    lost.feed.SetLadderPlacement(Head);
+    lost.Run(5);
+    lost.hands.input.left.trigger = 1;
+    lost.Run(6);
+    lost.hands.focused = false;
+    lost.Run(3);
+    Check(!lost.feed.HeadLadderPreview(), "losing focus clears the aiming dot");
+    lost.hands.input.right.trigger = 1;
+    lost.hands.focused = true;
+    lost.Run(10);
+    Check(!lost.presses, "a held trigger cannot commit after tracking resumes");
+
+    Builder anchor(110);
+    anchor.feed.SetLadderPlacement(Head);
+    anchor.wrist = rolled;
+    anchor.Run(4);
+    Check(!anchor.feed.HeadLadderPreview() && tilt(anchor.Ray()) > .7f && Triggers(anchor.game).first == 255,
+          "anchors still follow the right hand");
+}
 
 void Lays() {
     Builder player;
@@ -261,5 +365,6 @@ int main() {
     GripsAlone();
     LeftAlone();
     OneHand();
+    PlacementModes();
     std::puts("both hands lay the ladder");
 }

@@ -392,8 +392,11 @@ void BodyFeed::SendArms(Step& s) {
     if (!s.aiming_hand) s.grips.aim_right.reset();
     const auto own = s.grips.aim_right;
     if (!grenade_ && s.physical_keys.left_trigger <= 30) s.grips.aim_right.reset();
-    AimWithBoth(s, own);
-    KeepPlantAim(s);
+    if (TriggerLadder()) AimLadder(s);
+    else {
+        AimWithBoth(s, own);
+        KeepPlantAim(s);
+    }
     if (immersive_grenades_ && grenade_)
         s.grips.swings[1] = grenade_grip_.Track(s.now, s.located, s.physical[1], s.eyes_before_turn,
             InWorld() && !s.centred && !held_ && !(s.grips.paused & 2u) && focused_ && s.thumb.active && !EdgeTakesOver() &&
@@ -460,15 +463,19 @@ void BodyFeed::Press(Step& s) {
     Spray(s, right);
     const bool tracked_triggers = s.pedal_tracked[0] && s.pedal_tracked[1] && !held_ && !s.grips.paused;
     const auto& aim = s.controllers.pose.right.aim;
-    const bool tool_context = InWorld() && !s.centred && s.same_tracking && aim.valid && aim.tracked;
+    const bool head_aim = placement_.ladder() && ladder_mode_ == core::LadderPlacement::Head;
+    const bool source = head_aim ? s.head.rotation.has_value() && s.head.position.has_value() : aim.valid && aim.tracked;
+    const bool tool_context = InWorld() && !s.centred && s.same_tracking && source;
     const auto tool = core::BuildTool(s.arms);
     auto placing = s.physical_keys;
-    PressPlant(s, placing, tool);
-    LayWithBoth(s, placing);
+    if (!TriggerLadder()) {
+        PressPlant(s, placing, tool);
+        LayWithBoth(s, placing);
+    }
     placement_.Apply(s.pad.keys, placing, tool, s.weapon.has_value(), tracked_triggers, tool_context, s.duplicate);
     if (placement_.PccCycle(s.pad.keys, placing, s.now, tool_context && tracked_triggers, s.duplicate,
                             s.bound ? std::optional(s.sticks.right) : std::nullopt)) ask_("gun project next");
-    StretchLadder(s, tool);
+    if (!TriggerLadder()) StretchLadder(s, tool);
     PressStrikes(s);
     PressMoves(s);
     RequestReload(s);

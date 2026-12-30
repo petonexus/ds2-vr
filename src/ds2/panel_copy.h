@@ -12,6 +12,7 @@ namespace ds2 {
 
 struct FitCopy { std::string_view label, hint; };
 FitCopy FitWords(core::FitKey key, core::UiLanguage language);
+void LadderWords(const core::Fit& fit, std::string& value, std::string& hint);
 std::vector<core::ControlRow> GuideWords(core::UiLanguage language);
 FitCopy FormWords(PictureForm form, core::UiLanguage language);
 constexpr const char* EyeBuildWarning(core::UiLanguage language) {

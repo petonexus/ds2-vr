@@ -178,7 +178,7 @@ void BodyFeed::LeadHands(const Step& s, core::GripSample& drawn) const {
     };
     lead(drawn.grips[0], Hand::Left, s.controllers.pose.left.grip.pose);
     lead(drawn.grips[1], Hand::Right, s.controllers.pose.right.grip.pose);
-    lead(drawn.aim_right, Hand::Right, s.controllers.pose.right.aim.pose);
+    if (!TriggerLadder()) lead(drawn.aim_right, Hand::Right, s.controllers.pose.right.aim.pose);
 }
 
 // The game's side hears once of each swing with a crate, as of a fist, and says for a while whether it has touched somebody.

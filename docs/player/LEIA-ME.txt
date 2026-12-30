@@ -218,6 +218,15 @@ Para subir em cordas verticais e escadas com o analógico, desative Cordas e esc
 No visor, use Ajustes → Conforto. A opção Duas mãos nas bordas só afeta a subida pela borda de um obstáculo.
 Algumas opções gráficas do jogo ficam limitadas durante o VR. O mod deixa o DLSS instalado como está.
 
+POSICIONAMENTO DA ESCADA
+Em VR, abra Ajustes → Experimental → Posicionar escada. Você pode mudar de modo durante o jogo.
+Imersivo (padrão) mantém os gestos e os gatilhos de sempre.
+Estabilizado usa o controle direito e ignora o giro lateral do pulso.
+Com a cabeça usa o ponto no centro da visão. Mova a cabeça para mirar.
+Nos dois últimos modos, segure o gatilho esquerdo para ver a prévia e aperte o direito para colocar.
+Solte o gatilho esquerdo para cancelar. Na prévia, aperte X para mudar o tamanho quando disponível.
+Sua escolha fica salva e não altera a escalada nem a colocação de âncoras.
+
 RODA DE ITENS E TROCA DE ARMAS
 A pé, solte os dois Grips e os gatilhos. Olhe para o pulso esquerdo como se fosse ver as horas.
 Do centro, mova o analógico direito para cima (Armas), para baixo (Ferramentas) ou à direita (Ações).

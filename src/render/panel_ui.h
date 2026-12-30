@@ -53,6 +53,7 @@ inline constexpr std::uint32_t kTipWidth = 400, kTipHeight = 112;  // a drawing,
 inline constexpr float kInteractionWidth = .70f;  // metres at the standard subtitle distance
 inline constexpr unsigned kProjectWidth = 360, kProjectHeight = 104;
 inline constexpr unsigned kMarkWidth = 256, kMarkHeight = 512;
+inline constexpr unsigned kAimDotSize = 64;
 inline constexpr unsigned kEdgeWidth = 256, kEdgeHeight = 64;
 inline constexpr unsigned kLeanWidth = 128, kLeanHeight = 384;
 inline constexpr unsigned kCargoLabelWidth = 400, kCargoLabelHeight = 220, kCargoGoalHeight = 56;
@@ -76,7 +77,7 @@ struct PanelInput {
 };
 
 // What a group of settings is about, for the sign beside its name.
-enum class PanelSign { View, Body, Gear, Picture, Compare, New };
+enum class PanelSign { View, Body, Gear, Picture, Compare, New, Flask };
 struct PanelGroup {
     std::string name;
     PanelSign sign = PanelSign::View;
@@ -195,6 +196,7 @@ public:
     void LikeSign();                       // kCountSize each way: a thumb up on a dark disc
     bool ProjectGuide(unsigned category, bool can_cycle = true);
     void PlaceMark(bool refused);  // kMarkWidth by kMarkHeight: where the held tool would build
+    void LadderAimDot();
     // A soft line for each hand, up to 1. One alone fills kEdgeWidth by kEdgeHeight; `apart` counts in kEdgeWidth from the left one to
     // the right one, and the picture is that much wider. Returns its width.
     unsigned EdgeLight(float left, float right = 0, float apart = 0);

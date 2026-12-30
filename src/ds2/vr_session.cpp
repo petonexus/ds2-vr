@@ -223,6 +223,7 @@ struct VrSession::Output {
     std::optional<decima::ZiplineChoice> entry_line;
     core::PromptView entry_place; std::optional<core::PanelPlane> entry;
     std::optional<std::pair<PreviewLabel, core::PanelPlane>> project_label; std::optional<core::EdgeStrip> edge_light;
+    bool ladder_dot = false;
     core::LeanPull lean_light;  // the side to show, if the player wants to see it
     render::Interaction entry_kind{};
     std::array<core::Tick, 2> idle_ticks{};
@@ -557,6 +558,7 @@ bool VrSession::Frame(std::string& error) {
         out.body->SetCrouchDepth(fit.Get(core::FitKey::CrouchDepth) / 100), out.body->SetSoonerHands(fit.On(core::FitKey::SoonerHands));
         out.body->SetImmersiveGrenades(fit.On(core::FitKey::ImmersiveGrenades)), out.body->SetClimbWithBoth(fit.On(core::FitKey::ClimbWithBoth));
         out.body->SetManualReload(!fit.On(core::FitKey::AutoReload)), out.body->SetImmersiveClimbing(fit.On(core::FitKey::ImmersiveClimbing));
+        out.body->SetLadderPlacement(static_cast<core::LadderPlacement>(fit.Get(core::FitKey::LadderPlacement)));
         out.body->Hold(panel_open);
         if (menu || !out.exploring || flat || !lens_ || out.gear.open()) out.body->PauseCargo();
         out.gap = {};

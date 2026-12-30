@@ -216,6 +216,15 @@ To climb vertical ropes and ladders with the stick, turn off Ropes and ladders b
 In VR, find the same switch under Settings → Comfort. Two hands on ledges applies only to pulling up over an edge.
 Some game graphics options are limited during VR. The mod keeps the installed version of DLSS.
 
+LADDER PLACEMENT
+In VR, open Settings → Experimental → Ladder placement. You can change modes during play.
+Immersive (default) keeps the usual hand gestures and trigger controls.
+Stabilized uses your right controller and ignores sideways wrist roll.
+Head aiming follows the dot at the center of your view as you turn your head.
+In the last two modes, hold the left trigger to preview and pull the right trigger to place.
+Release the left trigger to cancel. Press X during the preview to switch lengths when available.
+Your choice is saved independently of climbing and anchor placement.
+
 ITEM WHEEL AND WEAPONS
 On foot, release both Grips and triggers. Look at your left wrist as if checking a watch.
 From center, tilt the right stick up for Weapons, down for Tools or right for Actions.

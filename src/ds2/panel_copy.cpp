@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "core/ladder_aim.h"
+
 namespace ds2 {
 namespace {
 
@@ -24,10 +26,10 @@ constexpr ControlTranslation kPortuguese[] = {
     {"Left wrist", {"Pulso esquerdo", "Solte os dois Grips e os gatilhos. Olhe o pulso esquerdo. Do centro, mova o analógico direito para cima (Armas), para baixo (Ferramentas) ou à direita (Ações).", "No mapa, olhe o pulso e mova o analógico esquerdo à esquerda para a roda."}},
     {"Wheel of items", {"Roda de itens", "Solte o analógico direito. Aponte com a mão direita ou mova o analógico. Confirme com Grip direito ou Y. A muda de aba. X vira a página ou pega a ferramenta na caixa.", "Nenhuma ação."}},
     {"Jump with the body", {"Pular com o corpo", "Erga os braços acima da cabeça, mesmo correndo ou com uma arma sem mirar. Ao aterrissar, a câmera mantém a altura e só as mãos aparecem.", "Nenhuma ação."}},
-    {"Ladder or anchor", {"Escada ou âncora", "Segure o gatilho esquerdo para mirar. Mova a mão para baixo com rapidez ou aperte o gatilho direito para instalar.", "Nenhuma ação."}},
-    {"Length of a ladder", {"Tamanho da escada", "Com a escada em mãos, segure os dois Grips. Afaste as mãos para alongar a escada ou junte para encurtar.", "Nenhuma ação."}},
-    {"Ladder in both hands", {"Escada com as duas mãos", "Segure os dois Grips sem apertar os gatilhos para ver a prévia. Alinhe uma mão à frente da outra para mirar. Solte os dois Grips para colocar a escada.", "Nenhuma ação."}},
-    {"Left hand on a ladder", {"Mão esquerda na escada", "Segure a escada com a mão esquerda para ver a prévia. Aponte com a direita e solte o Grip esquerdo para colocar a escada.", "Nenhuma ação."}},
+    {"Ladder or anchor", {"Escada ou âncora", "Mire com o gatilho esquerdo e coloque com o direito. Golpe para baixo vale para âncoras e escadas no Imersivo. Modos em Ajustes → Experimental.", "Nenhuma ação."}},
+    {"Length of a ladder", {"Tamanho da escada", "Na prévia, X muda o tamanho quando disponível. No modo Imersivo, afaste as mãos fechadas para alongar ou junte para encurtar.", "Nenhuma ação."}},
+    {"Ladder in both hands", {"Escada com as duas mãos", "No modo Imersivo, segure os dois Grips para ver a prévia. Alinhe uma mão à frente da outra para mirar. Solte os dois Grips para colocar.", "Nenhuma ação."}},
+    {"Left hand on a ladder", {"Mão esquerda na escada", "No modo Imersivo, segure a escada com a esquerda para ver a prévia. Mire com a direita e solte o Grip esquerdo para colocar.", "Nenhuma ação."}},
     {"Backpack", {"Mochila", "Segure as alças e mantenha os braços afastados para tirar a mochila. Você também pode segurar Y para tirar ou colocar a mochila.", "Nenhuma ação."}},
     {"Pod on the chest", {"Cápsula no peito", "Segure a base da cápsula com as duas mãos. Espere até que ela acompanhe o movimento e embale devagar. Abra as mãos para devolver a cápsula.", "Nenhuma ação."}},
     {"Hold the breath", {"Prender a respiração", "Feche uma mão vazia diante da boca. Abra a mão para voltar a respirar.", "Nenhuma ação."}},
@@ -115,11 +117,33 @@ FitCopy FitWords(core::FitKey key, core::UiLanguage language) {
         case BreathPace: return {"Velocidade agachado sem respirar", "Aumento da velocidade ao andar agachado com a respiração presa"};
         case RunPace: return {"Correr com os braços", "Aumento da velocidade ao correr balançando os braços"};
         case FpsOverlay: return {"Mostrar FPS em VR", "No canto superior direito, veja os FPS originais, gerados e enviados. Para ver a saída do OFXR, pressione F6."};
+        case LadderPlacement: return {"Posicionar escada", "Mire com as mãos, com a mira estabilizada do controle direito ou com o centro da visão."};
         default: break;
         }
     }
     const auto& range = core::RangeOf(key);
     return {range.label, range.hint};
+}
+
+void LadderWords(const core::Fit& fit, std::string& value, std::string& hint) {
+    const auto tr = [&](const char* en, const char* pt) { return core::UiText(fit.language(), en, pt); };
+    switch (static_cast<core::LadderPlacement>(fit.Get(core::FitKey::LadderPlacement))) {
+    case core::LadderPlacement::Immersive:
+        value = tr("Immersive", "Imersivo");
+        hint = tr("Default. Aim with one or both hands. Place with a gesture or the right trigger.",
+                  "Padrão. Mire com uma ou duas mãos. Coloque com um gesto ou com o gatilho direito.");
+        break;
+    case core::LadderPlacement::Stabilized:
+        value = tr("Stabilized", "Estabilizado");
+        hint = tr("Wrist roll won't tilt the ladder. Hold the left trigger to aim and pull the right to place.",
+                  "Girar o pulso não inclina a escada. Segure o gatilho esquerdo e confirme com o direito.");
+        break;
+    case core::LadderPlacement::Head:
+        value = tr("Head aiming", "Com a cabeça");
+        hint = tr("Hold the left trigger, aim the dot with your head and pull the right trigger to place.",
+                  "Segure o gatilho esquerdo, mire o ponto com a cabeça e confirme com o direito.");
+        break;
+    }
 }
 
 std::string RenderSize(const PictureNow& now, core::UiLanguage language) {

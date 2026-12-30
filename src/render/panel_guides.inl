@@ -239,6 +239,14 @@ void PanelUi::ZiplineGuide(unsigned selected, unsigned count) {
     }, {State::StaticView::Zipline, (count << 8) | selected});
 }
 
+void PanelUi::LadderAimDot() {
+    state_->Passive([](ImDrawList* list) {
+        const ImVec2 center{kAimDotSize * .5f, kAimDotSize * .5f};
+        list->AddCircleFilled(center, 14, IM_COL32(0, 0, 0, 230), 32);
+        list->AddCircleFilled(center, 9, IM_COL32(255, 255, 255, 255), 32);
+    }, {State::StaticView::LadderDot});
+}
+
 void PanelUi::PlaceMark(bool refused) {
     state_->Passive([&](ImDrawList* list) {
         // Bright inside black, so one of the two stands out on snow, on sand and at night.

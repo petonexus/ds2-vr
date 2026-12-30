@@ -66,4 +66,12 @@ int main() {
     }
     Check(render::kMarkWidth == render::kMarkHeight * core::kMarkAspect, "the picture and its place have one shape");
     Check(pictures[0] != pictures[1] && inks[0] != inks[1], "a place that the game refuses looks different");
+    ui.LadderAimDot();
+    const auto dot = ui.picture();
+    Check(dot != pictures[1] && ui.draw_data()->TotalVtxCount > 0, "the ladder dot replaces the anchor mark");
+    for (const auto* list : ui.draw_data()->CmdLists)
+        for (const auto& v : list->VtxBuffer)
+            Check(v.pos.x > 0 && v.pos.x < render::kAimDotSize && v.pos.y > 0 && v.pos.y < render::kAimDotSize, "dot fits its own texture");
+    ui.LadderAimDot();
+    Check(dot == ui.picture(), "the dot follows the head without repainting");
 }

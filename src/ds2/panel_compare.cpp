@@ -110,7 +110,7 @@ void Panel::RefreshPicture() {
     if (alone_) OfferSetting(view_, picture_, *alone_, fit_.language());
     view_.compare.strip = comparing_;
     view_.compare.saved = saved_;
-    if (!ideas_.empty()) view_.groups.push_back({core::UiText(fit_.language(), "New", "Novidades"), render::PanelSign::New});
+    view_.groups.push_back({"Experimental", render::PanelSign::Flask});
 }
 
 // What is new and still to be judged, each with Off and On (core/ideas.h). As the others, a row shows what the mod does now.

@@ -34,7 +34,7 @@ std::optional<core::Taking> BodyFeed::taken() const {
         if (spray_) return core::Taking{Spray};
         if (grenade_) return core::Taking{Grenade, immersive_grenades_};
         if (gun_.id) return core::Taking{Gun, manual_reload_ && hand_fed_};
-        return placement_.ladder() ? std::optional(core::Taking{LadderTool}) : std::nullopt;
+        return placement_.ladder() && !TriggerLadder() ? std::optional(core::Taking{LadderTool}) : std::nullopt;
     }
     // Beside a free piece the game's word for a hand is the same as with one in it.
     for (std::size_t side = 0; side < 2; ++side)

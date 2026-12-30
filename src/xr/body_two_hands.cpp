@@ -8,6 +8,30 @@
 
 namespace xr {
 
+void BodyFeed::SetLadderPlacement(core::LadderPlacement mode) {
+    if (ladder_mode_ == mode) return;
+    ladder_mode_ = mode;
+    if (!placement_.ladder()) return;
+    placement_.Interrupt();  // require fresh trigger presses, even if a menu click was still held
+    ForgetPlant();
+    ladder_length_.Cancel();
+    two_hands_.Cancel();
+    left_on_ladder_.reset();
+    both_raise_ = false;
+}
+
+// Stand already moved both the eyes and the controller into the same frame.
+// Only the placement ray changes. The player's visible hands stay on their real grips.
+void BodyFeed::AimLadder(Step& s) {
+    auto& ray = s.grips.aim_right;
+    if (ladder_mode_ == core::LadderPlacement::Head) {
+        ray.reset();
+        if (s.aiming_hand && focused_ && s.head.rotation && s.head.position && s.physical_keys.left_trigger > PlacementTriggers::kPressed)
+            ray = core::Pose{*s.head.rotation, *s.head.position};
+    }
+    if (ray) ray = core::LevelLadderAim(*ray);
+}
+
 // Before a stroke of the right hand can keep the aim, so that it keeps this one. `own` is where the right hand points.
 void BodyFeed::AimWithBoth(Step& s, const std::optional<core::Pose>& own) {
     if (!lay_by_both || lay_by_both->load() == 0 || !focused_ || held_ || !InWorld() || !placement_.ladder() || plant_landed_) {

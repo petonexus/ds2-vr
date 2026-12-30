@@ -395,7 +395,7 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
     overlay.keep = open && panel->CanKeep();  // never carry over another page or a different use of this slot
     overlay.draw = overlays[kRayPlace].draw = nullptr;
     const auto count = scope.shown() || gear.open() ? 0 : photo.left(now);
-    if ((!open && !scope.shown() && !wrist_screen && !sight && !compass.heading() && !entry && !project_label && !edge_light && !lean_light.side() && !cargo_view.list_shown() && !cargo_view.label() && !prompts.shown() && !count && !like_sign.plane && !tip.shown && !tip.wheel.card()) || !panel_picture) return;
+    if ((!open && !scope.shown() && !wrist_screen && !sight && !compass.heading() && !entry && !project_label && !ladder_dot && !edge_light && !lean_light.side() && !cargo_view.list_shown() && !cargo_view.label() && !prompts.shown() && !count && !like_sign.plane && !tip.shown && !tip.wheel.card()) || !panel_picture) return;
     auto place = panel->plane();
     overlay.image_width = overlay.width = render::kPanelWidth;
     overlay.image_height = overlay.height = render::kPanelHeight;
@@ -434,6 +434,10 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
                 return gpu->TryOverlay([&](ID3D12GraphicsCommandList* list) { recorded = ray_strip->Record(list, image); }, error) && recorded;
             };
         }
+    } else if (ladder_dot) {
+        panel->ui().LadderAimDot();
+        overlay.width = overlay.height = render::kAimDotSize;
+        place = core::LadderAimDot(core::HeadFromEyes(xr::ToEyes(frame.views)));
     } else if (cargo_view.list_shown()) {
         place = cargo_view.DrawList(panel->ui(), overlay.width, overlay.height);
         overlay.shown = [] { ++g_cargo_list_frames; };
@@ -666,6 +670,7 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
     ride_disabled_reason_ = out.ride.disabled_reason();
 
     out.project_label.reset();
+    out.ladder_dot = hand_free && available && !out.entry && out.body->HeadLadderPreview();
     const auto& aim = out.controllers.pose.right.aim;
     // The game's prompts now stand in first person too, lower in the view. They do not take this away from its place.
     if (world && out.shown.light == 1 && available && !out.entry && aim.valid && aim.tracked &&

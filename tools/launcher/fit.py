@@ -59,12 +59,14 @@ SETTINGS = [dict(zip(("key", "group", "least", "most", "step", "standard", "deci
     ("run_pace_percent", HANDS, 0, 60, 10, 20, 0, "%", "Run with your arms", "Extra running speed while swinging your arms"),
     ("fps_overlay", PICTURE, 0, 1, 1, 0, 0, "", "Show FPS in VR",
      "Top right in VR. Original, generated and submitted frames per second. For OFXR output, press F6."),
+    ("ladder_placement", HANDS, 0, 2, 1, 0, 0, "mode", "Ladder placement", "Aim with your hands, a level right controller or the center of your view."),
 )]
 BY_KEY = {setting["key"]: setting for setting in SETTINGS}
 BY_KEY["game_notices"]["words"] = ["Off", "Important", "All"]  # of Fit::Value, as the next
 BY_KEY["scene_way"]["words"] = ["Window", "Around you"]  # of Fit::Value, from the least on
 BY_KEY["tips_when"]["words"] = ["Never", "Until learned", "Always"]
 BY_KEY["tips"]["words"] = ["Small", "Large"]
+BY_KEY["ladder_placement"]["words"] = ["Immersive", "Stabilized", "Head aiming"]
 WORDS = {"key": LANGUAGE, "group": PICTURE, "label": "Language", "hint": "VR interface and desktop launcher",
          "words": ["English", "Português (BR)"]}
 
@@ -92,6 +94,8 @@ def values(kept):
                 found[key] = max(80, found[key])
     if found["scene_way"] == 2 and kept["scene_way"] > 2:  # 3 was a way tried in R41: back to the standard one
         found["scene_way"] = BY_KEY["scene_way"]["standard"]
+    if kept.get("ladder_placement") not in (0, 1, 2):
+        found["ladder_placement"] = BY_KEY["ladder_placement"]["standard"]
     found[HIDDEN] = 0  # up to R41 it was how often he had seen them, and nothing writes it now
     if is_number(kept.get("tips")) and kept["tips"] == 0 and "tips_when" not in kept:  # up to R41 their size had Off as well
         found["tips_when"] = 0
