@@ -50,6 +50,24 @@ void Shake(unsigned ms) {
     Check(prior < .0001f, "no permanent angular offset or dead zone");
 }
 
+// A constant turn near the cutoff used to alternate between a damped step and a direct one.
+void Tracking() {
+    for (const bool supported : {false, true}) for (const unsigned ms : {7u, 8u, 10u, 11u, 14u, 22u, 33u}) {
+        for (const float rate : {35.f, 40.f, 45.f, 50.f}) {
+            const float step = rate * static_cast<float>(ms) / 1000;
+            core::AimWeight aim;
+            auto previous = aim.Follow({}, 0, supported);
+            for (unsigned i = 1; i <= 60; ++i) {
+                const auto target = Turn(step * static_cast<float>(i));
+                const auto next = aim.Follow(target, i * ms, supported);
+                if (i * ms >= 150)
+                    Check(std::abs(Apart(next, previous) - step) < .001f, "tracking a steady turn must not add a tremor");
+                previous = next;
+            }
+        }
+    }
+}
+
 void Transitions() {
     core::AimWeight aim;
     const auto q = Turn(.15f);
@@ -84,5 +102,6 @@ void Transitions() {
 
 int main() {
     for (const auto ms : {7u, 8u, 11u, 14u, 17u, 22u, 28u, 33u}) Shake(ms);
+    Tracking();
     Transitions();
 }
