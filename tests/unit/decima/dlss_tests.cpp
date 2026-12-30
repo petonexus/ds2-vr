@@ -1,4 +1,5 @@
 #include "decima/dlss.h"
+#include "decima/fsr_input.h"
 #include "decima/render_settings.h"
 #include "decima/sky_motion.h"
 
@@ -341,29 +342,32 @@ void ExternalOptions(std::byte* game) {
 }
 
 void NativePicoAtApply(std::byte* game, std::vector<std::byte>& app, std::byte& dlss) {
+    decima::fsr::Selection player;
+    player.PlayerGraphicsReady(true);
+    Check(player.Begin({0x10DE, 7, true}), "a verified GeForce");
     constexpr auto active = 0x808, queued = 0x910, pending = 0xA5A;
     const auto original = app;
     std::memcpy(app.data() + queued, app.data() + active, queued - active);
     const auto idle = app;
-    Check(!PrepareNativePico(game, app.data()) && app == idle, "no unsolicited display changes");
+    Check(!PrepareNativePico(game, app.data(), player) && app == idle, "no unsolicited display changes");
     app[pending] = std::byte{1};
     const auto pico = app;
-    Check(!PrepareNativePico(nullptr, app.data()) && !PrepareNativePico(game, app.data() + 8) && app == pico,
+    Check(!PrepareNativePico(nullptr, app.data(), player) && !PrepareNativePico(game, app.data() + 8, player) && app == pico,
           "only the game's current app may apply the queued settings");
     dlss = std::byte{};
-    Check(!PrepareNativePico(game, app.data()) && app == pico, "a missing DLSS backend keeps the normal request");
+    Check(!PrepareNativePico(game, app.data(), player) && app == pico, "a missing DLSS backend keeps the normal request");
     dlss = std::byte{1};
     for (const int field : {0x8C, 0xC4, 0xC8, 0x50, 0x100}) {
         Put(app.data(), queued + field, 2);
         const auto other = app;
-        Check(!PrepareNativePico(game, app.data()) && app == other, "leave unrelated or conflicting graphics requests alone");
+        Check(!PrepareNativePico(game, app.data(), player) && app == other, "leave unrelated or conflicting graphics requests alone");
         std::memcpy(app.data(), pico.data(), pico.size());
     }
     auto expected = app;
     Put(expected.data(), queued + 0xC4, 0);
-    Check(PrepareNativePico(game, app.data()) && app == expected && CanReplacePico(game),
+    Check(PrepareNativePico(game, app.data(), player) && app == expected && CanReplacePico(game),
           "leave the old PICO profile intact so the game sees the change and reallocates its targets");
-    Check(!PrepareNativePico(game, app.data()) && app == expected, "native input needs no further edit");
+    Check(!PrepareNativePico(game, app.data(), player) && app == expected, "native input needs no further edit");
     std::memcpy(app.data() + active, app.data() + queued, queued - active);
     app[pending] = std::byte{};
     const auto native = app;
@@ -371,6 +375,60 @@ void NativePicoAtApply(std::byte* game, std::vector<std::byte>& app, std::byte& 
     Check(eyes && Asked(game) && RestoreOptions(game, eyes) && app == native,
           "normal stereo can take and return the native profile after the game applies it");
     std::memcpy(app.data(), original.data(), original.size());
+}
+
+void RadeonPicoAtApply(std::byte* game) {
+    namespace fsr = decima::fsr;
+    constexpr auto active = 0x808, queued = 0x910, pending = 0xA5A;
+    std::array<std::byte, 0x1000> app{};
+    std::array<std::byte, 0xB0> card{};
+    Put(game, 0xA1BB550, app.data());
+    Put(game, 0xA1BB630, card.data());
+    Put(app.data(), 0, game + 0x3223D30);
+    for (const auto base : {active, queued}) {
+        Put(app.data(), base + 0x8C, 3);
+        Put(app.data(), base + 0xC4, 1);
+        Put(app.data(), base + 0xC8, 3);
+    }
+    app[pending] = std::byte{1};
+    card[0x0B] = std::byte{1};
+    const auto request = app;
+    auto& player = fsr::selection;
+    const auto unchanged = [&] {
+        const auto before = app;
+        return !PrepareNativePico(game, app.data(), player) && app == before;
+    };
+    Check(unchanged(), "the development session must not change PICO");
+    player.PlayerGraphicsReady(true);
+    Check(unchanged(), "do not guess the vendor from FSR availability");
+    Check(player.Begin({0x1002, 42, true, true, true, true, true, 42}) && RadeonReady(game),
+          "protected Radeon with FSR and no DLSS");
+    player.PlayerGraphicsReady(false);
+    Check(unchanged(), "an unprotected Radeon cannot change the pending method");
+    player.PlayerGraphicsReady(true);
+    for (const auto at : {0x0A, 0x0B, 0xA8}) {
+        card[at] ^= std::byte{1};
+        Check(unchanged(), "DLSS, missing FSR or an active direct context veto the Radeon change");
+        card[at] ^= std::byte{1};
+    }
+    for (const auto at : {active + 0x100, queued + 0x100, queued + 0x50, queued + 0xC8, queued + 0xC4, queued + 0x8C, pending}) {
+        app[at] ^= std::byte{1};
+        Check(unchanged(), "Radeon requires a pending fixed PICO Quality request without game frame generation");
+        app[at] ^= std::byte{1};
+    }
+    Check(!CanReplacePico(game), "the reduced PICO buffers are never a Radeon fallback");
+    auto expected = request;
+    Put(expected.data(), queued + 0xC4, 0);
+    Check(PrepareNativePico(game, app.data(), player) && app == expected,
+          "Radeon also needs the game to recreate native buffers before FSR");
+    std::memcpy(app.data() + active, app.data() + queued, queued - active);
+    app[pending] = std::byte{};
+    const auto native = app;
+    auto eyes = SwapOptions(game, fsr::kFsr, Options{3, 0});
+    Check(eyes && Asked(game) && FsrOnly(game) && RestoreOptions(game, eyes) && app == native,
+          "the native profile can be borrowed by FSR and returned intact");
+    app = request;
+    Check(!player.CheckPresent(43) && unchanged(), "a failed Radeon session cannot change PICO on a later apply");
 }
 
 void OptionsComeBack() {
@@ -422,6 +480,7 @@ void OptionsComeBack() {
     Check(!SwapOptions(nullptr, kDlss), "refuse what cannot be read");
     ExternalOptions(game);
     PartialOptionWrite(game);
+    RadeonPicoAtApply(game);
     VirtualFree(game, 0, MEM_RELEASE);
 }
 

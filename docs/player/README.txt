@@ -152,7 +152,7 @@ The multiplier leaves the picture profile and per-eye resolution unchanged.
 The per-eye limit is a ceiling. The launcher shows sizes from the last session when available.
 In the headset, under Settings → Frame stats, “Measured · 1 view” shows the input size of the rendered view.
 “Estimate” is a calculated size.
-On Radeon, the only picture type is stereo FSR, at 80% scale and up to 1792 × 2016 per eye.
+On Radeon, the only profile is experimental stereo FSR at a fixed 80% scale and up to 1792 × 2016 per eye.
 Testing on Radeon hardware is still pending.
 
 FPS WHILE PLAYING
@@ -315,6 +315,11 @@ In VR, Picture shows the temporary PICO limit. Frame stats shows the current ren
 If the picture stays flat and the Player reports a PICO issue without recovery, try Native AA (100%)
 in the game without the mod, then restart in VR.
 Leave the VR render scale in the Player unchanged.
+
+On Radeon, if PICO Quality stays active with dynamic resolution and the game's frame generation off,
+the Player tries to turn off PICO upscaling when applying the VR resolution. In this case, the mod
+starts experimental FSR at 80% only after confirming that the game renders at native resolution.
+If the game keeps rendering below native resolution, the picture stays flat. The 60% limit applies only to GeForce.
 
 If the Player asks you to check each eye, DLSS had to process both eyes together at least once.
 Stop playing if the image is distorted or cut off. The log alone cannot confirm a visible defect.

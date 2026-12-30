@@ -40,8 +40,10 @@ public:
         if (Failure()) return false;
         if (!support.adapter || !support.hardware) return Refuse("VR stopped. Could not verify the game's graphics card.");
         if (adapter_ && adapter_ != support.adapter) return Refuse("VR stopped. The game's graphics card changed.");
-        adapter_ = support.adapter;
-        if (support.vendor == 0x10DE && route_ == Route::Player) return true;
+        if (support.vendor == 0x10DE && route_ == Route::Player) {
+            adapter_ = support.adapter;
+            return true;
+        }
         if (support.vendor != 0x1002) return Refuse("VR stopped. This graphics card is unsupported.");
         if (support.headset && support.headset != support.adapter)
             return Refuse("VR stopped. The headset and game are on different graphics cards.");
@@ -49,6 +51,7 @@ public:
         if (!support.game || !support.functions) return Refuse("VR stopped. The game's AMD FSR upscaler is unavailable.");
         if (!support.marker) return Refuse("VR stopped. The card cannot confirm completion of AMD FSR work.");
         if (!support.room) return Refuse("VR stopped. There is too little available video memory for both FSR eyes.");
+        adapter_ = support.adapter;  // Present needs the verified adapter as soon as it sees the Radeon route
         route_ = Route::Radeon;
         return true;
     }
@@ -70,7 +73,7 @@ public:
     }
 
     Route route() const noexcept { return route_; }
-    bool ProtectedGeForce() const noexcept { return route_ == Route::Player && protected_ && adapter_ && !Failure(); }
+    bool ProtectedPlayer() const noexcept { return adapter_ && protected_ && route_ != Route::Development && !Failure(); }
     bool Matches(std::uint64_t adapter) const noexcept { return route_ == Route::Radeon && adapter_ == adapter && !Failure(); }
     bool CheckPresent(std::uint64_t adapter) noexcept {
         if (route_ != Route::Radeon) return true;
