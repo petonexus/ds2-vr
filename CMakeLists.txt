@@ -154,6 +154,11 @@ foreach(tested core xr render decima ds2)
         test_build(${test} unit ${name})
     endforeach()
 endforeach()
+
+# The two threads in turns must get CPU time before their deadline. Wall time in hook_time
+# includes preemption too. Keep both away from the software renderer and the other preset.
+set_tests_properties(turns hook_time PROPERTIES RUN_SERIAL TRUE)
+
 every_shader()
 target_include_directories(shader_reads_tests PRIVATE "${shader_dir}")  # it reads the compiled shaders
 target_compile_definitions(rehearsal_layout_tests PRIVATE DS2VR_REHEARSALS="${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/rehearsals")
