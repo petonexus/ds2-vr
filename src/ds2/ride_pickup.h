@@ -1,12 +1,14 @@
 // A piece on the ground beside the motorcycle or the board, which the game takes from there with a button of its own (issue 146). In
 // first person its gates are shut, because looking around raises a flag that they ask. On foot the mod keeps that flag down while they
-// are asked (ds2/steering.cpp), and here it says when it does so for a rider. The button is the game's: the mod presses nothing.
+// are asked (ds2/steering.cpp). A low grip on the board can also tap that button while the game offers only this pickup.
 #pragma once
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 
+#include "core/ride_piece.h"
 #include "core/rumble.h"
 #include "decima/camera_look.h"
 
@@ -30,6 +32,8 @@ decima::ActionFlags* RidePickupFlags(decima::ActionFlags* asked);
 std::array<core::Tick, 2> TakeRidePickupTicks(std::uint64_t now);
 // Whether that look, not older than half a second, had a piece that he can take.
 bool RidePieceBeside(std::uint64_t now);
+// Current offer only, before the XR frame sends its pad.
+std::optional<core::BoardPiece> BoardPieceNow();
 // For `arms inputs`: the ride, the flags that decide, and the piece that the game offers.
 std::string RidePickupReport();
 

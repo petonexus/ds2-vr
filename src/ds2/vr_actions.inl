@@ -93,6 +93,7 @@ void VrSession::Output::DoWheel(const VrPorts& ports) {
 
 void VrSession::Output::PrepareRide(bool eligible, bool full) {
     may_enter = eligible;
+    body->SetBoardPiece(eligible && controllers.focused && !scope.shown() ? BoardPieceNow() : std::nullopt);
     body->SetRideVisor(full, RideCamera() || CurrentBoardVisit(),
                        full && may_enter && body->shows_interface() && !scope.shown() && RideMarkReady(GetTickCount64()));
     const auto& left = controllers.input.left;

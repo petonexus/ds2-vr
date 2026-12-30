@@ -40,6 +40,7 @@
 #include "core/punch_motion.h"
 #include "core/put_away.h"
 #include "core/reload_motion.h"
+#include "core/ride_piece.h"
 #include "core/run_carry.h"
 #include "core/run_press.h"
 #include "core/screen_touch.h"
@@ -196,6 +197,8 @@ public:
     }
     // Preserve this edge even if a panel opens and closes without a fresh arm sample.
     void PauseCargo() {
+        board_reach_ = {};
+        board_piece_.reset();
         if (!arms_.id.empty()) for (auto& hand : pressures_) hand.interrupted = true;
     }
     void OnMenu(core::MenuStick menu) {
@@ -304,6 +307,7 @@ public:
     const core::PromptPick& prompt_pick() const { return moves_.pick; }
     void SetCollects(bool offered) { collects_ = offered; }  // a press of Y would collect now, and could do nothing else
     void SetRidePiece(bool beside) { ride_piece_ = beside; }  // a case beside the board or the motorcycle that A would take
+    void SetBoardPiece(std::optional<core::BoardPiece> piece) { board_piece_ = piece; }
     bool TakeMenuTouch() { return std::exchange(menu_touched_, false); }  // a finger on the watch asked for the game's menu
     // What the game says of taking the vehicle beside him apart, and how much of the hold it has counted.
     void SetTakeApart(core::HoldOffer offer, std::optional<float> share) { apart_ = offer, apart_share_ = share; }
@@ -614,6 +618,8 @@ private:
     core::RunPress run_press_;
     core::ArmJump arm_jump_;
     core::BoardJump board_jump_;
+    core::BoardReach board_reach_;
+    std::optional<core::BoardPiece> board_piece_;
     core::BoardBoost board_boost_;
     BoardLean board_lean_;
     bool lean_enabled_ = false;

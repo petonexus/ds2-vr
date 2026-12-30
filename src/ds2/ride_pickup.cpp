@@ -1,6 +1,7 @@
 #include "ds2/ride_pickup.h"
 
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <optional>
 
@@ -38,11 +39,17 @@ struct Beside {
     decima::RidePickup piece;
     float right;  // metres from the rider
 };
-std::optional<Beside> BesideRider(const void* player) {
+std::optional<Beside> BesideRider(const void* player, bool exclusive = false) {
     static const auto tables = decima::ResolveRideTables();
     if (!player || !tables) return {};
     const auto piece = decima::ReadRidePickup(reinterpret_cast<std::uintptr_t>(player), *tables);
     if (!piece) return {};
+    if (exclusive) {
+        const auto flags = decima::ReadRiderFlags(player);
+        if (!flags || !flags->slow || flags->board_on_back || piece->refused) return {};
+        const auto offers = decima::ReadMechanicsOffers(reinterpret_cast<std::uintptr_t>(player), *tables);
+        if (!offers || !decima::OnlyRidePickup(*offers, *piece)) return {};
+    }
     const auto body = decima::ReadEntityFrame(player);
     if (!body) return {};
     // The game chooses the hand in the same way (0x1009E10): by the rider's own right.
@@ -50,6 +57,15 @@ std::optional<Beside> BesideRider(const void* player) {
 }
 
 }  // namespace
+
+std::optional<core::BoardPiece> BoardPieceNow() {
+    const auto visit = CurrentBoardVisit();
+    if (!visit || RideCamera() || !core::Ideas::On(core::Idea::Beside)) return {};
+    const auto* player = PlayerEntity();
+    const auto beside = BesideRider(player, true);
+    if (!beside || !std::isfinite(beside->right) || player != PlayerEntity() || visit != CurrentBoardVisit()) return {};
+    return core::BoardPiece{visit, beside->piece.ticket, beside->piece.at, beside->right > 0 ? 1u : 0u};
+}
 
 decima::ActionFlags* RidePickupFlags(decima::ActionFlags* asked) {
     if (!asked || !core::Ideas::On(core::Idea::Beside)) return nullptr;
@@ -66,7 +82,8 @@ std::array<core::Tick, 2> TakeRidePickupTicks(std::uint64_t now) {
     static std::uint64_t looked = 0;
     if (now - looked < kLookMs || !core::Ideas::On(core::Idea::Beside)) return {};
     looked = now;
-    const auto beside = BesideRider(RiderNow().player);
+    const auto rider = RiderNow();
+    const auto beside = BesideRider(rider.player, rider.board);
     if (!beside || beside->piece.refused) return {};
     g_beside_at = now;
     std::array<core::Tick, 2> ticks{};
@@ -86,6 +103,7 @@ std::string RidePickupReport() {
     const auto rider = RiderNow();
     core::Json json;
     if (rider.player) json.Add("on", rider.board ? "board" : "motorcycle"); else json.Raw("on", "null");
+    if (rider.board) json.Add("board_grip_offered", BoardPieceNow().has_value());
     if (const auto flags = decima::ReadRiderFlags(PlayerEntity()))
         json.Add("first_person", flags->looking_around).Add("slow", flags->slow).Add("board_on_back", flags->board_on_back);
     if (const auto beside = BesideRider(rider.player))
