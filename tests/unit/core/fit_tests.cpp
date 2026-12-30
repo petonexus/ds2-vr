@@ -72,6 +72,7 @@ void Ranges() {
         {FitKey::FpsOverlay, "fps_overlay", "Show FPS in VR", "", "Peak is the longest gap between new pairs. Submitted includes generated frames and repeats. Press F6 for OFXR.", 0, 1, 1, 0, 0},
         {FitKey::LadderPlacement, "ladder_placement", "Ladder placement", "mode", "Aim with your hands, a level right controller or the center of your view.", 0, 2, 1, 0, 0},
         {FitKey::AimWeight, "aim_weight", "Light aim damping", "", "Smooth small movements while aiming long guns. Large turns stay direct.", 0, 1, 1, 0, 0},
+        {FitKey::BoardLean, "board_lean", "Lean to steer the board", "", "Lean your head and torso together to turn. The left stick takes priority.", 0, 1, 1, 0, 0},
     };
     Check(std::size(rows) == kCount, "a row for each key");
     const core::Fit standard;
@@ -96,6 +97,10 @@ void Showing() {
           "ladder placement has three modes with immersive first");
     const auto unknown = core::Fit::FromJson(R"({"version":4,"ladder_placement":7})");
     Check(unknown && unknown->Get(FitKey::LadderPlacement) == 0, "unknown modes keep immersive controls");
+    for (const char* profile : {R"({})", R"({"board_lean":2})", R"({"board_lean":0.8})", R"({"board_lean":true})"}) {
+        const auto saved = core::Fit::FromJson(profile);
+        Check(saved && !saved->On(FitKey::BoardLean), "only explicit opt-in can enable lean steering");
+    }
     Check(fit.Value(FitKey::TurnDegrees) == "45°" && fit.Value(FitKey::SubtitleDistance) == "1.75 m" &&
               fit.Value(FitKey::Vibration) == "100 %" && fit.Value(FitKey::CameraHeight) == "0 cm" &&
               fit.Value(FitKey::CrouchDepth) == "25 cm" && fit.Value(FitKey::Sharpness) == "0 %",

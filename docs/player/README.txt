@@ -256,6 +256,13 @@ Look at your left wrist for the weight and capacity below the item count. When l
 the wrist shows Caution in yellow in the warning range and Critical in red at capacity or above.
 The color uses your load before rounding.
 
+STEERING THE BOARD
+Steer with the left stick. To try leaning, open Settings → Experimental → Lean to steer the board
+in VR. It starts off. Sit or stand comfortably and face forward for a moment as you get on.
+Lean your head and torso together for a gentle turn. Return to center to go straight.
+The left stick takes priority. Center both the stick and your body before leaning again.
+If you sit down or stand up mid-ride, stop and choose Settings → Recenter in the new position.
+
 AIMING LONG GUNS
 In VR, open Settings → Experimental → Light aim damping. It starts off.
 When aiming on foot, it smooths small movements with one hand or both. Large turns stay direct.
@@ -369,8 +376,8 @@ Keep %LOCALAPPDATA%\ds2vr. It contains your save backups, settings and logs.
 RETURNING TO ALPHA 2.4
 Close the game, VR and both Players. If %LOCALAPPDATA%\ds2vr\fit.json exists, keep a copy.
 Use the Alpha 3 Player to remove Alpha 3, then close it. Open the Alpha 2.4 Player and choose Install.
-Saving settings in 2.4 can drop your arm measurements, aim damping and choice to keep controller
-compatibility off. To recover your Alpha 3 settings after reinstalling Alpha 3, close the game and
+Saving settings in 2.4 can drop your arm measurements, aim damping, lean steering and choice to keep
+controller compatibility off. To recover your Alpha 3 settings after reinstalling Alpha 3, close the game and
 Player, keep a copy of the current file and restore only the Alpha 3 fit.json.
 
 SWITCHING VERSIONS

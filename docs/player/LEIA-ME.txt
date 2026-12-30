@@ -257,6 +257,14 @@ Olhe para o pulso esquerdo e compare o peso com a capacidade abaixo da contagem 
 Quando o jogo informa os limites, o pulso mostra Atenção em amarelo na faixa de aviso e Crítico
 em vermelho ao atingir a capacidade. A cor usa o peso antes do arredondamento.
 
+DIREÇÃO DA PRANCHA
+Use o analógico esquerdo para virar. No visor, abra Ajustes → Experimental → Inclinação na prancha
+para experimentar a curva com o corpo. A opção vem desligada. Ao subir na prancha, olhe para a frente
+por um instante, sentado ou em pé. Incline o tronco e a cabeça juntos para o lado da curva.
+Volte ao centro para seguir em linha reta. O analógico esquerdo tem prioridade.
+Depois de usá-lo, centralize o corpo e o analógico antes de se inclinar outra vez.
+Se você se sentar ou levantar no trajeto, pare e use Ajustes → Centralizar na nova posição.
+
 MIRA COM ARMAS LONGAS
 No visor, abra Ajustes → Experimental → Inércia leve na mira. A opção vem desligada.
 Ao mirar a pé com uma ou duas mãos, ela suaviza movimentos pequenos. Giros amplos continuam diretos.
@@ -370,9 +378,9 @@ Guarde a pasta %LOCALAPPDATA%\ds2vr. Ela contém suas cópias de saves, seus aju
 VOLTAR À ALPHA 2.4
 Feche o jogo, o VR e os dois Players. Se existir, guarde uma cópia de %LOCALAPPDATA%\ds2vr\fit.json.
 Remova a Alpha 3 pelo Player dessa versão e feche-o. Depois abra o Player da Alpha 2.4 e clique em Instalar.
-Ao salvar ajustes na 2.4, você pode perder a medida dos braços, a inércia da mira e a escolha de manter
-a compatibilidade dos controles desligada. Para recuperar os ajustes da Alpha 3 depois de reinstalá-la,
-feche o jogo e o Player, guarde o arquivo atual e reponha só o fit.json da Alpha 3.
+Ao salvar ajustes na 2.4, você pode perder a medida dos braços, a inércia da mira, a inclinação na prancha
+e a escolha de manter a compatibilidade dos controles desligada. Para recuperar os ajustes da Alpha 3
+depois de reinstalá-la, feche o jogo e o Player, guarde o arquivo atual e reponha só o fit.json da Alpha 3.
 
 ALTERNAR ENTRE VERSÕES
 Para usar a versão Dev, feche o jogo e clique em Remover em um Player que reconheça a versão instalada.

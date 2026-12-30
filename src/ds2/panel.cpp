@@ -238,7 +238,7 @@ void Panel::Refresh() {
             if (!fit_.Player().frames) key = core::FitKey::OwnRenderScale;
         } else key = InUse(key);
         if (!player_ && key == core::FitKey::CameraHeight) key = height_.Key();
-        const bool experimental = key == core::FitKey::LadderPlacement || key == core::FitKey::AimWeight;
+        const bool experimental = key == core::FitKey::LadderPlacement || key == core::FitKey::AimWeight || key == core::FitKey::BoardLean;
         const auto group = player_ ? PlayerGroup(key) : experimental ? view_.groups.size() + picture_.offered : GroupOf(key);
         rows_.push_back(key);
         const auto copy = FitWords(key, language);

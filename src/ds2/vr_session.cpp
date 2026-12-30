@@ -561,6 +561,7 @@ bool VrSession::Frame(std::string& error) {
         out.body->SetImmersiveGrenades(fit.On(core::FitKey::ImmersiveGrenades)), out.body->SetClimbWithBoth(fit.On(core::FitKey::ClimbWithBoth));
         out.body->SetManualReload(!fit.On(core::FitKey::AutoReload)), out.body->SetImmersiveClimbing(fit.On(core::FitKey::ImmersiveClimbing));
         out.body->SetLadderPlacement(static_cast<core::LadderPlacement>(fit.Get(core::FitKey::LadderPlacement)));
+        out.body->SetBoardLean(fit.On(core::FitKey::BoardLean));
         out.body->Hold(panel_open);
         if (menu || !out.exploring || flat || !lens_ || out.gear.open()) out.body->PauseCargo();
         out.gap = {};

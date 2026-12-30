@@ -64,7 +64,7 @@ constexpr ControlTranslation kPortuguese[] = {
     {"Vehicle", {"Veículo", "Veículo", "Nenhuma ação."}},
     {"Pedals", {"Pedais", "O gatilho direito acelera. O esquerdo freia e dá ré.", "Nenhuma ação."}},
     {"Motorcycle handlebar", {"Guidão da moto", "Segure o guidão com uma ou as duas mãos e vire para dirigir. Também dá para usar o analógico esquerdo.", "Nenhuma ação."}},
-    {"Coffin board", {"Prancha", "Agache ao acelerar para ativar o turbo. Para pular, dobre os joelhos e levante com os dois braços ou clique no analógico direito.", "Nenhuma ação."}},
+    {"Coffin board", {"Prancha", "Vire com o analógico esquerdo ou incline-se (Experimental). Agache ao acelerar para o turbo. Para pular, agache e suba erguendo os braços ou clique no analógico direito.", "Nenhuma ação."}},
     {"Truck lever", {"Alavanca do caminhão", "Com a mão direita, segure a alavanca à frente da coxa. Mova para os lados para dirigir ou use o analógico esquerdo.", "Nenhuma ação."}},
     {"Take a vehicle apart", {"Desmontar um veículo", "Fique ao lado do veículo e mantenha os dois analógicos pressionados.", "Nenhuma ação."}},
     {"Climbing", {"Escalada", "Escalada", "Nenhuma ação."}},
@@ -119,6 +119,7 @@ FitCopy FitWords(core::FitKey key, core::UiLanguage language) {
         case FpsOverlay: return {"Mostrar FPS em VR", "Pico é o maior intervalo entre pares novos. Enviados inclui gerados e repetidos. Veja a saída do OFXR com F6."};
         case LadderPlacement: return {"Posicionar escada", "Mire com as mãos, com a mira estabilizada do controle direito ou com o centro da visão."};
         case AimWeight: return {"Inércia leve na mira", "Suaviza movimentos pequenos ao mirar com armas longas. Giros amplos continuam diretos."};
+        case BoardLean: return {"Inclinação na prancha", "Incline a cabeça e o tronco para virar. O analógico esquerdo tem prioridade."};
         default: break;
         }
     }
