@@ -48,11 +48,19 @@ Drawn Fingers(bench::Gpu& gpu, float angle, float turned, bool sleeve = false) {
             {gpu.Picture(DXGI_FORMAT_R32_FLOAT, kEye * 2, depth, shared), gpu.Picture(DXGI_FORMAT_R16G16_FLOAT, kEye * 2, motion, shared), kEye, kHeight}};
 }
 
+Body Hand(float told, bool fingers, std::size_t side) {
+    Body body;
+    body.at.hands[side] = {0, 0, -kGrip};
+    body.at.hands[1 - side] = {9, 9, 9};
+    body.at.hands_turn[side] = {0, -told, 0};
+    if (fingers) body.at.fingers[side] = {0, 1, 0};
+    return body;
+}
+
 // How many pixels of a row in the middle are glove where the ground belongs or the other way round, a pixel at each edge aside, for a controller that says
 // it turned by `told`: the sum over three moments between the pairs.
-int Wrong(bench::Gpu& gpu, float told) {
-    Body body;
-    body.at.hands = {{{0, 0, -kGrip}, {9, 9, 9}}}, body.at.hands_turn[0] = {0, -told, 0};
+int Wrong(bench::Gpu& gpu, float told, std::size_t side = 0) {
+    const auto body = Hand(told, false, side);
     const auto before = Fingers(gpu, .1f, kTurns), newest = Fingers(gpu, .1f + kTurns, kTurns);
     int wrong = 0;
     for (const float part : {.25f, .5f, .75f}) {
@@ -67,10 +75,8 @@ int Wrong(bench::Gpu& gpu, float told) {
 }
 
 // The same under the wrist, in the rows of a sleeve that turns less than the hand. `fingers`: whether the mod says where they point.
-int WrongSleeve(bench::Gpu& gpu, float told, bool fingers) {
-    Body body;
-    body.at.hands = {{{0, 0, -kGrip}, {9, 9, 9}}}, body.at.hands_turn[0] = {0, -told, 0};
-    if (fingers) body.at.fingers[0] = {0, 1, 0};
+int WrongSleeve(bench::Gpu& gpu, float told, bool fingers, std::size_t side = 0) {
+    const auto body = Hand(told, fingers, side);
     const auto before = Fingers(gpu, .1f, kTurns, true), newest = Fingers(gpu, .1f + kTurns, kTurns, true);
     int wrong = 0;
     for (const float part : {.33f, .67f}) {
@@ -99,5 +105,8 @@ int main() {
     const int cloth = WrongSleeve(gpu, 0, false), flung = WrongSleeve(gpu, kTurns, false), kept = WrongSleeve(gpu, kTurns, true);
     std::printf("of a sleeve that turns less, %d pixels are wrong without the hand's way, %d with it, %d where the wrist is known\n", cloth, flung, kept);
     Check(kept <= cloth, "a sleeve does not go with the hand: it is no worse than without its way");
+    Check(Wrong(gpu, kTurns, 1) == with, "the same rotation in the other hand slot keeps the same fingers");
+    Check(WrongSleeve(gpu, kTurns, false, 1) == flung && WrongSleeve(gpu, kTurns, true, 1) == kept,
+          "the other hand's finger direction also separates the cuff from the glove");
     return 0;
 }

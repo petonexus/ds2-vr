@@ -151,6 +151,26 @@ void JumpThrough() {
     Check((p.all & core::kPadA) && !(p.all & (core::kPadB | core::kPadY)), "the wide throw still jumps");
 }
 
+void ListAndCollect() {
+    for (unsigned side : {0u, 1u}) {
+        Rig p;
+        p.c.input.left.stick_y = .55f;
+        p.feed.SetCollects(true);
+        p.Put(side, .43f, -.60f, -.18f);
+        for (int i = 0; i < 90; ++i) p.Frame1(true);
+        if (!side) {
+            Check(p.all & core::kPadY, "the left hand can still collect while the right hand browses cargo");
+            continue;
+        }
+        Check(!(p.all & core::kPadY), "a low right hand browsing cargo takes no crystal");
+        p.Put(1, .43f, -.60f, .1f);
+        p.Run(250);
+        Check(!(p.all & core::kPadY), "the list adds no time to the next hold");
+        p.Run(100);
+        Check(p.all & core::kPadY, "the normal hold suffices as soon as the list closes");
+    }
+}
+
 void StationaryReach() {
     for (std::size_t side = 0; side < 2; ++side) {
         Rig p;
@@ -196,6 +216,7 @@ int main() {
     CargoOffered();
     WaitForBoth();
     JumpThrough();
+    ListAndCollect();
     StationaryReach();
     std::puts("body balance: ok");
 }

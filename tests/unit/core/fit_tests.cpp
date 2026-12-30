@@ -319,6 +319,23 @@ void Reading() {
     Check(fit && fit->Get(FitKey::TurnDegrees) == 75, "a file with a byte order mark");
 }
 
+void MenuButtonProfile() {
+    Check(core::Fit{}.MenuBinding() == core::MenuButton::LeftMenu &&
+              core::Fit::FromJson(R"({"player_frames":1})")->MenuBinding() == core::MenuButton::LeftMenu,
+          "new and existing profiles keep the original Menu button");
+    for (const auto value : {"0", "1", "2"}) {
+        const auto saved = std::string(R"("menu_button": )") + value;
+        const auto fit = core::Fit::FromJson("{" + saved + "}");
+        Check(fit && fit->Json().find(saved) != std::string::npos && core::Fit::FromJson(fit->Json()) == fit,
+              "the Menu button choice survives a restart even as the only Player preference");
+    }
+    for (const auto value : {"-1", "3", "1.5", "true", "\"2\"", "null"}) {
+        const auto fit = core::Fit::FromJson(std::string(R"({"player_frames":1,"menu_button":)") + value + "}");
+        Check(fit && fit->MenuBinding() == core::MenuButton::LeftMenu && fit->Json().find("\"player_frames\": 1") != std::string::npos,
+              "invalid Menu settings keep the default without changing other options");
+    }
+}
+
 void PlayerProfile() {
     Check(core::Fit{}.Player().vr_controller_compatibility, "new players start with controller compatibility");
     auto compatible = core::Fit::FromJson(R"({"vr_controller_compatibility":1})");
@@ -417,5 +434,6 @@ int main() {
     Writing();
     Learning();
     Reading();
+    MenuButtonProfile();
     PlayerProfile();
 }

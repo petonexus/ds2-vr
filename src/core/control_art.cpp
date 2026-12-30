@@ -57,6 +57,8 @@ constexpr Text kArt[] = {
     {"WatchFinger", "use arm 1 0 0; d line 20 38:56 60:30; y line 11 38:54 60:30; y box 54 6 90 38 12"},
     {"Wheel", "use arm 1 0 0; w arc 50 29 21 9 -80 -10; w arc 50 29 21 9 10 80; w arc 50 29 21 9 100 170; w arc 50 29 21 9 190 260; y disc 50 29 7"},
     {"ThumbUp", "use thumb 1 0 0"},
+    {"MenuLeftClick", "use click .78 -22 2; say L .6 26 56 12; w disc 70 56 21; d line 5 60:46 80:46; d line 5 60:56 80:56; d line 5 60:66 80:66"},
+    {"MenuRightClick", "w disc 26 56 21; d line 5 16:46 36:46; d line 5 16:56 36:56; d line 5 16:66 36:66; use click .78 22 2; say R .6 70 56 12"},
 };
 static_assert(std::size(kArt) == static_cast<std::size_t>(ControlArt::Count));
 

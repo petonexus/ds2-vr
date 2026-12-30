@@ -58,7 +58,8 @@ bool BodyFeed::SendHead(Step& s) {
         return LensOwner::Ordinary;
     };
     if (!checking_.empty()) {
-        const auto window = checking_owner_ == LensOwner::Board ? kBlendMs : 100;
+        const auto window = checking_owner_ == LensOwner::Board ? kBlendMs :
+                            checking_owner_ == LensOwner::Startup ? core::kFirstCameraCheckMs : core::kLensCheckMs;
         if (!can_retake || s.now < check_at_ || s.now - check_at_ > window || s.frame.view_epoch != check_epoch_ || !head_.id.empty()) {
             checking_.clear();
         } else if (s.now > check_at_) {

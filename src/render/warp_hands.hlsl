@@ -4,7 +4,11 @@
 
 // How far each hand was in n-1 from where n has it (body), and how it was turned, from n back to there (radians about an axis). 0: not known. Only for
 // the passes that make a picture: the field has the camera in the same numbers.
-static const float3 handWay[2] = {float3(cam[0].w, cam[1].xy), float3(cam[1].zw, cam[2].x)}, handTurn[2] = {cam[2].yzw, float3(mvScale, invZ1)};
+// Keep both slots explicit. The two splat passes need fixed addresses on WARP.
+float3 GripOf(int k) { return k == 0 ? body[0].xyz : body[1].xyz; }
+float3 HandWay(int k) { return k == 0 ? float3(cam[0].w, cam[1].xy) : float3(cam[1].zw, cam[2].x); }
+float3 HandTurn(int k) { return k == 0 ? cam[2].yzw : float3(mvScale, invZ1); }
+
 static const float kHand = 0.25;      // metres from the grip: the glove, and what is in it
 static const float kWrist = 0.065;    // metres from the grip toward the arm: there the sleeve begins, which turns less than the hand (the wrist is at 0.08)
 static const float kArm = 1 / 1.2;    // 1/distance: no hand is further away
@@ -12,7 +16,7 @@ static const float kArm = 1 / 1.2;    // 1/distance: no hand is further away
 // Where the fingers of hand k point in n (Fingers in frame_warp.cpp). 0: not known.
 float3 FingersOf(int k)
 {
-    const uint v = uint(drawn[k]);
+    const uint v = uint(k == 0 ? drawn.x : drawn.y);
     [branch] if (v == 0) return 0;
     const float2 at = float2((v - 1) & 2047, (v - 1) >> 11 & 2047) / 1023 - 1;
     return float3(at, ((v - 1) >> 22 ? -1 : 1) * sqrt(saturate(1 - dot(at, at))));
@@ -29,20 +33,20 @@ float2 SeenAt(float3 at)
 // Where a point that goes with hand k is at `to`, when it is there at `from`.
 float3 WithHand(int k, float3 at, float from, float to)
 {
-    const float3 arm = at - body[k].xyz - (1 - from) * handWay[k], by = handTurn[k] * (from - to);
+    const float3 arm = at - GripOf(k) - (1 - from) * HandWay(k), by = HandTurn(k) * (from - to);
     const float turn = length(by);
     const float3 axis = by / max(turn, 1e-6);
-    return body[k].xyz + (1 - to) * handWay[k] + arm * cos(turn) + cross(axis, arm) * sin(turn) + axis * dot(axis, arm) * (1 - cos(turn));
+    return GripOf(k) + (1 - to) * HandWay(k) + arm * cos(turn) + cross(axis, arm) * sin(turn) + axis * dot(axis, arm) * (1 - cos(turn));
 }
 // Which hand a point is at, that is there at `when`. -1: neither, or nobody knows how it went, or it is on the sleeve: with the hand's whole turn a cuff
 // came off its arm (SEEN 26 December).
 int HandAt(float3 at, float when)
 {
     [branch] if (at.z < -1 / kArm) return -1;
-    const float2 off = float2(length(at - body[0].xyz - (1 - when) * handWay[0]), length(at - body[1].xyz - (1 - when) * handWay[1]));
+    const float2 off = float2(length(at - body[0].xyz - (1 - when) * HandWay(0)), length(at - body[1].xyz - (1 - when) * HandWay(1)));
     const int k = off.y < off.x;
-    [branch] if (off[k] >= kHand || !(any(handWay[k] != 0) || any(handTurn[k] != 0))) return -1;
-    return dot(WithHand(k, at, when, 1) - body[k].xyz, FingersOf(k)) >= -kWrist ? k : -1;
+    [branch] if ((k == 0 ? off.x : off.y) >= kHand || !(any(HandWay(k) != 0) || any(HandTurn(k) != 0))) return -1;
+    return dot(WithHand(k, at, when, 1) - GripOf(k), FingersOf(k)) >= -kWrist ? k : -1;
 }
 // Whether a motion v that is `off` from the hand's own is still the hand's: a finger bends a little. The game may also hold the hand in another way
 // than he does, and then all of it goes as it went without this.
@@ -62,5 +66,5 @@ float2 ByHand(float2 in_, float2 v, float iz, float from, out float2 p)
     [branch] if (!OfHand(off, v)) return 0;
     const float3 now = WithHand(k, at, from, f);
     p = SeenAt(now) + abs(f - from) * off;
-    return float2(1 / max(-now.z, 0.02), length(handTurn[k]));
+    return float2(1 / max(-now.z, 0.02), length(HandTurn(k)));
 }

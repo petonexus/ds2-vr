@@ -16,6 +16,8 @@
 
 #include "core/json_read.h"
 #include "ds2/panel.h"
+#include "ds2/player_fit.h"
+#include "xr/menu_button.h"
 
 namespace panel_test {
 
@@ -107,6 +109,7 @@ struct Bench {
     void Frame() {
         now += 11;
         game = hands;
+        xr::BindMenu(game, ds2::PlayerMenuBinding());
         open = panel->Follow(game, eyes, "", now, world, touched);
         if (each) each();
     }

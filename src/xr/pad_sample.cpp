@@ -50,11 +50,12 @@ core::PadKeys PadKeysFromFrame(const ControllerFrame& frame) {
     const auto trigger = [](float value) {
         return std::isfinite(value) ? static_cast<std::uint8_t>(std::lround(std::clamp(value, 0.0f, 1.0f) * 255)) : std::uint8_t{};
     };
+    // The panel has resolved Start. It may come from the right stick while the left controller is offline.
+    held(frame.input.left.menu, core::kPadStart);
     if (const auto& left = frame.input.left; left.active) {
         held(left.primary, core::kPadX);
         held(left.secondary, core::kPadY);
         held(left.stick_click, core::kPadLeftStick);
-        held(left.menu, core::kPadStart);
         held(left.squeeze > kSqueezed, core::kPadLeftShoulder);
         keys.left_trigger = trigger(left.trigger);
     }

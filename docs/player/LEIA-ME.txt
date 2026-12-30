@@ -211,6 +211,15 @@ Conforto inclui cenas em janela, pulso visível, vibração do relógio e tutori
 Também desativa Cordas e escadas com as mãos para você subir com o analógico.
 Desmarque o que quiser manter e escolha Salvar mudanças marcadas. Cancelar prévia conserva todos os ajustes.
 
+BOTÃO MENU
+No Player, abra Início → Visor e controles → Botão Menu. Escolha Menu no controle esquerdo (padrão),
+clique no analógico esquerdo (L3) ou clique no analógico direito (R3). Salve e reabra o jogo.
+Em %LOCALAPPDATA%\ds2vr\fit.json, "menu_button" vale 0 para Menu, 1 para L3 ou 2 para R3.
+Se o controle não reconhecer o clique do analógico, volte à opção padrão no Player.
+O botão Menu original assume a função do clique escolhido. Os movimentos dos analógicos continuam iguais.
+Se o visor reservar o botão Menu, você perde a função anterior do clique e o atalho para desmontar veículos.
+Você ainda pode balançar os dois braços para correr e levantá-los para pular.
+
 NO JOGO
 O VR liga sozinho. Use controles Touch.
 O Guia abre no visor na primeira partida. Sente-se ou fique de pé como vai jogar e olhe em frente.
@@ -218,7 +227,7 @@ Aponte com a mão direita e use o gatilho direito para escolher Ajustes → Cent
 Aguarde Centralizado e feche com B. Se mudar de posição ou se a centralização falhar, mantenha os dois
 controles à vista do visor, reabra o painel e tente de novo.
 Para ajustar a altura a pé, abra Ajustes → Conforto → Altura da câmera.
-Enquanto anda, toque em Menu no controle esquerdo para abrir o painel. Segure para abrir o menu do jogo.
+Enquanto anda, toque no botão Menu escolhido para abrir o painel. Segure para abrir o menu do jogo.
 Nos menus do jogo ou ao interagir no quarto, segure Menu por um segundo para abrir o painel do mod.
 Durante uma cena ativa, o próprio jogo recebe o botão. Espere a cena terminar para abrir o painel.
 Nos menus, o analógico junto à orelha vira o direcional. Use a mão e o ouvido do mesmo lado.
@@ -383,9 +392,10 @@ Guarde a pasta %LOCALAPPDATA%\ds2vr. Ela contém suas cópias de saves, seus aju
 VOLTAR À ALPHA 2.4
 Feche o jogo, o VR e os dois Players. Se existir, guarde uma cópia de %LOCALAPPDATA%\ds2vr\fit.json.
 Remova a Alpha 3 pelo Player dessa versão e feche-o. Depois abra o Player da Alpha 2.4 e clique em Instalar.
-Ao salvar ajustes na 2.4, você pode perder a medida dos braços, a inércia da mira, a inclinação na prancha
-e a escolha de manter a compatibilidade dos controles desligada. Para recuperar os ajustes da Alpha 3
-depois de reinstalá-la, feche o jogo e o Player, guarde o arquivo atual e reponha só o fit.json da Alpha 3.
+Ao salvar ajustes na 2.4, você pode perder a medida dos braços, a inércia da mira, a inclinação na prancha,
+a escolha do botão Menu e a opção de manter a compatibilidade dos controles desligada.
+Para recuperar os ajustes depois de reinstalar a Alpha 3, feche o jogo e o Player, guarde o arquivo
+atual e reponha só o fit.json da Alpha 3.
 
 ALTERNAR ENTRE VERSÕES
 Para usar a versão Dev, feche o jogo e clique em Remover em um Player que reconheça a versão instalada.

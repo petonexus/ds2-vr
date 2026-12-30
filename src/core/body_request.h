@@ -2,6 +2,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -17,6 +18,11 @@
 #include "core/support_grip.h"
 
 namespace core {
+
+// A restored first-person camera can need one more frame at 24–30 fps.
+// The consumer must already have seen it advance within the ordinary check.
+inline constexpr std::uint64_t kLensCheckMs = 100;
+inline constexpr std::uint64_t kFirstCameraCheckMs = kLensCheckMs + 50;
 
 std::string PadRequest(const std::string& id, const PadSample& sample);
 std::string HeadRequest(const std::string& id, const HeadSample& sample);

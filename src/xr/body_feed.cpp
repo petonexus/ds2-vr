@@ -220,7 +220,7 @@ void BodyFeed::HoldCharge(Step& s, const HandInput& right) {
     if (charge_.Apply(s.now, core::ReadyFirearm(s.arms), finger, focused_ && !held_, s.pad.keys)) gun_.pull = Pull::Blocked;
 }
 
-bool BodyFeed::Send(const StereoFrame& frame, const ControllerFrame& controllers, bool allow_turn) {
+bool BodyFeed::Send(const StereoFrame& frame, const ControllerFrame& controllers, bool allow_turn, bool cargo_list) {
     Step s{frame, controllers, controllers.input.right, frame.view_tick};
     deeds_.doing = 0;
     if (!Read(s, allow_turn)) return false;
@@ -229,7 +229,7 @@ bool BodyFeed::Send(const StereoFrame& frame, const ControllerFrame& controllers
     RaiseArms(s);
     HoldMagazine(s);
     Run(s);
-    Move(s);
+    Move(s, cargo_list);
     PressRun(s);
     TouchWatchOnScreen(s);
     Strike(s);

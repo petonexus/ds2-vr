@@ -115,13 +115,22 @@ void Put(float2 l, int2 s, uint near, bool cur)
         }
 }
 
+// kDir[k & 7] in the same order, without indexing immediate constants. WARP intermittently lost the device
+// during splatting. Keep the early exit here. Most fingers need only a few neighbours to find the edge.
+int2 SplatDirection(int k)
+{
+    const int x = (k & 1) ? -1 : 1;
+    const int y = (k & 2) ? -1 : 1;
+    return (k & 4) ? int2(x, y) : ((k & 2) ? int2(0, x) : int2(x, 0));
+}
+
 // The 1/distance to put texel s at, which Land has just placed; iz: its own. Where a finger curves out of sight a texel is seen aslant: turned to the
 // front it is stretched, with the ground in its colour. The other pair sees that place from the front, so there it wins, by less than what lies between two fingers.
 float Front(int2 s, bool cur, float iz, float placed)
 {
     [branch] if (held.x == 0) return placed;
     bool edge = false;
-    [branch] if (held.y > 0.05) [loop] for (int k = 0; k < 16 && !edge; k++) edge = Rests(s + kDir[k & 7] * (1 + (k >> 3)), cur).x < iz * 0.9;
+    [branch] if (held.y > 0.05) [loop] for (int k = 0; k < 16 && !edge; k++) edge = Rests(s + SplatDirection(k) * (1 + (k >> 3)), cur).x < iz * 0.9;
     return held.x * (edge ? 0.97 : 1);
 }
 
@@ -337,7 +346,7 @@ void isplatp(uint3 id : SV_DispatchThreadID)
         [branch] if (dot(v.xy, v.xy) > 1) {
             const float3 i = ImageP(s);
             int alike = 0;
-            [loop] for (int j = 0; j < 8; j++) { const float2 d = Prev(s + kDir[j]).xy - v.xy; alike += dot(d, d) < 1; }
+            [unroll] for (int j = 0; j < 8; j++) { const float2 d = Prev(s + kDir[j]).xy - v.xy; alike += dot(d, d) < 1; }
             if (alike <= 2 && all(abs(Image(FromPrev(s, iz)) - i) < 0.06) && any(abs(Image(FromPrev(s, iz) + v.xy) - i) > 0.08)) return;
         }
     }

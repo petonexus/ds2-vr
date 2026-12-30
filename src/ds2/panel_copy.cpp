@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "core/control_pictures.h"
 #include "core/ladder_aim.h"
 
 namespace ds2 {
@@ -192,14 +193,18 @@ FitCopy IdeaWords(core::Idea idea, core::UiLanguage language) {
     return {};
 }
 
-std::vector<core::ControlRow> GuideWords(core::UiLanguage language) {
+std::vector<core::ControlRow> GuideWords(core::UiLanguage language, core::MenuButton binding) {
+    const bool left = binding == core::MenuButton::LeftStick, right = binding == core::MenuButton::RightStick;
     if (language == core::UiLanguage::Portuguese) return {
         {"Antes de começar", "", ""},
         {"Centralizar", "Na posição de jogo, olhe em frente. Use o gatilho direito em Ajustes e depois em Centralizar. Aguarde Centralizado e feche com B.", ""},
         {"Menu principal", "Com a mão baixa, mova o analógico esquerdo para cima ou para baixo. Confirme com A no controle direito.", "Para o D-pad, solte o analógico e use junto à orelha, sem apertar o Grip."},
         {"Sem resposta?", "Se o menu não responder após fechar o Guia, confira se Compatibilidade dos controles VR está ativa em Início no Player. Se mudar, salve e reabra o jogo.", ""},
         {"Altura", "Para ajustar a vista a pé, abra Ajustes, Conforto e Altura da câmera.", ""},
-        {"Este painel", "Ao andar, toque em Menu no controle esquerdo. Segure para abrir o menu do jogo. Nas cenas, o jogo recebe o botão.", "Segure Menu por 1 s para abrir o painel. Faça o mesmo ao interagir no quarto."},
+        {"Este painel", left ? "A pé, clique no analógico esquerdo (L3). Segure para abrir o menu do jogo. Nas cenas, o jogo recebe o botão." :
+                        right ? "A pé, clique no analógico direito (R3). Segure para abrir o menu do jogo. Nas cenas, o jogo recebe o botão." :
+                                "A pé, toque em Menu no controle esquerdo. Segure para abrir o menu do jogo. Nas cenas, o jogo recebe o botão.",
+                        "Nos menus ou ao interagir no quarto, segure o mesmo botão por 1 s para abrir o painel."},
         {"Itens e armas", "", ""},
         {"Abrir a roda", "A pé, solte os dois Grips e os gatilhos. Olhe para o pulso esquerdo como se fosse ver as horas.", ""},
         {"Roda de itens", "Do centro, mova o analógico direito para cima (Armas), para baixo (Ferramentas) ou à direita (Ações). Deixe o analógico voltar ao centro.", ""},
@@ -218,7 +223,10 @@ std::vector<core::ControlRow> GuideWords(core::UiLanguage language) {
         {"Main menu", "Keep your left hand down. Move the left stick up or down and press A on the right controller to confirm.", "For the D-pad, center the stick and use it by your ear without pressing Grip."},
         {"No response?", "If the menu won't respond after you close the Guide, check that VR Controller Compatibility is on in Player Home. If you change it, save and restart the game.", ""},
         {"Height", "To adjust your view on foot, open Settings, Comfort, then Camera height.", ""},
-        {"This panel", "While walking, tap Menu on the left controller. Hold it for the game's menu. During cutscenes, the game handles Menu.", "Hold Menu for 1 s to open this panel. Do the same when interacting in your room."},
+        {"This panel", left ? "On foot, click the left stick (L3). Hold it for the game's menu. During cutscenes, the game handles the button." :
+                       right ? "On foot, click the right stick (R3). Hold it for the game's menu. During cutscenes, the game handles the button." :
+                               "On foot, tap Menu on the left controller. Hold it for the game's menu. During cutscenes, the game handles the button.",
+                       "In menus or when interacting in your room, hold the same button for 1 s to open this panel."},
         {"Items and weapons", "", ""},
         {"Open the wheel", "On foot, release both Grips and triggers. Look at your left wrist as if checking a watch.", ""},
         {"Item wheel", "From center, tilt the right stick up for Weapons, down for Tools or right for Actions. Let the stick return to center.", ""},
@@ -233,10 +241,46 @@ std::vector<core::ControlRow> GuideWords(core::UiLanguage language) {
         {"More gestures", "Open Controls for the full list. You can return to this guide at any time.", ""}};
 }
 
-core::ControlRow ControlWords(const core::ControlRow& row, core::UiLanguage language) {
-    if (language != core::UiLanguage::Portuguese) return row;
-    const auto match = std::ranges::find(kPortuguese, row.control, &ControlTranslation::key);
-    return match != std::end(kPortuguese) ? match->text : row;
+core::ControlRow ControlWords(const core::ControlRow& row, core::UiLanguage language, core::MenuButton binding) {
+    auto result = row;
+    if (language == core::UiLanguage::Portuguese) {
+        const auto match = std::ranges::find(kPortuguese, row.control, &ControlTranslation::key);
+        if (match != std::end(kPortuguese)) result = match->text;
+    }
+    if (binding == core::MenuButton::LeftMenu) return result;
+    const bool left = binding == core::MenuButton::LeftStick;
+    const auto tr = [language](const char* en, const char* pt) { return core::UiText(language, en, pt); };
+    if (row.control == "Menu button, short press")
+        result.control = left ? tr("L3, short press", "L3, toque curto") : tr("R3, short press", "R3, toque curto");
+    if (row.control == "Menu button, held about 1 s")
+        result.control = left ? tr("L3, hold for 1 s", "L3, segure por 1 s") : tr("R3, hold for 1 s", "R3, segure por 1 s");
+    if (left && row.control == "Left stick")
+        result.world = tr("Walk where you look. Click for Menu. To sprint, swing both arms or press the original Menu button.",
+                          "Ande na direção do olhar. Clique para abrir o Menu. Para correr, balance os braços ou aperte o botão Menu original.");
+    if (!left && row.control == "Right stick")
+        result.world = tr("Turn left or right. Click for Menu. Push down to crouch. To jump, raise both arms or press the original Menu button.",
+                          "Gire para os lados. Clique para abrir o Menu. Empurre para baixo para agachar. Para pular, erga os braços ou aperte o botão Menu original.");
+    if (!left && row.control == "Coffin board")
+        result.world = tr("Crouch while accelerating to boost. To jump, bend your knees and rise with both arms, or press the original Menu button.",
+                          "Agache ao acelerar para ativar o turbo. Para pular, dobre os joelhos e levante com os dois braços ou aperte o botão Menu original.");
+    if (row.control == "Take a vehicle apart")
+        result.world = left ? tr("Beside the vehicle, hold the original Menu button and R3.", "Ao lado do veículo, segure o botão Menu original e R3.")
+                            : tr("Beside the vehicle, hold the original Menu button and L3.", "Ao lado do veículo, segure o botão Menu original e L3.");
+    return result;
+}
+
+std::span<const std::string_view> ControlPictures(std::string_view control, core::MenuButton binding) {
+    if (binding == core::MenuButton::LeftMenu) return core::PicturesOf(control);
+    const bool left = binding == core::MenuButton::LeftStick;
+    if (control.starts_with("Menu button")) {
+        static constexpr std::string_view l3[]{"LeftClick", "Panel"}, r3[]{"RightClick", "Panel"};
+        return {left ? l3 : r3, control == "Menu button, short press" ? 2u : 1u};
+    }
+    if (control == "Take a vehicle apart") {
+        static constexpr std::string_view l3[]{"Menu", "RightClick"}, r3[]{"Menu", "LeftClick"};
+        return {left ? l3 : r3, 2};
+    }
+    return core::PicturesOf(control);
 }
 
 }  // namespace ds2

@@ -88,7 +88,7 @@ public:
     // controls are those of the world (ForTheWorld, then core::WorldButtons). A screen or wheel can reserve the turn stick.
     // The stick of the right hand at the right ear is the D-pad, and in menus that of the left hand at the left ear too. A head that goes down in the room presses the crouch button, and one that
     // comes up again presses it again (core::CrouchPress), as the game's last reply to a head says it is needed.
-    bool Send(const StereoFrame& frame, const ControllerFrame& controllers, bool allow_turn = true);
+    bool Send(const StereoFrame& frame, const ControllerFrame& controllers, bool allow_turn = true, bool cargo_list = false);
     bool RefreshHead(const StereoFrame& frame);
     // Update the two neutral references before forwarding head and hand samples. The panel supplies its current
     // request until the matching result arrives. A queued capture emits no result until it applies or is declined.
@@ -340,7 +340,7 @@ private:
     void RaiseArms(Step& s);
     void HoldMagazine(Step& s);
     void Run(Step& s);
-    void Move(Step& s);
+    void Move(Step& s, bool cargo_list);
     void PressRun(Step& s);
     void TouchWatchOffFoot(const Step& s, const std::optional<core::Pose>& head);
     void TouchWatchOnScreen(Step& s);

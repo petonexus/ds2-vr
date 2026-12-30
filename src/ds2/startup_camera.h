@@ -6,6 +6,7 @@
 #include <optional>
 #include <utility>
 
+#include "core/body_request.h"
 #include "ds2/main_view_watch.h"
 #include "ds2/view_report.h"
 
@@ -13,7 +14,6 @@ namespace ds2 {
 
 class StartupCamera {
 public:
-    static constexpr std::uint64_t kWindowMs = 100;  // BodyFeed's pending lens check
     static constexpr auto kUnavailable = "the main perspective view is unavailable";
 
     // Called only for a failed main view. Never keep the previous pose or its name.
@@ -29,6 +29,7 @@ public:
         }
         id_ = head.id();
         at_ = now;
+        advancing_ = 0;
         head.LostView(kUnavailable);
     }
 
@@ -45,19 +46,25 @@ public:
     // The expired owner's service, menu and camera flag must also pass CameraRetry.
     // The XR request may arrive before the consumer has replaced the stale view.
     LensCheck Check(const views::Route& first, const views::Route& latest, std::uint64_t verified,
-                    const DualViewTrial& trial, std::uint64_t now) const {
-        if (!id_ || now < at_ || now - at_ > kWindowMs || latest.seen_ms > now || latest.Left(first, true))
+                    const DualViewTrial& trial, std::uint64_t now) {
+        if (!id_ || now < at_ || now - at_ > core::kFirstCameraCheckMs || latest.seen_ms > now || latest.Left(first, true))
             return LensCheck::Lost;
+        // At 25 fps the second stable advance can be at 120 ms. Allow only
+        // that last confirmation, after a first advance with the profile back.
+        const bool final = now - at_ > core::kLensCheckMs;
+        const bool restored = trial.restored() && !trial.releasing() && latest.frame.viewport == first.frame.viewport;
+        if (final && (!advancing_ || !restored || !latest.stable || latest.frame.sequence < advancing_)) return LensCheck::Lost;
         const auto state = CheckLens(first.frame, latest.frame, verified);
         if (state != LensCheck::Ready) return state;
         if (latest.seen_ms < at_) return LensCheck::Lost;
+        if (!final && restored && latest.stable == 1) advancing_ = latest.frame.sequence;
         if (trial.releasing() || latest.changing()) return LensCheck::Pending;
-        if (!trial.restored() || latest.frame.viewport != first.frame.viewport) return LensCheck::Lost;
+        if (!restored || (final && latest.frame.sequence == advancing_)) return LensCheck::Lost;
         return LensCheck::Ready;
     }
 
 private:
-    std::uint64_t id_ = 0, at_ = 0;
+    std::uint64_t id_ = 0, at_ = 0, advancing_ = 0;
     std::optional<std::uint64_t> renewed_ms_;
 };
 

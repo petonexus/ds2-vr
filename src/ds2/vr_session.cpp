@@ -74,6 +74,7 @@
 #include "xr/frame_generation.h"
 #include "xr/gap_head.h"
 #include "xr/gear_wheel.h"
+#include "xr/menu_button.h"
 #include "xr/motion_log.h"
 #include "xr/session.h"
 #include "xr/vibrator.h"
@@ -507,7 +508,7 @@ bool VrSession::Frame(std::string& error) {
         tracked_controllers_ = static_cast<unsigned>(out.controllers.pose.left.grip.tracked) +
                                static_cast<unsigned>(out.controllers.pose.right.grip.tracked);
         const unsigned raw = xr::GunButtons(out.controllers);
-        // It has the menu button, and the hands while it is open; with no picture it has no head to stand before, so it stays shut.
+        xr::BindMenu(out.controllers, PlayerMenuBinding());  // the panel and scene must see the same press
         const bool menu = out.controllers.input.left.menu, menu_lost = xr::MenuLost(out.controllers);
         NotePicture(*out.panel, GetTickCount64());
         const bool panel_open = out.panel->Follow(out.controllers, out.panel_picture && xr::Tracked(frame, true) ? std::optional(xr::ToEyes(frame.views)) : std::nullopt,
@@ -556,12 +557,11 @@ bool VrSession::Frame(std::string& error) {
         }
         out.body->SetTurn(static_cast<int>(fit.Get(core::FitKey::TurnDegrees)), fit.Get(core::FitKey::SmoothTurn));
         out.body->SetPictureAge(out.own ? out.own->lead() : 0);
-        out.body->SetArmReach(fit.arm_reach());
+        out.body->SetArmReach(fit.arm_reach()), out.body->SetBoardLean(fit.On(core::FitKey::BoardLean));
         out.body->SetCrouchDepth(fit.Get(core::FitKey::CrouchDepth) / 100), out.body->SetSoonerHands(fit.On(core::FitKey::SoonerHands));
         out.body->SetImmersiveGrenades(fit.On(core::FitKey::ImmersiveGrenades)), out.body->SetClimbWithBoth(fit.On(core::FitKey::ClimbWithBoth));
         out.body->SetManualReload(!fit.On(core::FitKey::AutoReload)), out.body->SetImmersiveClimbing(fit.On(core::FitKey::ImmersiveClimbing));
         out.body->SetLadderPlacement(static_cast<core::LadderPlacement>(fit.Get(core::FitKey::LadderPlacement)));
-        out.body->SetBoardLean(fit.On(core::FitKey::BoardLean));
         out.body->Hold(panel_open);
         if (menu || !out.exploring || flat || !lens_ || out.gear.open()) out.body->PauseCargo();
         out.gap = {};
@@ -588,7 +588,7 @@ bool VrSession::Frame(std::string& error) {
         const auto& left = out.controllers.input.left;
         out.may_enter = eligible && turn && lens_ && xr::Tracked(frame, true) && !recenter;
         out.NoteEntryPress(out.controllers.focused && left.active && !left.primary_inactive && left.primary);
-        const bool sent = lens_ && out.body->Send(frame, out.controllers, turn);
+        const bool sent = lens_ && out.body->Send(frame, out.controllers, turn, out.cargo_view.list());
         if (recenter) out.panel->RecenterResult(*recenter);
         // The mod's own panel and wrist pages count too: whoever reads them stands still.
         out.rest_head.Observe(sent && !flat && out.exploring && ports_.exploring() && out.controllers.focused && xr::Tracked(frame, true), frame);

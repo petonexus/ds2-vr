@@ -11,7 +11,6 @@
 #include <span>
 #include <utility>
 
-#include "core/control_pictures.h"
 #include "core/controls.h"
 #include "core/gesture_art.h"
 #include "core/json.h"
@@ -313,11 +312,11 @@ void Panel::Refresh() {
         view_.selected_rehearsal = rehearsal_;
     }
     for (const auto& original : core::VrControls()) {
-        const auto row = ControlWords(original, language);
+        const auto row = ControlWords(original, language, fit_.MenuBinding());
         const bool in_menu = original.menu != "Nothing";
         const bool title = original.world == core::kSituation;
         view_.controls.push_back({std::string(row.control), std::string(title ? "" : row.world), std::string(in_menu ? row.menu : ""),
-                                  ArtOf(core::PicturesOf(original.control))});
+                                  ArtOf(ControlPictures(original.control, fit_.MenuBinding()))});
     }
 }
 

@@ -24,6 +24,7 @@ enum class ControlArt : std::uint8_t {
     Menu,
     EarUp, EarDown, EarLeft, EarRight,  // the right hand beside the head, and its stick
     Scan, Breath, WatchFinger, Wheel, ThumbUp,
+    MenuLeftClick, MenuRightClick,  // Menu held with the other stick after a button swap
     Count
 };
 

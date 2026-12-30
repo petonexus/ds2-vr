@@ -28,6 +28,21 @@ void World(int button, int function, ControlArt wanted, const char* why) { Same(
 void Held(int button, int function, ControlArt wanted, const char* why) { Same(button, true, function, true, wanted, why); }
 void InMenu(int button, int function, ControlArt wanted, const char* why) { Same(button, false, function, false, wanted, why); }
 
+void SwappedMenu() {
+    using enum ControlArt;
+    for (const auto button : {core::MenuButton::LeftStick, core::MenuButton::RightStick}) {
+        const bool left = button == core::MenuButton::LeftStick;
+        const ds2::PictureStyle style{.menu_button = button};
+        Same(kStart, false, 82, false, left ? LeftClick : RightClick, "the selected click closes a menu", style);
+        Same(left ? kL3 : kR3, false, 86, false, Menu, "the original Menu button gives the selected click in menus", style);
+        Same(kL3, false, 228, true, left ? Menu : LeftClick, "sprint follows the left click", style);
+        Same(kA, false, 227, true, left ? RightClick : Menu, "jump follows the right click", style);
+        Same(kStart, true, 158, true, left ? MenuRightClick : MenuLeftClick, "dismantling takes Menu and the other click", style);
+        Same(kStart, false, 158, true, WatchFinger, "the watch still opens the game menu", style);
+        Same(kR3, false, 214, true, Wheel, "a gesture takes precedence over the game's original click", style);
+    }
+}
+
 // What the controllers send in the world for a part of them: the picture has to name the part that gives the asked button.
 bool Gives(std::uint16_t part, std::uint16_t asked, std::uint64_t held_ms) {
     core::WorldButtons buttons;
@@ -105,6 +120,7 @@ int main(int count, char**) {
     InMenu(kDown, 59, LeftDown, "a list goes by the left stick");
     InMenu(kRight, 291, EarRight, "another arrow is the stick at the ear");
     InMenu(kStart, 82, Menu, "Start is the menu button");
+    SwappedMenu();
     InMenu(kR3, 86, RightClick, "a click is a click");
     InMenu(kViewRight, 88, WatchFinger, "View is the finger on the watch");
     Same(kView, true, 88, false, None, "which only taps");

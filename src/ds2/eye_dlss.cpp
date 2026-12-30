@@ -23,6 +23,7 @@
 #include "ds2/picture_form.h"
 #include "ds2/qpc.h"
 #include "ds2/reflex_rest.h"
+#include "ds2/render_size.h"
 #include "render/card_steps.h"
 #include "render/eye_output.h"
 #include "render/eye_stops.h"
@@ -707,16 +708,16 @@ void ForgetEyeDlss() {
     g_tried = g_hooked = false;
 }
 
-bool CanReplacePico() {
-    return g_hooked && !g_native_fsr && decima::dlss::CanReplacePico(GetModuleHandleW(nullptr));
+bool CanReplacePico(const PicoInput& sample) {
+    return g_hooked && !g_native_fsr && SamplePicoInput() == sample;
 }
 
-bool ReplacePico() {
-    if (g_before || !CanReplacePico()) return false;
-    const auto game = GetModuleHandleW(nullptr);
-    g_before = SwapOptions(game, kDlss, kPico);
-    if (g_before) LimitForPico(true);
-    return g_before && Asked(game);
+bool ReplacePico(const PicoInput& sample) {
+    if (g_before || !g_hooked || g_native_fsr) return false;
+    g_before = BorrowPicoInput(sample);
+    if (!g_before || !ConfirmPicoInput(sample, *g_before)) return false;
+    LimitForPico(true);
+    return true;
 }
 
 void AskForDlss() {
@@ -745,11 +746,12 @@ void AskForDlss() {
 }
 
 void RestEyeDlss() {
-    if (g_before && g_before->before == kPico) LimitForPico(false);
+    if (g_before) LimitForPico(false);
     one_eye::Rest();
     if (g_native_fsr) g_fsr_start.End(false, g_host->log);
     if (g_native_fsr) fsr::Rest(*g_host, true);
     if (g_before && !RestoreOptions(GetModuleHandleW(nullptr), g_before)) {
+        ForgetPicoInput();
         if (g_native_fsr) fsr::RefusePlayer(core::FsrStop::kRestore);
         g_host->log(g_native_fsr ? "FSR refused: failed to restore graphics options" :
                                   "VR: graphics options changed or restoration was refused. No delayed write.");

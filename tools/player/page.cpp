@@ -5,7 +5,6 @@
 #include <stdexcept>
 
 #include "core/art_shapes.h"
-#include "core/control_pictures.h"
 #include "core/gesture_art.h"
 #include "core/json.h"
 #include "ds2/panel_copy.h"
@@ -63,12 +62,12 @@ std::string Page(std::string_view key, core::UiLanguage language) {
     return html + "</script></body></html>";
 }
 
-std::string Controls(core::UiLanguage language) {
+std::string Controls(const core::Fit& fit) {
     std::string list = "[";
     for (const auto& original : core::VrControls()) {
-        const auto row = ds2::ControlWords(original, language);
+        const auto row = ds2::ControlWords(original, fit.language(), fit.MenuBinding());
         std::string art = "[";
-        for (const auto& name : core::PicturesOf(original.control)) {
+        for (const auto& name : ds2::ControlPictures(original.control, fit.MenuBinding())) {
             if (art.size() > 1) art += ",";
             art += Drawing(name);
         }

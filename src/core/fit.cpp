@@ -169,6 +169,7 @@ std::string Fit::Json() const {
         if (player_->quad80) out += ",\n  \"quad_80\": 1";
         if (player_->ultra) out += ",\n  \"ultra\": 1";
         out += ",\n  \"vr_controller_compatibility\": " + std::to_string(player_->vr_controller_compatibility);
+        out += ",\n  \"menu_button\": " + std::to_string(static_cast<int>(player_->menu_button));
         if (player_->ultra || std::ranges::any_of(player_->graphics, [](int value) { return value != 0; }))
             out += ",\n  \"graphics\": " + player_->GraphicsJson();
         if (player_->preferred_hz) out += ",\n  \"preferred_hz\": " + std::to_string(player_->preferred_hz);
@@ -212,7 +213,7 @@ std::optional<Fit> Fit::FromJson(std::string_view json) {
     if (root->Find("player_quality") || root->Find("player_picture") || root->Find("player_frames") ||
         root->Find("first_steps") || root->Find("own_frames") || root->Find("triple_72") || root->Find("preferred_hz") ||
         root->Find("quad_80") || root->Find("ultra") || root->Find("graphics") || root->Find("wheel_tutorial") ||
-        root->Find("vr_controller_compatibility")) {
+        root->Find("vr_controller_compatibility") || root->Find("menu_button")) {
         const auto index = [&](const char* key, int last, int fallback = 0) {
             const auto* v = root->Find(key);
             if (!v || !v->IsNumber() || v->number < 0 || v->number > last || std::trunc(v->number) != v->number) return fallback;
@@ -230,6 +231,7 @@ std::optional<Fit> Fit::FromJson(std::string_view json) {
         options.quad80 = index("quad_80", 1) != 0;
         options.ultra = index("ultra", 1) != 0;
         options.vr_controller_compatibility = index("vr_controller_compatibility", 1, options.vr_controller_compatibility) != 0;
+        options.menu_button = static_cast<MenuButton>(index("menu_button", static_cast<int>(MenuButton::RightStick)));
         if (const auto* levels = root->Find("graphics"); levels && !options.ReadGraphics(*levels)) options.ultra = false;
         const auto hz = index("preferred_hz", 120);
         if (PlayerOptions::SupportsRateHint(hz)) options.preferred_hz = hz;

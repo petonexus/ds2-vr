@@ -32,7 +32,7 @@ def navigation_and_actions(page):
     guide = page.split('id="guide"', 1)[1].split('id="issues"', 1)[0]
     for section, notes, visible in (
         (home, ("120 Hz", "DLSS Swapper"), ("location", "saves-status", "path-recovery", "measure-progress",
-                                           "vr-controller-compatibility", "controller-help")),
+                                           "vr-controller-compatibility", "controller-help", "menu-button", "menu-button-help")),
         (guide, ("Final Preparations", "Delivery terminal"), ("search",)),
     ):
         compact = re.sub(r'<details\b(?![^>]*\bopen\b).*?</details>', '', section, flags=re.S)
@@ -178,6 +178,13 @@ def picture_and_controls(page):
     for hint in ('VR Controller Compatibility', 'Compatibilidade dos controles VR', 'On by default', 'Ativada por padrão',
                  'off in Alpha 2.4', 'desligada na Alpha 2.4', 'restart the game', 'reabra o jogo'):
         assert hint in controller_help, hint
+    menu = controller_help.split('id="menu-button"', 1)[1].split('</select>', 1)[0]
+    assert 'aria-describedby="menu-button-help"' in menu
+    assert re.findall(r'<option value="(\d+)" data-pt="([^"]+)">([^<]+)</option>', menu) == [
+        ("0", "Menu esquerdo (padrão)", "Left Menu (default)"),
+        ("1", "Clique no analógico esquerdo (L3)", "Left stick click (L3)"),
+        ("2", "Clique no analógico direito (R3)", "Right stick click (R3)"),
+    ]
     menu_help = page.split('id="menu-tip"', 1)[1].split("</div>", 1)[0]
     for hint in ("flat picture", "imagem plana", "stick centered", "analógico centralizado", "without Grip", "sem apertar o Grip"):
         assert hint in menu_help, hint
@@ -379,25 +386,37 @@ def exercise(server):
     assert counter(before)["toggle"] and counter(before)["value"] == 0
     assert 'data-keys="fps_overlay"' in page.split('id="picture"', 1)[1].split('id="comfort"', 1)[0]
     assert before["vr_controller_compatibility"] is True
+    assert before["menu_button"] == 0
+    for choice in (-1, 3, 1.5, "1", True, None):
+        invalid = dict(action="save", revision=before["revision"], frames=0, menu_button=choice, **fields)
+        assert json.loads(request(url.path + "action", invalid))["error"] == "choice"
     invalid = dict(action="save", revision=before["revision"], frames=0, vr_controller_compatibility="false", **fields)
     assert json.loads(request(url.path + "action", invalid))["error"] == "choice"
-    auto = action("save", frames=0, revision=before["revision"], fps_overlay=1, vr_controller_compatibility=False, **fields)
+    auto = action("save", frames=0, revision=before["revision"], fps_overlay=1, vr_controller_compatibility=False,
+                  menu_button=1, **fields)
     assert auto["vr_controller_compatibility"] is False
+    assert auto["menu_button"] == 1
+    assert any(row["title"] == "L3, toque curto" and row["art"] for row in action("controls")["controls"])
     assert counter(auto)["label"] == "Mostrar FPS em VR" and counter(action("state"))["value"] == 1
     off = action("save", frames=1, revision=auto["revision"], **fields)
     assert off["vr_controller_compatibility"] is False, "older clients may omit controller compatibility"
+    assert off["menu_button"] == 1, "older clients may omit the menu binding"
     assert counter(off)["value"] == 1, "switching generators keeps the in-game meter"
     assert (off["frames"], off["own_scale"], off["other_scale"]) == (1, 80, 100)
     fields.update(own_scale=50, other_scale=75)
     small = action("save", frames=0, preferred_hz=72, revision=off["revision"], fps_overlay=0,
-                   vr_controller_compatibility=True, **fields)
+                   vr_controller_compatibility=True, menu_button=2, **fields)
     assert counter(action("state"))["value"] == 0
     loaded = action("state")
     assert loaded["vr_controller_compatibility"] is True
+    assert loaded["menu_button"] == 2
+    assert any(row["title"] == "R3, toque curto" and row["art"] for row in action("controls")["controls"])
     assert (loaded["own_scale"], loaded["other_scale"], loaded["preferred_hz"]) == (50, 75, 72)
     assert loaded["hz"] == before["hz"] and loaded["revision"] == small["revision"]
     fields.update(own_scale=90, other_scale=85)
-    again = action("save", frames=0, preferred_hz=0, revision=loaded["revision"], smooth_turn_dps=105, turn_degrees=30, **fields)
+    again = action("save", frames=0, preferred_hz=0, revision=loaded["revision"], smooth_turn_dps=105, turn_degrees=30,
+                   menu_button=0, **fields)
+    assert again["menu_button"] == 0
     assert (again["own_scale"], again["other_scale"]) == (90, 85)
     turns = {row["key"]: row["value"] for row in action("state")["fields"]}
     assert (turns["smooth_turn_dps"], turns["turn_degrees"]) == (105, 30)

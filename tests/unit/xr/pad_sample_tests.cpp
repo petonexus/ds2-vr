@@ -2,6 +2,7 @@
 // in focus.
 #include "xr/pad_sample.h"
 #include "xr/gear_wheel.h"
+#include "xr/menu_button.h"
 
 #include <cmath>
 #include <cstdio>
@@ -14,6 +15,34 @@ void Check(bool ok, const char* what) {
     if (ok) return;
     std::fprintf(stderr, "pad sample: %s\n", what);
     std::exit(1);
+}
+
+void MenuBindings() {
+    for (const auto binding : {core::MenuButton::LeftMenu, core::MenuButton::LeftStick, core::MenuButton::RightStick}) {
+        xr::ControllerFrame raw;
+        raw.focused = raw.input.left.active = raw.input.right.active = true;
+        raw.input.left.menu = raw.input.right.primary = true;
+        raw.input.left.stick_x = .7f;
+        raw.input.right.stick_y = -.5f;
+        auto frame = raw;
+        xr::BindMenu(frame, binding);
+        const auto expected = binding == core::MenuButton::LeftMenu ? core::kPadStart :
+                              binding == core::MenuButton::LeftStick ? core::kPadLeftStick : core::kPadRightStick;
+        Check(xr::PadKeysFromFrame(frame).buttons == (expected | core::kPadA) &&
+                  frame.input.left.stick_x == .7f && frame.input.right.stick_y == -.5f,
+              "physical Menu takes the chosen click's place without changing axes or face buttons");
+        if (binding == core::MenuButton::LeftMenu) continue;
+        const auto hand = binding == core::MenuButton::LeftStick ? xr::Hand::Left : xr::Hand::Right;
+        raw.input.left.menu = false;
+        raw.input[hand].click_inactive = true;
+        frame = raw;
+        xr::BindMenu(frame, binding);
+        Check(xr::MenuLost(frame) && !frame.input[hand].click_inactive, "loss of a mapped click is loss of Menu");
+        raw.input[hand].click_inactive = false;
+        raw.input.left.menu_inactive = true;
+        xr::BindMenu(raw, binding);
+        Check(!xr::MenuLost(raw) && raw.input[hand].click_inactive, "an unavailable original Menu disables only its new click");
+    }
 }
 
 void Gear() {
@@ -194,6 +223,7 @@ void Gear() {
 }  // namespace
 
 int main() {
+    MenuBindings();
     Gear();
     using core::PadSticks;
     xr::ControllerFrame frame;

@@ -13,7 +13,7 @@ using views::Route;
 constexpr std::uint64_t kService = 42, kSwap = 1000;
 enum Case { Fresh, Menu, OpenMenu, CloseMenu, Paused, Lens, Renderer, Thread, Stale, NoRestore,
             WrongSize, Late, Race, OtherCamera, Submitted, LostTracking, Recenter, LostFocus, BeforeConsumer,
-            MissingTag, DifferentLease, MidResize, NoService, Blank, AnotherProducer, NoRoute, Held };
+            MissingTag, DifferentLease, MidResize, NoService, Blank, AnotherProducer, NoRoute, Held, LateResize };
 
 // Exercise the normal resumption requirements after the new camera has its own pose.
 void Resume(DualViewTrial& trial, DualViewFrame frame, std::uint64_t now) {
@@ -38,7 +38,7 @@ void Resume(DualViewTrial& trial, DualViewFrame frame, std::uint64_t now) {
 }
 
 // No D3D device or runtime. The clock, camera owner and producer are fixtures.
-unsigned Start(unsigned gap, Case event = Fresh) {
+unsigned Start(unsigned gap, Case event = Fresh, unsigned render_ms = 20, unsigned offset_ms = 0) {
     Game game;
     game.first_person = true;
     HeadPulse head;
@@ -126,8 +126,8 @@ unsigned Start(unsigned gap, Case event = Fresh) {
     const auto start = now;
     for (unsigned ms = 0; ms <= 2600; ms += 10) {
         now = start + ms;
-        const auto delay = event == BeforeConsumer ? 20u : event == Late ? 120u : 0u;
-        if (ms >= delay && ms % 20 == 0 && event != Paused) {
+        const auto delay = event == BeforeConsumer ? 20u : event == Late ? 120u : offset_ms;
+        if (ms >= delay && (ms - delay) % render_ms == 0 && event != Paused) {
             const auto before = route;
             if (event != Stale) ++route.frame.sequence;
             route.frame.head = ViewHead::None;
@@ -135,7 +135,8 @@ unsigned Start(unsigned gap, Case event = Fresh) {
             if (event == Renderer) route.frame.renderer = 9;
             if (event == Thread) route.frame.thread = 14;
             if (event == Lens) route.frustum.right = 2;
-            if (event == WrongSize || (event == MidResize && !ms)) route.frame.viewport = {0, 0, 2864, 1616};
+            if (event == WrongSize || (event == MidResize && !ms) || (event == LateResize && ms > 100))
+                route.frame.viewport = {0, 0, 2864, 1616};
             else route.frame.viewport = first.frame.viewport;
             route.ObservePrevious(before);
             ++pictures;
@@ -195,6 +196,13 @@ int main() {
     Check(Start(1001) == 2300, "a long absence is not just a slow first resize");
     Check(Start(517, BeforeConsumer) == 70, "an early XR sample can wait for the same new camera");
     Check(Start(622, MidResize) == 70, "require the restored viewport and stable subsequent views");
+    // At 25 fps the second stable advance can arrive just outside the initial 100 ms.
+    Check(Start(517, Fresh, 40, 40) == 130, "allow the last confirmation of a restored first camera");
+    Check(Start(622, Fresh, 40, 60) == 150, "the first advance can be at the 100 ms boundary");
+    Check(Start(517, Fresh, 40, 80) == 2300, "no extra time without progress in the first 100 ms");
+    Check(Start(517, Race, 40, 40) == 2300, "a different owner during final confirmation must wait");
+    Check(Start(517, LateResize, 40, 40) == 2300, "a new resize interrupts the last confirmation");
+    Check(Start(517, NoRestore, 40, 40) == 9999, "only a fully restored profile earns the final check");
     bool quick = true;
     for (const auto gap : {501u, 517u, 622u}) {
         const auto elapsed = Start(gap);

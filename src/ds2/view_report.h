@@ -12,6 +12,7 @@
 #include "decima/render_settings.h"
 #include "decima/view_source.h"
 #include "ds2/dual_view_trial.h"
+#include "ds2/pico_input.h"
 
 namespace ds2::views {
 
@@ -51,6 +52,7 @@ struct PairTrial {
     std::int32_t flags = 0;
     std::int64_t tick = 0;
     std::optional<Route> route;
+    std::optional<PicoInput> pico;
 };
 
 struct Observation {

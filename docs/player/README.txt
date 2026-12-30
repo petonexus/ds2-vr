@@ -211,6 +211,15 @@ Comfort uses windowed scenes, keeps the wrist visible, enables watch vibration a
 It turns off Ropes and ladders by hand so you can climb with the stick.
 Uncheck anything you want to keep, then choose Save selected changes. Cancel preview leaves all settings intact.
 
+MENU BUTTON
+In Player, open Home → Headset and controllers → Menu button. Choose Menu on the left controller (default),
+left stick click (L3) or right stick click (R3). Save and restart the game.
+In %LOCALAPPDATA%\ds2vr\fit.json, "menu_button" is 0 for Menu, 1 for L3 or 2 for R3.
+If your controller doesn't report a stick click, switch back to the default in Player.
+The original Menu button takes over the selected click. Tilting either stick still works as before.
+If your headset reserves Menu, you lose the old click action and the shortcut to take vehicles apart.
+You can still swing both arms to sprint and raise them to jump.
+
 IN THE GAME
 VR starts automatically. Use Touch controllers.
 The Guide opens in the headset the first time you play. Sit or stand as you will play and look straight ahead.
@@ -218,7 +227,7 @@ Point with your right hand and use the right trigger to choose Settings → Rece
 Wait for Recentered, then press B to close. If you change position or recentering fails, keep both controllers
 in view of the headset and reopen the panel to try again.
 To adjust your height on foot, open Settings → Comfort → Camera height.
-While walking, tap Menu on the left controller for the VR panel. Hold it for the game's menu.
+While walking, tap your chosen Menu button for the VR panel. Hold it for the game's menu.
 In the game's menus or while interacting in your room, hold Menu for a second to open the VR panel.
 During an active cutscene, the game handles Menu. Wait until the cutscene ends to open the panel.
 In menus, either stick can act as the D-pad when held beside the ear on the same side.
@@ -381,9 +390,9 @@ Keep %LOCALAPPDATA%\ds2vr. It contains your save backups, settings and logs.
 RETURNING TO ALPHA 2.4
 Close the game, VR and both Players. If %LOCALAPPDATA%\ds2vr\fit.json exists, keep a copy.
 Use the Alpha 3 Player to remove Alpha 3, then close it. Open the Alpha 2.4 Player and choose Install.
-Saving settings in 2.4 can drop your arm measurements, aim damping, lean steering and choice to keep
-controller compatibility off. To recover your Alpha 3 settings after reinstalling Alpha 3, close the game and
-Player, keep a copy of the current file and restore only the Alpha 3 fit.json.
+Saving settings in 2.4 can drop your arm measurements, aim damping, lean steering, Menu button choice
+and the option to keep controller compatibility off. To recover your settings after reinstalling Alpha 3,
+close the game and Player, keep a copy of the current file and restore only the Alpha 3 fit.json.
 
 SWITCHING VERSIONS
 To use the Dev launcher, close the game and click Remove in a Player that recognizes the installed build.
