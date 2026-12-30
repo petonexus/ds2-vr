@@ -95,6 +95,8 @@ int main() {
     Check(Has(row("Door, vehicle or terminal").world, "other hand open"), "a closing hand uses what is offered");
     Check(Has(row("Like a structure or cargo").world, "Grip") && Has(row("Like a structure or cargo").world, "thumb"), "a closed hand with its thumb up likes");
     const auto reload = row("Reload").world;
+    const auto pickup = row("Cargo on the board").world;
+    Check(Has(pickup, "vibrat") && Has(pickup, "Grip") && Has(pickup, "press A"), "board cargo can follow the pulse or the usual button");
     Check(Has(reload, "hip") && Has(reload, "open the hand") && Has(reload, "bolt on the rifle") && Has(reload, "pistol is ready"),
           "manual reload distinguishes rifle and pistol");
     Check(Has(row("Photo").world, "Actions") && Has(row("Photo").world, "counts down") && Has(row("Photo").world, "left wrist"), "the photo comes from the wheel after a count, and shows at the wrist");

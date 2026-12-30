@@ -203,6 +203,7 @@ lower it to the rim and line it up again. With this setting off, the existing re
 | Motorcycle handlebar | Grip one or both handlebars and turn to steer. You can also use the left stick | Nothing |
 | Truck lever | Use your right hand to grip the lever in front of your thigh. Move it sideways to steer or use the left stick | Nothing |
 | Coffin board | Steer with the left stick or lean (Experimental). Crouch while accelerating to boost. To jump, bend your knees and rise with both arms or click the right stick | Nothing |
+| Cargo on the board | When cargo is offered, slow down. Lower your open hand on the side that vibrates. Squeeze that Grip or press A | Nothing |
 | Take a vehicle apart | Stand beside the vehicle, press both sticks and hold them down | Nothing |
 | Climbing | Situation | Nothing |
 | Edge of a rock or a wall | Grip the edge and pull it down. Weapons stow automatically. Enable Two hands on ledges to require both hands | Nothing |

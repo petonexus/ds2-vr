@@ -68,6 +68,7 @@ constexpr ControlTranslation kPortuguese[] = {
     {"Pedals", {"Pedais", "O gatilho direito acelera. O esquerdo freia e dá ré.", "Nenhuma ação."}},
     {"Motorcycle handlebar", {"Guidão da moto", "Segure o guidão com uma ou as duas mãos e vire para dirigir. Também dá para usar o analógico esquerdo.", "Nenhuma ação."}},
     {"Coffin board", {"Prancha", "Vire com o analógico esquerdo ou incline-se (Experimental). Agache ao acelerar para o turbo. Para pular, agache e suba erguendo os braços ou clique no analógico direito.", "Nenhuma ação."}},
+    {"Cargo on the board", {"Carga na prancha", "Quando houver carga disponível, reduza a velocidade. Baixe a mão aberta do controle que vibra. Aperte o Grip desse lado ou A.", "Nenhuma ação."}},
     {"Truck lever", {"Alavanca do caminhão", "Com a mão direita, segure a alavanca à frente da coxa. Mova para os lados para dirigir ou use o analógico esquerdo.", "Nenhuma ação."}},
     {"Take a vehicle apart", {"Desmontar um veículo", "Fique ao lado do veículo e mantenha os dois analógicos pressionados.", "Nenhuma ação."}},
     {"Climbing", {"Escalada", "Escalada", "Nenhuma ação."}},
@@ -453,6 +454,11 @@ void CustomCopy(ControlEntry& row, std::string_view key, const Captions& c) {
     } else if (key == "Coffin board") {
         row.world = pt ? "Vire com o " + c(Move) + " ou incline-se (Experimental). Agache ao acelerar para o turbo. Para pular, agache e suba erguendo os braços ou use " + c(Jump) + "." :
                          "Steer with the " + c(Move) + " or lean (Experimental). Crouch while accelerating to boost. To jump, bend your knees and rise with both arms or press " + c(Jump) + ".";
+    } else if (key == "Cargo on the board") {
+        row.world = pt ? "Quando houver carga disponível, reduza a velocidade. Baixe a mão aberta do controle que vibra. Aperte " +
+                             c(GripLeft) + " com a esquerda ou " + c(GripRight) + " com a direita, ou " + c(Confirm) + "." :
+                         "When cargo is offered, slow down. Lower your open hand on the side that vibrates. Squeeze " +
+                             c(GripLeft) + " on the left or " + c(GripRight) + " on the right. Or press " + c(Confirm) + ".";
     } else if (key == "Take a vehicle apart") {
         row.world = pt ? "Ao lado do veículo, segure " + c(Sprint) + " e " + c(Jump) + " ao mesmo tempo." :
                          "Beside the vehicle, hold " + c(Sprint) + " and " + c(Jump) + " together.";
@@ -485,7 +491,13 @@ ControlEntry ControllerEntry(const core::ControlRow& original, const core::Fit& 
         }
         entry.pictures.push_back(name);
     }
-    if (!simple) CustomCopy(entry, key, {map, fit.language()});
+    const Captions c{map, fit.language()};
+    if (key == "Reload" && !fit.On(core::FitKey::AutoReload) && fit.On(core::FitKey::PhysicalReload)) {
+        using enum core::ControlSlot;
+        entry.world = fit.language() == core::UiLanguage::Portuguese
+            ? "Ejete com " + c(Back) + ". Segure " + c(GripLeft) + " no quadril esquerdo. Empurre o carregador em linha reta para cima até encaixar e solte. No fuzil, puxe o ferrolho. A pistola já está pronta."
+            : "Eject with " + c(Back) + ". Hold " + c(GripLeft) + " at your left hip. Push the magazine straight up until it clicks, then release. Pull the bolt on the rifle. The pistol is ready.";
+    } else if (!simple) CustomCopy(entry, key, c);
     return entry;
 }
 

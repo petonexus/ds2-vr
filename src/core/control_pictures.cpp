@@ -62,6 +62,7 @@ constexpr Row kRows[] = {
     {"Motorcycle handlebar", {"Handlebar"}},
     {"Truck lever", {"Lever"}},
     {"Coffin board", {"BoardJump", "Turbo"}},
+    {"Cargo on the board", {"LeftGrip", "RightGrip", "A"}},
     {"Take a vehicle apart", {"BothClicks"}},
     {"Edge of a rock or a wall", {"Edge"}},
     {"Top of a ladder, rock ahead", {"LadderTop", "LeftGrip", "RightGrip"}},

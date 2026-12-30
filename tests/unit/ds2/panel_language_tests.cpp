@@ -65,6 +65,7 @@ void MappedInstructions(core::UiLanguage language) {
         Check(guide.find(key) != guide.npos, std::string("the guide names the physical input ") + key);
     Check(guide.find(pt ? "Confirme com A no controle direito" : "press A on the right controller") == guide.npos,
           "the initial instructions cannot recommend a conflicting default");
+    bool pickup = false;
     for (const auto& original : core::VrControls()) {
         const auto row = ds2::ControllerEntry(original, fit);
         for (const auto& icon : row.pictures) Check(!core::ArtNamed(icon).empty(), "the remapped drawing is available to the Player");
@@ -91,10 +92,28 @@ void MappedInstructions(core::UiLanguage language) {
             Check(row.world.find(pt ? "analógico direito" : "right stick") != row.world.npos &&
                       row.world.find("Experimental") != row.world.npos && row.world.find("R3") != row.world.npos,
                   "the board keeps lean steering alongside the remapped stick and jump");
+        if (original.control == "Reload") {
+            auto physical = fit;
+            physical.Set(FitKey::PhysicalReload, 1);
+            physical.Set(FitKey::AutoReload, 0);
+            const auto text = ds2::ControllerEntry(original, physical).world;
+            Check(text.find(pt ? "até encaixar" : "until it clicks") != text.npos &&
+                      text.find(pt ? "trackpad esquerdo" : "left trackpad") != text.npos &&
+                      text.find(pt ? "gatilho esquerdo" : "left trigger") != text.npos,
+                  "physical insertion explains when to release and keeps both mapped inputs");
+            physical.Set(FitKey::AutoReload, 1);
+            Check(ds2::ControllerEntry(original, physical).world == row.world, "automatic reload ignores the physical preference");
+        }
+        if (original.control == "Cargo on the board")
+            pickup = row.pictures == std::vector<std::string_view>{"LeftTrigger", "RightTrigger", "IndexLeftB"} &&
+                     row.world.find(pt ? "gatilho esquerdo" : "left trigger") != row.world.npos &&
+                     row.world.find(pt ? "gatilho direito" : "right trigger") != row.world.npos &&
+                     row.world.find(pt ? "B esquerdo" : "left B") != row.world.npos;
         if (original.control == "Vehicle visor")
             Check(row.world.find(pt ? "gatilho esquerdo" : "left trigger") != row.world.npos && row.world.find("L3") != row.world.npos,
                   "the vehicle visor shows the selected grip and mark inputs");
     }
+    Check(pickup, "board pickup names both mapped grips and the button alternative");
     render::PanelUi ui;
     ui.SetLanguage(language);
     ui.InteractionGuide(render::Interaction::Terminal);
