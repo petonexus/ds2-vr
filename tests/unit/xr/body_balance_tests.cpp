@@ -90,6 +90,19 @@ void WaitForBoth() {
     Check(p.triggers == std::pair{0, 0}, "one open hand ends preventive bilateral support");
 }
 
+void JumpThrough() {
+    Rig p;
+    p.c.input.left.stick_y = 1;
+    // A wide throw from the belt to over the eyes in 308 ms spends more than 120 ms in the spread zone.
+    for (int n = 0; n <= 28; ++n) {
+        for (std::size_t i = 0; i < 2; ++i) p.Put(i, .5f, -.70f + .035f * static_cast<float>(n), .05f);
+        p.feed.SetRun(core::RunWord{true, false, false});
+        p.Frame1();
+        Check(!p.feed.arms_open() && p.triggers == std::pair{0, 0}, "no strap pulse on the way up");
+    }
+    Check((p.all & core::kPadA) && !(p.all & (core::kPadB | core::kPadY)), "the wide throw still jumps");
+}
+
 }  // namespace
 
 int main() {
@@ -97,5 +110,6 @@ int main() {
     GiveWay();
     CargoOffered();
     WaitForBoth();
+    JumpThrough();
     std::puts("body balance: ok");
 }
