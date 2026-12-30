@@ -29,6 +29,7 @@
 #include "ds2/gamepad.h"
 #include "ds2/hook_time.h"
 #include "ds2/pair_guides.h"
+#include "ds2/room_view.h"
 #include "ds2/vr_control.h"
 #include "game.h"
 #include "live_contract.h"
@@ -287,6 +288,8 @@ struct Camera {
     std::atomic<std::uint64_t> first_person = 0;      // since when, or 0
     std::atomic<std::int32_t> head = 0;               // the lease it gave, or 0
     std::atomic<bool> sampled = false, running = false;
+    std::atomic<bool> stale_projection = false, untracked = false;
+    std::atomic<unsigned> room_samples = 0, room_releases = 0;
     std::atomic<unsigned> renewals = 0, reports = 0;
     std::atomic<bool> scene = false, rejected = false;  // a scene can draw a pair without a first-person head
     std::atomic<unsigned> scene_runs = 0, scene_stops = 0;
@@ -348,6 +351,10 @@ std::optional<std::string> Game(const std::string& request) {
         return Ok();
     }
     if (request == "viewpoint off") {
+        if (ds2::RoomShown() && g_camera.first_person) {
+            ++g_camera.room_releases;
+            g_camera.untracked = false;
+        }
         g_camera.first_person = 0;
         g_camera.running = false;  // ends the first-person pair
         return Ok();
@@ -359,6 +366,10 @@ std::optional<std::string> Game(const std::string& request) {
     if (request == "viewpoint status") return core::Json().Add("ok", true).Add("owned", g_camera.first_person != 0).Add("lost", g_camera.lost.load()).Text();
     if (request == "view pair sample") {
         if (g_camera.observed != 3) return Refuse("no matching single-view route");
+        if (ds2::RoomShown()) {
+            ++g_camera.room_samples;
+            g_camera.stale_projection = false;
+        }
         if (g_camera.stale_route && g_camera.first_person && g_camera.route_refusals) {
             ++g_camera.route_resamples;
             g_camera.stale_route = false;
@@ -382,6 +393,8 @@ std::optional<std::string> Game(const std::string& request) {
         return core::Json().Add("ok", true).Add("requested", true).Text();
     }
     if (request.starts_with("view pair run")) {
+        if (g_camera.stale_projection) return Refuse("full-scale stereo needs the whole picture of the game");
+        if (g_camera.untracked) return Refuse("waiting for the camera to take a tracked head");
         if (!g_camera.sampled) return Refuse("no valid sample for the original renderer profile");
         if (g_camera.stale_route) {
             ++g_camera.route_refusals;
@@ -539,6 +552,7 @@ std::string Heard() {
         .Add("scene_runs", g_camera.scene_runs.load()).Add("scene_stops", g_camera.scene_stops.load())
         .Add("scene_refusals", g_camera.scene_refusals.load()).Add("route_refusals", g_camera.route_refusals.load())
         .Add("route_resamples", g_camera.route_resamples.load())
+        .Add("room_samples", g_camera.room_samples.load()).Add("room_releases", g_camera.room_releases.load())
         .Add("shown_head", g_heard.shown_head).Add("show_us", g_show_us.load());
     if (const auto drawn = g_heard.rotations.find(g_heard.shown_head); drawn != g_heard.rotations.end()) out.Add("shown_rotation", drawn->second);
     if (g_heard.lens) {
@@ -608,7 +622,15 @@ bool Command(const char* request, char* answer, std::size_t size) {
         reply = Ok();
     } else if (text == "leave world") {
         g_in_menu = true;
+        ds2::PublishRoom({});
         g_showing = ds2::Drawn::Flat;
+        reply = Ok();
+    } else if (text == "room projection" || text == "room head" || text == "room clear") {
+        g_camera.stale_projection = text == "room projection";
+        g_camera.untracked = text == "room head";
+        ds2::PublishRoom(0);
+        g_showing = ds2::Drawn::Pair;
+        g_in_menu = false;
         reply = Ok();
     } else if (text == "enter world" || text == "enter world changed") {
         if (g_chart.page.exchange(fixture::SceneChart::Off) != fixture::SceneChart::Off) ds2::SettleScene(ds2::SceneWay::Flat, decima::SceneFront::Covered);
