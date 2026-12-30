@@ -97,6 +97,17 @@ void Loads() {
     Check(!scene.Near(), "away from the bed it is his again");
 }
 
+void BedBesideTheBackpack() {
+    g_case = "at the bed behind the shoulder";
+    Beside scene(2, true);
+    scene.game.fits = [](std::uint8_t kind) { return kind != decima::kBackSlot; };
+    scene.shoulders[1] = Vec3{.19f, 0, 1.50f};
+    scene.controllers[1].at = {kBed.x, -.10f, kBed.z};
+    scene.Run(30);
+    Check(scene.Near() && ds2::TakeCargoFeel()[1] == ds2::CargoFeel::None, "no signal from the truck while the full backpack has priority");
+    Check(scene.Bring(kBed) == ds2::CargoFeel::WouldStay && scene.On(scene.held), "the bed can signal when it can take the case again");
+}
+
 void PutsDown() {
     const auto down = [](double mode, Vec3 to, bool room, const char* why) {
         Beside scene(mode, true);
@@ -167,6 +178,7 @@ void StopsWhenTheCountIsWrong() {
 
 int main() {
     Loads();
+    BedBesideTheBackpack();
     PutsDown();
     OnlyParked();
     TakesOff();

@@ -214,6 +214,215 @@ void OverByTheHandle() {
     }
 }
 
+struct Shoulder : Scene {
+    int side;
+    int requests = 0;
+    Vec3 spot;
+
+    explicit Shoulder(int which) : side(which) {
+        session.game.Set(2, true);  // on foot in first person
+        Close(side, side ? kRightEnd : kLeftEnd);
+        Check(In(side), "the intended hand holds the case");
+        ds2::TakeCargoFeel();
+        const Vec3 shoulder{side ? .20f : -.20f, 0, 1.5f};
+        session.shoulders[side] = shoulder;
+        spot = shoulder + Vec3{0, -.08f, -.18f};
+        session.game.stows = [this](Hand& hand, std::uint8_t kind) {
+            Check(&hand == &session.game.hands[side] && kind == decima::kBackSlot, "the same hand asks for the backpack");
+            ++requests;
+            Field<std::uint8_t>(hand.holding.at(), 0xCC) |= 2;
+            Field<std::uint8_t>(hand.holding.at(), 0x138) = kind;
+            return true;
+        };
+    }
+    void Bring(int frames = 20) {
+        hands[side].at = spot;
+        Run(frames);
+    }
+    ds2::CargoFeel Pulse() {
+        const auto felt = ds2::TakeCargoFeel();
+        Check(felt[1 - side] == ds2::CargoFeel::None, "the free hand is quiet");
+        return felt[side];
+    }
+};
+
+void ReadyToStow() {
+    using ds2::CargoFeel;
+    for (int side : {0, 1}) {
+        g_case = "backpack, hand " + std::to_string(side);
+        Shoulder scene(side);
+        auto& hand = scene.hands[side];
+        scene.Bring(4);
+        Check(scene.Pulse() == CargoFeel::None, "crossing the shoulder does not mean the hand will rest there");
+        scene.Run(12);
+        Check(scene.Pulse() == CargoFeel::WouldStay, "one pulse when the case will fit, just behind the shoulder");
+        scene.Run(60);
+        Check(scene.Pulse() == CargoFeel::None && !scene.requests, "no repeated signal or transfer with Grip still held");
+        hand.grip = 0;
+        scene.Run(10);
+        Check(scene.requests == 1 && scene.Pulse() == CargoFeel::None, "one request, no confirmation until the case arrives");
+    }
+    {
+        g_case = "a full backpack";
+        Shoulder scene(0);
+        auto& game = scene.session.game;
+        game.fits = [](std::uint8_t kind) { return kind != decima::kBackSlot; };
+        scene.Bring(60);
+        Check(scene.Pulse() == CargoFeel::None, "no signal if the pack will not take this case");
+        game.fits = {};
+        scene.Run(20);
+        Check(scene.Pulse() == CargoFeel::WouldStay, "the hand feels the space when it becomes available");
+        game.fits = [](std::uint8_t kind) { return kind != decima::kBackSlot; };
+        scene.hands[0].grip = 0;
+        scene.Run(4);
+        Check(scene.Pulse() == CargoFeel::Blocked && !scene.requests, "check again on opening");
+        scene.hands[0].at = {-.3f, .3f, 1.2f};
+        scene.Run(60);
+        Check(scene.In(0) && !game.hands[0].put_downs, "lowering the arm after a refusal keeps the case");
+    }
+    for (bool accepted : {false, true}) {
+        g_case = "the native request does not queue";
+        Shoulder scene(1);
+        scene.session.game.stows = [&](Hand&, std::uint8_t) { ++scene.requests; return accepted; };
+        scene.Bring();
+        Check(scene.Pulse() == CargoFeel::WouldStay, "space before the native refusal");
+        scene.hands[1].grip = 0;
+        scene.Run(5);
+        Check(scene.Pulse() == CargoFeel::Blocked && scene.requests == 1, "no confirmation from the return code alone");
+        scene.hands[1].at = {.3f, .3f, 1.2f};
+        scene.Run(60);
+        Check(scene.In(1) && !scene.session.game.hands[1].put_downs, "no deferred drop when the request was not queued");
+    }
+    {
+        g_case = "right on the edge";
+        Shoulder scene(1);
+        scene.spot.y = -.06f;
+        scene.Bring();
+        Check(scene.Pulse() == CargoFeel::None, "the signal leaves room for movement while the fingers open");
+        scene.hands[1].grip = 0;
+        scene.Run(3);
+        Check(scene.requests == 1, "the same short reach can still stow without waiting for a signal");
+    }
+}
+
+void OneSignalPerReach() {
+    for (int side : {0, 1}) for (int fps : {30, 45, 60, 72, 90, 120, 144}) for (float lower : {0.f, .28f}) {
+        g_case = "shoulder at " + std::to_string(fps) + " Hz, hand " + std::to_string(side) + ", lower " + std::to_string(lower);
+        Shoulder scene(side);
+        scene.session.shoulders[side]->z -= lower;
+        scene.spot.z -= lower;
+        int checks = 0, pulses = 0;
+        scene.session.game.fits = [&](std::uint8_t kind) {
+            if (kind == decima::kBackSlot) ++checks;
+            return true;
+        };
+        const auto rest = [&] {
+            const double ms = 1000. / fps;
+            for (int i = 0; i < fps / 2; ++i) {
+                scene.hands[side].at = scene.spot + Vec3{i % 2 ? .004f : -.004f, 0, 0};
+                scene.session.Frame(ms);
+                if (scene.Pulse() == ds2::CargoFeel::WouldStay) {
+                    ++pulses;
+                    Check((i + 1) * ms >= 100 && (i + 1) * ms <= 230, "one short pause before the signal");
+                }
+            }
+        };
+        rest();
+        Check(pulses == 1 && checks == 1, "one native check and signal despite small hand movements");
+        scene.session.Frame(100);  // a slow frame while still closed on the same piece
+        rest();
+        Check(pulses == 1 && checks == 1, "a slow frame does not start another reach");
+        scene.hands[side].at.y = .20f;
+        scene.session.Frame(1000. / fps);
+        rest();
+        Check(pulses == 2 && checks == 2 && !scene.requests, "leaving and returning gives a fresh signal");
+    }
+}
+
+void LeavingTheShoulder() {
+    using ds2::CargoFeel;
+    {
+        g_case = "behind the shoulder while the other hand also holds";
+        Shoulder scene(1);
+        scene.Close(0, kLeftEnd);
+        Check(scene.Has("\"also\": \"77\""), "both hands on the case");
+        ds2::TakeCargoFeel();
+        scene.MoveBoth(scene.spot - scene.hands[1].at, 30);
+        scene.Run(30);
+        Check(scene.Pulse() == CargoFeel::None, "a handover must not signal a return to the backpack");
+        scene.hands[1].grip = 0;
+        scene.Run(10);
+        Check(scene.In(0) && !scene.requests, "the other hand takes over even behind the shoulder");
+    }
+    for (bool swing : {false, true}) {
+        g_case = swing ? "throw after a signal" : "drop after a signal";
+        Shoulder scene(1);
+        scene.Bring();
+        Check(scene.Pulse() == CargoFeel::WouldStay, "a signal while still behind the shoulder");
+        scene.Move(1, {0, .43f, .14f}, 15);
+        if (!swing) scene.Run(20);
+        scene.hands[1].grip = 0;
+        if (swing) scene.hands[1].at.y += .03f;
+        scene.Run(10);
+        Check(!scene.piece.slot() && !scene.requests && scene.Has("\"thrown\": 1") == swing,
+              "opening in front still drops or throws with the actual movement");
+    }
+    {
+        g_case = "a lost grip";
+        Shoulder scene(1);
+        scene.Bring();
+        scene.session.Lose(false, true);
+        Check(scene.Pulse() == CargoFeel::None, "tracking loss cancels a signal that has not played yet");
+        scene.Run(18);
+        Check(scene.Pulse() == CargoFeel::None, "no signal while the returning grip has not been verified");
+        scene.Run(30);
+        Check(scene.Pulse() == CargoFeel::WouldStay, "the same piece is ready again after a verified grip");
+    }
+    {
+        g_case = "a different case and the old grip";
+        Shoulder scene(0);
+        scene.Bring();
+        auto& game = scene.session.game;
+        Field<Address>(scene.piece.info.at(), 0x98) = game.truck.at();
+        game.Place(game.hands[0], &game.Add(78, kNormal, scene.spot));
+        scene.Run(30);
+        Check(scene.Pulse() == CargoFeel::None, "the signal belongs to this grip and its original piece");
+    }
+    {
+        g_case = "a delayed frame";
+        Shoulder scene(1);
+        scene.Bring();
+        scene.session.game.clock += 100;
+        Check(scene.Pulse() == CargoFeel::None, "an old pose cannot promise a place to release");
+        scene.Run(5);
+        Check(scene.Pulse() == CargoFeel::None, "the hand must settle again");
+        scene.Run(16);
+        Check(scene.Pulse() == CargoFeel::WouldStay, "a fresh pose can signal again");
+    }
+    {
+        g_case = "motion across the shoulder";
+        Shoulder scene(1);
+        scene.hands[1].at = scene.spot;
+        scene.Move(1, {0, -.25f, 0}, 20);
+        Check(scene.Pulse() == CargoFeel::None, "no pulse while the controller moves quickly through the zone");
+    }
+    {
+        g_case = "tracking lost during the native check";
+        Shoulder scene(0);
+        int checks = 0;
+        scene.session.game.fits = [&](std::uint8_t kind) {
+            if (kind == decima::kBackSlot) {
+                ++checks;
+                scene.session.Lose(true, false);
+                scene.hands[0].tracked = false;
+            }
+            return true;
+        };
+        scene.Bring();
+        Check(checks == 1 && scene.Pulse() == CargoFeel::None, "late answers cannot authorize a pulse");
+    }
+}
+
 // A small piece in the right hand, someone who stands, and the slots of the limbs.
 struct Dressed : Scene {
     Dressed() {
@@ -243,6 +452,31 @@ struct Dressed : Scene {
 
 void StaysOnALimb() {
     constexpr Vec3 kLeftArm{-.38f, 0, 1.40f};
+    for (const bool forward : {false, true}) {
+        g_case = "a small case against the arm, palm behind the shoulder";
+        Dressed scene;
+        scene.session.game.Set(2, true);
+        scene.session.game.fits = [](std::uint8_t kind) { return kind != decima::kBackSlot; };
+        scene.session.shoulders[1] = Vec3{.19f, 0, 1.50f};
+        scene.Bring({-.38f, -.10f, 1.40f});
+        Check(scene.Has("\"rests\": \"left arm\"") &&
+              core::BehindTheShoulder(scene.hands[1].at, *scene.session.shoulders[1], {0, 1, 0}, {0, 0, 1}),
+              "both destinations are in reach: " + ds2::HandCargoReport());
+        Check(ds2::TakeCargoFeel()[1] == ds2::CargoFeel::None, "the arm cannot signal if opening will try a full backpack");
+        if (forward) {
+            scene.hands[1].at.y += .10f;
+            scene.session.Feel();  // same game tick, but no longer at rest
+            Check(ds2::TakeCargoFeel()[1] == ds2::CargoFeel::None, "a hand in motion cannot reuse the last pose's contact");
+            scene.Bring(kLeftArm);
+            Check(ds2::TakeCargoFeel()[1] == ds2::CargoFeel::WouldStay, "the arm can signal after the hand moves forward");
+            scene.Run(30);
+            Check(ds2::TakeCargoFeel()[1] == ds2::CargoFeel::None, "just once after the change of destination");
+        }
+        scene.hands[1].grip = 0;
+        scene.Run(5);
+        if (forward) Check(scene.Kind() == 5 && ds2::TakeCargoFeel()[1] == ds2::CargoFeel::Stowed, "the arm takes it in front");
+        else Check(scene.In(1) && ds2::TakeCargoFeel()[1] == ds2::CargoFeel::Blocked, "the backpack has priority behind");
+    }
     g_case = "left arm";
     {
         Dressed scene;
@@ -316,5 +550,8 @@ int main() {
     HandsDrawApart();
     ClosedOverAGap();
     OverByTheHandle();
+    ReadyToStow();
+    OneSignalPerReach();
+    LeavingTheShoulder();
     StaysOnALimb();
 }

@@ -557,7 +557,7 @@ bool VrSession::Frame(std::string& error) {
         }
         out.body->SetTurn(static_cast<int>(fit.Get(core::FitKey::TurnDegrees)), fit.Get(core::FitKey::SmoothTurn));
         out.body->SetPictureAge(out.own ? out.own->lead() : 0);
-        out.body->SetArmReach(fit.arm_reach());
+        out.body->SetArmReach(fit.arm_reach()), out.body->SetBoardLean(fit.On(core::FitKey::BoardLean));
         out.body->SetCrouchDepth(fit.Get(core::FitKey::CrouchDepth) / 100), out.body->SetSoonerHands(fit.On(core::FitKey::SoonerHands));
         out.body->SetImmersiveGrenades(fit.On(core::FitKey::ImmersiveGrenades)), out.body->SetClimbWithBoth(fit.On(core::FitKey::ClimbWithBoth));
         out.body->SetManualReload(!fit.On(core::FitKey::AutoReload)), out.body->SetImmersiveClimbing(fit.On(core::FitKey::ImmersiveClimbing));
@@ -608,16 +608,6 @@ bool VrSession::Frame(std::string& error) {
         out.PlaceScreen(frame, lens), one_eye::PairLasts(1e-9 * static_cast<double>(display_period) * core::RefreshesPerPair(display_period), shares_.busy());
         out.monitor->SetLanguage(fit.language());
         if (!panel_open) out.panel->ui().SetLanguage(fit.language());
-        PlaceHud(frame, fit, menu || out.controllers.input.left.menu);
-        const auto& right = out.controllers.pose.right.grip;
-        const bool aiming = sent && !flat && !panel_open && out.body->sight() && right.tracked && xr::Tracked(frame, true);
-        const bool vehicle = !out.entry_line && (out.entry_kind == render::Interaction::Truck ||
-                                                 out.entry_kind == render::Interaction::Motorcycle);
-        out.ShowPanel(panel_open, aiming, frame, vehicle ? ride_frames_ : site_frames_, wrist_trace_);
-        wrist_request_ = out.reader.request();
-        wrist_trace_.Loupe(out.reader.tile());
-        wrist_observed = true;
-        wrist_goal_ = out.goal.state();
         const bool turning = !out.scope.shown() && sent && active_turn && smooth && eligible && turn && sampled_at && out.source_heading && out.drawn.poses &&
                              out.source_lease == ParseHeadId(out.body->head_lease()).value_or(0);
         if (smooth && sent) shown_turn_.Turned(projected_at, out.body->turned());
@@ -629,6 +619,16 @@ bool VrSession::Frame(std::string& error) {
             out.drawn.projection_turn = turn_image_.Turn(*out.drawn.poses, out.drawn.Shown(), frame.views, held->heading, to, projected_at - held->display);
             if (const auto line = shown_turn_.Shown(projected_at, display_period, turn_image_.given()); !line.empty() && ports_.log) ports_.log(line);
         }
+        PlaceHud(frame, fit, menu || out.controllers.input.left.menu);
+        const auto& right = out.controllers.pose.right.grip;
+        const bool aiming = sent && !flat && !panel_open && out.body->sight() && right.tracked && xr::Tracked(frame, true);
+        const bool vehicle = !out.entry_line && (out.entry_kind == render::Interaction::Truck ||
+                                                 out.entry_kind == render::Interaction::Motorcycle);
+        out.ShowPanel(panel_open, aiming, frame, vehicle ? ride_frames_ : site_frames_, wrist_trace_);
+        wrist_request_ = out.reader.request();
+        wrist_trace_.Loupe(out.reader.tile());
+        wrist_observed = true;
+        wrist_goal_ = out.goal.state();
         out.backdrop.Follow(out.drawn, flat || out.scope.shown() ? nullptr : out.source, out.picture ? out.picture->id : 0, out.light());
         if (!frame.image) return drew = true;  // the image drawn last is shown again
         if (!out.source) return false;

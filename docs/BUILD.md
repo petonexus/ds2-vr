@@ -86,6 +86,8 @@ The optional [Controls, recovery and performance](../tools/launcher/rehearsals/a
 
 Use [Alpha 3 · PICO, balance and aim](../tools/launcher/rehearsals/alpha-field.json) to check one feature at a time. Start with the active scale and measured input, then check both eyes. Measure your arms in **Settings → Hands and body** in Dev or **Settings → Comfort** in the Player. Leave any step you did not observe unmarked.
 
+Use [Alpha 3 · Map, cargo, room and rides](../tools/launcher/rehearsals/alpha-interactions.json) for hand releases, shoulder feedback, the room clock, zipline prompts and optional board steering. Repeat the return to centre after closing a list or panel with the stick held.
+
 ```powershell
 python tools/vrdev.py test '^(body_map|body_screen|ear_pad|zipline_controls|head_timing|return_watch|loader_player_actions|fps_meter|fps_overlay|rehearsal_layout)$'
 python -m unittest tools.tests.test_saves tools.tests.test_rehearsal_coverage tools.tests.test_bench_review tools.tests.test_launcher_rates

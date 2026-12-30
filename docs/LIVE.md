@@ -100,6 +100,14 @@ In either alternative, hold the left trigger for a preview, tap X to switch leng
 **Settings → Experimental → Light aim damping** smooths small rotations when aiming a long gun on foot.
 It starts off. Try it with one hand and with the support grip. Large turns and reload gestures stay direct.
 
+**Settings → Experimental → Lean to steer the board** starts off. Face forward in a comfortable
+seated or standing position when you mount the board. Lean your head and torso together to turn.
+Return to center to go straight. The left stick overrides leaning. Center the stick and your
+body before leaning into the next turn. If you sit down or stand up mid-ride, stop and recenter.
+
+To stow a case, pause with it in one hand just behind that shoulder. A short pulse means it
+fits in your backpack. Release Grip there. Two pulses confirm the case reached the pack.
+
 The reload gesture applies to manual reloads. If the magazine behaves differently, open
 **Comfort → Advanced → Combat and reloading** in Player and check **Automatic reload** and **Eject only with B**.
 
@@ -160,7 +168,7 @@ The reload gesture applies to manual reloads. If the magazine behaves differentl
 | Pedals | The right trigger accelerates. The left trigger brakes and reverses | Nothing |
 | Motorcycle handlebar | Grip one or both handlebars and turn to steer. You can also use the left stick | Nothing |
 | Truck lever | Use your right hand to grip the lever in front of your thigh. Move it sideways to steer or use the left stick | Nothing |
-| Coffin board | Crouch while accelerating to boost. To jump, bend your knees and rise with both arms, or click the right stick | Nothing |
+| Coffin board | Steer with the left stick or lean (Experimental). Crouch while accelerating to boost. To jump, bend your knees and rise with both arms or click the right stick | Nothing |
 | Take a vehicle apart | Stand beside the vehicle, press both sticks and hold them down | Nothing |
 | Climbing | Situation | Nothing |
 | Edge of a rock or a wall | Grip the edge and pull it down. Weapons stow automatically. Enable Two hands on ledges to require both hands | Nothing |

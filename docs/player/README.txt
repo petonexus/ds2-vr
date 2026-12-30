@@ -260,10 +260,22 @@ To open the cargo list, start with your right hand open and empty in front of yo
 waist with fingers pointing back and pause briefly. Choose with the right stick and take the item with
 right Grip. Bring your hand forward to close the list.
 
+STOWING A CASE
+Hold the case in one hand. Pause just behind that shoulder. One short buzz means the case fits
+in your backpack. Release Grip there. Two pulses confirm the case reached the pack.
+If you feel no cue, bring the case forward and check for space before trying again.
+
 WRIST WEIGHT
 Look at your left wrist for the weight and capacity below the item count. When limits are available,
 the wrist shows Caution in yellow in the warning range and Critical in red at capacity or above.
 The color uses your load before rounding.
+
+STEERING THE BOARD
+Steer with the left stick. To try leaning, open Settings → Experimental → Lean to steer the board
+in VR. It starts off. Sit or stand comfortably and face forward for a moment as you get on.
+Lean your head and torso together for a gentle turn. Return to center to go straight.
+The left stick takes priority. Center both the stick and your body before leaning again.
+If you sit down or stand up mid-ride, stop and choose Settings → Recenter in the new position.
 
 AIMING LONG GUNS
 In VR, open Settings → Experimental → Light aim damping. It starts off.
@@ -280,8 +292,9 @@ PRIVATE ROOM
 In VR, check Settings → Comfort → First person in the room. With this off, the room stays flat.
 With it on, close the terminal and the mod panel and give stereo a moment to return. The picture
 may stay flat if the game's prompts disappear. Looking at the bed may show both sleep times together.
-When the game highlights a single action, check the label by the bed or backpack. If several actions
-are in focus, follow the game's own prompts.
+When the game highlights one action, check the label by the bed or backpack. A single sleep time
+may appear above the room interface to leave space for subtitles. If there is no room for the label
+or several actions are in focus, follow the game's own prompts.
 
 LADDER PLACEMENT
 In VR, open Settings → Experimental → Ladder placement. You can change modes during play.
@@ -380,9 +393,9 @@ Keep %LOCALAPPDATA%\ds2vr. It contains your save backups, settings and logs.
 RETURNING TO ALPHA 2.4
 Close the game, VR and both Players. If %LOCALAPPDATA%\ds2vr\fit.json exists, keep a copy.
 Use the Alpha 3 Player to remove Alpha 3, then close it. Open the Alpha 2.4 Player and choose Install.
-Saving settings in 2.4 can drop your arm measurements, aim damping, Menu button choice and the option
-to keep controller compatibility off. To recover your settings after reinstalling Alpha 3, close the game and
-Player, keep a copy of the current file and restore only the Alpha 3 fit.json.
+Saving settings in 2.4 can drop your arm measurements, aim damping, lean steering, Menu button choice
+and the option to keep controller compatibility off. To recover your settings after reinstalling Alpha 3,
+close the game and Player, keep a copy of the current file and restore only the Alpha 3 fit.json.
 
 SWITCHING VERSIONS
 To use the Dev launcher, close the game and click Remove in a Player that recognizes the installed build.

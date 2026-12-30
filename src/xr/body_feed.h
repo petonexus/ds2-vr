@@ -53,6 +53,7 @@
 #include "xr/fist_strike.h"
 #include "xr/grenade_grip.h"
 #include "xr/bar_hold.h"
+#include "xr/board_lean.h"
 #include "xr/body_moves.h"
 #include "xr/charge_hold.h"
 #include "xr/pad_sample.h"
@@ -115,6 +116,7 @@ public:
         wheel_ = {};
         lever_.LetGo("scene");
         bars_.LetGo("scene");
+        board_lean_.Interrupt();
         throttle_ = {};
         first_person_at_ = retry_ = now;
         checking_.clear();
@@ -183,6 +185,7 @@ public:
     void Hold(bool held) {
         held_ = held;
         if (held) {
+            board_lean_.Interrupt();
             placement_.Interrupt();
             rope_climb_.Interrupt(); ladder_.Interrupt(); ladder_top_.Interrupt(); ledge_pull_.Interrupt();
             ClearWalkingHands(); InterruptGun(); climb_.Interrupt(); PauseCargo(); lever_.LetGo("panel"); bars_.LetGo("panel"); throttle_ = {};
@@ -193,7 +196,9 @@ public:
         if (!arms_.id.empty()) for (auto& hand : pressures_) hand.interrupted = true;
     }
     void OnMenu(core::MenuStick menu) {
-        if (menu != core::MenuStick::Analog) { ClearWalkingHands(); lever_.LetGo("menu"); bars_.LetGo("menu"); throttle_ = {}; }
+        if (menu != core::MenuStick::Analog) {
+            ClearWalkingHands(); lever_.LetGo("menu"); bars_.LetGo("menu"); throttle_ = {}; board_lean_.Interrupt();
+        }
         menu_ = menu;
     }
     unsigned gun_requests() const; void EndMotion(unsigned gun, bool flat, bool world) const;  // xr/motion_log.h
@@ -291,6 +296,10 @@ public:
     void SetRun(std::optional<core::RunWord> word) { run_word_ = word; }
     // What the game says of the turbo of the board under him, or nothing off the board.
     void SetBoardTurbo(std::optional<core::BoostWord> word) { turbo_word_ = word; }
+    void SetBoardLean(bool enabled) {
+        if (enabled != lean_enabled_) board_lean_ = {};
+        lean_enabled_ = enabled;
+    }
     // Whether the player runs now because his arms do. A run by the click of the stick is not theirs.
     bool arms_run() const { return run_pushed_ && (arm_run_.running() || run_carry_.on() || moves_.keeps_run) && run_word_ && run_word_->running; }
     // Keep the stronger pulse on each hand, including reload travel and catching the cab lever or the handlebar.
@@ -585,6 +594,8 @@ private:
     core::ArmJump arm_jump_;
     core::BoardJump board_jump_;
     core::BoardBoost board_boost_;
+    BoardLean board_lean_;
+    bool lean_enabled_ = false;
     std::optional<core::BoostWord> turbo_word_;
     bool board_ = false;  // the last accepted report says the board
     core::RunCarry run_carry_;

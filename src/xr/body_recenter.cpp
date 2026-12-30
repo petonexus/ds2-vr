@@ -53,6 +53,7 @@ std::optional<core::RecenterResult> BodyFeed::Calibrate(const StereoFrame& frame
         active_reference_ = CalibrationPosture::Unknown;
     }
     if (interrupted || space_changed) {
+        board_lean_.Interrupt();
         prior_posture_ = CalibrationPosture::Unknown;
         calibration_hands_ = false;
         // Focus and frame loss invalidate action continuity, even if the coordinates did not change.
@@ -100,7 +101,10 @@ std::optional<core::RecenterResult> BodyFeed::Calibrate(const StereoFrame& frame
     if (!room_reference_) room_reference_ = head_center_.reference().value_or(*reference);
     auto& saved = posture_references_[static_cast<std::size_t>(posture)];
     const auto captured = std::exchange(pending_calibration_, {});
-    if (captured) saved = captured->reference;
+    if (captured) {
+        saved = captured->reference;
+        board_lean_ = {};
+    }
     // Restoring a saved basis does not need the missing hand. On reacquisition it uses the same basis as the head.
     if (captured || active_reference_ != posture) {
         const auto& next = saved ? *saved : *room_reference_;

@@ -261,10 +261,23 @@ Para abrir a lista de carga, comece com a mão direita vazia e aberta à frente.
 com os dedos apontados para trás e pare um instante. Escolha com o analógico direito e pegue com o
 Grip direito. Traga a mão à frente para fechar a lista.
 
+GUARDAR UMA CAIXA
+Segure a caixa com uma mão e pare logo atrás do ombro desse lado. Uma vibração curta indica
+que a caixa cabe na mochila. Solte o Grip ali. Duas vibrações confirmam que a caixa chegou.
+Se não sentir o aviso, traga a caixa para a frente e confira o espaço antes de tentar de novo.
+
 PESO NO PULSO
 Olhe para o pulso esquerdo e compare o peso com a capacidade abaixo da contagem de peças.
 Quando o jogo informa os limites, o pulso mostra Atenção em amarelo na faixa de aviso e Crítico
 em vermelho ao atingir a capacidade. A cor usa o peso antes do arredondamento.
+
+DIREÇÃO DA PRANCHA
+Use o analógico esquerdo para virar. No visor, abra Ajustes → Experimental → Inclinação na prancha
+para experimentar a curva com o corpo. A opção vem desligada. Ao subir na prancha, olhe para a frente
+por um instante, sentado ou em pé. Incline o tronco e a cabeça juntos para o lado da curva.
+Volte ao centro para seguir em linha reta. O analógico esquerdo tem prioridade.
+Depois de usá-lo, centralize o corpo e o analógico antes de se inclinar outra vez.
+Se você se sentar ou levantar no trajeto, pare e use Ajustes → Centralizar na nova posição.
 
 MIRA COM ARMAS LONGAS
 No visor, abra Ajustes → Experimental → Inércia leve na mira. A opção vem desligada.
@@ -281,8 +294,9 @@ QUARTO PRIVADO
 Confira Ajustes → Conforto → Quarto em primeira pessoa no visor. Com a opção desligada, o quarto fica
 em tela plana. Se estiver ligada, feche o terminal e o painel do mod e aguarde a volta da visão em 3D.
 A imagem pode continuar plana se os comandos sumirem. Na cama, você pode ver os dois horários de sono
-juntos. Quando o jogo destacar uma ação, confira o nome junto à cama ou à mochila. Se mais de uma ação
-ficar em foco, siga as indicações do próprio jogo.
+juntos. Quando o jogo destacar uma ação, confira o nome junto à cama ou à mochila. Um horário em foco
+pode aparecer acima da interface do quarto para deixar espaço para as legendas. Se faltar espaço ou
+houver mais de uma ação em foco, siga as indicações do próprio jogo.
 
 POSICIONAMENTO DA ESCADA
 Em VR, abra Ajustes → Experimental → Posicionar escada. Você pode mudar de modo durante o jogo.
@@ -381,9 +395,10 @@ Guarde a pasta %LOCALAPPDATA%\ds2vr. Ela contém suas cópias de saves, seus aju
 VOLTAR À ALPHA 2.4
 Feche o jogo, o VR e os dois Players. Se existir, guarde uma cópia de %LOCALAPPDATA%\ds2vr\fit.json.
 Remova a Alpha 3 pelo Player dessa versão e feche-o. Depois abra o Player da Alpha 2.4 e clique em Instalar.
-Ao salvar ajustes na 2.4, você pode perder a medida dos braços, a inércia da mira, a escolha do botão Menu
-e a opção de manter a compatibilidade dos controles desligada. Depois de reinstalar a Alpha 3,
-feche o jogo e o Player, guarde o arquivo atual e reponha só o fit.json da Alpha 3.
+Ao salvar ajustes na 2.4, você pode perder a medida dos braços, a inércia da mira, a inclinação na prancha,
+a escolha do botão Menu e a opção de manter a compatibilidade dos controles desligada.
+Para recuperar os ajustes depois de reinstalar a Alpha 3, feche o jogo e o Player, guarde o arquivo
+atual e reponha só o fit.json da Alpha 3.
 
 ALTERNAR ENTRE VERSÕES
 Para usar a versão Dev, feche o jogo e clique em Remover em um Player que reconheça a versão instalada.

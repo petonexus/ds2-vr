@@ -31,6 +31,10 @@ void MenuInstructions(core::UiLanguage language) {
         for (const auto& original : core::VrControls()) {
             const auto row = ds2::ControlWords(original, language, binding);
             const auto pictures = ds2::ControlPictures(original.control, binding);
+            if (original.control == "Coffin board") {
+                Check(row.world.find("Experimental") != std::string_view::npos, "lean steering remains in the board guide after a button swap");
+                Check(left || row.world.find("Menu") != std::string_view::npos, "moving Menu to R3 moves the board jump to Menu");
+            }
             if (original.control.starts_with("Menu button"))
                 Check(row.control.starts_with(button) && !pictures.empty() && pictures.front() == click,
                       "both Menu presses show the selected button and drawing");
@@ -87,6 +91,10 @@ void LadderPlacement(core::UiLanguage language) {
     const auto weight = bench.Ask("panel where aim_weight.more");
     Check(weight.Find("ok")->yes && weight.Find("full")->yes, "aim damping fits below ladder placement");
     Check(bench.Fit("aim_weight") == 0, "direct aim by default");
+    const auto board = bench.Ask("panel where board_lean.more");
+    Check(board.Find("ok")->yes && board.Find("full")->yes, "board steering fits on the Experimental page");
+    Check(bench.Fit("board_lean") == 0, "the stick steers the board by default");
+    bench.Click("board_lean.more");
     bench.Click("aim_weight.more");
     bench.Click("ladder_placement.more");
     Check(bench.Fit("ladder_placement") == 1, "select stabilized placement");
@@ -96,11 +104,13 @@ void LadderPlacement(core::UiLanguage language) {
     bench.panel->Welcome(language);
     Check(bench.Fit("ladder_placement") == 2 && bench.Fit("immersive_climbing") == 1, "head aiming survives reopening independently of climbing");
     Check(bench.Fit("aim_weight") == 1, "light damping survives a restart");
+    Check(bench.Fit("board_lean") == 1, "lean steering survives a restart");
     bench.OpenIt();
     bench.Click("group.5");
     bench.Click("ladder_placement.less");
     bench.Click("ladder_placement.less");
     bench.Click("aim_weight.less");
+    bench.Click("board_lean.less");
     bench.panel->Flush();
     Check(bench.Kept(file) == fit.Json(), "going back to immersive restores the original preferences");
 }

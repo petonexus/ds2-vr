@@ -178,6 +178,13 @@ def backup(source, store, running):
     if not files:
         raise Failed(f"{source} holds no files; a backup of nothing is refused")
     results = [put(source / rel, rel, store) for rel in files]
+    # Each file was stable during its own copy. Check the whole set again before
+    # publishing a snapshot, including files that were copied first.
+    current, current_folders = scan(source)
+    if (current_folders != folders or current.keys() != files.keys() or
+            any((current[rel].st_size, current[rel].st_mtime_ns) != (info.st_size, info.st_mtime_ns)
+                for rel, info in files.items())):
+        raise Failed("the save folder changed during backup; wait for sync to finish and try again")
     manifests = Path(store) / "manifests"
     manifests.mkdir(parents=True, exist_ok=True)
     when = stamp()
@@ -351,10 +358,11 @@ def cli(argv, save_dir, store, running):
             name, manifest = intact(store, args.name)
             print(f"[  ok] backup {name} is intact: {len(manifest['files'])} files")
         elif args.action == "restore":
-            if overlaps(args.target, real) and not args.to_game:
-                raise Failed(f"{args.target} is, holds or lies inside the game's save folder; pass --to-game to restore there")
-            if args.to_game and not overlaps(args.target, real):
-                raise Failed("--to-game is only for the game's own save folder")
+            if Path(args.target).resolve() == real.resolve():
+                if not args.to_game:
+                    raise Failed("restoring the game's save folder requires --to-game")
+            elif args.to_game or overlaps(args.target, real):
+                raise Failed("choose a separate folder or use --to-game with the exact save folder, never a parent or subfolder")
 
             def announce(todo):
                 show(todo)

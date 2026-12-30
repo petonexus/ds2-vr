@@ -14,6 +14,7 @@
 #include "decima/view_source.h"
 
 namespace render { enum class Interaction; }
+namespace xr { struct Overlay; struct StereoFrame; }
 
 namespace ds2 {
 
@@ -22,8 +23,13 @@ struct RoomCaption {
     render::Interaction guide;
     float x, y;
     std::uint8_t place;
+    bool quiet_focus = false;
+    float focus_y = 0;  // the mark itself, before the caption is offset
+    std::optional<std::array<float, 2>> other_time{};  // the other bed mark in the same tangents
     static constexpr float kWidth = .42f;
     core::PanelPlane Plane(core::Pose centre, float away) const noexcept;
+    std::optional<core::PanelPlane> Place(const xr::Overlay& marks, float away, bool band, const xr::StereoFrame& frame,
+                                          const xr::Overlay& corner, std::optional<core::Pose> turn = {}) const noexcept;
 };
 std::optional<RoomCaption> FindRoomCaption(const decima::RoomMarks& marks, const decima::ViewFrustum& lens) noexcept;
 std::optional<RoomCaption> ReadRoomCaption(const decima::ViewFrustum& lens) noexcept;

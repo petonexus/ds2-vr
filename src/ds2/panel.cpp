@@ -59,6 +59,7 @@ void Rest(xr::HandInput& hand, const xr::HandInput& kept) {
     const bool active = hand.active;
     hand = {};
     hand.active = active;
+    hand.stick_inactive = true;
     hand.trigger = kept.trigger;
     hand.squeeze = kept.squeeze;
     hand.thumb_touch = kept.thumb_touch;
@@ -68,9 +69,8 @@ void Rest(xr::HandInput& hand, const xr::HandInput& kept) {
 // a hand eased open), and the trigger may be (above 0.4). Any other hand is held by its grip, or holds nothing.
 bool HoldsByTrigger(const xr::HandInput& hand) { return hand.squeeze <= kCloses && hand.trigger > kOpens; }
 
-// One hand when the panel has closed: each control that the game is still given as it was (`kept`), or at rest, comes back to the
-// player once the player's own is near it (a finger), the same (the thumb) or has been at rest (a stick, a click, a button).
-void GiveBack(xr::HandInput& hand, const xr::HandInput& kept, Withheld& held) {
+// After closing, give back each control once it matches the held value or has returned to rest.
+void GiveBack(xr::HandInput& hand, const xr::HandInput& kept, Withheld& held, bool focused) {
     const auto finger = [](bool& waiting, float& value, float was) {
         if (waiting && std::abs(value - was) <= kNear) waiting = false;
         if (waiting) value = was;
@@ -83,8 +83,11 @@ void GiveBack(xr::HandInput& hand, const xr::HandInput& kept, Withheld& held) {
     finger(held.trigger, hand.trigger, kept.trigger);
     if (held.thumb && hand.thumb_touch == kept.thumb_touch) held.thumb = false;
     if (held.thumb) hand.thumb_touch = kept.thumb_touch;
-    if (held.stick && std::hypot(hand.stick_x, hand.stick_y) <= kAtRest) held.stick = false;
-    if (held.stick) hand.stick_x = hand.stick_y = 0;
+    if (held.stick && focused && hand.active && !hand.stick_inactive && std::hypot(hand.stick_x, hand.stick_y) <= kAtRest) held.stick = false;
+    if (held.stick) {
+        hand.stick_x = hand.stick_y = 0;
+        hand.stick_inactive = true;
+    }
     button(held.click, hand.stick_click);
     button(held.primary, hand.primary);
     button(held.secondary, hand.secondary);
@@ -237,7 +240,7 @@ void Panel::Refresh() {
             if (!fit_.Player().frames) key = core::FitKey::OwnRenderScale;
         } else key = InUse(key);
         if (!player_ && key == core::FitKey::CameraHeight) key = height_.Key();
-        const bool experimental = key == core::FitKey::LadderPlacement || key == core::FitKey::AimWeight;
+        const bool experimental = key == core::FitKey::LadderPlacement || key == core::FitKey::AimWeight || key == core::FitKey::BoardLean;
         const auto group = player_ ? PlayerGroup(key) : experimental ? view_.groups.size() + picture_.offered : GroupOf(key);
         rows_.push_back(key);
         const auto copy = FitWords(key, language);
@@ -556,8 +559,8 @@ bool Panel::Follow(xr::ControllerFrame& controllers, const std::optional<core::E
         Rest(left, frozen_[0]);
         Rest(right, frozen_[1]);
     } else {
-        GiveBack(left, frozen_[0], withheld_[0]);
-        GiveBack(right, frozen_[1], withheld_[1]);
+        GiveBack(left, frozen_[0], withheld_[0], controllers.focused);
+        GiveBack(right, frozen_[1], withheld_[1], controllers.focused);
         before_ = {left, right};
     }
     return open_;

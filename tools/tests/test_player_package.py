@@ -117,9 +117,9 @@ class PlayerPackage(unittest.TestCase):
     def test_downgrade_protects_the_alpha_3_profile_before_the_old_player_can_save(self):
         for name, heading, steps in (
             ("README.txt", "RETURNING TO ALPHA 2.4", ("fit.json", "remove Alpha 3", "Alpha 2.4 Player",
-                                                       "Install", "arm measurements", "aim damping", "compatibility off")),
+                                                       "Install", "arm measurements", "aim damping", "lean steering", "compatibility off")),
             ("LEIA-ME.txt", "VOLTAR À ALPHA 2.4", ("fit.json", "Remova a Alpha 3", "Player da Alpha 2.4",
-                                                   "Instalar", "medida dos braços", "inércia da mira", "controles desligada")),
+                                                   "Instalar", "medida dos braços", "inércia da mira", "inclinação na prancha", "controles desligada")),
         ):
             text = (ROOT / "docs/player" / name).read_text(encoding="utf-8")
             self.assertIn(f"\n{heading}\n", text)

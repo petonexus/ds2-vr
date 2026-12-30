@@ -30,6 +30,7 @@ namespace core {
 
 class MapHands {
 public:
+    enum class Context { World, Menu, Map };
     struct Hand {
         std::optional<Vec3> at;     // in the room, while it is tracked
         std::optional<float> grip;  // how far it is closed, while the controller says so
@@ -49,27 +50,37 @@ public:
     bool both() const { return holds_[0].from && holds_[1].from; }  // two closed hands hold the map
     bool moves() const { return any() && (drags_ || zooms_ || carries_ || turns_); }  // and it goes along with them, or with the one
 
-    // Once per frame, after EarPad. `map`: the map is in front and its wheel is not open. `thumb`: the left stick is pushed. `both`: two
+    // Once per frame, after EarPad. Map means the map is in front with its wheel closed. `thumb`: the left stick is pushed. `both`: two
     // hands also move and turn it, and do not only zoom.
-    void Follow(const std::optional<Pose>& head, const std::array<Hand, 2>& hands, bool map, bool thumb, PadSample& pad,
+    void Follow(const std::optional<Pose>& head, const std::array<Hand, 2>& hands, Context context, bool thumb, PadSample& pad,
                 bool both = true) {
         constexpr std::array<std::uint16_t, 2> kTabs{kPadLeftShoulder, kPadRightShoulder};
         const auto now = pad.time;
+        const bool map = context == Context::Map;
         const bool on = map && !(pad.keys.buttons & (kPadA | kPadB | kPadStart));
         for (std::size_t side = 0; side < hands.size(); ++side) {
             const auto& hand = hands[side];
             auto& hold = holds_[side];
+            // An unavailable binding cancels the gesture but cannot prove release.
+            // Keep a map-owned button out of the next page until the grip opens.
+            const bool bound = hand.grip && *hand.grip >= 0 && *hand.grip <= 1;
             const bool was = hold.closed;
-            hold.closed = hand.grip && *hand.grip > (was ? kOpens : kCloses);
-            hold.ours = hold.closed && (hold.ours || map);
-            if (!on) {
+            if (context == Context::World || (bound && *hand.grip <= kOpens)) hold.interrupted = false;
+            else if (!bound && was) hold.interrupted = true;
+            if (bound) {
+                hold.closed = *hand.grip > (was ? kOpens : kCloses);
+                hold.ours = hold.closed && (hold.ours || map);
+            }
+            // Count travel on the release sample too, before deciding whether this was a tap.
+            if (hold.tap && hold.from && hand.at && Length(*hand.at - *hold.from) >= kStarts) hold.tap.reset();
+            if (!on || !bound) {
                 hold.ready = false;
                 hold.Forget();
-                hold.tab_until = 0;
+                if (!on) hold.tab_until = 0;
             } else if (!hold.closed) {
-                if (hold.tap && hand.grip && now - *hold.tap <= kTapMs) hold.tab_until = now + kPulseMs;
+                if (hold.tap && now - *hold.tap <= kTapMs) hold.tab_until = now + kPulseMs;
                 hold.Forget();
-                hold.ready = true;
+                if (*hand.grip <= kOpens) hold.ready = true;
             } else if (!was && hold.ready) {
                 hold.tap = now;
                 const auto axes = head ? FloorAxesOf(*head) : std::nullopt;
@@ -77,8 +88,9 @@ public:
                     hold.from = hand.at;
                     hold.right = axes->right;
                 }
-            } else if (hold.from && hand.at && Length(*hand.at - *hold.from) >= kStarts) hold.tap.reset();
-            if (hold.ours) pad.keys.buttons &= static_cast<std::uint16_t>(~kTabs[side]);
+            }
+            if (hold.ours || hold.interrupted || (context != Context::World && !bound))
+                pad.keys.buttons &= static_cast<std::uint16_t>(~kTabs[side]);
             if (now < hold.tab_until) pad.keys.buttons |= kTabs[side];
         }
         if (this->both()) {
@@ -93,6 +105,7 @@ private:
         bool closed = false;
         bool ready = false;                // it was open on this map
         bool ours = false;                 // closed on the map, so its button does not go out until it opens
+        bool interrupted = false;          // a held tab button lost its binding in a menu
         std::optional<std::uint64_t> tap;  // when it closed, while it may still turn out to be a tab
         std::optional<Vec3> from;          // where it took the map
         Vec3 right{};                      // of the player as it did: the map stands before him

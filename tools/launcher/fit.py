@@ -61,6 +61,7 @@ SETTINGS = [dict(zip(("key", "group", "least", "most", "step", "standard", "deci
      "Peak is the longest gap between new pairs. Submitted includes generated frames and repeats. Press F6 for OFXR."),
     ("ladder_placement", HANDS, 0, 2, 1, 0, 0, "mode", "Ladder placement", "Aim with your hands, a level right controller or the center of your view."),
     ("aim_weight", GEAR, 0, 1, 1, 0, 0, "", "Light aim damping", "Smooth small movements while aiming long guns. Large turns stay direct."),
+    ("board_lean", COMFORT, 0, 1, 1, 0, 0, "", "Lean to steer the board", "Lean your head and torso together to turn. The left stick takes priority."),
 )]
 BY_KEY = {setting["key"]: setting for setting in SETTINGS}
 BY_KEY["game_notices"]["words"] = ["Off", "Important", "All"]  # of Fit::Value, as the next
@@ -97,6 +98,8 @@ def values(kept):
         found["scene_way"] = BY_KEY["scene_way"]["standard"]
     if kept.get("ladder_placement") not in (0, 1, 2):
         found["ladder_placement"] = BY_KEY["ladder_placement"]["standard"]
+    if kept.get("board_lean") != 1:
+        found["board_lean"] = 0
     found[HIDDEN] = 0  # up to R41 it was how often he had seen them, and nothing writes it now
     if is_number(kept.get("tips")) and kept["tips"] == 0 and "tips_when" not in kept:  # up to R41 their size had Off as well
         found["tips_when"] = 0

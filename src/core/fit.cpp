@@ -48,6 +48,7 @@ constexpr std::array<FitRange, static_cast<std::size_t>(FitKey::Count)> kRanges{
     {"fps_overlay", "Show FPS in VR", "", "Peak is the longest gap between new pairs. Submitted includes generated frames and repeats. Press F6 for OFXR.", 0, 1, 1, 0, 0},
     {"ladder_placement", "Ladder placement", "mode", "Aim with your hands, a level right controller or the center of your view.", 0, 2, 1, 0, 0},
     {"aim_weight", "Light aim damping", "", "Smooth small movements while aiming long guns. Large turns stay direct.", 0, 1, 1, 0, 0},
+    {"board_lean", "Lean to steer the board", "", "Lean your head and torso together to turn. The left stick takes priority.", 0, 1, 1, 0, 0},
 }};
 
 std::size_t Index(FitKey key) { return static_cast<std::size_t>(key); }
@@ -203,6 +204,7 @@ std::optional<Fit> Fit::FromJson(std::string_view json) {
         const auto* found = root->Find(kRanges[i].key);
         if (!found || !found->IsNumber() || i == Index(FitKey::TipsSeen)) continue;  // up to R41 that was how often he had seen them
         if (i == Index(FitKey::LadderPlacement) && (found->number > kRanges[i].most || std::trunc(found->number) != found->number)) continue;
+        if (i == Index(FitKey::BoardLean) && found->number != 1) continue;  // never round an invalid profile into steering
         if (i == Index(FitKey::SceneWay) && found->number > kRanges[i].most) continue;  // 3 was a way tried in R41: back to the standard one
         const float value = Snap(kRanges[i], found->number);  // as a double: a float cannot hold them all
         if (i == Index(FitKey::Sharpness)) fit.old_sharpness_ = value;

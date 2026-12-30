@@ -56,7 +56,8 @@ void EarPad::Update(const std::optional<Pose>& head, const std::array<std::optio
                     MenuStick menu, bool world, std::optional<float> squeeze, bool right_stick_available) {
     // Opening the wheel leaves the map's page stack unchanged. Only a fresh D-pad left on
     // that map can start it. A selection, a lost controller or a different page ends it.
-    const bool available = head && grips[0] && !(pad.keys.buttons & (kPadA | kPadB | kPadStart));
+    const bool closing = (pad.keys.buttons & (kPadA | kPadB | kPadStart)) != 0;
+    const bool available = head && grips[0] && !closing;
     const bool on_map = available && menu == MenuStick::TerminalMap;
     const bool can_pan = menu == MenuStick::TerminalMap || menu == MenuStick::RouteMap;
     const bool list = menu == MenuStick::List;
@@ -101,7 +102,10 @@ void EarPad::Update(const std::optional<Pose>& head, const std::array<std::optio
         const bool other_arrow = shared && side != first && hands_[first].held;
         // A list owns the stick even while confirming or cancelling. A partly released
         // arrow is still enough analog travel to move the next map or walk on return.
-        const bool blocked = other_arrow || (presses && (menu == MenuStick::Changing || (list && !available)));
+        // Either ear can be navigating. Never carry a held arrow into the next page,
+        // but keep the ordinary right stick and an independently tracked right hand.
+        const bool leaving = menu == MenuStick::Changing || (list && closing);
+        const bool blocked = other_arrow || (leaving && (presses || hand.pad)) || (presses && list && !tracked);
         // A worn stick can rest at .25 under the thumb. Only a return to analog needs
         // the smaller dead zone, including when the hand leaves a map option at the ear.
         const bool analog = presses && !list && !wheel_ && !hand.pad;

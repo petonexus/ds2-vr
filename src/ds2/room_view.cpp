@@ -1,5 +1,6 @@
 #include "ds2/room_view.h"
 
+#include <algorithm>
 #include <atomic>
 #include <bit>
 #include <cmath>
@@ -8,11 +9,13 @@
 #include <utility>
 
 #include "core/json.h"
+#include "core/subtitles.h"
 #include "decima/piece_facts.h"
 #include "ds2/forced_view.h"
 #include "ds2/room_ring.h"
 #include "ds2/room_way.h"
 #include "render/panel_ui.h"
+#include "xr/convert.h"
 
 namespace ds2 {
 namespace {
@@ -43,12 +46,74 @@ std::uintptr_t RoomTextTable() noexcept {
     return table;
 }
 
+bool ClearAbove(const core::PanelPlane& card, const xr::StereoFrame& frame, const xr::Overlay& corner) noexcept {
+    if (corner.draw && !xr::IsValidOverlay(corner.plane, corner.width, corner.height)) return false;
+    for (const auto& view : frame.views) {
+        if (!xr::IsPlaced(view.pose)) return false;
+        const auto eye = xr::ToCore(view.pose);
+        const auto fits = [&](const core::PanelPlane& plane, const auto& accept) {
+            for (float u : {-.5f, .5f}) for (float v : {-.5f, .5f}) {
+                const auto corner_at = plane.pose.position + core::Rotate(plane.pose.orientation, {u * plane.width, v * plane.height, 0});
+                const auto ray = core::Rotate(core::Conjugate(eye.orientation), corner_at - eye.position);
+                if (!(ray.z < 0) || !accept(ray.x / -ray.z, ray.y / -ray.z)) return false;
+            }
+            return true;
+        };
+        // Leave the counter or a photo below this row. Keep the words within 33 degrees above the gaze.
+        float floor = 0;
+        if (corner.draw && !fits({xr::ToCore(corner.plane.pose), corner.plane.width, corner.plane.height}, [&](float, float up) {
+            floor = std::max(floor, up + .03f);
+            return std::isfinite(up);
+        })) return false;
+        const auto& f = view.fov;
+        constexpr float inset = .85f;
+        const auto left = std::tan(f.angleLeft) * inset, right = std::tan(f.angleRight) * inset;
+        const auto top = std::tan(f.angleUp) * inset, bottom = std::tan(f.angleDown) * inset;
+        if (!(left < 0 && right > 0 && bottom < 0 && top > 0 && std::isfinite(right - left) && std::isfinite(top - bottom))) return false;
+        if (!fits(card, [&](float across, float up) { return left < across && across < right && floor < up && up < top && up < .65f; }))
+            return false;
+    }
+    return true;
+}
+
 }  // namespace
 
 core::PanelPlane RoomCaption::Plane(core::Pose centre, float away) const noexcept {
     const float width = away * kWidth;
     centre.position = centre.position + core::Rotate(centre.orientation, {away * x, away * y, 0});
     return {centre, width, width * render::kRideHeight / render::kRideWidth};
+}
+
+// The subtitle strip can contain a second mark. Never try to decide which pixels are speech. A single
+// confirmed time can go above the whole interface, parallel to it and at the same depth in both eyes.
+std::optional<core::PanelPlane> RoomCaption::Place(const xr::Overlay& marks, float away, bool band, const xr::StereoFrame& frame,
+                                                   const xr::Overlay& corner, std::optional<core::Pose> turn) const noexcept {
+    const auto centre = xr::ToCore(marks.plane.pose);
+    auto card = Plane(centre, away);
+    const auto normal = band ? std::nullopt : std::optional(card);
+    using enum render::Interaction;
+    if (!quiet_focus || (guide != RoomMorning && guide != RoomNight) || !(away > 0) ||
+        !xr::IsValidOverlay(marks.plane, marks.width, marks.height)) return normal;
+    if (!band) {
+        // A mark already in the strip may light it on the next sample. Avoid jumping between rows on focus.
+        const auto strip = core::SubtitleRect(marks.width, marks.height);
+        const auto in_strip = [&](float at_x, float at_y) {
+            const auto u = (.5f + at_x * away / marks.plane.width) * marks.width;
+            const auto v = (.5f - at_y * away / marks.plane.height) * marks.height;
+            return strip.left <= u && u < strip.left + strip.width && strip.top <= v && v < strip.top + strip.height;
+        };
+        if (!in_strip(x, focus_y) && !(other_time && in_strip((*other_time)[0], (*other_time)[1]))) return normal;
+    }
+    const float above = (marks.plane.height + card.height) * .5f + .025f * away;
+    card.pose.position = centre.position + core::Rotate(centre.orientation, {away * x, above, 0});
+    if (!ClearAbove(card, frame, corner)) return normal;
+    // The marks turn with the submitted picture. The eyes and the counter stay put.
+    if (turn) {
+        auto sent = card;
+        sent.pose = core::Placed(*turn, card.pose);
+        if (!ClearAbove(sent, frame, corner)) return normal;
+    }
+    return card;
 }
 
 std::optional<RoomCaption> FindRoomCaption(const decima::RoomMarks& marks, const decima::ViewFrustum& lens) noexcept {
@@ -59,8 +124,10 @@ std::optional<RoomCaption> FindRoomCaption(const decima::RoomMarks& marks, const
     struct Spot {
         double x, y;
         bool focused;
+        Word word;
     };
     std::array<Spot, 32> spots{};
+    const auto nearby = [](double dx, double dy) { return std::abs(dx) <= .26 && std::abs(dy) >= .06 && std::abs(dy) <= .6; };
     std::size_t count = 0;
     std::optional<RoomCaption> choice;
     double first_y = 0;
@@ -80,7 +147,7 @@ std::optional<RoomCaption> FindRoomCaption(const decima::RoomMarks& marks, const
         if (depth <= 0) continue;
         const auto x = along(lens.axis_right) / depth, y = along(lens.axis_up) / depth;
         if (!std::isfinite(x) || !std::isfinite(y)) return {};
-        spots[count++] = {x, y, focus};
+        spots[count++] = {x, y, focus, marks.at[i].action > 0 ? word : Word::None};
         if (!candidate) continue;
         if (std::abs(x) > .36 || y < -2 || y > .45) return {};
         if (!choice) {
@@ -99,14 +166,31 @@ std::optional<RoomCaption> FindRoomCaption(const decima::RoomMarks& marks, const
         // With no focus, keep both times in the order of two distinct, nearby marks. Never choose one by proximity.
         const bool pair = (choice->guide == RoomMorning && word == Word::SleepNight) ||
                           (choice->guide == RoomNight && word == Word::SleepMorning);
-        if (!pair || std::abs(x - choice->x) > .26 || std::abs(y - first_y) < .06 || std::abs(y - first_y) > .6) return {};
+        if (!pair || !nearby(x - choice->x, y - first_y)) return {};
         const bool morning_above = (word == Word::SleepMorning) == (y > first_y);
         choice->guide = morning_above ? RoomMorningNight : RoomNightMorning;
         choice->x = static_cast<float>((choice->x + x) * .5);
     }
     if (!choice) return {};
+    const bool timed = choice->guide == RoomMorning || choice->guide == RoomNight;
+    choice->quiet_focus = timed && marks.quiet && marks.focus && marks.named == marks.shown;
+    if (choice->quiet_focus) {
+        choice->focus_y = static_cast<float>(first_y);
+        const auto other = choice->guide == RoomMorning ? Word::SleepNight : Word::SleepMorning;
+        const Spot* second = nullptr;
+        for (std::size_t i = 0; i < count; ++i) {
+            if (spots[i].word != other) continue;
+            if (second) {
+                second = nullptr;  // ambiguous, wait for a real sample
+                break;
+            }
+            second = &spots[i];
+        }
+        if (second && nearby(second->x - choice->x, second->y - first_y))
+            choice->other_time = std::array{static_cast<float>(second->x), static_cast<float>(second->y)};
+    }
     // A lost name must not turn an unfocused pair into an apparent single time.
-    if (!marks.focus && (choice->guide == RoomMorning || choice->guide == RoomNight) && marks.named != marks.shown) return {};
+    if (!marks.focus && timed && marks.named != marks.shown) return {};
     if (!(lens.left < lens.near_plane * (choice->x - RoomCaption::kWidth / 2) &&
           lens.right > lens.near_plane * (choice->x + RoomCaption::kWidth / 2))) return {};
     // Reserve the mark itself and extra room for the game's lettering on either side of each focused mark.

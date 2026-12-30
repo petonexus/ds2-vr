@@ -11,6 +11,7 @@
 
 #include "ds2/player_fit.h"
 #include "ds2/room_ring.h"
+#include "ds2/smooth_projection.h"
 #include "ds2/steady_camera.h"
 #include "render/panel_ui.h"
 
@@ -146,6 +147,130 @@ void BedTimes() {
     Check(read() && read()->guide == RoomNight, "a single offer keeps its original time");
     marks.shown = 0;
     Check(!read(), "withdrawn offers disappear");
+}
+
+// A focused time at eye level and a second mark at 91% of the picture height, inside the subtitle detector.
+void BedBand() {
+    using Word = decima::RoomWord;
+    using enum render::Interaction;
+    decima::RoomMarks marks{};
+    marks.shown = marks.named = 2;
+    marks.focus = 2;
+    marks.quiet = true;
+    marks.words[0] = Word::SleepNight;
+    marks.words[1] = Word::SleepMorning;
+    marks.at[0] = {310, {.247, 1, -.332}};
+    marks.at[1] = {308, {.204, 1, -.006}};
+    const decima::ViewFrustum lens{{}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}, .2f, 1000, .0816f, -.0816f, -.145f, .145f, 0};
+    xr::StereoFrame frame{};
+    for (auto& eye : frame.views) {
+        eye.pose.orientation.w = 1;
+        eye.fov = {-.94f, .77f, .96f, -.96f};
+    }
+    frame.views[0].pose.position.x = -.0315f;
+    frame.views[1].pose.position.x = .0315f;
+    frame.views[1].fov = {-.77f, .94f, .96f, -.96f};
+    xr::Overlay hud{}, corner{};
+    hud.plane = {{{0, 0, 0, 1}, {0, 0, -8}}, 11.612f, 6.532f};
+    hud.width = 3584;
+    hud.height = 2016;
+    const auto read = [&] { return ds2::FindRoomCaption(marks, lens); };
+    const auto show = [&](bool band = true) {
+        const auto card = read();
+        return card ? card->Place(hud, 8, band, frame, corner) : std::nullopt;
+    };
+    Check(read() && read()->guide == RoomMorning && show(false), "the game supplies a single focused time");
+    const auto time = show();
+    Check(time && time->pose.position.y - time->height / 2 > hud.plane.height / 2 + .1f,
+          "a focused time clears the entire native picture, including any actual subtitle");
+    Check(time->pose.position.z == -8 && std::abs(time->pose.position.x / 8 - .204f) < .001f &&
+          time->width == show(false)->width, "keep the same mark, depth and type size");
+    Check(show(false)->pose.position.y == time->pose.position.y,
+          "a second time in the strip reserves the same row before its first readback");
+    marks.focus = 1;
+    const auto night = show();
+    Check(night && show(false) && show(false)->pose.position.y == night->pose.position.y,
+          "a focused time in the strip also reserves the same row before its first readback");
+    marks.focus = 2;
+    const auto straight = frame;
+    const auto look = ds2::TurnYaw(16);
+    for (auto& eye : frame.views) {
+        const auto p = core::Rotate(look, {eye.pose.position.x, 0, 0});
+        eye.pose = {{look.x, look.y, look.z, look.w}, {p.x, p.y, p.z}};
+    }
+    const auto after = [&](float degrees) {
+        return read()->Place(hud, 8, true, frame, corner, core::Pose{ds2::TurnYaw(degrees), {}});
+    };
+    Check(show() && !after(-6), "a late turn can clip an otherwise safe caption in just one eye");
+    const auto visible = after(4);
+    Check(visible && visible->pose.position.x == time->pose.position.x && visible->pose.position.z == -8,
+          "the compositor turns a safe caption only once");
+    frame = straight;
+    marks.shown = marks.named = 3;
+    marks.words[2] = Word::SleepNight;
+    marks.at[2] = {310, {.203, 1, -.35}};
+    Check(show(false) && show(false)->pose.position.y < 0, "two possible other marks cannot predict a strip change");
+    marks.shown = marks.named = 2;
+    marks.at[0].place[2] = -.08;
+    Check(show(false) && show(false)->pose.position.y < 0, "without a mark in the strip use the usual row");
+    marks.at[0].place[2] = -.332;
+    marks.at[0].place[0] = .6;
+    Check(show(false) && show(false)->pose.position.y < 0, "a mark beside the strip cannot move the caption");
+    marks.at[0].place[0] = .247;
+    marks.quiet = false;
+    Check(!show() && show(false), "no extra row without confirmed silence");
+    marks.quiet = true;
+    marks.named = 1;
+    Check(!show(), "unresolved names keep the lit interface native");
+    marks.named = 2;
+    marks.focus = 0;
+    Check(!show() && show(false), "an unfocused pair cannot use the extra row");
+    marks.shown = marks.named = 1;
+    Check(!show() && show(false), "a single offer alone is not focus");
+    marks.shown = marks.named = 2;
+    marks.focus = 3;
+    Check(!show(), "two focused times are ambiguous");
+    marks.focus = 2;
+    marks.words[1] = Word::Pack;
+    Check(!show() && show(false), "the wall keeps its own rules");
+    marks.words[1] = Word::Sleep;
+    Check(!show(), "a generic bed mark cannot identify a time");
+    std::swap(marks.words[0], marks.words[1]);
+    Check(show() && read()->guide == RoomNight, "a focused night uses exactly the same placement rule");
+    frame.views[1].fov.angleUp = .45f;
+    Check(!show() && show(false), "clipped in the right eye, keep the normal row only when the strip is dark");
+    frame.views[1].fov.angleUp = .96f;
+    frame.views[0].fov.angleRight = .3f;
+    Check(!show(), "clipped in the left eye");
+    frame.views[0].fov.angleRight = .77f;
+    frame.views[1].pose.orientation = {0, 1, 0, 0};
+    Check(!show(), "behind the second eye");
+    frame.views[1].pose.orientation = {0, 0, 0, 1};
+    frame.views[1].fov.angleUp = std::numeric_limits<float>::quiet_NaN();
+    Check(!show(), "a missing eye field cannot authorize placement");
+    frame.views[1].fov.angleUp = .96f;
+    hud.plane.height = 0;
+    Check(!show(), "unknown native area");
+    hud.plane.height = 11;
+    Check(!show(), "the auxiliary label cannot move arbitrarily far from the focused time");
+    hud.plane.height = 6.532f;
+    corner.draw = [](ID3D12Resource*) { return true; };
+    corner.plane = {{{0, 0, 0, 1}, {.527f, .357f, -1.7f}}, .425f, .137f};
+    corner.width = 504;
+    corner.height = 162;
+    Check(show().has_value(), "the frame counter can stay below the separated label");
+    corner.plane.pose.position.y = .81f;
+    Check(!show(), "the counter or a raised photo already occupies that row");
+    corner.draw = nullptr;
+    // Turning the entire setup together preserves a gap measured on the actual plane.
+    for (auto& view : frame.views) {
+        view.pose.orientation = {0, 1, 0, 0};
+        view.pose.position = {-view.pose.position.x, 1.6f, 2};
+    }
+    hud.plane.pose = {{0, 1, 0, 0}, {0, 1.6f, 10}};
+    const auto turned = show();
+    Check(turned && turned->pose.position.z == 10 && turned->pose.position.x < 0 &&
+          turned->pose.position.y - turned->height / 2 > 1.6f + hud.plane.height / 2, "the label follows the turned interface");
 }
 
 void Stay() {
@@ -305,6 +430,7 @@ void Published() {
 int main() {
     RoomCaptions();
     BedTimes();
+    BedBand();
     Stay();
     SessionEnds();
     EyesOfTheBody();

@@ -392,6 +392,7 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
     const auto sight = aiming ? core::GunSight(core::HeadFromEyes(xr::ToEyes(frame.views)), right,
                                                 muzzle ? std::optional(muzzle->line) : std::nullopt) : std::nullopt;
     auto& overlay = overlays[kPanelPlace];
+    overlay.attached_to.reset();
     overlay.keep = open && panel->CanKeep();  // never carry over another page or a different use of this slot
     overlay.draw = overlays[kRayPlace].draw = nullptr;
     const auto count = scope.shown() || gear.open() ? 0 : photo.left(now);
@@ -494,8 +495,10 @@ void VrSession::Output::ShowPanel(bool open, bool aiming, const xr::StereoFrame&
         overlay.width = render::kRideWidth;
         overlay.height = render::kRideHeight;
         place = *entry;
-        if (!entry_line && render::IsRoomGuide(entry_kind)) overlay.shown = [kind = entry_kind] { RoomCaptionShown(kind); };
-        else if (!entry_line && entry_kind != render::Interaction::CargoDoesNotFit) overlay.shown = [&notices] { ++notices; };
+        if (!entry_line && render::IsRoomGuide(entry_kind)) {
+            overlay.attached_to = 1;  // draw and turn with the room's own marks
+            overlay.shown = [kind = entry_kind] { RoomCaptionShown(kind); };
+        } else if (!entry_line && entry_kind != render::Interaction::CargoDoesNotFit) overlay.shown = [&notices] { ++notices; };
     } else if (cargo_view.label()) {
         place = cargo_view.DrawLabel(panel->ui(), overlay.width, overlay.height);
         overlay.shown = [] { ++g_cargo_label_frames; };
@@ -738,13 +741,11 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
     const bool words = out.news.words.Follow(world && core::Ideas::On(core::Idea::CargoWords) ? NewsView::Scans() : std::nullopt, now);
 
     const auto image = newest(1);
-    // Grip held at the left ear (core/ear_pad.h), or a mark just made far away (core/far_mark.h): the game's own interface over the
-    // view, as wide as the game's own lens, so its markings lie on what they mark. A scan shows it for a while too, for its words.
+    // For the left ear, a distant mark or a scan, match the game's lens so marks stay on their targets.
     const bool listens = out.body->shows_interface() || (out.scope.shows_marks(now) && !out.scope.shown() && available);
     const bool ear = world && out.shown.light == 1 && xr::Tracked(frame, true) && !seen && !out.gear.owns_stick() &&
                      (listens || (words && !out.scope.shown() && available));
-    // At a place of the player's room the same interface stays: the game shows each thing's mark there, and the words of the one that
-    // the player looks at. On the way back it is his body, with the button that brings him into it.
+    // In the room keep the marks and focused action. On the way back keep the prompt to return to the body.
     const bool places = (room || apart) && out.shown.light == 1 && xr::Tracked(frame, true);
     const bool driver = ear && !places && out.panel_picture && out.body->shows_interface() && RideCamera() &&
                         !out.body->sight() && !out.scope.shown() && !out.cargo_view.list_shown() && !out.photo.left(now);
@@ -765,11 +766,13 @@ void VrSession::PlaceHud(const xr::StereoFrame& frame, const core::Fit& fit, boo
         const auto over = core::InterfaceOver(core::HeadFromEyes({xr::ToCore(poses[0]), xr::ToCore(poses[1])}),
                                               game ? std::optional(game->turn) : std::nullopt, half, 1, away);
         out.ShowPart(1, image, whole ? 1.f : 0.f, over.pose, over.width);
-        if (room && whole && own && own->tracked && game && game->caption && game->caption->place == RoomShown() && out.overlays[1].draw &&
-            available && out.panel_picture && !out.entry && !out.entry_line && !out.gear.open() && !scoped && !draws_prompt &&
-            !speech_light && !out.tip.shown && !out.tip.wheel.card() && !out.cargo_view.label() && !out.project_label && !out.edge_light) {
-            out.entry = game->caption->Plane(over.pose, away);
-            out.entry_kind = game->caption->guide;
+        if (room && whole && own && own->tracked && own->epoch == frame.view_epoch && game && game->caption && game->caption->place == RoomShown() &&
+            out.overlays[1].draw && !out.overlays[4].draw && available && out.panel_picture && !out.entry && !out.entry_line && !out.gear.open() &&
+            !scoped && !offered && !out.tip.shown && !out.tip.wheel.card() && !out.cargo_view.label() && !out.project_label && !out.edge_light) {
+            std::optional<core::Pose> turn;
+            if (out.drawn.poses && out.drawn.projection_turn) turn = xr::TurnBetweenEyes(*out.drawn.poses, (*out.drawn.projection_turn)[0]);
+            out.entry = game->caption->Place(out.overlays[1], away, speech_light > 0 || subtitles.holds == render::Holds::Text, frame, photo_slot, turn);
+            if (out.entry) out.entry_kind = game->caption->guide;
         }
         if (out.overlays[1].draw) out.overlays[1].shown = [this, apart, places, listens] { ++(apart ? way_frames_ : places ? room_frames_ : listens ? ear_frames_ : word_frames_); };
         out.overlays[1].as_sent = true;  // drawn for this look only: on the way from the last one the markings would shake

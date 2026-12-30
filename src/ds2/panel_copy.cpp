@@ -65,7 +65,7 @@ constexpr ControlTranslation kPortuguese[] = {
     {"Vehicle", {"Veículo", "Veículo", "Nenhuma ação."}},
     {"Pedals", {"Pedais", "O gatilho direito acelera. O esquerdo freia e dá ré.", "Nenhuma ação."}},
     {"Motorcycle handlebar", {"Guidão da moto", "Segure o guidão com uma ou as duas mãos e vire para dirigir. Também dá para usar o analógico esquerdo.", "Nenhuma ação."}},
-    {"Coffin board", {"Prancha", "Agache ao acelerar para ativar o turbo. Para pular, dobre os joelhos e levante com os dois braços ou clique no analógico direito.", "Nenhuma ação."}},
+    {"Coffin board", {"Prancha", "Vire com o analógico esquerdo ou incline-se (Experimental). Agache ao acelerar para o turbo. Para pular, agache e suba erguendo os braços ou clique no analógico direito.", "Nenhuma ação."}},
     {"Truck lever", {"Alavanca do caminhão", "Com a mão direita, segure a alavanca à frente da coxa. Mova para os lados para dirigir ou use o analógico esquerdo.", "Nenhuma ação."}},
     {"Take a vehicle apart", {"Desmontar um veículo", "Fique ao lado do veículo e mantenha os dois analógicos pressionados.", "Nenhuma ação."}},
     {"Climbing", {"Escalada", "Escalada", "Nenhuma ação."}},
@@ -120,6 +120,7 @@ FitCopy FitWords(core::FitKey key, core::UiLanguage language) {
         case FpsOverlay: return {"Mostrar FPS em VR", "Pico é o maior intervalo entre pares novos. Enviados inclui gerados e repetidos. Veja a saída do OFXR com F6."};
         case LadderPlacement: return {"Posicionar escada", "Mire com as mãos, com a mira estabilizada do controle direito ou com o centro da visão."};
         case AimWeight: return {"Inércia leve na mira", "Suaviza movimentos pequenos ao mirar com armas longas. Giros amplos continuam diretos."};
+        case BoardLean: return {"Inclinação na prancha", "Incline a cabeça e o tronco para virar. O analógico esquerdo tem prioridade."};
         default: break;
         }
     }
@@ -212,7 +213,7 @@ std::vector<core::ControlRow> GuideWords(core::UiLanguage language, core::MenuBu
         {"Cinco gestos", "", ""},
         {"Orelha direita", "Encoste nela para acionar o sensor e ver o terreno.", ""},
         {"Pulso esquerdo", "Olhe para o pulso para ver a vida, o objetivo e a carga.", ""},
-        {"Pegar carga", "Encoste a mão na carga e segure o Grip. Solte atrás do ombro para guardar.", ""},
+        {"Pegar carga", "Encoste na carga e segure o Grip. Com a caixa em uma mão, pare atrás do ombro. Uma vibração indica espaço. Solte ali para guardar.", ""},
         {"Alças da mochila", "Ao andar ou correr, abra os braços sem apertar nada ou segure as alças no peito. Em Ajustes, Conforto, use Medir para adaptar o gesto.", ""},
         {"Porta, veículo ou terminal", "Quando aparecer o X, estenda uma mão e feche devagar. Mantenha a outra aberta.", ""},
         {"Mais gestos", "Abra Controles para consultar todos os gestos. Volte a este guia quando quiser.", ""}};
@@ -234,7 +235,7 @@ std::vector<core::ControlRow> GuideWords(core::UiLanguage language, core::MenuBu
         {"Five gestures", "", ""},
         {"Right ear", "Touch it to scan the ground around you.", ""},
         {"Left wrist", "Look at your wrist to check your health, objective and cargo.", ""},
-        {"Pick up cargo", "Touch the cargo and hold Grip. Release behind your shoulder to stow it.", ""},
+        {"Pick up cargo", "Touch the cargo and hold Grip. With a case in one hand, pause behind your shoulder. One pulse means it fits. Release there to stow it.", ""},
         {"Backpack straps", "When walking or running, spread both arms with hands open or grip both straps at your chest. Choose Measure in Settings under Comfort to adjust your reach.", ""},
         {"Door, vehicle or terminal", "When X appears, reach out and slowly close one hand. Keep the other hand open.", ""},
         {"More gestures", "Open Controls for the full list. You can return to this guide at any time.", ""}};
@@ -260,8 +261,8 @@ core::ControlRow ControlWords(const core::ControlRow& row, core::UiLanguage lang
         result.world = tr("Turn left or right. Click for Menu. Push down to crouch. To jump, raise both arms or press the original Menu button.",
                           "Gire para os lados. Clique para abrir o Menu. Empurre para baixo para agachar. Para pular, erga os braços ou aperte o botão Menu original.");
     if (!left && row.control == "Coffin board")
-        result.world = tr("Crouch while accelerating to boost. To jump, bend your knees and rise with both arms, or press the original Menu button.",
-                          "Agache ao acelerar para ativar o turbo. Para pular, dobre os joelhos e levante com os dois braços ou aperte o botão Menu original.");
+        result.world = tr("Steer with the left stick or lean (Experimental). Crouch while accelerating to boost. To jump, bend your knees and rise with both arms or press the original Menu button.",
+                          "Vire com o analógico esquerdo ou incline-se (Experimental). Agache ao acelerar para o turbo. Para pular, agache e suba erguendo os braços ou aperte o botão Menu original.");
     if (row.control == "Take a vehicle apart")
         result.world = left ? tr("Beside the vehicle, hold the original Menu button and R3.", "Ao lado do veículo, segure o botão Menu original e R3.")
                             : tr("Beside the vehicle, hold the original Menu button and L3.", "Ao lado do veículo, segure o botão Menu original e L3.");

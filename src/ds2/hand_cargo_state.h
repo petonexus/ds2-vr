@@ -28,9 +28,25 @@ inline constexpr std::uint64_t kNearMs = 300;    // how long what a hand saw nea
 // Down to the ground, onto the back, over to the other hand that holds the piece too, onto a limb, or onto the vehicle beside him.
 enum class Letting { No, Down, Back, Over, Limb, Load };
 
+// A brief pause inside the shoulder release area. Only the native holding update can
+// check the backpack, and only a still-current pose may use that answer for a pulse.
+class StowCue {
+public:
+    void Feel(std::uint64_t now, std::optional<core::Vec3> position, bool inside);
+    bool Check(std::uint64_t now);
+    void Allow(std::uint64_t checked);
+    bool Take(std::uint64_t now);
+
+private:
+    core::Vec3 start_{};
+    std::uint64_t since_ = 0, last_ = 0, checked_ = 0;
+    bool ready_ = false, felt_ = false;
+};
+
 struct Hand {
     core::HandGrab grab;
     core::HandGrab backpack;
+    StowCue stow_cue;
     std::optional<core::Vec3> palm, glove;
     Letting letting = Letting::No;  // chosen when the hand opens, kept until it is empty
     std::optional<CargoThrow> toss;
@@ -40,6 +56,7 @@ struct Hand {
     std::uint64_t stow_checked = 0;
     std::uint64_t stow_requests = 0, stow_blocked = 0, stow_unconfirmed = 0;
     CargoFeel feel = CargoFeel::None;  // what the hand did since TakeCargoFeel last asked
+    bool hidden_rest = false;  // an arm or vehicle could take the case, but the backpack had priority
     std::uint64_t tries = 0, asked = 0, taken = 0, refused = 0, put_down = 0, stowed = 0, from_back = 0;
     std::uint64_t nearest_id = decima::kNoPiece, asked_id = decima::kNoPiece, taken_id = decima::kNoPiece;
     std::uint64_t held_id = decima::kNoPiece, from_back_id = decima::kNoPiece;
@@ -68,7 +85,16 @@ struct Hand {
     std::optional<core::HipPlace> closed_at;  // what else the hand was at as it closed, until it opens
     bool passed = false;                      // and this closing left the piece at the waist alone
     std::uint64_t left_on = 0;                // how many did
+
+    void ClearPlacementHints() {
+        stow_cue = {};
+        hidden_rest = false;
+        if (feel == CargoFeel::WouldStay) feel = CargoFeel::None;
+    }
 };
+
+void StowHeld(void* holding, std::uintptr_t player, int side, std::uint64_t id);
+void ConfirmStow(Hand& hand, std::uint64_t now, bool holding);
 
 inline bool g_hooked = false;  // commands and mod stop are serialized by the host
 inline std::atomic<bool> g_ready = false;

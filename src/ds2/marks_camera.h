@@ -38,7 +38,8 @@ public:
     void Note(std::uint64_t head, std::uint64_t now, const MarksCamera& camera) {
         const std::lock_guard lock(lock_);
         const auto& old = frames_[(next_ + frames_.size() - 1) % frames_.size()].camera.caption;
-        if (old && (!camera.caption || old->place != camera.caption->place || old->guide != camera.caption->guide))
+        if (old && (!camera.caption || old->place != camera.caption->place || old->guide != camera.caption->guide ||
+                    (old->quiet_focus && !camera.caption->quiet_focus)))
             for (auto& frame : frames_) frame.camera.caption.reset();  // never revive a withdrawn offer
         frames_[next_++ % frames_.size()] = {head, now, camera};
     }

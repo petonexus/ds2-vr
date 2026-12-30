@@ -48,6 +48,7 @@ struct RoomMarks {
     std::uint32_t focus = 0;  // one bit per visible mark, in the same order
     std::array<RoomWord, 32> words{};
     std::uint8_t named = 0;
+    bool quiet = false;  // ReadRoomOffers verified no current or pending speech
 };
 std::optional<RoomMarks> ReadRoomMarks(const RoomTables& tables, std::uintptr_t text_table = 0) noexcept;
 // Only for optional captions. Require a waiting place and fresh offers before relying on the words of a mark.
@@ -58,6 +59,7 @@ struct RoomHold {
     std::uint32_t speech = 0;  // who speaks, by bit, and eight bits up who waits to
     bool talk = false;
     bool busy = false, kept = false;  // the marks stay as they are: one of them still moves, or the game wants it so
+    bool quiet = false;  // a missing read does not establish silence
     bool held() const { return talk || (speech & 0x1515) != 0; }
 };
 RoomHold ReadRoomHold(const RoomTables& tables) noexcept;
