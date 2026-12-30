@@ -62,11 +62,40 @@ void CargoOffered() {
     }
 }
 
+void WaitForBoth() {
+    Rig p;
+    p.c.input.left.stick_y = 1;
+    for (std::size_t i = 0; i < 2; ++i) {
+        p.Put(i, .16f, -.39f, .03f);
+        p.Close(i, .65f);
+    }
+    p.Frame1();
+    const auto caught = p.feed.TakeTicks();
+    Check(caught.left.Any() && caught.right.Any(), "two catches at once");
+    // The game can mark the second hand busy trying to guard while it gives the first its strap.
+    p.uses = R"("strap", "busy")";
+    p.more += R"(, "guard": [false, true])";
+    p.Close(0, .5f);
+    p.Close(1, .5f);
+    for (int i = 0; i < 42; ++i) {
+        p.Frame1();
+        Check(p.triggers == std::pair{255, 255}, "a slight relaxation holds through the guard reply");
+    }
+    p.uses = R"("strap", "strap")";
+    p.Run(300);
+    const auto kept = p.feed.TakeTicks();
+    Check(!kept.left.Any() && !kept.right.Any(), "the game catching up does not repeat the confirmation");
+    p.Close(1, 0);
+    p.Frame1();
+    Check(p.triggers == std::pair{0, 0}, "one open hand ends preventive bilateral support");
+}
+
 }  // namespace
 
 int main() {
     WidePull();
     GiveWay();
     CargoOffered();
+    WaitForBoth();
     std::puts("body balance: ok");
 }
