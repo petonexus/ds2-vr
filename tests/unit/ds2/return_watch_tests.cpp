@@ -75,6 +75,37 @@ void CountAnewWhenTheSessionReopens() {
     Check(!watch.Resting(true, 8, at + 150), "a new count never ends the wait");
 }
 
+void PictureArrivingAtTheDeadline() {
+    ReturnWatch watch;
+    constexpr std::uint64_t first = 1000, due = first + ReturnWatch::kStoppedMs;
+    Check(!watch.Stopped(true, true, 50, first) && !watch.Stopped(true, true, 50, due - 1), "wait for the full stop interval");
+    Check(!watch.Stopped(true, true, 51, due) && watch.Still(due) == 0 && !watch.Resting(true, 51, due),
+          "a picture arriving exactly on the deadline keeps first person and clears the old pause");
+    const auto reason = [&](std::uint64_t now) {
+        return ScreenReason({.head = true, .still_ms = watch.Still(now), .drawing = "whole pairs, none handed over"});
+    };
+    Check(reason(due + 499) == "waiting for the first whole pair" &&
+              reason(due + 500) == "no picture from the game for 500 ms, renderer: whole pairs, none handed over",
+          "the report times the new gap and identifies a renderer still producing pairs");
+    Check(!watch.Stopped(true, true, 51, due + ReturnWatch::kStoppedMs - 1) &&
+              watch.Stopped(true, true, 51, due + ReturnWatch::kStoppedMs),
+          "only a full pause after the new picture releases first person");
+}
+
+void ReopenDuringTheSecondWait() {
+    ReturnWatch watch;
+    const auto first = StopsAt(watch, 1000, 3000, 100);
+    constexpr auto flowing = 100 + ReturnWatch::kFlowing;
+    Check(first && !watch.Resting(true, flowing, first + 100), "the first attempt resumes with enough pictures");
+    const auto second = StopsAt(watch, first + 100, 3000, flowing);
+    const auto due = second + ReturnWatch::kRestMs;
+    Check(second && watch.Resting(true, flowing + ReturnWatch::kFlowing, due - 2),
+          "new pictures alone cannot shorten the wait after another failed attempt");
+    Check(watch.Resting(true, 0, due - 1) && watch.Resting(true, ReturnWatch::kFlowing - 1, due + 100),
+          "after a restart even an elapsed wait cannot count pictures from the previous session");
+    Check(!watch.Resting(true, ReturnWatch::kFlowing, due + 110), "the last required new picture allows the retry immediately");
+}
+
 // The same return stops again and again. Each try freezes the screen for two seconds, so the tries spread, up to six seconds.
 void WaitALittleWhenTheReturnItselfStopsThem() {
     ReturnWatch watch;
@@ -203,6 +234,8 @@ int main() {
     LetTheGameOpenItsMenu();
     ComeBackAsSoonAsThePicturesDo();
     CountAnewWhenTheSessionReopens();
+    PictureArrivingAtTheDeadline();
+    ReopenDuringTheSecondWait();
     WaitALittleWhenTheReturnItselfStopsThem();
     LeaveANormalReturnAlone();
     StartAgainAfterAMenuOrTheEyes();

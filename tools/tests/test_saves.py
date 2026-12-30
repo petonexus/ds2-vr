@@ -70,6 +70,27 @@ class Saves(unittest.TestCase):
         self.assertIn("slot one/empty folder", folders)
         self.assertEqual(files["profile.dat"][1], TIME)
 
+    def test_the_command_backs_up_and_protects_the_configured_redirected_documents(self):
+        redirected = self.dir / "Other Documents" / self.source.name
+        self.write(redirected, "slot one/autosave 1.dat", b"new progress")
+        self.write(redirected, "slot two/manualsave1.dat", b"another profile")
+        original, current = snapshot(self.source), snapshot(redirected)
+        preview = self.dir / "preview"
+        configured = f"~/Other Documents/{self.source.name}"
+        with mock.patch.dict(os.environ, USERPROFILE=str(self.dir), HOME=str(self.dir)):
+            self.assertEqual(self.cli("backup", game=configured)[0], 0)
+            name, = saves.names(self.store)
+            self.assertEqual(Path(saves.load(self.store, name)["source"]), redirected)
+            self.assertEqual(self.cli("verify", name, game=configured)[0], 0)
+            code, _, error = self.cli("restore", name, str(redirected), game=configured)
+            self.assertEqual(code, 1)
+            self.assertIn("--to-game", error)
+            self.assertEqual(self.cli("restore", name, str(preview), "--dry-run", game=configured)[0], 0)
+            self.assertFalse(preview.exists())
+            self.assertEqual(self.cli("restore", name, str(preview), game=configured)[0], 0)
+        self.assertEqual(snapshot(preview), current)
+        self.assertEqual((snapshot(self.source), snapshot(redirected)), (original, current))
+
     def test_a_second_backup_stores_only_what_changed(self):
         _, _, new, size = self.backup()
         self.assertEqual(new, 5)  # six files, two of them with the same bytes

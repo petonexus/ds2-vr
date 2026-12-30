@@ -111,6 +111,20 @@ void Safeguards(player::Files files) {
     check(!flag(Ask(metadata, kState), "saves") && refused(metadata, kInstall, "saves-unavailable") && !fs::exists(proxy),
           "a different Documents folder invalidates the old launcher even if both locations have progress");
     if (fs::exists(proxy)) Ask(metadata, kRemove);
+    auto reopened = files;
+    reopened.saves = player::Documents();
+    reopened.home = root / "Reopened after redirect";
+    player::Create(reopened.home);
+    player::App current(reopened, {});
+    const auto result = Ask(current, kInstall);
+    auto snapshot = fs::directory_iterator(reopened.home / "backups");
+    Require(snapshot != fs::directory_iterator{}, "missing backup after reopening Player");
+    const auto latest = snapshot->path();
+    Require(++snapshot == fs::directory_iterator{}, "one backup after reopening Player");
+    check(flag(result, "backed_up") && latest.extension() != ".partial" && Read(latest / kManual) == "other progress" &&
+          !fs::exists(latest / kCheckpoint) && Read(slot) == "one" && Read(redirected / kManual) == "other progress",
+          "reopening Player backs up only the current Documents folder and preserves both originals");
+    Ask(current, kRemove);
     documents = files.saves;
     for (const bool play : {false, true}) {
         auto moved = files;

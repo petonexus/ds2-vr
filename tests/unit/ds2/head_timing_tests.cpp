@@ -99,6 +99,43 @@ int main() {
     check(headset.Submit({2, 3870, {}, 0, 3870}, 3870) == HeadReply::Accepted && !headset.Fading(3870),
           "an initial neutral pose cannot begin a fade");
     {
+        // Tracking loss reported on the last millisecond of silence cannot buy another grace period.
+        ds2::HeadPulse delayed;
+        constexpr std::uint64_t began = 5000, limit = began + ds2::HeadPulse::kFreshnessMs;
+        delayed.Begin(5000, began);
+        delayed.Context(7, began);
+        check(delayed.Submit({1, began, lean, 0, 1}, began) == HeadReply::Accepted, "lean before the interruption");
+        delayed.Context(7, limit - 1);
+        check(delayed.Submit({1, limit - 1, {}, 0, 2}, limit - 1) == HeadReply::Accepted &&
+                  delayed.Fading(limit - 1) && !delayed.TrackedInContext(limit - 1), "the last held pose cannot authorize a camera write");
+        const auto held = delayed.Delta(limit), easing = delayed.Delta(limit + 1);
+        check(!delayed.Fading(limit) && held && held->position.x == lean.position.x &&
+                  easing && easing->position.x > 0 && easing->position.x < lean.position.x,
+              "the pair ends at the original deadline, before the camera moves towards neutral");
+        const core::Pose otherSide{{}, {-.125f, 0, 0}};
+        check(delayed.Submit({1, limit + 2, otherSide, 0, 3}, limit + 2) == HeadReply::Accepted, "tracking returns during the fade");
+        const auto resumed = delayed.Delta(limit + 2);
+        check(resumed && resumed->position.x == otherSide.position.x && delayed.TrackedInContext(limit + 2) &&
+                  delayed.Serial(limit + 2) == 3, "the new pose replaces the fading one immediately in the same lease");
+    }
+    {
+        // The opposite interruption: the headset is current but the game has stopped publishing its camera.
+        ds2::HeadPulse paused;
+        constexpr std::uint64_t began = 6000, limit = began + ds2::HeadPulse::kFreshnessMs;
+        paused.Begin(5000, began);
+        paused.Context(8, began);
+        check(paused.Submit({1, limit, lean, 0, 1}, limit) == HeadReply::Accepted && paused.TrackedInContext(limit),
+              "the last valid camera tick accepts a fresh head");
+        check(paused.Serial(limit + 1) == 1 && !paused.TrackedInContext(limit + 1) && !paused.Ready(limit + 1),
+              "fresh tracking cannot extend the life of a stale game camera");
+        paused.Begin(5000, limit + 2);
+        paused.Context(8, limit + 2);
+        check(paused.Submit({1, limit + 2, lean, 0, 2}, limit + 2) == HeadReply::Expired && !paused.Delta(limit + 2),
+              "the returning camera rejects a queued packet from the old lease");
+        check(paused.Submit({2, limit + 3, core::Pose{}, 0, 1}, limit + 3) == HeadReply::Accepted &&
+                  paused.TrackedInContext(limit + 3) && !paused.Delta(limit + 3), "tracking resumes at rest without the old lean");
+    }
+    {
         // S069 / 003 truckexit: the headset's thread stood still for 375 ms on the way out of the truck. The game drew
         // on at 14 to 18 frames a second, the frame at 250 ms had no head, and the pair ended for 1.2 s of flat screen.
         ds2::HeadPulse stalled;
