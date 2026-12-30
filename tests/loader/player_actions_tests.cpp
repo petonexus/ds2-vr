@@ -528,6 +528,7 @@ void Comfort(player::Files files) {
     const auto before = Ask(app, kState);
     const auto& presets = Field(before, "presets");
     Require(Field(Field(presets, "immersive"), "magazine_on_b").number == 1 &&
+            Field(Field(presets, "immersive"), "physical_reload").number == 1 &&
             Field(Field(presets, "comfort"), "scene_way").number == 1 &&
             !Field(presets, "comfort").Find("punch_on_b") && Read(path) == fit.Json(),
             "opening either preview must leave a personal fit untouched");
@@ -540,10 +541,11 @@ void Comfort(player::Files files) {
                              R"(["watch_buzz"])", R"(["immersive_climbing"])", R"([{"magazine_on_b":0}])"})
         Ask(app, command("immersive", keys, revision), "choice");
     Require(Read(path) == fit.Json(), "reject hidden, invalid, duplicate and already-matching fields as a unit");
-    const auto choose = command("immersive", R"(["scene_way","magazine_on_b","auto_reload"])", revision);
+    const auto choose = command("immersive", R"(["scene_way","magazine_on_b","auto_reload","physical_reload"])", revision);
     Ask(app, choose);
     fit.Set(Key::SceneWay, 2);
     fit.Set(Key::MagazineOnB, 1);
+    fit.Set(Key::PhysicalReload, 1);
     fit.Set(Key::AutoReload, 0);
     Require(Read(path) == fit.Json(), "only selected fields change, including manual magazine ejection");
     Ask(app, choose, "changedfit");

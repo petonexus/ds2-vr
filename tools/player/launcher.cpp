@@ -25,7 +25,7 @@ using Error = std::runtime_error;
 constexpr Key kFields[] = {
     Key::CameraHeight, Key::TurnDegrees, Key::SmoothTurn, Key::BoardHeight, Key::TruckSeat, Key::MotorcycleSeat, Key::VehicleVisor,
     Key::SceneWay, Key::RoomEyes, Key::TipsWhen, Key::Tips, Key::CrouchDepth, Key::ShouldersLower, Key::Vibration, Key::WristAlways,
-    Key::WatchBuzz, Key::PunchOnB, Key::GlovesOnly, Key::MagazineOnB, Key::AutoReload, Key::ImmersiveGrenades,
+    Key::WatchBuzz, Key::PunchOnB, Key::GlovesOnly, Key::MagazineOnB, Key::AutoReload, Key::PhysicalReload, Key::ImmersiveGrenades,
     Key::ThrowStrength, Key::ImmersiveClimbing, Key::ClimbWithBoth, Key::LeanLight, Key::SoonerHands, Key::GameNotices,
     Key::SubtitleDistance, Key::SubtitleBelow, Key::RunPace, Key::FpsOverlay
 };
@@ -51,7 +51,8 @@ struct Preference {
     float value;
 };
 constexpr Preference kImmersive[]{
-    {Key::SceneWay, 2}, {Key::AutoReload, 0}, {Key::MagazineOnB, 1}, {Key::ImmersiveGrenades, 1}, {Key::ImmersiveClimbing, 1}
+    {Key::SceneWay, 2}, {Key::AutoReload, 0}, {Key::MagazineOnB, 1}, {Key::PhysicalReload, 1},
+    {Key::ImmersiveGrenades, 1}, {Key::ImmersiveClimbing, 1}
 };
 constexpr Preference kComfort[]{
     {Key::SceneWay, 1}, {Key::WristAlways, 1}, {Key::WatchBuzz, 1}, {Key::TipsWhen, 1}, {Key::ImmersiveClimbing, 0}

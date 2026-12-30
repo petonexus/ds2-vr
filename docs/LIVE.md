@@ -133,6 +133,9 @@ fits in your backpack. Release Grip there. Two pulses confirm the case reached t
 
 The reload gesture applies to manual reloads. If the magazine behaves differently, open
 **Comfort → Advanced → Combat and reloading** in Player and check **Automatic reload** and **Eject only with B**.
+To require a full insertion, turn off **Automatic reload** and select **Physical magazine insertion**.
+Push straight up from below until the stop clicks. You can release at the click. If the tip catches,
+lower it to the rim and line it up again. With this setting off, the existing release assist still works.
 
 <!-- CMake reads the following table. Keep the markers, header and column order intact. -->
 

@@ -315,6 +315,10 @@ Segure o Grip esquerdo no quadril e leve o novo carregador por baixo da arma. Se
 abaixe um pouco e alinhe a peça. Se afastar a peça com o Grip apertado, ela continua na mão.
 Solte o Grip junto ao encaixe. No fuzil, puxe o ferrolho. Na pistola, basta encaixar o carregador.
 
+Em Combate e recarga, desative Recarga automática e selecione Inserção física do carregador.
+Levante o carregador por baixo e empurre-o em linha reta para dentro da arma até sentir o encaixe.
+Depois, abra a mão. Se ele prender na borda, abaixe-o e tente novamente. Em um fuzil, puxe o ferrolho.
+
 QUARTO PRIVADO
 Confira Ajustes → Conforto → Quarto em primeira pessoa no visor. Com a opção desligada, o quarto fica
 em tela plana. Se estiver ligada, feche o terminal e o painel do mod e aguarde a volta da visão em 3D.

@@ -313,6 +313,10 @@ bring the fresh magazine up under the gun. If the tip catches on the rim, lower 
 again. Drawing the magazine back with Grip held keeps it in your hand. Release Grip at the opening.
 On the rifle, pull the bolt. The pistol is ready as soon as the magazine is seated.
 
+Under Combat and reloading, turn off Automatic reload and select Physical magazine insertion.
+Lift the magazine from below, push it straight into the gun until you feel the click, then open
+your hand. If it catches on the rim, lower it and try again. Pull the bolt on a rifle.
+
 PRIVATE ROOM
 In VR, check Settings → Comfort → First person in the room. With this off, the room stays flat.
 With it on, close the terminal and the mod panel and give stereo a moment to return. The picture

@@ -99,6 +99,7 @@ FitCopy FitWords(core::FitKey key, core::UiLanguage language) {
         case TruckSeat: return {"Banco do caminhão", "Altura dos olhos no caminhão"};
         case MotorcycleSeat: return {"Banco da moto", "Altura dos olhos na moto"};
         case AutoReload: return {"Recarga automática", "Na recarga manual, pegue o carregador no quadril e encaixe. No fuzil, puxe o ferrolho."};
+        case PhysicalReload: return {"Inserção física do carregador", "Para recarregar manualmente, empurre o carregador para cima, em linha reta, até encaixar. Depois, solte-o. Desative esta opção para usar a inserção assistida."};
         case ImmersiveGrenades: return {"Granadas imersivas", "Grip mira e gatilho lança. Ative para soltar o Grip durante o arremesso."};
         case ThrowStrength: return {"Força do arremesso", "Em 100%, a granada sai na velocidade da mão no modo imersivo."};
         case WristAlways: return {"Pulso sempre visível", "Desative para ver o painel do pulso só quando olhar para ele."};

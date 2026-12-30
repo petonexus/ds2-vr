@@ -221,6 +221,8 @@
   "Board height": "Altura na prancha",
   "Adjust your eye height on the board": "Altura dos olhos na prancha",
   "Automatic reload": "Recarga automática",
+  "Physical magazine insertion": "Inserção física do carregador",
+  "For manual reloads, push the magazine straight up until it clicks, then release. Turn off for assisted insertion.": "Para recarregar manualmente, empurre o carregador para cima, em linha reta, até encaixar. Depois, solte-o. Desative esta opção para usar a inserção assistida.",
   "When off, take a magazine from your hip and insert it. Pull the bolt on the rifle.": "Na recarga manual, pegue o carregador no quadril e encaixe. No fuzil, puxe o ferrolho.",
   "Immersive grenades": "Granadas imersivas",
   "Grip to aim, trigger to throw. When on, swing and release Grip.": "Grip mira e gatilho lança. Ative para soltar o Grip durante o arremesso.",
