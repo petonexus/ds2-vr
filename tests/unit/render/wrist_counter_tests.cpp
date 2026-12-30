@@ -281,9 +281,9 @@ void LoadWarning(render::PanelUi& ui) {
     cargo.warning_at = 55.f;
     cargo.capacity.reset();
     draw(blue, 8);
-    cargo.capacity = 0;
+    cargo.capacity = 0.f;
     draw(blue, 10);
-    cargo.capacity = 120;
+    cargo.capacity = 120.f;
     cargo.weight = std::numeric_limits<float>::quiet_NaN();
     draw(blue, 9);
 }
