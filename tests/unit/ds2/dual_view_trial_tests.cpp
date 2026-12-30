@@ -163,6 +163,10 @@ void StartDiagnostics() {
 
     DualViewTrial narrow;
     Warm(narrow);
+    const decima::RenderSettings quality{5, false, 0.666852653f, {0, 3}};
+    Check(narrow.Start(kFlat, quality, false, 200, 1500, DualViewTrial::kWarmFrames,
+                       decima::kStandardEyeScale, false, &block) == "no valid sample for the original renderer profile" &&
+          block == "pico_scale" && !narrow.requested(), "a reduced PICO viewport diagnoses scale before any native viewport check");
     Check(narrow.Start(kFlat, decima::kNativePico, true, 200, 1500, DualViewTrial::kWarmFrames,
                        decima::kStandardEyeScale, false, &block) == "full-scale stereo needs the whole picture of the game" &&
           block == "viewport", "even native PICO needs a full-width viewport");

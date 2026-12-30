@@ -261,6 +261,8 @@ class Picture(unittest.TestCase):
           assert.doesNotMatch($('stereo-text').value,/Hz|0 ms/);
           stereoDiagnosis({stereo_issue:{...issue,reason:'pico_scale'}});
           assert.match($('stereo-text').value,/PICO/);
+          assert.match($('stereo-text').value,/100%/);
+          assert.match($('stereo-test').textContent,/Player/);
           assert.match($('stereo-test').textContent,/100%/);
           assert.doesNotMatch($('stereo-text').value,/resolução dinâmica/i);
           for (const reason of ['viewport','sample','profile','stalled']) {

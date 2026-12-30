@@ -333,7 +333,7 @@ Para voltar ao Player, encerre a sessão Dev e aguarde a limpeza antes de instal
 ATUALIZAÇÃO
 Este Player reconhece a Alpha 2 (dbcf53d), a 2.1 (cc4c1e4), a 2.2 (28da782), a 2.3 (ee74ae8),
 a prévia da Alpha 2 (35e6e73), a candidata da Alpha 2.4 (e9c15dd) e a Alpha 2.4 (4ba4ac5).
-O Player também reconhece a candidata local da Alpha 3 (d513745).
+O Player também reconhece a candidata local da Alpha 3 (d513745) e o teste de estéreo (4d1b8f7).
 Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
 Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.
 O novo Player confere o tamanho e o SHA-256 de novo antes de remover a DLL, mesmo em instalações manuais.

@@ -104,7 +104,9 @@ std::string_view DualViewTrial::Start(const std::optional<DualViewFrame>& sample
         } else if (block && settings->scale > 0 && settings->scale != 1.0f) {
             auto native = *settings;
             native.scale = 1.0f;
-            if (native == decima::kNativePico && fits(native)) return refuse("pico_scale", invalid);
+            // The sampled viewport is already scaled. Only a new native frame can
+            // tell us whether the full-size viewport will pass its own check.
+            if (native == decima::kNativePico) return refuse("pico_scale", invalid);
         }
         return refuse("profile", invalid);
     }
