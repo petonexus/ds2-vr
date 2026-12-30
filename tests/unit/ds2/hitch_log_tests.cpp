@@ -81,6 +81,20 @@ void operator delete(void* at, std::size_t) noexcept { std::free(at); }
 int main() {
     ds2::ResetHookTimes();
     {
+        ds2::ProjectionCounts counts;
+        ds2::PairIntervals last;
+        const auto show = [&](std::uint64_t id, std::int64_t game, std::int64_t display) {
+            return counts.Submit(last, id, game, display, 10'000'000, true);
+        };
+        Check(show(1, 200, 1'000'000'000) == 0, "first projection starts a timing sequence");
+        Check(!show(1, 200, 1'014'000'000), "a repeat produces no interval");
+        Check(show(3, 300, 1'125'000'000) == 125'000'000, "measure the display gap across a dropped publication");
+        counts.Break(last);
+        Check(show(4, 400, 2'000'000'000) == 0, "no interval across a flat screen");
+        Check(!show(5, 500, 1'900'000'000), "a backwards display clock produces no interval");
+        Check(show(6, 600, 2'100'000'000) == 0, "the next projection restarts timing after a clock error");
+    }
+    {
         Drive drive(500);
         for (int i = 1; i <= 3; ++i) {
             const auto present = drive.At(100 * i);

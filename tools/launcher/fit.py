@@ -58,7 +58,7 @@ SETTINGS = [dict(zip(("key", "group", "least", "most", "step", "standard", "deci
     ("breath_pace_percent", HANDS, 0, 60, 10, 30, 0, "%", "Crouch speed while holding breath", "Extra crouch speed while holding your breath"),
     ("run_pace_percent", HANDS, 0, 60, 10, 20, 0, "%", "Run with your arms", "Extra running speed while swinging your arms"),
     ("fps_overlay", PICTURE, 0, 1, 1, 0, 0, "", "Show FPS in VR",
-     "Top right in VR. Submitted includes generated frames and repeats. For OFXR output, press F6."),
+     "Peak is the longest gap between new pairs. Submitted includes generated frames and repeats. Press F6 for OFXR."),
     ("ladder_placement", HANDS, 0, 2, 1, 0, 0, "mode", "Ladder placement", "Aim with your hands, a level right controller or the center of your view."),
 )]
 BY_KEY = {setting["key"]: setting for setting in SETTINGS}

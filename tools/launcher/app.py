@@ -244,6 +244,9 @@ class Launcher:
             if (all(type(value) is int and 0 <= value <= 9999 for value in (original, submitted))
                     and (generated is None or type(generated) is int and 0 <= generated <= submitted)):
                 eyes.update(fps_original=original, fps_generated=generated, fps_submitted=submitted)
+                peak = vr.get("fps_pair_peak_ms")
+                if type(peak) is int and 0 < peak <= 10000:
+                    eyes["fps_pair_peak_ms"] = peak
         card = latest_card(self.lab, child.get("run"), time.time()) if game and game["running"] else None
         names = scenes.names(self.lab)
         defaults = {"scene": self.default_scene if self.default_scene in names else None, "half_rate": self.default_half_rate,

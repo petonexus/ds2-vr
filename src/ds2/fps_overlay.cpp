@@ -18,11 +18,11 @@ bool FpsOverlay::Open(ID3D12Device* device, ID3D12CommandQueue* queue, DXGI_FORM
     picture_ = render::PanelPicture::Create(device, queue, format, ui_->context(), error);
     if (!picture_) return false;
     // Prepare the digits in both sizes, both captions and the dashes before the first measurement.
-    ui_->FrameCounter({1234, 5678, 90, true}, 123, kWidth, kHeight);
-    ui_->FrameCounter({90, 0, 90, true}, 456, kWidth, kHeight);
+    ui_->FrameCounter({1234, 5678, 90, true, false, 125}, 123, kWidth, kHeight);
+    ui_->FrameCounter({90, 0, 90, true, false, 10000}, 456, kWidth, kHeight);
     ui_->FrameCounter({.external = true}, 78, kWidth, kHeight);
     ui_->SetLanguage(core::UiLanguage::Portuguese);
-    ui_->FrameCounter({30, 80, 90, true}, 90, kWidth, kHeight);
+    ui_->FrameCounter({30, 80, 90, true, false, 125}, 90, kWidth, kHeight);
     ui_->FrameCounter({}, 90, kWidth, kHeight);
     if (picture_->Warm(ui_->draw_data(), error)) return true;
     picture_.reset();

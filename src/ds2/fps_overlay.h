@@ -22,9 +22,10 @@ public:
     // Returns false while the slot belongs to a photo or if the counter could not open.
     bool Place(xr::Overlay& overlay, render::GpuWork& gpu, const core::EyePair& eyes, const std::array<core::Frustum, 2>& fields,
                core::UiLanguage language, unsigned hz);
-    void Observe(std::uint64_t now, std::uint64_t pairs, bool submitted, bool generated, bool external) {
+    void Observe(std::uint64_t now, std::uint64_t pairs, bool submitted, bool generated, bool external,
+                 std::optional<std::int64_t> pair_gap_ns = {}) {
         using enum core::FpsFrame;
-        meter_.Observe(now, pairs, !submitted ? Missed : generated ? Generated : Submitted, external);
+        meter_.Observe(now, pairs, !submitted ? Missed : generated ? Generated : Submitted, external, pair_gap_ns);
     }
     core::FpsReading reading() const { return meter_.reading(); }
 

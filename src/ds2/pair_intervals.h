@@ -5,6 +5,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <optional>
 
 #include "ds2/hitch_log.h"
 #include "ds2/pair_load.h"
@@ -64,8 +65,9 @@ struct ProjectionCounts {
         last.adjacent = false;
     }
 
-    void Submit(PairIntervals& last, std::uint64_t id, std::int64_t present, std::int64_t display,
-                std::int64_t frequency, bool tracked, std::int64_t period = 0, std::int64_t source = 0) {
+    // The optional counter shares this clock with the hitch log. A zero starts a new sequence.
+    std::optional<std::int64_t> Submit(PairIntervals& last, std::uint64_t id, std::int64_t present, std::int64_t display,
+                                       std::int64_t frequency, bool tracked, std::int64_t period = 0, std::int64_t source = 0) {
         if (!id || id < last.id || !tracked) ++invalid;
         const auto age = [&](bool valid_clock) {
             if (period <= 0) return;
@@ -75,7 +77,7 @@ struct ProjectionCounts {
         if (id <= last.id) {
             age(display >= last.display);
             ++reused;
-            return;
+            return {};
         }
         ++unique;
         // Native Present is stamped on entry, the display time is predicted by xrWaitFrame.
@@ -86,7 +88,7 @@ struct ProjectionCounts {
             age(false);
             last.id = id;
             last.adjacent = false;
-            return;
+            return {};
         }
         age(true);
         if (last.interrupted) pulses.Pause(display - last.interrupted);
@@ -99,7 +101,9 @@ struct ProjectionCounts {
         }
         const auto number = GamePairLoad().Seen(present, display, last.adjacent ? last.present : 0);
         hitches.Pair(last.adjacent, display - last.display, last.present, present, number);
+        const auto gap = last.adjacent ? display - last.display : 0;
         last = {id, present, display, 0, true};
+        return gap;
     }
 };
 

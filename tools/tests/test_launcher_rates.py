@@ -21,6 +21,10 @@ class Rate(test_launcher.Served):
         sample = dict(fps_original=29, fps_generated=0, fps_submitted=87)
         status = dict(ok=True, state="eyes", pairs_per_second=30, **sample)
         for update, expected in [({}, sample), ({"fps_generated": None}, sample | {"fps_generated": None}),
+                                 ({"fps_pair_peak_ms": 125}, sample | {"fps_pair_peak_ms": 125}),
+                                 ({"fps_pair_peak_ms": True}, sample), ({"fps_pair_peak_ms": 0}, sample),
+                                 ({"fps_pair_peak_ms": 10001}, sample), ({"fps_pair_peak_ms": 10000}, sample | {"fps_pair_peak_ms": 10000}),
+                                 ({"fps_pair_peak_ms": 125, "fps_submitted": None}, {}),
                                  ({"state": "screen"}, {}), ({"fps_submitted": None}, {}), ({"fps_original": -1}, {}),
                                  ({"fps_generated": "N/A"}, {}), ({"fps_submitted": True}, {}), ({"fps_generated": 88}, {})]:
             with self.subTest(update), mock.patch.object(self.launcher, "look", return_value=(game, status | update)):
@@ -122,6 +126,24 @@ class Page(unittest.TestCase):
             ["30,0 (alvo 30)", "80 gerados de 90 FPS enviados", False],
             ["31,0 (alvo 30)", "", True],
             ["31,0 (alvo 30)", "", True],
+        ])
+
+    def test_the_peak_is_a_pair_interval_and_clears_with_the_counter(self):
+        samples = self.run_page("""
+          const rows = [];
+          for (const [language, peak, original] of [['en', 125, 36], ['pt-BR', 28, 36], ['pt-BR', 10000, 8], ['en', 110, null]]) {
+            state.language = language;
+            state.game = {running:true};
+            state.vr = {state:'eyes', fps_original:original, fps_generated:null, fps_submitted:72, fps_pair_peak_ms:peak};
+            await refresh();
+            rows.push(element('fps-extra').textContent);
+          }
+          console.log(JSON.stringify(rows));""")
+        self.assertEqual(samples, [
+            "Generated -- · Submitted 72 FPS · Peak pair gap 125 ms",
+            "Gerados -- · Enviados 72 FPS · Pico entre pares 28 ms",
+            "Gerados -- · Enviados 72 FPS · Pico entre pares 10 s+",
+            "",
         ])
 
     def test_only_compatible_factors_and_the_next_launch_target_are_shown(self):

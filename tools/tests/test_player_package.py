@@ -191,7 +191,8 @@ class PlayerPackage(unittest.TestCase):
         ):
             guide = (ROOT / "docs/player" / name).read_text(encoding="utf-8")
             section = guide.split(f"\n{title}\n", 1)[1].split("\n\n", 1)[0]
-            for term in (example, rate, rounded):
+            peak = ("Peak", "five readings", "125 ms") if name == "README.txt" else ("Pico", "cinco leituras", "125 ms")
+            for term in (example, rate, rounded, *peak):
                 self.assertIn(term, help_text)
                 self.assertIn(term, section)
 

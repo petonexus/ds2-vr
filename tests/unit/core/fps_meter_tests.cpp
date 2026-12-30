@@ -64,6 +64,47 @@ void Overlap() {
     Check(meter.reading() == core::FpsReading{30, 0, 1, true}, "input and output both restart at the rollback");
 }
 
+void Peaks() {
+    using enum core::FpsFrame;
+    static_assert(sizeof(core::FpsReading) == 8);  // the headset publishes all four numbers in one atomic store
+    core::FpsMeter meter;
+    meter.Observe(0, 42, Submitted, false, 0);
+    meter.Observe(30, 43, Submitted, false, 27'777'778);
+    meter.Observe(155, 46, Generated, false, 125'000'000);
+    meter.Observe(190, 47, Missed, false);
+    meter.Observe(980, 77, Submitted, false, 111'111'111);
+    Check(!meter.reading().peak_ms, "the peak waits for a complete sample");
+    meter.Observe(1000, 78, Submitted, false);
+    Check(meter.reading() == core::FpsReading{36, 1, 4, true, false, 125},
+          "a short hitch survives a good average and generated frames do not hide it");
+    for (unsigned i = 2; i <= 5; ++i) {
+        meter.Observe(i * 1000, 42 + 36 * i, Submitted, false, i == 2 ? 55'555'556 : 27'777'778);
+        Check(meter.reading().peak_ms == 125, "the user has five readings to see the peak");
+    }
+    meter.Observe(6000, 258, Submitted, false, 27'777'778);
+    Check(meter.reading().peak_ms == 56, "the next highest peak survives expiry");
+    meter.Observe(7000, 294, Submitted, false, 27'777'778);
+    Check(meter.reading().peak_ms == 28, "round each pair interval to milliseconds");
+    meter.Observe(7001, 295, Submitted, true, 333'333'333);
+    Check(!meter.reading().ready && !meter.reading().peak_ms, "generator changes clear peak history");
+    meter.Observe(8001, 325, Submitted, true, 33'333'333);
+    Check(meter.reading().external && meter.reading().peak_ms == 33, "the external layer still has original pairs");
+    meter.Observe(11001, 326, Submitted, true);
+    meter.Observe(11002, 327, Submitted, true, 1'999'000'000);
+    meter.Observe(12001, 327, Generated, true);
+    Check(meter.reading().ready && !meter.reading().peak_ms, "no peak across a break or from repeats alone");
+    meter.Observe(13001, 328, Submitted, true, 28'000'000);
+    Check(meter.reading().peak_ms == 28, "a second distinct pair establishes the first interval");
+    meter.Observe(14001, 1, Submitted, true, 999'000'000);
+    meter.Observe(15001, 2, Submitted, true, 19'999'999'999);
+    Check(meter.reading().peak_ms == 10000, "cap very long holds for display without wrapping");
+    meter.Observe(15002, 3, Submitted, true, 0);
+    meter.Observe(16001, 4, Submitted, true, 42'000'000);
+    Check(meter.reading().peak_ms == 42, "a new timing sequence cannot borrow an old peak");
+    meter.Observe(10, 5, Submitted, true);
+    Check(!meter.reading().peak_ms, "a clock rollback clears the peak");
+}
+
 void UpperRight(float aspect) {
     const core::Quat look = core::Multiply({0, .70710678f, 0, .70710678f}, {.25881905f, 0, 0, .96592583f});
     const core::Vec3 at{1, 1.6f, -2}, delta = core::Rotate(look, {.034f, 0, 0});
@@ -93,6 +134,7 @@ void UpperRight(float aspect) {
 int main() {
     Count();
     Overlap();
+    Peaks();
     UpperRight(504.f / 162.f);
     UpperRight(2.4f);
 }

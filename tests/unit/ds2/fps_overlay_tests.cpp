@@ -40,9 +40,9 @@ int main() {
     Must(place(1) && counter.active(), "the counter starts on an empty wrist");
     const auto initial = draw();
     Must(initial[70 * w + 5] != 0 && initial.back() == 0, "only the counter crop is painted");
-    counter.Observe(1, 0, true, false, false);
-    counter.Observe(1001, 30, true, true, false);
-    Must(place(1002) && counter.reading().ready && draw() != initial, "the real numbers change the pixels");
+    counter.Observe(1, 0, true, false, false, 0);
+    counter.Observe(1001, 30, true, true, false, 125'000'000);
+    Must(place(1002) && counter.reading().ready && counter.reading().peak_ms == 125 && draw() != initial, "both rates and peak are ready");
     const auto first = slot.pixels;
     eyes.left.position.y = eyes.right.position.y = 1.6f;
     Must(place(1010) && slot.Next(true, first) == xr::OverlayAction::Reuse, "head movement alone reuses the released image");
@@ -53,5 +53,6 @@ int main() {
     Must(!place(1011 + ds2::PhotoCard::kShowsMs - 1) && slot.Next(true, held) == xr::OverlayAction::Reuse, "the photo stays up");
     Must(place(1011 + ds2::PhotoCard::kShowsMs) && slot.Next(true, held) == xr::OverlayAction::Draw && !slot.shown,
          "after the photo there is a fresh counter and no photo callback");
-    Must(draw() == initial && !counter.reading().ready, "after the interruption no photo or old rate remains");
+    Must(draw() == initial && !counter.reading().ready && !counter.reading().peak_ms,
+         "after the interruption no photo, old rate or peak remains");
 }

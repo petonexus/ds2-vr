@@ -711,8 +711,7 @@ bool VrSession::Frame(std::string& error) {
     using Outcome = PairPath::Outcome;
     const auto outcome = !ended || !error.empty() ? Outcome::Failed : !drew ? Outcome::Empty :
                          flat || out.shown.light != 1 ? Outcome::FlatOrFading : Outcome::Stereo;
-    if (out.fps.active())
-        out.fps.Observe(wrist_at, pairs_.load(), outcome == Outcome::Stereo, !reused_image && made && out.own && !out.own->held_generation(), generation);
+    std::optional<std::int64_t> pair_gap;
     if (wrist_observed && out.compass.heading()) {
         const bool driver = out.compass.Submitted(wrist_at, outcome == Outcome::Stereo);
         AskForMarks(wrist_at, driver ? CompassRequest::Driver : CompassRequest::Native);
@@ -759,8 +758,8 @@ bool VrSession::Frame(std::string& error) {
         if (out.goal_ready && error.empty() && !flat && out.shown.light == 1) ++wrist_goal_frames_;
         projections_.hitches.Step(out.session->TakeLongestStep());
         if (outcome == Outcome::FlatOrFading) projections_.Break(out.projected);
-        if (outcome == Outcome::Stereo) projections_.Submit(out.projected, out.picture->id, out.picture->qpc, projected_at,
-                                 QpcFrequency(), out.tracked_source && located, display_period_ns_.load(), sampled_at);
+        if (outcome == Outcome::Stereo) pair_gap = projections_.Submit(out.projected, out.picture->id, out.picture->qpc, projected_at,
+                                             QpcFrequency(), out.tracked_source && located, display_period_ns_.load(), sampled_at);
         const bool named_pose = out.tracked_source && located && sampled_at > 0 && sampled_at <= projected_at;
         if (out.picture->head.board.exit &&
             out.board.Submit(out.picture->head, flat, out.shown.light, GetTickCount64(), named_pose ? out.source_lease : 0)) {
@@ -789,6 +788,9 @@ bool VrSession::Frame(std::string& error) {
             }
         }
     }
+    if (out.fps.active())
+        out.fps.Observe(wrist_at, pairs_.load(), outcome == Outcome::Stereo, !reused_image && made && out.own && !out.own->held_generation(),
+                        generation, pair_gap);
     return ended && error.empty();
 }
 

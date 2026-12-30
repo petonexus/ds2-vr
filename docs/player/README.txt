@@ -165,6 +165,9 @@ The numbers are rounded rates per second measured over the same interval.
 For example, 30 | 80 of 90 means 30 original pairs/s and 90 submitted frames/s, including 80 generated frames/s.
 Do not add Original and Generated. A newly generated frame can already use the latest original.
 With OFXR, Generated shows --. Press F6 to check the external layer's own output.
+Peak shows the longest gap OpenXR predicted between new pairs over the last five readings, about five seconds.
+A 125 ms peak can reveal a brief hitch after FPS recovers. Repeats leave the gap open until a new pair arrives.
+The peak appears after two distinct pairs. Gaps of ten seconds or longer show as 10 s+.
 
 DLSS ON GEFORCE
 The Player shows the installed version. DLSS 310.9.16 with the Default preset worked in previous tests.

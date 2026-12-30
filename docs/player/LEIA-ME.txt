@@ -165,6 +165,9 @@ Os números são taxas por segundo, arredondadas e medidas no mesmo intervalo.
 Por exemplo, 30 | 80 de 90 indica 30 pares originais/s e 90 quadros enviados/s, dos quais 80 são gerados.
 Não some Originais e Gerados. Um quadro gerado já pode usar o original mais recente.
 Com OFXR, a coluna Gerados mostra --. Pressione F6 para conferir a saída da camada externa.
+Pico mostra o maior intervalo previsto pelo OpenXR entre pares novos nas últimas cinco leituras.
+Um pico de 125 ms pode indicar uma travada curta mesmo se os FPS já voltaram ao normal.
+O pico aparece após dois pares diferentes. Repetições mantêm o intervalo aberto. De dez segundos em diante, 10 s+.
 
 DLSS EM GEFORCE
 O Player mostra a versão instalada. O DLSS 310.9.16 com preset Default funcionou em testes anteriores.

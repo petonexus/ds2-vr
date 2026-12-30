@@ -129,10 +129,18 @@ void PanelUi::FrameCounter(const core::FpsReading& sample, unsigned hz, unsigned
         } else {
             list->AddLine({step * 2, 54}, {step * 2, kFpsHeight - 16}, kCyanFaint, 2);
         }
-        Put(list, state_->regular, kRegularSize, {16, 4}, kCyan, sample.external ? "FPS  /  OFXR" : "FPS  /  OpenXR");
+        const auto title = sample.external ? "FPS  /  OFXR" : "FPS  /  OpenXR";
+        Put(list, state_->regular, kRegularSize, {16, 4}, kCyan, title);
         const auto rate = (hz ? std::to_string(hz) : "--") + " Hz";
         const float right = kFpsWidth - 16 - Measure(state_->regular, kRegularSize, rate).x;
         Put(list, state_->regular, kRegularSize, {right, 4}, kText, rate);
+        if (sample.ready && sample.peak_ms) {
+            const auto gap = sample.peak_ms >= 10000 ? "10 s+" : std::to_string(sample.peak_ms) + " ms";
+            const auto peak = state_->T("Peak ", "Pico ") + gap;
+            const auto left = 16 + Measure(state_->regular, kRegularSize, title).x;
+            const auto width = Measure(state_->regular, kRegularSize, peak).x;
+            Put(list, state_->regular, kRegularSize, {(left + right - width) * .5f, 4}, kText, peak);
+        }
         const auto column = [&](float x, const char* label, unsigned count, bool available) {
             const auto number = available && sample.ready ? std::to_string(count) : "--";
             constexpr float digits = 60;

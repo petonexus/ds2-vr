@@ -150,7 +150,8 @@ void CheckCounter(const Look& look) {
 void FrameCounter(Player& player, bool native, bool external) {
     auto& bench = player.bench;
     const auto start = bench.Status();
-    Check(Has(start, "\"fps_overlay_frames\": 0") && Has(start, "\"fps_original\": null"), "off until requested");
+    Check(Has(start, "\"fps_overlay_frames\": 0") && Has(start, "\"fps_original\": null") &&
+          Has(start, "\"fps_pair_peak_ms\": null"), "off until requested");
     Check(Shot(bench, "fps-off").uncovered(), "no counter at first");
     if (native) player.Do("motion on");
     player.Do("panel set ui_language 0");
@@ -160,6 +161,7 @@ void FrameCounter(Player& player, bool native, bool external) {
         if (bench.Failed(s)) Fail(s);
         if (Number(s, "fps_overlay_frames") < 5 || Has(s, "\"fps_original\": null") || !Number(s, "fps_original")) return false;
         if (Has(s, "\"fps_submitted\": null") || !Number(s, "fps_submitted")) return false;
+        if (Has(s, "\"fps_pair_peak_ms\": null") || !Number(s, "fps_pair_peak_ms") || Number(s, "fps_pair_peak_ms") > 10000) return false;
         if (external) return Has(s, "\"fps_generated\": null") && Has(s, "\"frame_generation\": true");
         return !Has(s, "\"fps_generated\": null") && (Number(s, "fps_generated") > 0) == native &&
                Number(s, "fps_generated") <= Number(s, "fps_submitted");
@@ -187,7 +189,8 @@ void FrameCounter(Player& player, bool native, bool external) {
     bench.WaitScreen();
     MorePictures(player);
     const auto hidden = bench.Status();
-    Check(Has(hidden, "\"fps_original\": null") && Has(hidden, "\"fps_generated\": null") && Has(hidden, "\"fps_submitted\": null"),
+    Check(Has(hidden, "\"fps_original\": null") && Has(hidden, "\"fps_generated\": null") && Has(hidden, "\"fps_submitted\": null") &&
+          Has(hidden, "\"fps_pair_peak_ms\": null"),
           "no stale values in a menu");
     const auto before = Number(hidden, "fps_overlay_frames");
     MorePictures(player);

@@ -69,7 +69,7 @@ void Ranges() {
         {FitKey::ShouldersLower, "shoulders_lower_cm", "Lower shoulders", "cm", "Lower the shoulders relative to your head.", 0, 8, 1, 0, 0},
         {FitKey::BreathPace, "breath_pace_percent", "Crouch speed while holding breath", "%", "Extra crouch speed while holding your breath", 0, 60, 10, 30, 0},
         {FitKey::RunPace, "run_pace_percent", "Run with your arms", "%", "Extra running speed while swinging your arms", 0, 60, 10, 20, 0},
-        {FitKey::FpsOverlay, "fps_overlay", "Show FPS in VR", "", "Top right in VR. Submitted includes generated frames and repeats. For OFXR output, press F6.", 0, 1, 1, 0, 0},
+        {FitKey::FpsOverlay, "fps_overlay", "Show FPS in VR", "", "Peak is the longest gap between new pairs. Submitted includes generated frames and repeats. Press F6 for OFXR.", 0, 1, 1, 0, 0},
         {FitKey::LadderPlacement, "ladder_placement", "Ladder placement", "mode", "Aim with your hands, a level right controller or the center of your view.", 0, 2, 1, 0, 0},
     };
     Check(std::size(rows) == kCount, "a row for each key");

@@ -166,6 +166,7 @@ std::string VrSession::Report() const {
         .Add("fps_overlay_frames", fps_frames_.load()).Raw("fps_original", fps.ready ? std::to_string(fps.originals) : "null")
         .Raw("fps_generated", fps.ready && !fps.external ? std::to_string(fps.generated) : "null")
         .Raw("fps_submitted", fps.ready ? std::to_string(fps.submitted) : "null")
+        .Raw("fps_pair_peak_ms", fps.ready && fps.peak_ms ? std::to_string(fps.peak_ms) : "null")
         .Add("frames_repeated", repeated_.load()).Add("frame_generation", frame_generation_.load())
         .Add("own_frames", own_frames_.load()).Add("own_frames_off", own_off_).Add("own_made", own_counts_.made.load()).Add("own_plain", own_counts_.plain.load())
         .Add("own_beyond", own_counts_.beyond.load()).Add("own_stood", own_counts_.stood.load()).Add("own_no_head", own_counts_.no_head.load()).Add("own_no_motion", own_counts_.no_motion.load())
