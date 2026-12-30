@@ -1,8 +1,8 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 2.5 · Prévia dos controles   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
+Alpha 2.6 · Controles personalizáveis   |   Mod gratuito e não oficial para Death Stranding 2 no Steam
 English instructions in README.txt
 
-PRÉVIA DOS CONTROLES
+NOVIDADES DA ALPHA 2.6
 Abra Controles no Player para personalizar os botões, gatilhos, grips e analógicos.
 O perfil padrão é Meta Quest. O perfil Valve Index é experimental. Ambos precisam de testes no visor.
 Para trocar apenas o Menu, veja BOTÃO MENU.
@@ -307,7 +307,8 @@ Para voltar ao Player, encerre a sessão Dev e aguarde a limpeza antes de instal
 
 ATUALIZAÇÃO
 Este Player reconhece a Alpha 2 (dbcf53d), a 2.1 (cc4c1e4), a 2.2 (28da782), a 2.3 (ee74ae8), a 2.4 (4ba4ac5),
-a 2.5 (a565ff7), a prévia da Alpha 2 (35e6e73) e a primeira candidata da Alpha 2.4 (e9c15dd).
+a 2.5 (a565ff7), a prévia dos controles (2a88867), a prévia da Alpha 2 (35e6e73)
+e a primeira candidata da Alpha 2.4 (e9c15dd).
 Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
 Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.
 O novo Player confere o tamanho e o SHA-256 de novo antes de remover a DLL, mesmo em instalações manuais.

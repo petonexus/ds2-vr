@@ -8,7 +8,7 @@ Find illustrated gestures under **Controls** in VR or **How to play** in the Pla
 
 ## Customize the controllers
 
-In this controls preview, open **Controls** in Player. Pick the controllers you hold. **Meta Quest** is the
+Open **Controls** in Player. Pick the controllers you hold. **Meta Quest** is the
 default for Touch and controllers that emulate it. **Valve Index** is experimental and uses a firm press on
 the left trackpad for Menu. If your runtime supplies Touch instead, try the Meta Quest profile.
 

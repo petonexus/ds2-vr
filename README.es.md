@@ -2,7 +2,9 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · **Español** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Alpha 2.5**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
+**Alpha 2.6**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
+
+Abre [Controls](docs/LIVE.md#customize-the-controllers) en el Player para personalizar 13 funciones. Meta Quest es el perfil predeterminado y Valve Index es experimental. Puedes deshacer cambios, restablecer cada perfil desde el PC y compartir configuraciones en JSON. Las nuevas asignaciones aún requieren pruebas con visores reales.
 
 En el Player, abre **Home → Headset and controllers → Menu button** para intercambiar la función de Menu con la pulsación del stick izquierdo (L3) o derecho (R3). Guarda y reinicia el juego. El botón Menu del mando izquierdo sigue siendo la opción predeterminada.
 
