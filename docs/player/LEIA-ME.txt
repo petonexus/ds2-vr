@@ -309,7 +309,8 @@ Imersivo (padrão) mantém os gestos e os gatilhos de sempre.
 Estabilizado usa o controle direito e ignora o giro lateral do pulso.
 Com a cabeça permite olhar para cima sem puxar a base. Olhe para a base antes de apertar o
 gatilho esquerdo. O ponto mantém a inclinação escolhida até o limite do horizonte. Vire a cabeça
-para mirar para os lados. Solte e aperte de novo para mudar a inclinação.
+para mirar para os lados. O ponto pode avançar até 10° além do olhar. Para ajustes finos, mire
+perto da direção inicial. Solte e aperte de novo para mudar a inclinação.
 Nos dois últimos modos, segure o gatilho esquerdo para ver a prévia e aperte o direito para colocar.
 Solte o gatilho esquerdo para cancelar. Na prévia, aperte X para mudar o tamanho quando disponível.
 Sua escolha fica salva e não altera a escalada nem a colocação de âncoras.

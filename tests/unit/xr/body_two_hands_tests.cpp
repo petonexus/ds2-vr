@@ -79,6 +79,28 @@ struct Builder {
     core::Vec3 Aim() const { return Ray().position; }
 };
 
+void SweepLadder() {
+    constexpr float degree = std::numbers::pi_v<float> / 180;
+    const auto head = [](float yaw) { return core::Quat{0, std::sin(yaw / 2), 0, std::cos(yaw / 2)}; };
+    for (const float start : {0.f, 173.f, -173.f}) {
+        const auto base = core::HeadForward(head(start * degree));
+        core::LadderSight sight(head(start * degree));
+        for (const int side : {1, -1}) {
+            float last = 0;
+            for (int step = 0; step <= 180; ++step) {
+                sight.Turn(head((start + side * step) * degree));
+                const auto aim = core::HeadForward(sight.Orientation());
+                const float angle = std::abs(std::atan2(core::Cross(base, aim).y, core::Dot(base, aim))) / degree;
+                Check(angle >= step - .01f && angle <= step + 10.01f, "bounded assistance relative to the pull, including across north");
+                if (step) Check(angle > last && angle - last < 2, "no reversals or jumps through the assisted turn");
+                last = angle;
+            }
+            sight.Turn(head(start * degree));
+            Check(core::Length(core::HeadForward(sight.Orientation()) - base) < .001f, "no drift back at the starting angle");
+        }
+    }
+}
+
 void LookUpFromBase() {
     Builder head(107, R"(, "builder_accepts": true)", false);
     head.feed.SetLadderPlacement(core::LadderPlacement::Head);
@@ -300,14 +322,25 @@ void PlacementModes() {
     gaze.Run(5);
     const auto slope = forward(gaze.Ray()).y;
     Check(std::abs(slope - std::sin(gaze.pitch)) < .001f, "look down to set the first slope");
-    for (float degrees : {22.f, 45.f, -22.f, -45.f}) {
+    for (float degrees : {2.f, 22.f, 45.f, 90.f, -2.f, -22.f, -45.f, -90.f, 0.f}) {
         const float angle = degrees * std::numbers::pi_v<float> / 180;
         gaze.head_yaw = std::sin(angle / 2);
         gaze.pitch = .3f;
         gaze.Run(5);
         const auto ray = forward(gaze.Ray());
-        Check(std::abs(std::atan2(-ray.x, -ray.z) - angle) < .001f && std::abs(ray.y - slope) < .001f,
-              "looking up preserves slope while heading follows the full turn in either direction");
+        const float aim = std::atan2(-ray.x, -ray.z);
+        const auto dot = gaze.feed.HeadLadderPreview();
+        Check(dot && core::Length(core::Rotate(*dot, {0, 0, -1}) - ray) < .001f && std::abs(ray.y - slope) < .001f,
+              "the binocular dot follows the ray and looking up preserves slope");
+        Check(aim * angle >= -.001f && std::abs(aim) + .001f >= std::abs(angle),
+              "the ray follows the full turn in either direction");
+        if (std::abs(degrees) == 22.f) {
+            // The horizontal chords previously observed at 22 and 45 degrees imply about a 56 cm radius.
+            // This models that short preview only. The game still solves the actual terrain.
+            Check(2 * .56f * std::sin(std::abs(aim) / 2) >= .30f, "a moderate turn sweeps 30 cm even on a short preview");
+        }
+        if (std::abs(degrees) <= 2 || std::abs(degrees) >= 90)
+            Check(std::abs(aim - angle) < .001f, "fine corrections, returning to centre and wide turns remain one-to-one");
     }
     Check(!gaze.presses, "looking around does not place the ladder");
 
@@ -597,6 +630,7 @@ int main() {
     OneHand();
     PlacementModes();
     LostProjectButton();
+    SweepLadder();
     LookUpFromBase();
     HeldGripsAcrossModeChange();
     InterruptedLadderGrips();
