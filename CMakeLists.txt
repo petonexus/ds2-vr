@@ -72,7 +72,7 @@ shader(render WarpMotionPS "${CMAKE_CURRENT_SOURCE_DIR}/src/render/warp_motion.h
 shader(render WarpBlendPS "${CMAKE_CURRENT_SOURCE_DIR}/src/render/warp_blend.hlsl" iwarp ps /O3)
 shader(render WarpBlendToldPS "${CMAKE_CURRENT_SOURCE_DIR}/src/render/warp_blend.hlsl" iwarpq ps /O3)
 shader(render WarpBlendCS "${CMAKE_CURRENT_SOURCE_DIR}/src/render/warp_blend.hlsl" iwarpcs cs /O3)
-shader(render WarpMotionCS "${CMAKE_CURRENT_SOURCE_DIR}/src/render/warp_motion.hlsl" fieldcs cs /O3 /D MOTION_COMPUTE=1)
+shader(render WarpMotionCS "${CMAKE_CURRENT_SOURCE_DIR}/src/render/warp_motion.hlsl" fieldcs cs /O3)
 shader(render WarpDetailCS "${CMAKE_CURRENT_SOURCE_DIR}/src/render/warp_detail.hlsl" idetailcs cs /O3)
 shader(render WarpClearCS "${CMAKE_CURRENT_SOURCE_DIR}/src/render/frame_warp.hlsl" iclear cs /O3)
 shader(render WarpCurveCS "${CMAKE_CURRENT_SOURCE_DIR}/src/render/frame_warp.hlsl" icurve cs /O3)
