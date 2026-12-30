@@ -28,6 +28,10 @@ struct Equipment {
     bool heavy = false;  // a machine gun that hangs from the right fist, its barrel along the thumb
     std::optional<core::BarrelLine> barrel{};  // of a long gun, in the axes of the right grip, once the game has aimed it
     std::optional<core::Pose> mark{};  // the place of the left hand that the gun's model gives, in the same axes
+    bool CanFitMagazine() const {
+        return entity && id && !grenade_launcher && !heavy &&
+               (grip == decima::WeaponGrip::LongGun || grip == decima::WeaponGrip::Pistol);
+    }
     bool operator==(const Equipment& other) const {
         return entity == other.entity && grip == other.grip && grenade_launcher == other.grenade_launcher && id == other.id;
     }
@@ -108,7 +112,9 @@ public:
                  const std::array<std::optional<core::Pose>, 2>& handles = {},
                  const std::optional<core::MagazineReading>& magazine = {});
     bool carrying_magazine() const { return magazine_; }
-    bool LeavesMagazineGun(const Equipment& next) const { return equipped_.id == 158 && equipped_ != next; }
+    bool LeavesMagazineGun(const Equipment& next) const {
+        return equipped_.CanFitMagazine() && (equipped_ != next || !next.CanFitMagazine());
+    }
     std::uint64_t id() const { return id_; }
     std::uint64_t until() const { return until_; }  // each sample moves it
     const ArmTrialReport& report() const { return report_; }

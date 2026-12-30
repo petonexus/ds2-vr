@@ -79,11 +79,11 @@ void Contact(bool rifle) {
     Check(shown.fresh && core::Length(shown.fresh->position - p.Well()) < .001f, "the seated spare follows the gun, not the returning hand");
 }
 
-void NativeSeat() {
+void NativeSeat(bool long_gun) {
     // Independent pivots and a common rotation. The old piece gives the mount, the new one gives the palm offset.
     const core::Pose room{{0, .6f, 0, .8f}, {.2f, .1f, 1.6f}};
     const core::Pose right{{.70710678f, 0, 0, .70710678f}, {.12f, -.19f, -.42f}};
-    const auto end = core::MagazineMotion::Contact{{}, true}.DrawGrip(true, {});
+    const auto end = core::MagazineMotion::Contact{{}, true}.DrawGrip(long_gun, {});
     const auto closed = core::Placed(right, end);
     const core::Pose in_hand{{.6f, 0, 0, .8f}, {.031f, -.025f, .06f}};
     const core::Pose fitted{{0, 0, .1f, .99498744f}, end.position + core::Vec3{.015f, -.04f, -.08f}};
@@ -92,7 +92,7 @@ void NativeSeat() {
     core::MagazineFit fit;
     auto draw = [&](unsigned tick, core::Pose left) {
         seen.tick = tick;
-        fit.Draw(tick, seen, room, right, left);
+        fit.Draw(tick, seen, room, right, left, long_gun);
         return left;
     };
     Check(core::Length(draw(1000, closed).position - closed.position) < .0001f, "one sample cannot pull the glove");
@@ -105,7 +105,7 @@ void NativeSeat() {
           "at the stop the whole spare reaches the native mount without leaving the glove");
     const core::Pose turned{{0, .8f, 0, .6f}, {.05f, .08f, -.1f}};
     auto moved = core::Placed(turned, closed);
-    fit.Draw(1240, seen, room, core::Placed(turned, right), moved);
+    fit.Draw(1240, seen, room, core::Placed(turned, right), moved, long_gun);
     Check(core::Length(moved.position - core::Placed(turned, core::Placed(right, fitted)).position) < .0001f,
           "the measured fit follows the gun without feeding its last correction back");
     auto opening = fit;
@@ -118,10 +118,10 @@ void NativeSeat() {
     Check(core::Length(empty.position - closed.position) == 0, "no sustained change to the empty glove");
     auto stale = closed;
     opening = fit;
-    opening.Draw(1500, seen, room, right, stale);
+    opening.Draw(1500, seen, room, right, stale, long_gun);
     Check(core::Length(stale.position - closed.position) == 0, "a tracking gap cannot retain a fitted palm");
     auto halfway = closed;
-    halfway.position.y -= core::MagazineMotion::Depth(true) * .5f;
+    halfway.position.y -= core::MagazineMotion::Depth(long_gun) * .5f;
     // A stable grip partway into the rifle can give the mount before the player opens at the click.
     core::MagazineFit early;
     auto sample = seen;
@@ -129,12 +129,12 @@ void NativeSeat() {
         sample.tick = t;
         sample.spare = core::Placed(room, core::Placed(halfway, in_hand));
         auto hand = halfway;
-        early.Draw(t, sample, room, right, hand, true);
+        early.Draw(t, sample, room, right, hand, long_gun, true);
         Check(core::Length(hand.position - halfway.position) <= .5f * core::Length(fitted.position - end.position) + .0001f,
               "an early fit may not draw a half-inserted spare past half the correction");
     }
     auto click = closed;
-    early.Draw(1160, sample, room, right, click, true);
+    early.Draw(1160, sample, room, right, click, long_gun, true);
     Check(core::Length(core::Placed(room, core::Placed(click, in_hand)).position - mounted.position) < .0001f,
           "after a measured approach, the first sample at the stop reaches the real mount");
     const auto part = core::Length(draw(1250, halfway).position - halfway.position);
@@ -155,6 +155,11 @@ void NativeSeat() {
     seen.mount.position.x += 1;
     for (unsigned t = 1500; t < 1700; t += 20)
         Check(core::Length(draw(t, closed).position - closed.position) < .0001f, "ignore an implausible mount");
+    auto above = end;
+    above.position.z = -.01f;
+    seen.mount = core::Placed(room, core::Placed(right, core::Placed(above, in_hand)));
+    for (unsigned t = 1700; t < 1900; t += 20)
+        Check(core::Length(draw(t, closed).position - closed.position) < .0001f, "the magazine hand cannot cross above the shooting grip");
 }
 
 void TwistAtTheStop(bool rifle) {
@@ -349,7 +354,8 @@ int main() {
         PhysicalRelease(rifle);
         Glove(rifle);
     }
-    NativeSeat();
+    NativeSeat(true);
+    NativeSeat(false);
     constexpr float kPair = 1 / 28.f;
     const auto before = Held(0), newest = Held(kPair);
     float newest_off = 0, off = 0;

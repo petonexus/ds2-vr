@@ -1,6 +1,7 @@
 // The hands on a gun whose own magazine falls, goes into the hand and into the gun. The state machine of the game's side is the
 // real one, behind the replies that it would give.
 #include "reload_attempt.h"
+#include "../magazine_models.h"
 
 #include "core/hand_magazine.h"
 
@@ -21,7 +22,9 @@ struct Reloader : Attempt {
     int emptied = 0;      // frames with a drawn empty one in the air
     float felt = 0;  // the strongest tick of the left hand
 
-    explicit Reloader(unsigned rounds, int step = 20, bool short_gun = false) : loaded(rounds), interval(step) {
+    explicit Reloader(unsigned rounds, int step = 20, bool short_gun = false, std::uint16_t model = 12) : loaded(rounds), interval(step) {
+        firearm = Attempt::magazine = std::to_string(model);
+        reloading_model = model;
         pistol = short_gun;
         rifle = as_arms = true;
         controls.input.left.trigger = 0;
@@ -78,6 +81,18 @@ struct Reloader : Attempt {
         Glide(0, 1);
         Go(1, 0, 200);
     }
+    void Insert() {
+        Go(0, 0, 200);
+        Go(0, 1, 100);
+        const auto hand = controls.pose.left.grip.pose.position;
+        const auto gun = controls.pose.right.grip.pose;
+        const auto stop = core::MagazineMotion::Contact{{}, true}.DrawGrip(!pistol, gun).position;
+        const auto below = stop + core::Vec3{0, 0, .14f};
+        for (int i = 1; i <= 20; ++i) Frame(0, 1, hand + (below - hand) * (i / 20.f));
+        felt = 0;
+        for (int i = 1; i <= 7; ++i) Frame(0, i < 7 ? 1.f : 0.f, below + (stop - below) * (i / 7.f));
+        Go(0, 0, 250);
+    }
     // The barrel points down in this room, so the bolt goes up.
     void PullBolt() {
         auto& hand = controls.pose.left.grip.pose.position;
@@ -121,16 +136,7 @@ void PhysicalReload() {
         a.Seat();  // the old, forgiving release near the gun
         Check(a.magazine.place() == Out && !a.loaded && a.reserve == 90 &&
               std::ranges::count(a.wishes, "seat") == 0, "no transfer and no seat command beside the well");
-        a.Go(0, 0, 200);
-        a.Go(0, 1, 100);
-        const auto hand = a.controls.pose.left.grip.pose.position;
-        const auto gun = a.controls.pose.right.grip.pose;
-        const auto stop = core::MagazineMotion::Contact{{}, true}.DrawGrip(!pistol, gun).position;
-        const auto below = stop + core::Vec3{0, 0, .14f};
-        for (int i = 1; i <= 20; ++i) a.Frame(0, 1, hand + (below - hand) * (i / 20.f));
-        a.felt = 0;
-        for (int i = 1; i <= 7; ++i) a.Frame(0, i < 7 ? 1.f : 0.f, below + (stop - below) * (i / 7.f));
-        a.Go(0, 0, 250);
+        a.Insert();
         Check(a.magazine.place() == (pistol ? In : Bolt) && a.loaded == 30 && a.reserve == 60 && a.felt >= .60f &&
               std::ranges::count(a.wishes, "seat") == 1, "release at the stop clicks and transfers exactly one magazine");
         if (!pistol) {
@@ -138,6 +144,41 @@ void PhysicalReload() {
             Check(a.racked == 1 && a.magazine.place() == In, "physical seating still requires the bolt on the rifle");
         }
     }
+}
+
+// These replies exercise the controller and reload state machines with model IDs, not real weapon assets.
+void ModelReload(std::uint16_t model, bool button, bool physical) {
+    const bool pistol = magazine_models::Pistol(model);
+    Reloader a(button ? 4 : 1, 14, pistol, model);
+    a.feed.SetManualReload(true, physical);
+    a.reserve = 7;  // a partial refill, even if a magazine already had rounds
+    const auto fire = [&] {
+        a.Trigger(true);
+        a.Go(0, 0, 100);
+        a.Trigger(false);
+        Check(a.shots > 0 && a.loaded, "a trigger reaches the game with a round to shoot");
+        --a.loaded;  // simulate one shot regardless of how many input packets carried the trigger
+        a.shots = 0;
+        a.Go(0, 0, 180);
+    };
+    fire();
+    if (button) {
+        Check(!a.fallen && a.magazine.place() == In && a.loaded == 3 && a.reserve == 7, "a partial magazine waits for B");
+        a.PressB();
+    }
+    Check(a.fallen == 1 && a.magazine.place() == Out, "one loose magazine after B or running dry");
+    a.Trigger(true);
+    a.Go(0, 0, 100);
+    a.Trigger(false);
+    if (physical) a.Insert();
+    else a.Seat();
+    Check(a.magazine.place() == (pistol ? In : Bolt) && a.loaded == (button ? 10u : 7u) && !a.reserve &&
+          std::ranges::count(a.wishes, "seat") == 1 && !a.shots, "one transfer with the remaining reserve and no stray shot");
+    if (!pistol) a.PullBolt();
+    a.Go(1, 0, 100);
+    fire();
+    Check(a.loaded == (button ? 9u : 6u) && a.magazine.place() == In && a.racked == !pistol && a.fallen == 1 && !a.magazine.failed(),
+          "the next pull fires with the right bolt rule");
 }
 
 void AWholeReload() {
@@ -552,6 +593,9 @@ void Interruptions() {
 }  // namespace
 
 int main() {
+    for (const auto model : magazine_models::ids)
+        for (const bool button : {false, true})
+            for (const bool physical : {false, true}) ModelReload(model, button, physical);
     PhysicalReload();
     AWholeReload();
     APistolIsReadyAtOnce();

@@ -7,6 +7,7 @@
 
 #include "core/support_grip.h"
 #include "ds2/player_fit.h"
+#include "../magazine_models.h"
 
 namespace {
 
@@ -502,9 +503,10 @@ void FingersCloseRoundAMagazine() {
     Check(f.trial.report().current->curls[0].index < .05f, "the finger is his again after it");
 }
 
-void MountedMagazineMovesOnlyTheDrawnWrist() {
+void MountedMagazineMovesOnlyTheDrawnWrist(std::uint16_t model) {
     Fixture f;
-    const ds2::Equipment gun{1, decima::WeaponGrip::LongGun, false, 158, true};
+    const bool pistol = magazine_models::Pistol(model);
+    const ds2::Equipment gun{1, pistol ? decima::WeaponGrip::Pistol : decima::WeaponGrip::LongGun, false, model, true};
     const core::Pose room{core::FromAxes(f.anchor.right, f.anchor.up, f.anchor.back), f.anchor.eyes};
     const core::Pose right{{.70710678f, 0, 0, .70710678f}, {.08f, -.2f, -.32f}};
     f.input.grips[1] = right;
@@ -513,7 +515,7 @@ void MountedMagazineMovesOnlyTheDrawnWrist() {
     f.input.magazine = true;
     f.input.curls[0].grip = 1;
     f.Frame({}, gun);
-    const auto hand = core::MagazineMotion::Contact{{}, true}.DrawGrip(true, right);
+    const auto hand = core::MagazineMotion::Contact{{}, true}.DrawGrip(!pistol, right);
     f.input.grips[0] = hand;
     for (int i = 0; i < 30; ++i) f.Frame({}, gun);
     const auto before = *f.trial.report().current;
@@ -549,6 +551,15 @@ void MountedMagazineMovesOnlyTheDrawnWrist() {
     other.entity = 2;
     Check(!f.trial.LeavesMagazineGun(gun) && f.trial.LeavesMagazineGun(other) && f.trial.LeavesMagazineGun({}),
           "putting the gun away or switching to a second copy retires the old socket");
+    auto changed = gun;
+    changed.heavy = true;
+    Check(!changed.CanFitMagazine() && f.trial.LeavesMagazineGun(changed), "a heavy grip learned on the same entity retires the socket");
+    changed = gun;
+    changed.grenade_launcher = true;
+    Check(!changed.CanFitMagazine() && f.trial.LeavesMagazineGun(changed), "a launcher cannot reuse a magazine mount");
+    changed = gun;
+    changed.grip = decima::WeaponGrip::Other;
+    Check(!changed.CanFitMagazine() && f.trial.LeavesMagazineGun(changed), "another item has no fitted magazine");
     for (int i = 0; i < 16; ++i) {
         f.input.tick += 10;
         const core::MagazineReading reading{1, f.input.tick, seat, spare};
@@ -778,7 +789,7 @@ int main(int argc, char** argv) {
     FingersCloseOnTheBoltWithTheGrip();
     AHeavyGunIsSteeredFromWhereHeHeldIt();
     FingersCloseRoundAMagazine();
-    MountedMagazineMovesOnlyTheDrawnWrist();
+    for (const auto model : magazine_models::ids) MountedMagazineMovesOnlyTheDrawnWrist(model);
     ALongGunTakesTheHandFartherAlongTheBarrel();
     ALauncherWithoutAKnownPlaceLeavesTheHandAtItsController();
     BothHandsSteadyTheLauncher();

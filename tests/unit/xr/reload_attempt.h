@@ -19,7 +19,7 @@ inline void Check(bool ok, const char* text) {
 }
 
 struct Attempt {
-    std::string magazine = "12";
+    std::string firearm = "12", magazine = "12";
     bool reloading = false, cargo_pending = false, hand_busy = false;
     std::uint16_t reloading_model = 12;
     bool held = false, stale = false, driving = false, rifle = false, same_tick = false, swapped = false;
@@ -64,13 +64,13 @@ struct Attempt {
             if (as_arms && !Offered()) {
                 const bool gun = controls.pose.right.grip.tracked;
                 return std::string(R"({"ok": true, "near": [false, false], "weapon": true, "aim": false, "vehicle": false, )") +
-                    (gun ? std::string(R"("firearm": 12, "sight": )") + (sight ? "true" : "false") + Kind()
-                         : R"("firearm_unready": 12)") + (gun ? extra : "") + (swapped ? R"(, "gun_changed": true)" : "") + R"(, "bare": false})";
+                    (gun ? R"("firearm": )" + firearm + R"(, "sight": )" + (sight ? "true" : "false") + Kind()
+                         : R"("firearm_unready": )" + firearm) + (gun ? extra : "") + (swapped ? R"(, "gun_changed": true)" : "") + R"(, "bare": false})";
             }
             return std::string(R"({"ok": true, "near": [false, false], "weapon": true, "aim": )") +
                 (held ? "true" : "false") + R"(, "vehicle": )" + (driving ? "true" : "false") +
                 (magazine.empty() ? "" : R"(, "magazine": )" + magazine) +
-                (rifle ? std::string(R"(, "firearm": 12, "sight": )") + (sight ? "true" : "false") + Kind() + extra : "") +
+                (rifle ? R"(, "firearm": )" + firearm + R"(, "sight": )" + (sight ? "true" : "false") + Kind() + extra : "") +
                 (launcher ? R"(, "launcher": true)" : "") +
                 (swapped ? R"(, "gun_changed": true)" : "") +
                 (cargo_pending ? R"(, "cargo_pending": true)" : "") +

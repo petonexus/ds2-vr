@@ -551,6 +551,7 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
         gripped_ = true;  // changing weapons with a closed grip cannot transfer the support
         UpdateSupport();
     }
+    equipped_.heavy = weapon.heavy;
     equipped_.barrel = weapon.barrel;
     equipped_.mark = weapon.mark;
     const bool left_busy = holding[0];
@@ -646,12 +647,12 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
     }
     if (rifle && !left_busy) DrawBoltHand(reaching, elapsed);
     // Only the solver sees the calibrated grip. Preserve both incoming controllers for all gestures and gun handling.
-    if (weapon.id != 158 || !rifle || !on_foot || !head_ || paused_ || held || wants_support_ || left_busy || !reaching[0] || bolt_from_) {
+    if (!weapon.CanFitMagazine() || !drawn[1] || !on_foot || !head_ || paused_ || held || wants_support_ || left_busy || !reaching[0] || bolt_from_) {
         magazine_fit_ = {};
     } else if (magazine_ && magazine) {
         const core::Pose room{core::FromAxes(anchor.right, anchor.up, anchor.back), anchor.eyes};
         // The guide followed the right controller before the rifle moved aside to clear the head.
-        magazine_fit_.Draw(now, *magazine, room, *drawn[1], *reaching[0], fit.On(core::FitKey::PhysicalReload));
+        magazine_fit_.Draw(now, *magazine, room, *drawn[1], *reaching[0], rifle, fit.On(core::FitKey::PhysicalReload));
     } else if (!magazine_ && !gripped_) {
         magazine_fit_.Open(now, *drawn[1], *reaching[0]);
     } else magazine_fit_ = {};

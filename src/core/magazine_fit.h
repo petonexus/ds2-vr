@@ -19,17 +19,18 @@ class MagazineFit {
 public:
     // Only the arm solver's copy of the left grip. The controller, trigger and the reload never see this adjustment.
     void Draw(std::uint64_t now, const MagazineReading& seen, const Pose& room, const Pose& right, Pose& left,
-              bool physical = false) {
-        if (cycle_ != seen.cycle || now < last_ || now - last_ > 100) *this = {};
+              bool long_gun, bool physical = false) {
+        if (cycle_ != seen.cycle || long_gun_ != long_gun || now < last_ || now - last_ > 100) *this = {};
+        long_gun_ = long_gun;
         last_ = now;
         cycle_ = seen.cycle;
         part_ = 0;
         // The weapon can finish a tick while the pose is being sampled on the other thread.
         if (!cycle_ || (seen.tick > now ? seen.tick - now > 20 : now - seen.tick > 100)) { *this = {}; return; }
         const auto hand = Local(right, left);
-        const auto end = MagazineMotion::Contact{{}, true}.DrawGrip(true, {});
+        const auto end = MagazineMotion::Contact{{}, true}.DrawGrip(long_gun_, {});
         const auto off = hand.position - end.position;
-        constexpr float depth = MagazineMotion::Depth(true);
+        const float depth = MagazineMotion::Depth(long_gun_);
         // In right-grip axes +Z is down. The existing guide alone puts the palm square on this line.
         if (!(std::abs(hand.orientation.w) > .99999f && std::hypot(off.x, off.y) < .001f && off.z >= -.001f && off.z < depth)) {
             pending_.reset();
@@ -44,7 +45,7 @@ public:
             const auto aim = Local(Placed(room, right), Placed(seen.mount, palm));
             const auto by = aim.position - end.position;
             // Reject a different joint, a reversed mesh or a stale animation. Require two independent, settled updates.
-            if (!(std::abs(aim.orientation.w) > .965f && Length(by) <= .16f && by.z <= .005f)) {
+            if (!(std::abs(aim.orientation.w) > .965f && Length(by) <= .16f && by.z <= .005f && aim.position.z > 0)) {
                 pending_.reset();
                 return;
             }
@@ -78,13 +79,14 @@ private:
     }
 
     void Apply(const Pose& right, Pose& left, float part) const {
-        const auto end = MagazineMotion::Contact{{}, true}.DrawGrip(true, {});
+        const auto end = MagazineMotion::Contact{{}, true}.DrawGrip(long_gun_, {});
         left.position = left.position + Rotate(right.orientation, target_->position - end.position) * part;
         left.orientation = Multiply(left.orientation, Between({}, target_->orientation, part));
     }
 
     std::uint64_t cycle_ = 0, last_ = 0, first_ = 0, start_ = 0;
     std::optional<Pose> pending_, target_;
+    bool long_gun_ = true;
     float part_ = 0, pending_depth_ = 0;
 };
 

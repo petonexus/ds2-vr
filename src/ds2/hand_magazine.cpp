@@ -170,7 +170,9 @@ void OnGunUpdate(live::Original<decima::GunUpdate>& original, void* behaviour, f
         g_seen_at = now;
         g_by_hand = by_hand;
         held = g_magazine.place() == MagazinePlace::Hand;
-        if (gun->id == 158 && by_hand && here && (held || g_magazine.place() == MagazinePlace::Out) && read->loose[0] && read->loose[1])
+        // Derive each socket from this gun's attached magazine. Without both joints the ordinary guide remains in charge.
+        if (by_hand && here && (bolt || grip == decima::WeaponGrip::Pistol) &&
+            (held || g_magazine.place() == MagazinePlace::Out) && read->loose[0] && read->loose[1])
             g_mount.Observe(*read, step, held, now);
         else if (g_mount.cycle) g_mount = {};
         if (step == MagazineStep::None && !held) return;
