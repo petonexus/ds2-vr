@@ -29,6 +29,7 @@ local.toml
 !/.agents/skills/ds2-vr-issue/
 !/.agents/skills/ds2-vr-bench/
 !/.agents/skills/ds2-vr-player/
+!/.agents/skills/ds2-vr-test/
 /.agents/skills/*/*
 !/.agents/skills/*/SKILL.md
 !/.agents/skills/*/agents/

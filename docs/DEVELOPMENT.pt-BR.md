@@ -93,6 +93,17 @@ python tools/vrdev.py test '^(fps_meter|fps_card|fps_overlay|vr_photo|live_vr_re
 
 O [simulador](../tests/live/vr_return_test.cpp) verifica a posição nos dois olhos, os modos de geração de quadros, a troca de idioma e a volta dos menus. Os FPS dependem do relógio simulado e da carga do computador. Meça o desempenho no visor real.
 
+## Teste no visor
+
+Para usar `$ds2-vr-test` sem compilar, descreva o que você percebeu e peça um roteiro curto para o seu controle e visor. Também dá para seguir o [guia de testes](TESTING.md) ou escolher um dos [roteiros em português e inglês](../tools/launcher/rehearsals) sem usar uma skill.
+
+Se a imagem perde nitidez ao passar por uma placa, jogue como de costume. Quando acontecer, anote em qual olho percebeu a falha, para onde estava olhando e quanto tempo levou até marcar. Se estiver confortável, passe pela mesma placa mais uma vez. Compare ficar parado, virar a cabeça e caminhar. Mantenha os ajustes e confira os [FPS no mesmo trecho](#como-conferir-os-fps-no-visor). Se quiser gravar vídeo, faça isso em outra passagem.
+
+- **Player** usa os saves da campanha. [Guarde uma cópia](SAVES.md#before-the-first-vr-session) antes de jogar. Em **Ajustes → Relatório → Marcar problema agora**, confira se a contagem aumentou. Se precisar de um relatório, salve o ZIP antes da próxima abertura e mantenha o arquivo privado. Consulte o [guia do Player](player/LEIA-ME.txt).
+- **Dev** usa uma cópia isolada no laboratório. Em **Sessão → Roteiros**, marque só o que conseguiu observar. Uma marca antiga pode continuar na lista. Confira a sessão e o horário antes de associar o problema à versão atual.
+
+Um relato útil seria “Em duas de três passagens, só o olho esquerdo perdeu nitidez quando virei para a direita. A imagem voltou ao olhar para a frente. Marquei uns cinco segundos depois.” Inclua a versão, o equipamento e os ajustes. Deixe em branco o que não conseguiu verificar.
+
 ## Antes de abrir um pull request
 
 1. Para o exercício, compile e rode de novo [as oito suítes](../README.pt-BR.md#compilar-e-testar). Para outras mudanças, escolha os [testes que cobrem o comportamento](BUILD.md#choosing-a-check). A [verificação automática](../.github/workflows/portable-core.yml) roda as suítes independentes em Linux e Windows nos pull requests para a `main`.
@@ -111,5 +122,6 @@ Leia primeiro o [AGENTS.md](../AGENTS.md). Selecione a skill pelo nome em uma fe
 | --- | --- |
 | [`$ds2-vr-issue`](../.agents/skills/ds2-vr-issue/SKILL.md) | Prepare um relato de bug com estes passos sem dados pessoais e proponha um teste de regressão. Guarde o rascunho localmente. |
 | [`$ds2-vr-check`](../.agents/skills/ds2-vr-check/SKILL.md) | Rode as suítes independentes para esta mudança no giro e indique o que falta testar. |
+| [`$ds2-vr-test`](../.agents/skills/ds2-vr-test/SKILL.md) | Prepare um [roteiro de teste](TESTING.md) para uma travada durante a caminhada. Quero saber o que medir no visor e como marcar o problema no Player. |
 | [`$ds2-vr-player`](../.agents/skills/ds2-vr-player/SKILL.md) | Confira a nova dica de menu em inglês e português do Brasil com os testes dos launchers. |
 | [`$ds2-vr-bench`](../.agents/skills/ds2-vr-bench/SKILL.md) | Compare os resultados destes dois testes já registrados na minha pasta externa. Mantenha o jogo fechado. |
