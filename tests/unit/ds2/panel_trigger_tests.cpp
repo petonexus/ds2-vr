@@ -216,9 +216,97 @@ void HeldStick() {
     Check(!game.stick_inactive && game.stick_x == .1f, "a real return to center hands the binding back");
 }
 
+void InterruptedClick() {
+    Bench b;
+    b.OpenIt();
+    b.Point("setting.1.more");
+    b.Pull(.8f);
+    const auto held = b.hands;
+    b.hands = {};
+    b.Frames(3);
+    b.hands = held;
+    b.Pull(0);
+    Check(b.Fit("turn_degrees") == 45, "a click interrupted by loss of focus is cancelled");
+    b.Pull(.8f);
+    b.hands.input.right.trigger_inactive = true;
+    b.Pull(0);
+    b.hands.input.right.trigger_inactive = false;
+    b.Pull(.8f);
+    b.Pull(0);
+    Check(b.Fit("turn_degrees") == 45, "a returning trigger cannot resume an interrupted click");
+    auto& hand = b.hands.input.right;
+    hand.primary = true;
+    b.Frames(3);
+    hand.primary_inactive = true;
+    hand.primary = false;
+    b.Frame();
+    hand.primary_inactive = false;
+    hand.primary = true;
+    b.Frames(3);
+    hand.primary = false;
+    b.Frames(3);
+    Check(b.Fit("turn_degrees") == 45, "a single missing A sample cancels the click and waits for release");
+    b.Click("setting.1.more");
+    Check(b.Fit("turn_degrees") == 60, "a fresh click still changes the setting");
+}
+
+void InterruptedBindings() {
+    Bench b;
+    b.OpenIt();
+    auto& hand = b.hands.input.right;
+    const auto& out = b.game.input.right;
+    hand.squeeze = .8f;
+    b.Frames(3);
+    Check(b.Ask("panel").Find("tab")->text == "run", "right grip changes one tab");
+    hand.squeeze_inactive = true;
+    hand.squeeze = 0;
+    b.Frame();
+    hand.squeeze_inactive = false;
+    hand.squeeze = .8f;
+    b.Frames(3);
+    Check(b.Ask("panel").Find("tab")->text == "run", "a lost grip cannot change tabs twice");
+    hand.stick_click = true;
+    hand.trigger = .9f;
+    b.Frames(3);
+    Close(b);
+    b.hands.focused = false;
+    hand.squeeze = hand.trigger = 0;
+    hand.stick_click = false;
+    b.Frame();
+    b.hands.focused = true;
+    hand.active = false;
+    b.Frame();
+    hand.active = true;
+    hand.primary = true;
+    hand.squeeze = .8f;
+    hand.stick_click = hand.secondary = true;
+    hand.trigger = .9f;
+    b.Frame();
+    Check(!out.primary && out.trigger == 0, "a lost hand and lost focus cannot stand in for a real release");
+    hand.squeeze_inactive = hand.click_inactive = hand.secondary_inactive = true;
+    hand.trigger = hand.squeeze = 0;
+    hand.stick_click = hand.secondary = hand.primary = false;
+    b.Frame();
+    hand.squeeze_inactive = hand.click_inactive = hand.secondary_inactive = false;
+    hand.squeeze = .8f;
+    hand.stick_click = hand.secondary = true;
+    b.Frames(2);
+    Check(out.squeeze == 0 && !out.stick_click && !out.secondary, "a missing binding cannot give a panel press to the game");
+    hand.squeeze = hand.trigger = 0;
+    hand.stick_click = hand.secondary = hand.primary = false;
+    b.Frame();
+    hand.squeeze = hand.trigger = .8f;
+    hand.stick_click = hand.secondary = hand.primary = true;
+    b.Frame();
+    Check(out.squeeze == .8f && out.trigger == .8f && out.stick_click && out.primary && out.secondary,
+          "each control works again after its real release");
+}
+
 }  // namespace
 
 int main() {
+    InterruptedClick();
+    InterruptedBindings();
     Released();
     ByTrigger();
     Keeping();

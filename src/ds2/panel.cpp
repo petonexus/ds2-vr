@@ -50,19 +50,12 @@ std::vector<std::vector<core::ArtShape>> ArtOf(const Names& names) {
     return drawn;
 }
 
-bool Past(bool was, float value, float on, float off) { return was ? value >= off : value > on; }
-
 // The hand as the game is to see it while the panel is open: nothing pressed or pushed, but the fingers as they were in `kept`.
 // The body feed curls the fingers from the trigger, the grip and the thumb, and the game lets go of a piece of cargo in a hand
 // that reads open. The hand stays active, so its arm goes on following it.
 void Rest(xr::HandInput& hand, const xr::HandInput& kept) {
-    const bool active = hand.active;
-    hand = {};
-    hand.active = active;
-    hand.stick_inactive = true;
-    hand.trigger = kept.trigger;
-    hand.squeeze = kept.squeeze;
-    hand.thumb_touch = kept.thumb_touch;
+    hand = {.active = hand.active, .trigger = kept.trigger, .squeeze = kept.squeeze,
+            .thumb_touch = kept.thumb_touch, .stick_inactive = true};
 }
 
 // Whether a hand may hold its piece by the trigger alone: the grip is not surely shut (past 0.7 it is, below that it may still be, as
@@ -71,26 +64,27 @@ bool HoldsByTrigger(const xr::HandInput& hand) { return hand.squeeze <= kCloses 
 
 // After closing, give back each control once it matches the held value or has returned to rest.
 void GiveBack(xr::HandInput& hand, const xr::HandInput& kept, Withheld& held, bool focused) {
-    const auto finger = [](bool& waiting, float& value, float was) {
-        if (waiting && std::abs(value - was) <= kNear) waiting = false;
+    const bool active = focused && hand.active;
+    const auto finger = [active](bool& waiting, float& value, float was, bool missing) {
+        if (waiting && active && !missing && std::abs(value - was) <= kNear) waiting = false;
         if (waiting) value = was;
     };
-    const auto button = [](bool& waiting, bool& down) {
-        if (waiting && !down) waiting = false;
+    const auto button = [active](bool& waiting, bool& down, bool missing) {
+        if (waiting && active && !missing && !down) waiting = false;
         if (waiting) down = false;
     };
-    finger(held.squeeze, hand.squeeze, kept.squeeze);
-    finger(held.trigger, hand.trigger, kept.trigger);
-    if (held.thumb && hand.thumb_touch == kept.thumb_touch) held.thumb = false;
+    finger(held.squeeze, hand.squeeze, kept.squeeze, hand.squeeze_inactive);
+    finger(held.trigger, hand.trigger, kept.trigger, hand.trigger_inactive);
+    if (held.thumb && active && hand.thumb_touch == kept.thumb_touch) held.thumb = false;
     if (held.thumb) hand.thumb_touch = kept.thumb_touch;
-    if (held.stick && focused && hand.active && !hand.stick_inactive && std::hypot(hand.stick_x, hand.stick_y) <= kAtRest) held.stick = false;
+    if (held.stick && active && !hand.stick_inactive && std::hypot(hand.stick_x, hand.stick_y) <= kAtRest) held.stick = false;
     if (held.stick) {
         hand.stick_x = hand.stick_y = 0;
         hand.stick_inactive = true;
     }
-    button(held.click, hand.stick_click);
-    button(held.primary, hand.primary);
-    button(held.secondary, hand.secondary);
+    button(held.click, hand.stick_click, hand.click_inactive);
+    button(held.primary, hand.primary, hand.primary_inactive);
+    button(held.secondary, hand.secondary, hand.secondary_inactive);
 }
 
 std::optional<std::string> ReadFile(const std::filesystem::path& path) {
@@ -493,11 +487,13 @@ bool Panel::Follow(xr::ControllerFrame& controllers, const std::optional<core::E
     auto& left = controllers.input.left;
     auto& right = controllers.input.right;
     // The trigger and the grips are followed while the panel is shut as well, so one already pulled when it opens is no new pull.
-    click_ = Past(click_, right.trigger, kPullOn, kPullOff);
-    const bool left_grip = Past(grip_[0], left.squeeze, kSqueezeOn, kSqueezeOff);
-    const bool right_grip = Past(grip_[1], right.squeeze, kSqueezeOn, kSqueezeOff);
-    const int tab_step = (right_grip && !grip_[1]) - (left_grip && !grip_[0]);
-    grip_ = {left_grip, right_grip};
+    const bool active = controllers.focused && right.active;
+    if (click_.Follow(active && !right.trigger_inactive, right.trigger, kPullOn, kPullOff)) panel_click_ = shown_;
+    if (!click_.down && !click_.waiting) panel_click_ = false;
+    accept_.Follow(active && !right.primary_inactive, right.primary ? 1.f : 0.f);
+    back_.Follow(active && !right.secondary_inactive, right.secondary ? 1.f : 0.f);
+    const bool next = right_grip_.Follow(active && !right.squeeze_inactive, right.squeeze, kSqueezeOn, kSqueezeOff);
+    const bool prev = left_grip_.Follow(controllers.focused && left.active && !left.squeeze_inactive, left.squeeze, kSqueezeOn, kSqueezeOff);
     const bool was = shown_;
 
     const auto press = menu_.Follow(left.menu, touched, seen, now,
@@ -519,13 +515,15 @@ bool Panel::Follow(xr::ControllerFrame& controllers, const std::optional<core::E
         render::PanelInput input;
         const auto& aim = controllers.pose.right.aim;
         const auto at = aim.tracked ? core::PointOn(plane_, aim.pose, render::kPanelWidth, render::kPanelHeight) : std::nullopt;
-        if (at) input.pointer = std::array{at->x, at->y};
-        input.click = click_;
-        input.accept = right.primary;
-        input.back = right.secondary;
-        input.stick_x = right.stick_x;
-        input.stick_y = right.stick_y;
-        input.tab_step = tab_step;
+        if (at && active && !click_.cancelled && !accept_.cancelled) input.pointer = std::array{at->x, at->y};
+        input.click = click_.down;
+        input.accept = accept_.down;
+        input.back = back_.down;
+        if (active && !right.stick_inactive) {
+            input.stick_x = right.stick_x;
+            input.stick_y = right.stick_y;
+        }
+        input.tab_step = next - prev;
         input.seconds = last_ ? std::clamp(static_cast<float>(now - last_) / 1000.0f, 0.001f, 0.1f) : 1.0f / 90;
         last_ = now;
         pointer_ = input.pointer;
@@ -552,7 +550,7 @@ bool Panel::Follow(xr::ControllerFrame& controllers, const std::optional<core::E
         }
         for (std::size_t i = 0; i < withheld_.size(); ++i) {
             withheld_[i] = kAll;
-            withheld_[i].trigger = HoldsByTrigger(frozen_[i]);  // a trigger that the game was given let go is the player's again at once
+            withheld_[i].trigger = HoldsByTrigger(frozen_[i]) || (i == 1 && panel_click_);
         }
     }
     if (was || open_) {

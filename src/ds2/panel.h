@@ -208,8 +208,20 @@ private:
     std::vector<core::Idea> ideas_;          // those with a row, the last of the settings: the group "New", after the one that compares pictures
     bool open_ = false;
     bool shown_ = false;  // the last frame was the panel's: neutral hands, though it may have been closed since
-    bool click_ = false;  // the trigger, past its two thresholds
-    std::array<bool, 2> grip_{};
+    // A lost click ends off the panel. Only a known release can arm the next press.
+    struct Press {
+        bool down = false, waiting = false, cancelled = false;
+        bool Follow(bool available, float value, float on = .5f, float off = .5f) {
+            const bool was = down;
+            available = available && value >= 0 && value <= 1;
+            cancelled = was && !available;
+            waiting = !available || (waiting && value >= off);
+            down = !waiting && (was ? value >= off : value > on);
+            return down && !was;
+        }
+    };
+    Press click_, accept_, back_, left_grip_, right_grip_;
+    bool panel_click_ = false;  // this pull began while the panel was visible
     // Each hand as the game was given it in the last frame before the panel opened, and what the game is shown of its fingers while it is open.
     std::array<xr::HandInput, 2> before_{}, frozen_{};
     std::array<Withheld, 2> withheld_{};
