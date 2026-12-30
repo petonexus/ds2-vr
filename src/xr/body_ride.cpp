@@ -1,4 +1,6 @@
 // The truck, the motorcycle and the board: whose sticks, pedals and lever these are.
+#include <utility>
+
 #include "core/body_request.h"
 #include "core/far_mark.h"
 #include "core/ideas.h"
@@ -84,6 +86,18 @@ void BodyFeed::JumpBoard(Step& s) {
     if (board_boost_.Follow(s.located, eyes ? std::optional(eyes->y) : std::nullopt, s.pad.keys.right_trigger > 30,
                             (s.physical_keys.buttons & core::kPadLeftStick) != 0, turbo_word_, rides, his))
         s.pad.keys.buttons |= core::kPadLeftStick, Did(core::Taken::Board, "Turbo");
+    // The game can reject a second arms sample at the same tick. It neither starts nor cancels a tracked squeeze.
+    const auto piece = std::exchange(board_piece_, std::nullopt);
+    const bool current = s.reported_vehicle == true && s.weapon == false;
+    if (rides && his && (current || s.duplicate) && s.same_tracking && eyes && piece && piece->side < 2 &&
+        !s.other_buttons && !s.pad.keys.buttons && !wheel_open_ && !shows_interface() && !pad_.id.empty() &&
+        !s.controllers.input.left.menu && !s.grips.paused && core::Ideas::On(core::Idea::Beside)) {
+        const auto side = piece->side;
+        const auto& hand = side ? s.controllers.input.right : s.controllers.input.left;
+        if (!hands[side] || !hand.active || hand.squeeze_inactive) board_reach_ = {};
+        else if (!s.duplicate && board_reach_.Follow(s.located, *piece, *hands[side] - *eyes, hand.squeeze))
+            s.pad.keys.buttons |= core::kPadY;
+    } else board_reach_ = {};
     if (!lean_enabled_) return;
     const auto& rotation = s.eyes_before_turn.rotation;
     if (s.reported_vehicle && !board_) board_lean_ = {};

@@ -600,6 +600,7 @@ void BodyFeed::End() {
     throttle_ = {};
     truck_ = motorcycle_ = board_ = false;
     board_jump_ = {}; board_boost_ = {}; turbo_word_.reset();
+    board_reach_ = {}; board_piece_.reset();
     board_lean_ = {};
     ears_ = {}; chord_ = {}; map_hands_ = {};
     moves_ = {}; deeds_ = {}; b_at_.reset(); carried_ = {}; use_offer_ = core::UseOffer::None; collects_ = ride_piece_ = false; prompts_.reset();

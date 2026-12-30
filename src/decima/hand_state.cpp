@@ -262,8 +262,8 @@ bool CanStowOnBack(const HandState& state, int side) noexcept {
     return BackpackAvailable(state, side) && state.cargo[side];
 }
 
-std::array<bool, 2> HoldingHands(const HandState& state) noexcept {
-    const bool both = std::ranges::find(kBothHandsActions, state.action) != kBothHandsActions.end();
+std::array<bool, 2> HoldingHands(const HandState& state, bool board_pose) noexcept {
+    const bool both = !(board_pose && state.action == 14) && std::ranges::find(kBothHandsActions, state.action) != kBothHandsActions.end();
     return {both || state.cargo[0] || Flag(state, kLeftStrap) || Flag(state, kLeftStrapHeld),
             both || state.cargo[1] || Flag(state, kRightStrap) || Flag(state, kRightStrapHeld) || WeaponOut(state)};
 }

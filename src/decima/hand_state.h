@@ -19,7 +19,8 @@ struct HandState {
 };
 // The hands that hold something, left and right, so their fingers are the game's: cargo, a strap of the backpack, a weapon
 // in the right one, or whatever a climb, a vehicle or a scene puts in both.
-std::array<bool, 2> HoldingHands(const HandState& state) noexcept;
+// For the pose alone, a confirmed board has no wheel to own the fingers of empty hands.
+std::array<bool, 2> HoldingHands(const HandState& state, bool board_pose = false) noexcept;
 // An established firearm pose can share an LT-dependent left strap flag during native aim entry.
 std::array<bool, 2> FirearmSupportHands(const HandState& state) noexcept;
 // The ladder action starts in the native ladder plugin, independently of wall climbing.

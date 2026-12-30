@@ -203,7 +203,7 @@ std::array<bool, 2> HandsForPose(Equipment weapon, std::uint64_t now) {
     if (!g_report.held) return {};
     if (g_care.holds()) return {true, true};  // the game's fingers lie around the pod
     const auto& hands = *g_report.held;
-    const auto occupied = RoomHands(decima::OnLadder(hands) ? hands.cargo : decima::HoldingHands(hands));  // the player's own hands climb
+    const auto occupied = RoomHands(decima::OnLadder(hands) ? hands.cargo : decima::HoldingHands(hands, g_report.board && !g_report.wheeled));
     const bool supporting = g_report.firearm && g_trial.Supports(weapon);
     const auto resolved = supporting ? decima::FirearmSupportHands(hands) : occupied;
     if (occupied[0] && weapon.entity) {
