@@ -8,7 +8,7 @@ namespace {
 
 // For the wall, a one-pixel stripe has two neighbours moving with it. Three more across the
 // boundary would bring it to five. For the sky, three non-sky depths there would lose a vote.
-std::vector<Pixel> Border(bench::Gpu& gpu, UINT eye, bool sky, bool change_other, bool wide) {
+std::vector<Pixel> Border(bench::Gpu& gpu, ID3D12CommandQueue* compute, UINT eye, bool sky, bool change_other, bool wide) {
     std::vector<Pixel> depth(2 * kEye * kHeight), motion(depth.size());
     constexpr Pixel wall = std::bit_cast<Pixel>(kNear / kWall);
     const Pixel moving = DirectX::PackedVector::XMConvertFloatToHalf(.125f);
@@ -30,10 +30,20 @@ std::vector<Pixel> Border(bench::Gpu& gpu, UINT eye, bool sky, bool change_other
     auto views = Eyes(0, 0);
     for (auto& view : views) view.camera = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
     std::string error;
-    const auto warp = render::FrameWarp::Create(gpu.device.Get(), gpu.queue.Get(), DXGI_FORMAT_R8G8B8A8_TYPELESS,
+    const auto warp = render::FrameWarp::Create(gpu.device.Get(), compute ? compute : gpu.queue.Get(), DXGI_FORMAT_R8G8B8A8_TYPELESS,
                                                 2 * kEye, kHeight, error, 1.);
-    Must(warp && warp->RecordMotion(gpu.list.Get(), pair, views, nullptr, nullptr, error), "record a border without a previous picture");
-    gpu.Finish();
+    const auto record = [&](ID3D12GraphicsCommandList* list) {
+        Must(warp && warp->RecordMotion(list, pair, views, nullptr, nullptr, error), "record motion without a previous picture");
+    };
+    if (compute) {
+        const auto work = render::GpuWork::Create(gpu.device.Get(), compute, error);
+        Must(work && work->Run(record, error), "run the field on the compute queue");
+        work->Wait();
+        Must(work->retired(), "the field is ready to read");
+    } else {
+        record(gpu.list.Get());
+        gpu.Finish();
+    }
     std::vector<Pixel> result;
     warp->Own([&](std::string_view what, UINT side, ID3D12Resource* texture, D3D12_RESOURCE_STATES state) {
         if (what == "field-newest" && eye == side) result = gpu.Raw(texture, state);
@@ -42,23 +52,33 @@ std::vector<Pixel> Border(bench::Gpu& gpu, UINT eye, bool sky, bool change_other
     return result;
 }
 
+bool Independent(bench::Gpu& gpu, ID3D12CommandQueue* compute) {
+    bool independent = true;
+    for (const UINT eye : {0u, 1u}) {
+        for (const bool sky : {false, true}) {
+            const auto plain = Border(gpu, compute, eye, sky, false, false);
+            const auto changed = Border(gpu, compute, eye, sky, true, false);
+            Check(plain.size() == changed.size(), "the same number of words in the field");
+            std::size_t differences = 0;
+            for (std::size_t i = 0; i < plain.size(); ++i) differences += plain[i] != changed[i];
+            std::printf("%s, eye %u, %s: %zu field words changed by the other eye\n",
+                        compute ? "compute" : "graphics", eye, sky ? "sky" : "wall", differences);
+            independent &= differences == 0;
+            if (!sky) Check(plain != Border(gpu, compute, eye, sky, false, true), "a stripe in this eye still affects its field");
+        }
+    }
+    return independent;
+}
+
 }  // namespace
 
 int main() {
     bench::Gpu gpu;
-    bool independent = true;
-    for (const UINT eye : {0u, 1u}) {
-        for (const bool sky : {false, true}) {
-            const auto plain = Border(gpu, eye, sky, false, false);
-            const auto changed = Border(gpu, eye, sky, true, false);
-            Check(plain.size() == changed.size(), "the same number of words in the field");
-            std::size_t differences = 0;
-            for (std::size_t i = 0; i < plain.size(); ++i) differences += plain[i] != changed[i];
-            std::printf("eye %u, %s: %zu field words changed by the other eye\n", eye, sky ? "sky" : "wall", differences);
-            independent &= differences == 0;
-            if (!sky) Check(plain != Border(gpu, eye, sky, false, true), "the moving stripe in this eye still affects its field");
-        }
-    }
-    Check(independent, "the motion and depth of the other eye never vote on this border");
+    const D3D12_COMMAND_QUEUE_DESC desc{D3D12_COMMAND_LIST_TYPE_COMPUTE};
+    bench::ComPtr<ID3D12CommandQueue> queue;
+    Must(SUCCEEDED(gpu.device->CreateCommandQueue(&desc, IID_PPV_ARGS(&queue))), "a compute queue");
+    const bool graphics = Independent(gpu, nullptr);
+    const bool compute = Independent(gpu, queue.Get());
+    Check(graphics && compute, "the motion and depth of the other eye never vote on this border");
     return 0;
 }
