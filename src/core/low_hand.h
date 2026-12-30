@@ -30,6 +30,14 @@ public:
             *this = {};
             return false;
         }
+        // A low hand can overlap the bottom of the balance gesture. Reserve two extended arms for the straps.
+        const auto out = [&](std::size_t side) {
+            return hands[side].grip && PlaceOf(*head, *axes, hands[side].grip->position, side).out >= .35f;
+        };
+        if (out(0) && out(1)) {
+            *this = {};
+            return false;
+        }
         if (now - last_ > 100) stays_ = {}, reaches_ = {}, tapping_ = false;
         last_ = now;
         if (!offered) tapping_ = false;
@@ -39,7 +47,9 @@ public:
             const bool open = hand.grip && hand.free && hand.curl.grip <= kOpenHand && hand.curl.index <= kOpenFinger;
             const auto at = open ? PlaceOf(*head, *axes, hand.grip->position, side) : FromEyes{};
             const bool low = open && at.out >= kOut && at.up <= kUp;
-            const bool reached = reaches_[side].Follow(now, at, !walks && offered && open);
+            bool reached = false;
+            if (!walks && offered && open) reached = reaches_[side].Follow(now, at, hand.grip->position, axes->right * (side ? 1.f : -1.f));
+            else reaches_[side] = {};
             if (low && (walks || reached)) {
                 if (!stay || stay->walking != walks) stay = Stay{now, now, walks};
                 stay->last = now;
@@ -60,13 +70,15 @@ private:
     // At rest require a sample on the way across the 10 cm band. A static pose or a tracking jump is not a reach.
     struct Reach {
         std::optional<std::uint64_t> start;
+        Vec3 from{};
         bool crossed = false;
 
-        bool Follow(std::uint64_t now, FromEyes at, bool may) {
-            if (!may || !(at.ahead >= -.10f)) *this = {};
-            else if (at.out <= kOut - .10f || at.up >= kUp + .10f) *this = {now, false};
+        bool Follow(std::uint64_t now, FromEyes at, Vec3 hand, Vec3 outward) {
+            if (!(at.ahead >= -.10f)) *this = {};
+            else if (at.out <= kOut - .10f || at.up >= kUp + .10f) *this = {now, hand, false};
             else if (at.out < kOut || at.up > kUp) crossed = true;
-            return start && crossed && now - *start <= 1000;
+            // The hand itself must travel. A lean or turn moves the target around a resting controller.
+            return start && crossed && now - *start <= 1000 && (Dot(hand - from, outward) >= .08f || from.y - hand.y >= .08f);
         }
     };
     struct Stay {

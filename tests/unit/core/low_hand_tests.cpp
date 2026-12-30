@@ -148,6 +148,29 @@ void OfferEnds() {
     }
 }
 
+void Balance() {
+    for (const bool walks : {true, false}) {
+        Walker p(11);
+        p.walks = walks;
+        for (float out : {.22f, .34f, .42f, .49f}) {
+            p.Put(0, out, -.56f, .04f);
+            p.Put(1, out, -.56f, .04f);
+            p.For(80);
+        }
+        p.For(900);
+        Check(!p.presses, "two spread arms steady the load and collect nothing");
+    }
+    Walker lean(11);
+    lean.walks = false;
+    lean.For(100);
+    for (int step = 1; step <= 20; ++step) {
+        lean.head.position.x = -.012f * static_cast<float>(step);
+        lean.For(11);
+    }
+    lean.For(700);
+    Check(!lean.presses, "leaning away from a stationary controller is not reaching out");
+}
+
 // Arms that swing: out to 45 cm at the end of each way, which lasts a fifth of a second there.
 void Swings() {
     for (const unsigned ms : {8u, 11u, 33u}) {
@@ -183,6 +206,7 @@ int main() {
     OnlyThere();
     FromRest();
     OfferEnds();
+    Balance();
     Swings();
     Gaps();
     std::puts("low hand: ok");
