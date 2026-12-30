@@ -1,4 +1,4 @@
-// The same hands take straps, remove the pack, fight and reach behind for cargo.
+// The same hands take straps, remove the pack, fight, collect crystals and reach behind for cargo.
 #include "body_moves_fixture.h"
 
 namespace {
@@ -103,6 +103,37 @@ void JumpThrough() {
     Check((p.all & core::kPadA) && !(p.all & (core::kPadB | core::kPadY)), "the wide throw still jumps");
 }
 
+void StationaryReach() {
+    for (std::size_t side = 0; side < 2; ++side) {
+        Rig p;
+        p.feed.SetCollects(true);
+        p.feed.TakeTicks();
+        const auto reach = [&](bool both) {
+            for (int i = 0; i <= 26; ++i) {
+                const auto out = .2f + .01f * static_cast<float>(i);
+                p.Put(side, out, -.62f, .10f);
+                if (both) p.Put(1 - side, out, -.62f, .10f);
+                p.Frame1();
+            }
+            p.Run(410);
+        };
+        reach(true);
+        const auto quiet = p.feed.TakeTicks();
+        Check(!p.all && !quiet.left.Any() && !quiet.right.Any(), "spreading both arms low while stopped takes nothing");
+        p.Lower();
+        p.Run(200);
+        reach(false);
+        const auto tick = p.feed.TakeTicks();
+        Check(p.all == core::kPadY && p.pulled == std::array{0, 0}, "one reach from rest collects without taking either strap");
+        Check(tick.left.Any() == (side == 0) && tick.right.Any() == (side == 1), "only the reaching hand feels the crystal");
+        p.Run(150);
+        p.Clear();
+        p.Run(900);
+        const auto held = p.feed.TakeTicks();
+        Check(!p.all && !held.left.Any() && !held.right.Any(), "a held pose does not take a second crystal");
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -111,5 +142,6 @@ int main() {
     CargoOffered();
     WaitForBoth();
     JumpThrough();
+    StationaryReach();
     std::puts("body balance: ok");
 }
