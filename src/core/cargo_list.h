@@ -85,10 +85,10 @@ public:
         // put away beside it, is not followed by a list.
         if (!hand.free) came_empty_ = false;
         else if (hand.tracked && place.ahead > -kFront) came_empty_ = true;
-        const bool slow = Slow(now, *hand.at - head->position);
+        MeasureSpeed(now, *hand.at - head->position);
         const bool empty = came_empty_ && hand.grip <= kOpen && hand.index <= kOpen;
-        const bool short_reach = ShortReach(now, hand, place, *axes, empty, slow);
-        if (!empty || !slow || !seen_ || now - *seen_ > kBlindMs || !Reaches(place, *axes, hand.fingers)) {
+        const bool short_reach = ShortReach(now, hand, place, *axes, empty);
+        if (!empty || !(speed_ < kSpeed) || !seen_ || now - *seen_ > kBlindMs || !Reaches(place, *axes, hand.fingers)) {
             rests_.reset();
         } else if (!rests_) rests_ = now;
         if (!short_reach && (!rests_ || now - *rests_ < kRestMs)) return Step::None;
@@ -109,8 +109,9 @@ private:
         bool crossed = false;
         std::optional<std::uint64_t> rest;
     };
-    bool ShortReach(std::uint64_t now, const ListHand& hand, FromEyes at, const FloorAxes& axes, bool empty, bool slow) {
+    bool ShortReach(std::uint64_t now, const ListHand& hand, FromEyes at, const FloorAxes& axes, bool empty) {
         constexpr float kShort = .16f;  // clear of the holster, which ends at 14 cm
+        constexpr float kStill = .15f;  // a slow arm swing can spend 200 ms below the old speed limit at its far end
         constexpr std::uint64_t kPauseMs = 200, kStrokeMs = 900;
         if (!empty || !hand.tracked || !hand.fingers) {
             path_.reset();
@@ -127,7 +128,7 @@ private:
             return false;
         }
         if (at.ahead > -kShort) path_->crossed = true;
-        if (!slow || !path_->crossed || !(at.ahead <= -kShort && at.out >= .10f && at.out <= kSide &&
+        if (!(speed_ < kStill) || !path_->crossed || !(at.ahead <= -kShort && at.out >= .10f && at.out <= kSide &&
             at.up >= -.73f && at.up <= -.40f && Dot(path_->hand - *hand.at, path_->forward) >= .14f)) {
             path_->rest.reset();
             return false;
@@ -151,25 +152,25 @@ private:
         return Step::Takes;
     }
     // Over a few frames, so that two poses close together do not make a speed out of the noise of one.
-    bool Slow(std::uint64_t now, Vec3 from_head) {
+    void MeasureSpeed(std::uint64_t now, Vec3 from_head) {
         constexpr std::uint64_t kSpanMs = 20;
         if (!mark_at_) {
             mark_ = from_head;
             mark_at_ = now;
-            slow_ = false;
+            speed_ = kSpeed;
         } else if (now - *mark_at_ >= kSpanMs) {
-            slow_ = Length(from_head - mark_) < kSpeed * static_cast<float>(now - *mark_at_) / 1000;
+            speed_ = Length(from_head - mark_) * 1000 / static_cast<float>(now - *mark_at_);
             mark_ = from_head;
             mark_at_ = now;
         }
-        return slow_;
     }
 
     std::uint64_t last_ = 0;
     std::optional<Path> path_;
     std::optional<std::uint64_t> seen_, rests_, mark_at_, closing_;
     Vec3 mark_{};
-    bool open_ = false, opened_hand_ = false, came_empty_ = false, slow_ = false;
+    float speed_ = kSpeed;
+    bool open_ = false, opened_hand_ = false, came_empty_ = false;
 };
 
 // The right stick on the list. It is the list's from the opening until it has been centred after the closing, so that the push of

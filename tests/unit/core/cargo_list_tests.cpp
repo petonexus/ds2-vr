@@ -185,13 +185,15 @@ void ShortReach(unsigned ms) {
     bend.head.position.z = -.27f;
     bend.For(500);
     Check(!bend.opens, "leaning forward past a stationary hand is not a reach");
-    Player walk(ms);
-    walk.hand.fingers = back;
-    for (unsigned t = 0; t < 8000; t += ms) {
-        walk.At(.28f, -.65f, .19f * std::cos(static_cast<float>(t) * .00628f));
-        walk.For(ms);
+    for (float period : {1000.f, 1600.f, 2000.f}) {
+        Player walk(ms);
+        walk.hand.fingers = back;
+        for (unsigned t = 0; t < 8000; t += ms) {
+            walk.At(.28f, -.65f, .18f * std::cos(static_cast<float>(t) * 2 * std::numbers::pi_v<float> / period));
+            walk.For(ms);
+        }
+        Check(!walk.opens, "even fingers angled back during a slow walking swing do not open the list");
     }
-    Check(!walk.opens, "even fingers angled back during a walking swing do not open the list");
 }
 
 void NotOpened(unsigned ms) {
