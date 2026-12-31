@@ -92,7 +92,7 @@
     <section class="panel" id="review" aria-labelledby="reviewtitle" hidden>
       <div class="reviewtop">
         <div>
-          <h2 id="reviewtitle"><svg class="glyph" aria-hidden="true"><use href="#i-eye"/></svg><span data-copy>R47 · Headset and picture</span></h2>
+          <h2 id="reviewtitle"><svg class="glyph" aria-hidden="true"><use href="#i-eye"/></svg><span>R48 · Alpha 4</span></h2>
           <div id="reviewstate"></div>
         </div>
         <div id="reviewprogress">
@@ -643,13 +643,14 @@ function showFit(next) {
 
 let rehearsal = {}, rehearsalOptions, rehearsalPreview, loadingRehearsal = false;
 let firstCatalog = true;
-const reviewId = () => ['review-r47', 'review-r46', 'review-r45'].find(id =>
+const reviewId = () => ['review-r48', 'review-r47', 'review-r46', 'review-r45'].find(id =>
   rehearsal.plans?.some(plan => plan.id === id && plan.ready));
 let reviewSignature, marking = 0, markError;
 const reviewPlan = () => rehearsal.plans?.find(plan => plan.id === reviewId() && plan.ready);
 const verdicts = [['ok','Passed','check'], ['not ok','Failed','close'], [null,'Not tested','recheck']];
 
 const stepGlyph = new Map([
+  ['stereo','eye'], ['compass-mark','compass'], ['board-pickup','board'], ['counter','rate'],
   ['vr-readings','rate'], ['scale-motion','eye'], ['desktop-cancel','discard'],
   ['board-motion','board'], ['cab-motion','cab'], ['compass','compass'],
   ['terminal-stick','map'], ['vr-panel','panel'], ['terminal-light','beam']
@@ -727,8 +728,11 @@ function showReview() {
     const summary = make('summary','',''), icon = stepGlyph.get(item.id);
     summary.id = row.id + '-info';
     if (icon) summary.append(glyph(icon));
-    summary.append(make('span','', (index+1) + '. ' + word(item,'text')));
-    instructions.append(summary, make('div','',word(item,'do')), make('div','small',word(item,'see')));
+    // The headset needs the whole instruction. For a one-field item use its first sentence as the desktop summary.
+    const text = word(item,'text'), action = word(item,'do'), expected = word(item,'see');
+    const split = !action && !expected && text.match(/^(.+?\.)\s+(.+)$/u);
+    summary.append(make('span','', (index+1) + '. ' + (split ? split[1] : text)));
+    instructions.append(summary, make('div','',split ? split[2] : action), make('div','small',expected));
     const marks = make('div','verdicts','');
     marks.setAttribute('role','group');
     marks.setAttribute('aria-label',word(item,'text'));

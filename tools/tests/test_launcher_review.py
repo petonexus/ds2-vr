@@ -49,6 +49,29 @@ class Sections(unittest.TestCase):
 
 
 class DesktopMarks(test_launcher.Served):
+    def test_r48_combines_stereo_immersion_and_continuity_without_inheriting_marks(self):
+        reviews = test_launcher.app.rehearsals
+        plans = reviews.catalog()
+        original = dict(plan="review-r47", revision=1, item="vr-readings", previous=None, mark="ok")
+        self.assertTrue(self.call("POST", "/api/review", original)[1]["ok"])
+        previous = reviews.kept_path(self.lab, plans["review-r47"])
+        kept = previous.read_bytes()
+        plan = plans["review-r48"]
+        self.assertTrue(plan["ready"])
+        self.assertEqual(reviews.REVIEWS[0], plan["id"])
+        for language in reviews.LANGUAGES:
+            steps = plan[language]["items"]
+            self.assertEqual(len(steps), 28)
+            self.assertEqual([step["id"] for step in steps[:2]], ["stereo", "assisted-baseline"])
+            self.assertEqual([step["id"] for step in steps[13:16]], ["room-return", "scene-read", "scene-choice"])
+            self.assertTrue(all(step["mark"] is None and ". " in step["text"] for step in steps))
+        change = dict(original, plan="review-r48", item="stereo", mark="not ok")
+        self.assertTrue(self.call("POST", "/api/review", change)[1]["ok"])
+        sheet = test_launcher.app.run_files.load(reviews.kept_path(self.lab, plan))
+        self.assertEqual(sheet["items"][0]["mark"], "not ok")
+        self.assertIn("dois olhos", sheet["items"][0]["text_pt_br"])
+        self.assertEqual(previous.read_bytes(), kept)
+
     def test_r47_has_its_own_bilingual_steps_marks_and_opening_times(self):
         reviews = test_launcher.app.rehearsals
         older = {}
@@ -158,6 +181,24 @@ class Review(unittest.TestCase):
         const catalog = {run:null,editable:true,plans:[sheet,{...sheet,id:'play',title:'Play'}]};
         state.rehearsal = catalog;
     """
+
+    def test_r48_starts_with_stereo_and_keeps_full_instructions_under_the_first_sentence(self):
+        result = self.run_page("""
+          const select = element('rehearsal'), first = element('reviewsteps').children[0].children[0];
+          const title = first.children[0].children.at(-1).textContent;
+          const before = [select.value,element('reviewcount').textContent,title,first.children[1]?.textContent];
+          select.value = 'review-r47';
+          select.onchange();
+          console.log(JSON.stringify([before,element('listtitle').textContent,sent().length]));""", setup="""
+            global.location = {hash:'#tests'};
+            state.development = false;
+            state.language = 'pt-BR';
+            const plan = (id,title,text) => ({id,revision:1,ready:true,title,scenes:[],
+              items:[{id:'stereo',text,mark:null}]});
+            state.rehearsal = {run:null,editable:true,plans:[
+              plan('review-r47','R47','R47'),plan('review-r48','R48','Olhe à frente. Confira a profundidade.')]};
+        """)
+        self.assertEqual(result, [["review-r48", "0/1", "1. Olhe à frente.", "Confira a profundidade."], "R47", 0])
 
     def test_r47_opens_first_cancel_leaves_navigation_live_and_older_lists_remain_available(self):
         result = self.run_page("""

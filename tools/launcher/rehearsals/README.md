@@ -1,6 +1,8 @@
 ## Launcher rehearsals
 
-`launcher --tests` selects the R47 review. Check the desktop Cancel action before opening the game. In VR, check the two readings and movement at the selected render scale. Prior reviews remain available under **Session → Headset rehearsal**, each with its own marks. The scene and half-rate setting still follow local preferences. Play as usual and review only what came up. No step gates play. All rehearsals use the same mod and controls. Choosing a different list changes the questions, not the available actions.
+`launcher --tests` selects **R48 · Alpha 4**. First compare a nearby object with the background while turning your head. Then follow the 13 Alpha 4 immersion checks and the 14 continuity checks. The desktop shows the first sentence of each step. Expand it to read the rest. The headset has the full instruction. Restore your reload settings after the weapon checks.
+
+Prior reviews remain available under **Session → Headset rehearsal**, each with its own marks. R48 also keeps its marks separate from the original immersion and continuity lists. The scene and half-rate setting still follow local preferences. Play as usual and review only what came up. No step gates play. All rehearsals use the same mod and controls.
 
 Edit one JSON file per front. Keep the same ordered IDs in English and Brazilian Portuguese. Checklist titles and steps allow up to 200 UTF-8 bytes and IDs allow up to 64. Give each step an observable result. List existing scene IDs in `scenes`. Omit marks from source files.
 

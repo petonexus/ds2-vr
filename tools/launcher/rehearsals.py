@@ -10,7 +10,7 @@ import saves
 SOURCES = Path(__file__).with_name("rehearsals")
 FOLDER = "launcher-rehearsals"
 LANGUAGES = ("en", "pt-BR")
-REVIEWS = ("review-r47", "review-r46", "review-r45")
+REVIEWS = ("review-r48", "review-r47", "review-r46", "review-r45")
 
 
 def catalog():
