@@ -241,6 +241,13 @@ class ModelPlayer(MagazinePlayer):
                 self.loaded, self.reserve = self.capacity, 3 if model and self.armed == model else 0
             return {"ok": True}
         reply = super().ask(*words)
+        if words == ("gun", "magazine") and self.fit["physical_reload"] and self.place == "hand":
+            pistol = 39 <= self.wheel[self.slot] <= 42
+            target = (.087, 1.382, -.412) if pistol else (.074, 1.378, -.514)
+            if self.wheel[self.slot] in (*range(28, 36), 147, 148, 155, 156, 225):
+                target = (.074, 1.378, -.274)
+            offset = max(abs(h - t) for h, t in zip(self.hand, target))
+            reply.update(mount_captured=True, mount_error_mm=1000 * offset, mount_rotation_cos=1)
         if words == ("gun", "ammo"):
             reply["feed"] = 1
         if 39 <= self.wheel[self.slot] <= 42:

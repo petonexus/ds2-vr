@@ -1,20 +1,16 @@
 from contextlib import ExitStack
 from ammo_weapon import AmmoWeapon
-from own_magazine_trial import HANDS, prove
-from perf_measure import fit
+from own_magazine_trial import HANDS, manual_reload, prove
 
-def trial(stage):
+def trial(stage, *, physical=False):
     """Reload 158, 47 and every other offered gun with its own magazine in slope-2, by B and by running dry."""
     if stage.context.get("scene") != "slope-2" or not stage.context.get("scene_sha256"):
         stage.broken("this trial requires the slope-2 save copy")
     selection, offered, verified = AmmoWeapon(stage), [], []
     stage.note(offered=offered, verified_models=verified)
-    kept, wrong = stage.ask("panel")["fit"], []
+    wrong = []
     with ExitStack() as cleanup:
-        for key in ("auto_reload", "magazine_on_b", "physical_reload"):
-            if kept[key]:
-                cleanup.callback(fit, stage, key, kept[key])
-                fit(stage, key, 0)
+        manual_reload(stage, cleanup, physical)
         cleanup.callback(stage.weapon, False)
         cleanup.callback(stage.sim, "input clear")
         cleanup.callback(selection.restore)
@@ -33,7 +29,7 @@ def trial(stage):
                 continue
             model = choice["model"]
             stage.expect((stage.ask("gun").get("gun") or {}).get("id") == model, f"the drawn gun matches model {model}")
-            failure = prove(stage, model, choice["kind"])
+            failure = prove(stage, model, choice["kind"], physical=physical)
             stage.until("the same gun ready again", lambda: selection.current() == choice, 5)
             if failure:
                 wrong.append(failure)

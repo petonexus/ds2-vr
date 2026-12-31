@@ -105,6 +105,65 @@ class OwnMagazineTrial(unittest.TestCase):
 
 
 class CreatedModels(unittest.TestCase):
+    def test_measure_existing_physical_magazines_without_granting_ammunition(self):
+        gun = ModelPlayer()
+        gun.fit["physical_reload"] = 0
+        original = gun.fit.copy()
+        trial.load("ownmagazine")(gun, physical=True)
+        self.assertEqual(gun.notes["verified_models"], [158, 47])
+        self.assertTrue(gun.notes["physical"])
+        for model in (158, 47):
+            self.assertIs(gun.notes[f"contact_{model}_dry"]["mount_captured"], True)
+        self.assertFalse(gun.requests or gun.drawn)
+        self.assertEqual(gun.fit, original)
+        self.assertEqual(gun.loaded + gun.reserve + gun.shots, 45)
+
+    def test_all_shotgun_wells_are_behind_the_grip(self):
+        gun = ModelPlayer()
+        models = (*range(28, 36), 147, 148, 155, 156, 225)
+        self.run_models(gun, models, physical=True)
+        self.assertEqual(gun.notes["verified_models"], list(models))
+        self.assertTrue(all(gun.notes[f"contact_{m}_dry"]["mount_error_mm"] < 1 for m in models))
+
+    def test_the_physical_trial_exercises_ten_different_wells(self):
+        gun = ModelPlayer()
+        trial.load("ownmagazine_physical")(gun)
+        self.assertIs(gun.notes["physical"], True)
+        self.assertEqual(sorted(gun.notes["verified_models"]), [10, 20, 24, 26, 28, 39, 40, 42, 44, 48])
+
+    def test_physical_reloads_capture_both_contacts_and_restore_the_old_mode(self):
+        gun = ModelPlayer()
+        gun.fit["physical_reload"] = 0
+        self.run_models(gun, (10, 39), physical=True)
+        self.assertIs(gun.notes["physical"], True)
+        self.assertEqual(gun.notes["verified_models"], [10, 39])
+        for model in (10, 39):
+            for name in ("button", "dry"):
+                contact = gun.notes[f"contact_{model}_{name}"]
+                self.assertEqual(contact["loaded"], 0 if name == "dry" else 4)
+                self.assertTrue(contact["mount_captured"])
+                self.assertLess(contact["mount_error_mm"], 1)
+
+    def test_a_fallback_or_a_bad_joint_cannot_pass_for_physical_contact(self):
+        for fault in ({"mount_captured": False}, {"mount_error_mm": None}, {"mount_error_mm": 55.0},
+                      {"mount_rotation_cos": .9}, {"mount_rotation_cos": True}, {"mount_error_mm": float("nan")}):
+            with self.subTest(fault=fault):
+                gun = ModelPlayer()
+                gun.fit["physical_reload"] = 0
+                ask = gun.ask
+
+                def wrong(*words):
+                    reply = ask(*words)
+                    if words == ("gun", "magazine") and reply["place"] == "hand" and not reply["loaded"]:
+                        reply.update(fault)
+                    return reply
+
+                gun.ask = wrong
+                with self.assertRaises((stages.Failed, stages.Unknown)):
+                    self.run_models(gun, (39,), physical=True)
+                self.assertEqual(gun.notes["verified_models"], [])
+                self.assertIn("steps_39_button", gun.notes)
+
     def test_empty_scopes_lower_then_require_a_new_squeeze_before_firing(self):
         for model in (24, 26, 27):
             with self.subTest(model=model):
@@ -155,13 +214,13 @@ class CreatedModels(unittest.TestCase):
         self.assertEqual(pulls, ["trigger r pull 50"] * 3)
         self.assertEqual(gun.notes["verified_models"], [40])
 
-    def run_models(self, gun, models=None):
+    def run_models(self, gun, models=None, *, physical=False):
         original = gun.fit.copy()
         try:
             if models is None:
                 trial.load("ownmagazine_models")(gun)
             else:
-                own_magazine_trial.prove_models(gun, models)
+                own_magazine_trial.prove_models(gun, models, physical=physical)
         finally:
             self.assertEqual(gun.fit, original)
             self.assertFalse(gun.drawn or gun.trigger or gun.aim or gun.grip or gun.armed)

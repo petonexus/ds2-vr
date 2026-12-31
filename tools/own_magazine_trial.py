@@ -14,7 +14,17 @@ HIP, UNDER_THE_GUN = (-0.24, 1.02, -0.1), (0.04, 1.34, -0.42)
 BOLT, BOLT_BACK = (0.04, 1.5, -0.55), (0.04, 1.5, -0.41)  # beside the receiver, the barrel ahead
 
 
-def prove_models(stage, models):
+def manual_reload(stage, cleanup, physical):
+    """Use manual reloads in the selected mode and restore every previous switch on exit."""
+    kept = stage.ask("panel")["fit"]
+    stage.note(physical=physical)
+    for key, value in (("auto_reload", 0), ("magazine_on_b", 0), ("physical_reload", int(physical))):
+        if kept[key] != value:
+            cleanup.callback(fit, stage, key, kept[key])
+            fit(stage, key, value)
+
+
+def prove_models(stage, models, *, physical=False):
     """Trade one long gun on a private copy, then restore the whole scene even if the trade back succeeds."""
     models = tuple(models)
     digest = stage.context.get("scene_sha256")
@@ -31,12 +41,8 @@ def prove_models(stage, models):
                 stage.ask("set", "gun.reload_trial", "0")
             stage.broken(f"could not set gun.reload_trial to {model}")
 
-    kept = stage.ask("panel")["fit"]
     with ExitStack() as cleanup:
-        for key in ("auto_reload", "magazine_on_b", "physical_reload"):
-            if kept[key]:
-                cleanup.callback(fit, stage, key, kept[key])
-                fit(stage, key, 0)
+        manual_reload(stage, cleanup, physical)
         cleanup.callback(stage.sim, "input clear")
         cleanup.callback(stage.head)
         cleanup.callback(put_back, stage)
@@ -70,17 +76,17 @@ def prove_models(stage, models):
                     or ammo.get("consumes_reserve") is not True or any(type(n) is not int for n in (capacity, loaded, reserve))
                     or not 1 < capacity <= 1000 or loaded != capacity or reserve != 3):
                 stage.unknown(f"{model}: expected a full magazine and three finite spare rounds, got {loaded}/{capacity}, reserve {reserve}")
-            failure = prove(stage, model, kind, initial={**ammo, "slot": index})
+            failure = prove(stage, model, kind, initial={**ammo, "slot": index}, physical=physical)
             stage.expect(not failure, failure or f"{model}: fired again after B and dry reloads")
             verified.append(model)
 
 
-def prove(stage, model, kind="long", *, initial=None):
+def prove(stage, model, kind="long", *, initial=None, physical=False):
     """Both reloads of the gun in the hand. Returns what failed, so that one gun does not hide the next."""
     failed = None
     stage.head(pitch=-38)
     try:
-        proof = OwnMagazine(stage, str(model), kind)
+        proof = OwnMagazine(stage, str(model), kind, physical=physical)
         stage.expect(proof.gun.weapon == model, f"{model}: the requested gun is still in hand on aim")
         stage.note(**{f"ammo_{model}": proof.ammo.evidence})
         if initial is not None:
@@ -270,8 +276,9 @@ def vr_off_in_the_page(stage, selection, choice, at, out):
 
 
 class OwnMagazine:
-    def __init__(self, stage, name, kind="long"):
+    def __init__(self, stage, name, kind="long", *, physical=False):
         self.stage, self.name = stage, name
+        self.physical = physical
         self.bolted = kind == "long"  # a pistol is ready as soon as its magazine is in
         self.drawn = False  # True for a revolver: it has a drum and no magazine of the game's
         self.rows = []
@@ -334,10 +341,10 @@ class OwnMagazine:
         self.stage.note(**{f"fall_{self.name}_{len(self.rows)}": path})
         self.stage.expect(len(path) > 3 and path[0][2] - path[-1][2] > .3, "the empty magazine falls to the ground")
 
-    def move(self, start, end, steps, first=0, last=None):
+    def move(self, start, end, steps, first=0, last=None, *, pitch=0):
         for i in range(first + 1, (steps if last is None else last) + 1):
             at = [a + (b - a) * i / steps for a, b in zip(start, end)]
-            self.stage.sim_sample("hand l grip pose {:.4f} {:.4f} {:.4f} 0 0 0".format(*at))
+            self.stage.sim_sample("hand l grip pose {:.4f} {:.4f} {:.4f} 0 {} 0".format(*at, pitch))
 
     def lift(self):
         """The left hand takes the fresh one at the hip and brings it half way. Returns the game's own piece in the hand."""
@@ -365,6 +372,43 @@ class OwnMagazine:
         stage.sim("grip l 0")
         return self.wait("bolt" if self.bolted else "in", 1.5)
 
+    def insert(self, name, picture):
+        """Move a tracked left grip up the guide and measure the loose part against the socket before release."""
+        stage, held = self.stage, self.lift()
+        if not held or stage.ask("panel")["fit"].get("physical_reload") != 1:
+            stage.unknown("the physical gesture needs a visible magazine and the physical reload setting")
+        # The right grip in HANDS has pitch 90. Follow the well in those axes for the final 14 cm.
+        start = tuple(a + (b - a) * 7 / 12 for a, b in zip(HIP, UNDER_THE_GUN))
+        end = (.074, 1.378, -.514) if self.bolted else (.087, 1.382, -.412)
+        if self.gun.weapon in (*range(28, 36), 147, 148, 155, 156, 225):
+            end = (.074, 1.378, -.274)  # the shotgun guide is 24 cm farther back
+        low = (end[0], end[1] - .14, end[2])
+        self.move(start, low, 9, pitch=90)
+        stage.pause(.15)
+        self.move(low, end, 14, last=10, pitch=90)
+        stage.pause(.32)  # let two settled updates measure the part still in the guide
+        self.move(low, end, 14, first=10, pitch=90)
+        stage.pause(.36)
+        seen = self.wait("hand", .5)
+        contact = {key: seen.get(key) for key in ("mount_captured", "mount_error_mm", "mount_rotation_cos", "loaded", "reserve",
+                                                 "mount_right_mm", "mount_forward_mm", "mount_up_mm")}
+        stage.note(**{f"contact_{self.name}_{name}": contact})
+        error, turn = contact["mount_error_mm"], contact["mount_rotation_cos"]
+        if contact["mount_captured"] is not True or type(error) not in (float, int) or type(turn) not in (float, int):
+            stage.unknown("the actual magazine socket was not measured")
+        piece = seen["pieces"][1]
+        stage.expect(piece and piece["visible"] and max(abs(piece[a] - held[a]) for a in ("x", "y", "z")) > .05,
+                     "the game's magazine stays visible and moves with the hand")
+        stage.expect(0 <= error <= 5 and .995 <= turn <= 1.00001, "the magazine meets the well within 5 mm and 6 degrees")
+        if picture:
+            stage.picture(picture, full=True)
+        stage.sim("grip l 0")
+        seated = self.wait("bolt" if self.bolted else "in", 2)
+        if not self.bolted:
+            self.move(end, HIP, 10, pitch=90)
+            stage.pause(.25)
+        return seated
+
     def bolt(self):
         stage = self.stage
         stage.sim("hand l grip pose {} {} {} 0 0 0".format(*BOLT))
@@ -380,7 +424,7 @@ class OwnMagazine:
         """From a magazine that is out of the gun to the next shot. `before` holds the steps counted before it fell."""
         stage, total = self.stage, start["loaded"] + start["reserve"]
         self.pull(start, f"{name}: the magazine out")
-        loaded = self.seat(picture)
+        loaded = self.insert(name, picture) if self.physical else self.seat(picture)
         full = min(start["capacity"], total)
         # The mod counts before the update in which it loads the gun, so for one game frame the seat shows the old count.
         end = stage.clock() + .5
