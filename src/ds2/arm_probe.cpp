@@ -118,8 +118,7 @@ std::optional<TriggerPair> g_trigger;  // only from a readback of the very same 
 struct RecentPose { const void* player = nullptr; std::uint64_t tick = 0; };
 std::atomic<RecentPose> g_posed{};
 
-// The player's own camera must identify the same owner both when the pose is
-// written and when another model arrives. A model switch still gets checked.
+// Check that the camera still belongs to the posed player, even when the model changes.
 const void* PosedPlayer(std::uint64_t now) {
     const auto posed = g_posed.load();
     if (!posed.player || now < posed.tick || now - posed.tick > 50 || AnotherCamera()) return nullptr;
@@ -705,8 +704,7 @@ std::string Run(const live::Host& host, std::string_view request) {
                 if (g_report.upright_handle) controls.Add("upright_handle", true);
                 if (g_report.long_gun && decima::RearMagazine(gun.id) && !decima::HasOwnReload(gun)) controls.Add("rear_magazine", true);
                 if (g_report.heavy_gun) controls.Add("heavy_gun", true);
-                // EDSWeaponId identifies the model. Two copies need separate trigger and magazine gestures.
-                // Compare the entities under the arms lock and send only the change to the headset.
+                // Compare entities under the arms lock so swapping identical guns resets trigger and magazine gestures.
                 if (g_report.last_reported_gun && g_report.last_reported_gun != gun.weapon) controls.Add("gun_changed", true);
                 g_report.last_reported_gun = gun.weapon;
                 g_trial.WaitForBolt(DescribeHandMagazine(controls, gun.weapon));
