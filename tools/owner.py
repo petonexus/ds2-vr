@@ -375,10 +375,23 @@ class Owner:
                 raise machine.Failed("Steam still says a game is running")
             time.sleep(0.5)
 
+    def offline(self, env=None):
+        """By default require the outbound block. A timed simulator grant can choose the game's own offline start."""
+        if self.marker.get("game_offline") is not True:
+            return runner.offline(self.program)
+        if not self.scene or not self.marker.get("standing") or self.marker.get("until", 0) <= time.time():
+            raise machine.Failed("the game's offline option requires a named scene and a timed simulator grant")
+        if env is not None:
+            home = self.run / "profile"
+            if env.get("USERPROFILE") != str(home):
+                raise machine.Failed("expected the private profile for offline play")
+            runner.play_home.verify_offline(home / "Documents" / Path(self.record["game"]["save_dir"]).name)
+            say("verified offline start in the private profile (AutoLogin off, no network isolation)")
+
     def opening(self):
         """Prepare, install, open, serve, close, take the mod out and compare. Returns why it ended."""
         self.guard.child, self.ready, self.focus.given, self.busy = None, 0.0, 0, False
-        runner.offline(self.program)
+        self.offline()
         self.free()
         self.run = machine.new_run("game")
         self.marker.update(run=self.run.name)
@@ -423,7 +436,6 @@ class Owner:
             self.guard()
             observe()
 
-        runner.offline(self.program)
         supervise()
         version = machine.identify_exe(self.program, record)
         if not version:
@@ -436,6 +448,7 @@ class Owner:
                 raise machine.Failed("Steam development file changed before launch")
         self.free()
         supervise()
+        self.offline(env)
         self.guard()  # The last save scan can outlast the permission checked before it.
         child, end = self.launch(env), None
         exit_path = "failure"

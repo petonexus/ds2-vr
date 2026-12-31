@@ -181,18 +181,20 @@ STANDING = "standing.json"
 OWNS = ("owner", "run", "child")  # what the owner adds to the standing record in active.json
 
 
-def standing_record(words, until=None):
+def standing_record(words, until=None, *, game_offline=False):
     """Validate a simulator grant before any change to the running owner's record."""
     token = words.strip().casefold()
     if not token or token in ("off", "status", "help", "/?") or token.startswith("-"):
         raise Failed("give Marco's exact words, or off")
     date = dt.date.today().isoformat()
     if until is None:
+        if game_offline:
+            raise Failed("the game's offline setting needs a simulator deadline")
         return {"words": words, "date": date}
     end = dt.datetime.fromisoformat(until)
     if end.tzinfo is None or end.timestamp() <= time.time():
         raise Failed("give a future simulator deadline with time zone")
-    return {"temporary_words": words, "date": date, "until": end.timestamp()}
+    return {"temporary_words": words, "date": date, "until": end.timestamp()} | ({"game_offline": True} if game_offline else {})
 
 
 def standing(lab):
@@ -205,13 +207,15 @@ def standing(lab):
         raise Failed("no standing permission from Marco (game standing \"<his words>\")") from None
     if not (isinstance(words, str) and words.strip() and isinstance(day, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)):
         raise Failed("standing.json needs Marco's words and the day he gave them")
+    if "game_offline" in record and (not timed or record["game_offline"] is not True):
+        raise Failed("invalid offline simulator permission")
     if timed:
         until = record.get("until")
         if "words" in record or type(until) not in (int, float) or not 0 < until < 253402300800:
             raise Failed("invalid simulator permission deadline")
         if time.time() >= until:
             raise Failed("simulator permission expired")
-        return {"words": words, "date": day, "until": until}
+        return {"words": words, "date": day, "until": until} | ({"game_offline": True} if "game_offline" in record else {})
     return {"words": words, "date": day}
 
 

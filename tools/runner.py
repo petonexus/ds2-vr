@@ -235,7 +235,8 @@ def prepared(settings, record, guard, run, session_approval=None, kind="loader")
     guard()
     lab, folder = Path(settings["lab_dir"]), Path(settings["game_dir"])
     save = Path(record["game"]["save_dir"]).expanduser()
-    if (lab / "install.json").exists() or install.digest_of(folder / record["mod"]["loader"]) is not None:
+    options = install.session_options(settings, record, session_approval, kind)
+    if (lab / "install.json").exists() or options is None:
         raise machine.Failed("the session needs a clean install state")
     if saves.overlaps(folder, lab) or saves.overlaps(save, lab):
         raise machine.Failed("the lab must be separate from the game and saves")
@@ -265,9 +266,8 @@ def prepared(settings, record, guard, run, session_approval=None, kind="loader")
     guard()
     if not install.built_files(record, machine.build_dir(machine.ROOT, settings), kind):
         raise machine.Failed(f"no built DLL for the game folder ({kind})")
-    options = ({"session_approval": session_approval} if session_approval else {}) | ({"player": True} if kind == "player" else {})
+    options |= ({"session_approval": session_approval} if session_approval else {}) | ({"player": True} if kind == "player" else {})
     if "steam_app" in record["game"]:
-        # A backup can include the launcher's last log. Only a new log can prove which profile ran.
         old = private_log(env, record)
         if old.is_file():
             old.rename(run / "previous-launcher.log")
@@ -741,15 +741,15 @@ def attended(settings, first=False, *, dual=False, native=False, headset=False, 
     return {"ok": True, "observed": stats} if first else {"ok": True}
 
 
-def standing(lab, words, until=None):
+def standing(lab, words, until=None, *, game_offline=False):
     """Write Marco's standing permission with his own words and today's date, or take it away with `off`."""
     path = Path(lab) / machine.STANDING
     if words == "off" and until is None:
         path.unlink(missing_ok=True)
         return {"ok": True, "standing": False}
     if until is None and words.strip().casefold() in ("help", "-h", "--help", "/?"):
-        return {"ok": True, "usage": "game standing <words> [--until END] | off"}
-    record = machine.standing_record(words, until)
+        return {"ok": True, "usage": "game standing <words> [--until END [--game-offline]] | off"}
+    record = machine.standing_record(words, until, game_offline=game_offline)
     saves.write_atomic(path, json.dumps(record))
     return {"ok": True, "standing": record}
 
@@ -780,8 +780,8 @@ def command(action, *args):
                 raise machine.Failed("no owned session")
             (lab / "close").touch()
             return {"ok": True, "requested": "close"}
-        if action == "standing" and (len(args) == 1 or (len(args) == 3 and args[1] == "--until")):
-            return standing(lab, args[0], args[2] if len(args) == 3 else None)
+        if action == "standing" and (len(args) == 1 or (len(args) >= 3 and args[1] == "--until" and args[3:] in ((), ("--game-offline",)))):
+            return standing(lab, args[0], args[2] if len(args) >= 3 else None, game_offline=len(args) == 4)
         scene = len(args) == 2 and args[0] == "--scene" and re.fullmatch(r"[\w-]{1,48}", args[1])
         if action == "serve" and (not args or scene):
             import owner  # built on this module, so it cannot be imported at the top
@@ -794,7 +794,7 @@ def command(action, *args):
             return session(settings, headset=True, scene=args[2] if len(args) == 3 else None)
         if action in ("first", "open") and not args:
             return session(settings, action == "first")
-        raise machine.Failed("game window <end> <words> [reopens|--open-only|--headset], standing <words> [--until END]|off, first, open, "
+        raise machine.Failed("game window <end> <words> [reopens|--open-only|--headset], standing <words> [--until END [--game-offline]]|off, first, open, "
                              "serve [--scene NAME] or close")
     except (OSError, KeyError, ValueError, saves.Failed, install.Refused, subprocess.SubprocessError) as error:
         raise machine.Failed(str(error)) from error

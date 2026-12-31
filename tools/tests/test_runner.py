@@ -638,6 +638,26 @@ class Standing(unittest.TestCase):
         with self.assertRaisesRegex(machine.Failed, "no standing permission"):
             machine.standing(self.lab)
 
+    def test_game_offline_is_for_one_timed_simulator_grant(self):
+        end = (runner.dt.datetime.now(runner.dt.timezone.utc) + runner.dt.timedelta(minutes=10)).isoformat()
+        with patch.object(machine, "local_settings", return_value=self.settings):
+            for args in (("--game-offline",), ("--until", end, "--unknown")):
+                with self.assertRaises(machine.Failed):
+                    runner.command("standing", "test the copy", *args)
+            runner.command("standing", "test the copy", "--until", end, "--game-offline")
+            approval = runner.allowed(self.settings, serve=True)
+            self.assertIs(approval["game_offline"], True)
+            with self.assertRaises(machine.Failed):
+                runner.allowed(self.settings, approval, interactive=True)
+            runner.command("standing", "test the copy", "--until", end)
+            with self.assertRaises(machine.Failed):
+                runner.allowed(self.settings, approval, serve=True)
+            record = machine.standing_record("normal")
+            for bad in (dict(record, game_offline=True), dict(record, game_offline="yes")):
+                (self.lab / "standing.json").write_text(json.dumps(bad))
+                with self.assertRaises(machine.Failed):
+                    machine.standing(self.lab)
+
     def test_a_record_without_his_words_or_a_date_is_no_permission(self):
         for text in ("{", "[]", "{}", '{"words": "", "date": "2026-12-17"}', '{"words": "ok"}',
                      '{"words": "ok", "date": "yesterday"}', '{"words": 5, "date": "2026-12-17"}'):

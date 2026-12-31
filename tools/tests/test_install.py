@@ -97,6 +97,90 @@ class Fake(unittest.TestCase):
         return mock.patch("install.os.replace", replace)
 
 
+class TemporaryPlayer(Fake):
+    def setUp(self):
+        super().setUp()
+        self.record["mod"] = {"loader": LOADER}
+        self.original = self.game / LOADER
+        self.original.write_bytes(b"earlier Player")
+        self.digest = install.sha256(self.original)
+        self.settings = {"game_dir": self.game, "simulator_player_sha256": self.digest}
+        self.approval = {"standing": True, "until": time.time() + 120, "owner": {"pid": 1}, "run": "test"}
+        self.lab.mkdir()
+        (self.lab / "active.json").write_text(json.dumps(self.approval))
+        self.machine.standing_release = lambda lab, lock, approval: self.approval == approval
+        self.before = self.snapshot(self.game)
+
+    def borrow(self):
+        return install.install(self.place, self.files(), self.approval, borrow=self.digest)
+
+    def test_requires_both_a_known_player_and_the_exact_local_pin(self):
+        self.assertIsNone(install.session_options(self.settings, self.record, self.approval, "loader"))
+        with self.assertRaises(install.Refused):
+            self.borrow()
+        with mock.patch("install.known_player", return_value=True):
+            options = install.session_options
+            self.assertEqual(options(self.settings, self.record, self.approval, "loader"), {"borrow": self.digest})
+            self.assertIsNone(options(dict(game_dir=self.game), self.record, self.approval, "loader"))
+            self.assertIsNone(options(self.settings, self.record, None, "loader"))
+            self.assertIsNone(options(self.settings, self.record, self.approval, "player"))
+            self.assertIsNone(options(self.settings, self.record, {"standing": True}, "loader"))
+            with self.assertRaises(install.Refused):
+                install.install(self.place, self.files(), borrow=self.digest)
+            (self.lab / "active.json").unlink()
+            with self.assertRaises(install.Refused):
+                self.borrow()
+        self.assertEqual(self.snapshot(self.game), self.before)
+        self.assertFalse(self.state.exists())
+
+    def test_borrow_and_restore_verified_player_even_after_interruption(self):
+        with mock.patch("install.known_player", return_value=True):
+            for state in ("running", "missing", "before rename"):
+                with self.subTest(state=state):
+                    stamp = self.original.stat().st_mtime_ns
+                    self.borrow()
+                    self.assertNotEqual(install.sha256(self.original), self.digest)
+                    self.assertEqual(install.read_state(self.place)["files"][0]["restore"], self.digest)
+                    with self.assertRaises(install.Refused):
+                        install.install(self.place, self.files())
+                    if state == "missing":
+                        self.original.unlink()
+                    elif state == "before rename":
+                        self.original.write_bytes(b"earlier Player")
+                    install.remove(self.place)
+                    self.assertEqual(self.snapshot(self.game), self.before)
+                    if state != "before rename":
+                        self.assertEqual(self.original.stat().st_mtime_ns, stamp)
+                    self.assertFalse(self.state.exists())
+
+    def test_refuse_changed_copy_or_foreign_target_and_retain_recovery_record(self):
+        with mock.patch("install.known_player", return_value=True):
+            self.borrow()
+            backup = install.player_backup(self.place, self.digest)
+            self.assertEqual(install.sha256(backup), self.digest)
+            backup.write_bytes(b"corrupted")
+            with self.assertRaises(install.Refused):
+                install.remove(self.place)
+            self.assertTrue(self.state.exists())
+            dev = self.original.read_bytes()
+            self.original.write_bytes(b"new third party mod")
+            backup.write_bytes(b"earlier Player")
+            with self.assertRaises(install.Refused):
+                install.remove(self.place)
+            self.assertEqual(self.original.read_bytes(), b"new third party mod")
+            self.assertTrue(self.state.exists())
+            self.original.write_bytes(dev)
+            install.remove(self.place)
+            self.assertEqual(self.snapshot(self.game), self.before)
+
+    def test_failed_borrow_leaves_original_untouched(self):
+        with mock.patch("install.known_player", return_value=True), self.fail_commit_of(LOADER):
+            with self.assertRaisesRegex(OSError, "injected failure"):
+                self.borrow()
+        self.assertEqual(self.snapshot(self.game), self.before)
+        self.assertFalse(self.state.exists())
+
+
 class Install(Fake):
     def test_install_copies_only_our_files_and_remove_leaves_the_folder_as_before(self):
         before = self.snapshot(self.game)

@@ -55,6 +55,44 @@ class Running(Fixture):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def test_offline_login_is_verified_on_the_child_copy_and_only_with_a_timed_grant(self):
+        game = self.owner
+        game.record = {"game": {"save_dir": "Example"}}
+        game.scene = "hands"
+        home = game.run / "profile"
+        env = {"USERPROFILE": str(home)}
+        with patch.object(owner.runner, "offline") as firewall:
+            game.offline()
+            game.offline(env)
+            self.assertEqual(firewall.call_count, 2)
+            game.marker.update(game_offline=True, standing=True, until=time.time() + 60)
+            game.offline()
+            with self.assertRaises(machine.Failed):
+                game.offline(env)
+            settings = home / "Documents/Example/1/game_settings.cfg"
+            settings.parent.mkdir(parents=True)
+            for data in (b'"AutoLogin" "1"', b'"NoAutoLogin" "0"', b'"AutoLogin" "0"\n"AutoLogin" "1"', b''):
+                settings.write_bytes(data)
+                with self.assertRaises(machine.Failed):
+                    game.offline(env)
+            settings.write_bytes(b'"AutoLogin" "0"\r\n')
+            game.offline(env)
+            with self.assertRaises(machine.Failed):
+                game.offline({"USERPROFILE": str(self.lab)})
+            other = home / "Documents/Example/2/game_settings.cfg"
+            other.parent.mkdir()
+            other.write_bytes(b'"AutoLogin" "1"')
+            with self.assertRaises(machine.Failed):
+                game.offline(env)
+            self.assertEqual(firewall.call_count, 2)
+            game.scene = None
+            with self.assertRaises(machine.Failed):
+                game.offline()
+            game.scene = "hands"
+            game.marker.pop("until")
+            with self.assertRaises(machine.Failed):
+                game.offline()
+
     def switch(self, scene, copy, ask, say, deadline, starts=None):
         self.calls.append(("switch", scene.name, deadline > time.monotonic()))
         self.copies.append(copy)

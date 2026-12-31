@@ -6,8 +6,8 @@
     python tools/vrdev.py status     what is installed (reads only)
 
 The record of what was done is <lab_dir>/install.json. It is written before the first file is created or renamed, so an
-install that was killed half way is always undone by `remove`: it lists each name, its hash and that nothing of the
-user's was replaced. Only plain files directly in the game folder are touched; a symlink or junction is never followed.
+install that was killed half way can be undone by `remove`. It lists each name and its hash, including the verified
+Player to put back after an opted-in simulator session. Only plain files directly in the game folder are touched.
 """
 import contextlib
 import hashlib
@@ -91,6 +91,11 @@ def read_state(place):
             plain_name(entry["name"])
             if not re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]) or not isinstance(data["game_dir"], str):
                 raise ValueError(entry)
+            if "restore" in entry and (entry["name"].lower() != "version.dll" or
+                                      entry["restore"] != entry.get("was") or
+                                      not re.fullmatch(r"[0-9a-f]{64}", entry["restore"]) or
+                                      type(entry.get("modified_ns")) is not int):
+                raise ValueError(entry)
     except FileNotFoundError:
         return None
     except (OSError, ValueError, KeyError, TypeError, Refused):
@@ -140,15 +145,16 @@ def check_machine(place, installing, session_approval=None):
     if open_now:
         raise Refused(f"the game is running ({', '.join(open_now)}); close it first")
     held = machine.lock_holder(place.screen_lock) if installing and place.screen_lock else None
-    if installing and session_approval and (held or session_approval.get("open_only")):
+    if installing and session_approval and (held or session_approval.get("open_only") or session_approval.get("standing")):
         active = Path(place.lab) / "active.json"
-        validate = machine.open_release if session_approval.get("open_only") else machine.first_release
         if session_approval.get("standing"):
             def validate(lock, approval):
                 try:
                     return bool(machine.standing_release(place.lab, lock, approval))
                 except machine.Failed:
                     return False
+        else:
+            validate = machine.open_release if session_approval.get("open_only") else machine.first_release
         if (active.is_file() and json.loads(active.read_text(encoding="utf-8")) == session_approval and
                 validate(place.screen_lock, session_approval)):
             return
@@ -182,9 +188,77 @@ def rollback(done):
     return failed
 
 
+# --- temporarily use a known Player installation for an owned simulator run ------------------------------------------
+
+def known_player(path, digest):
+    """Use the same size and hash pairs as the Player updater. A local setting alone cannot approve a new DLL."""
+    header = Path(__file__).parent / "player/previous_builds.h"
+    entries = re.findall(r'^\s*\{"[^"]+", (\d+), "([0-9a-f]{64})"\},', header.read_text(encoding="utf-8"), re.M)
+    return (str(path.stat().st_size), digest) in entries
+
+
+def timed_owner(approval):
+    return bool(approval and approval.get("standing") and approval.get("owner") and approval.get("run") and
+                approval.get("until", 0) > time.time())
+
+
+def session_options(settings, record, approval, kind):
+    """None refuses the session. An empty folder needs no special installer options."""
+    loader = Path(settings["game_dir"]) / record["mod"]["loader"]
+    digest = digest_of(loader)
+    if digest is None:
+        return {}
+    if (kind == "loader" and timed_owner(approval) and loader.name.lower() == "version.dll" and
+            digest != NOT_PLAIN and digest == settings.get("simulator_player_sha256") and known_player(loader, digest)):
+        return {"borrow": digest}
+    return None
+
+
+def player_backup(place, digest):
+    return Path(place.lab) / f"simulator-player-{digest}.dll"
+
+
+def preserve_player(place, target, digest):
+    if digest_of(target) != digest or not known_player(target, digest):
+        raise Refused("the installed Player no longer matches the verified build")
+    backup = player_backup(place, digest)
+    if digest_of(backup) is None:
+        temporary = backup.with_suffix(f".{secrets.token_hex(8)}.tmp")
+        try:
+            stage(temporary, target, digest)
+            os.rename(temporary, backup)
+        finally:
+            discard([temporary])
+    if digest_of(backup) != digest:
+        raise Refused("the saved Player copy does not match the installed Player")
+    return target.stat().st_mtime_ns
+
+
+def restore_player(place, entry, current):
+    target, digest = Path(place.game) / entry["name"], entry["restore"]
+    if current == digest:
+        return
+    if current is not None and current != entry["sha256"]:
+        raise Refused("the simulator DLL changed, leaving the current file and Player recovery record untouched")
+    backup = player_backup(place, digest)
+    if digest_of(backup) != digest or not known_player(backup, digest):
+        raise Refused("cannot verify the Player backup, keeping the recovery record")
+    copy = target.with_name(f"{target.name}.{secrets.token_hex(8)}.{SUFFIXES[0]}")
+    try:
+        stage(copy, backup, digest)
+        os.utime(copy, ns=(backup.stat().st_atime_ns, entry["modified_ns"]))
+        if digest_of(target) != current:
+            raise Refused("the simulator DLL changed during recovery")
+        os.rename(copy, target) if current is None else os.replace(copy, target)
+        if digest_of(target) != digest:
+            raise Refused("the restored Player differs from its backup")
+    finally:
+        discard([copy])
+
+
 # --- commands --------------------------------------------------------------------------------------------------------
 
-def install(place, files, session_approval=None):
+def install(place, files, session_approval=None, *, borrow=None):
     """Copy `files` (target name -> source path) into the game folder. Returns {"installed": [...], "unchanged": [...]}."""
     if not files:
         raise Refused("there is nothing to install yet: no build produces files for the game folder")
@@ -195,12 +269,18 @@ def install(place, files, session_approval=None):
     if missing:
         raise Refused(f"the build did not produce {', '.join(missing)}")
     check_machine(place, installing=True, session_approval=session_approval)
+    if borrow is not None and (not timed_owner(session_approval) or not re.fullmatch(r"[0-9a-f]{64}", borrow)):
+        raise Refused("temporarily replacing a Player requires a timed simulator session")
     with exclusive(place):
-        return install_files(place, sources)
+        return install_files(place, sources, borrow, owned=bool(session_approval and session_approval.get("standing")))
 
 
-def install_files(place, sources):
+def install_files(place, sources, borrow=None, *, owned=False):
     game, state = Path(place.game), read_state(place)
+    if state and (owned or any("restore" in entry for entry in state["files"])):
+        raise Refused("finish the previous installation with remove before starting another")
+    if borrow is not None and "version.dll" not in sources:
+        raise Refused("no Player target in this build")
     if state and Path(state["game_dir"]) != game:
         raise Refused(f"the record in {state_file(place)} belongs to {state['game_dir']}; remove it there first")
     mine, plan = hashes_of_ours(state), []
@@ -210,7 +290,9 @@ def install_files(place, sources):
             raise Refused(f"{name} already exists; never take ownership of a Steam development file")
         if current == NOT_PLAIN:
             raise Refused(f"{name} is a folder, symlink or junction in the game folder; it is never replaced")
-        if current and current not in mine.get(name.lower(), set()) | {digest}:
+        if owned and name.lower() == "version.dll" and current != borrow:
+            raise Refused("the installed Player changed before the simulator could start")
+        if current and current not in mine.get(name.lower(), set()) | {digest} and not (name == "version.dll" and current == borrow):
             raise Refused(f"{name} is already in the game folder and is not ours (sha256 {current[:12]}); "
                           "another mod owns that name, so nothing was changed")
         plan.append((name, source, digest, current))
@@ -219,6 +301,9 @@ def install_files(place, sources):
     for name, _, digest, current in plan:
         files[name.lower()] = {"name": name, "sha256": digest, "replaced": False,
                                "was": current if current and current != digest else None}
+        if name == "version.dll" and borrow is not None:
+            stamp = preserve_player(place, game / name, borrow)
+            files[name].update(restore=borrow, was=borrow, modified_ns=stamp)
     write_state(place, {"game_dir": str(game), "status": "installing", "files": list(files.values())})
 
     token, staged, done, copies = secrets.token_hex(8), [], [], {}
@@ -276,6 +361,9 @@ def remove(place):
             for delay in (0.1, 0.2, 0.4, 0.8, 1.6, 2, 2, 0):
                 try:
                     current = digest_of(game / name)
+                    if "restore" in entry:
+                        restore_player(place, entry, current)
+                        break
                     if current is None:
                         break
                     if current not in mine:
@@ -330,7 +418,7 @@ def built_files(record, build, kind="loader"):
     return {loader: built} if built.is_file() else {}
 
 
-def command(name, machine, before_install=None, *, session_approval=None, steam_hint=None, player=False):
+def command(name, machine, before_install=None, *, session_approval=None, steam_hint=None, player=False, borrow=None):
     """The vrdev commands install, remove and status. `machine` is vrdev (or a stand-in in the tests)."""
     root, settings, record = machine.ROOT, machine.local_settings(), machine.game_record()
     try:
@@ -356,7 +444,9 @@ def command(name, machine, before_install=None, *, session_approval=None, steam_
                 if type(app) is not int or app <= 0 or steam_hint.read_bytes() != str(app).encode("ascii"):
                     raise Refused("Steam hint does not match game.toml")
                 files = {**files, STEAM_HINT: steam_hint}
-            done = install(place, files, session_approval)
+            if borrow is not None and (player or borrow != settings.get("simulator_player_sha256")):
+                raise Refused("the simulator Player setting changed")
+            done = install(place, files, session_approval, borrow=borrow)
             print(f"[  ok] installed {', '.join(done['installed']) or 'nothing new'}; "
                   f"already in place: {', '.join(done['unchanged']) or 'none'}")
         else:

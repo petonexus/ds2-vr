@@ -101,6 +101,18 @@ python -m unittest tools.tests.test_trial
 3. For an authorized trial, `python tools/vrdev.py game try smoke --scene slope` builds this checkout, queues, opens or reuses the game and returns one JSON result. Substitute the selected trial and scene. Use `--keep` with a numeric issue ID to retain evidence. Choose `--full` for detail or `--burst` for an extra 12 half-size smoke pairs. Review the burst separately with `bench visual`. For independent jobs, `game batch` takes the same arguments as `bench plan` and can reorder scenes. Run ordered comparisons individually.
 4. Read `outcome`, `why`, `coverage` and `cleanup`. Follow `evidence` to `result.json` and, when available, `sheet.html`. Verify the trial commit, DLL, host commit, scene and effective settings. Inspect both eyes yourself for framing and artifacts. A depth check cannot establish legibility.
 
+The simulator normally checks for an existing outbound block. When the owner permits the game's own offline start, use
+`game standing "<owner's words>" --until <ISO-time-with-zone> --game-offline` for that window and choose a named scene.
+Before each launch the lab checks that every settings file in the private profile has a single disabled AutoLogin entry.
+Steam and the game can still use the network. This option changes no firewall rules and does not apply to headset sessions.
+Finish with `game close`, verify `audit.json` and revoke the temporary grant with `game standing off`.
+
+If a previous Player is installed, a timed simulator session can temporarily replace it when
+`simulator_player_sha256` in `local.toml` matches its exact lowercase digest and the Player updater recognizes the file.
+The installer verifies a copy in the lab before replacing the DLL. Removal puts that file back and checks its digest.
+After an interruption, close the owned game first and use `python tools/vrdev.py remove` to complete recovery.
+Keep the lab copy and installation record if verification fails or another program has changed the DLL.
+
 | Trial exit | Interpretation |
 | --- | --- |
 | 0 · `passed` | Credit only the recorded expectations and judged views. `diagnostic` means no trial-specific assertion or judged view. Stop on cleanup trouble even after a pass. |

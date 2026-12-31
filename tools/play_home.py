@@ -146,6 +146,19 @@ def start_offline(folder):
     return found
 
 
+def verify_offline(folder):
+    """Read back the game's own AutoLogin choice in each account of the prepared private copy."""
+    configs = list(folder.glob("*/game_settings.cfg"))
+    if not configs:
+        raise machine.Failed("the private profile has no game settings to verify")
+    for path in configs:
+        if not path.resolve().is_relative_to(folder.resolve()):
+            raise machine.Failed("the game settings are outside the private profile")
+        choices = [line.strip() for line in path.read_bytes().splitlines() if line.strip().lower().startswith(b'"autologin"')]
+        if len(choices) != 1 or not re.fullmatch(rb'"AutoLogin"[ \t]+"0"', choices[0]):
+            raise machine.Failed("the private profile does not confirm an offline start")
+
+
 def prepare(run, store, backup, base):
     _, manifest = saves.intact(store, backup)
     source = Path(manifest["source"])
