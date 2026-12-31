@@ -299,6 +299,8 @@ struct Camera {
     std::atomic<std::int64_t> trial_tick = 0;
     std::atomic<unsigned> trial_requests = 0, last_refused = 0, builder_refusals = 0;
     std::atomic<unsigned> renewals = 0, reports = 0;
+    std::atomic<bool> cold = false;
+    std::atomic<unsigned> retries = 0;
     std::atomic<bool> scene = false, rejected = false;  // a scene can draw a pair without a first-person head
     std::atomic<unsigned> scene_runs = 0, scene_stops = 0;
     std::atomic<bool> window = false, unavailable = false, queued_halves = false, stale_route = false;
@@ -404,7 +406,14 @@ std::optional<std::string> Game(const std::string& request) {
     if (request == "view pair keep") {
         const bool active = g_camera.running.load();
         if (active) ++g_camera.renewals;
+        if (active && g_camera.cold) return R"({"ok": true, "requested": true, "cold_run": "37"})";
         return core::Json().Add("ok", active).Add("why", active ? "" : "no run to keep").Add("requested", active).Text();
+    }
+    if (request == "view pair retry 37" && g_camera.running && g_camera.cold) {
+        ++g_camera.retries;
+        g_camera.running = g_camera.sampled = g_camera.cold = false;
+        g_showing = ds2::Drawn::Pair;  // still flat until the next successful sample and run
+        return Ok();
     }
     if (request == "view pair scene kept") {
         if (!g_camera.scene || !g_camera.sampled || g_camera.first_person) return Refuse("no scene camera");
@@ -599,6 +608,7 @@ std::string Heard() {
         .Add("hands", g_heard.hands).Add("pad", g_heard.pad).Add("pads", g_heard.pads).Add("lenses", g_heard.lenses)
         .Add("first_person", g_camera.first_person != 0).Add("leases_ended", g_heard.ends).Add("shown", g_shown.load()).Add("longest_us", g_longest_us.load())
         .Add("pair_renewals", g_camera.renewals.load()).Add("pair_reports", g_camera.reports.load())
+        .Add("pair_retries", g_camera.retries.load()).Add("sample_id", g_camera.sample_id.load())
         .Add("scene_runs", g_camera.scene_runs.load()).Add("scene_stops", g_camera.scene_stops.load())
         .Add("scene_refusals", g_camera.scene_refusals.load()).Add("route_refusals", g_camera.route_refusals.load())
         .Add("route_resamples", g_camera.route_resamples.load())
@@ -670,6 +680,10 @@ bool Command(const char* request, char* answer, std::size_t size) {
         }
     } else if (text == "scene native screen") {
         g_camera.queued_halves = false;
+        reply = Ok();
+    } else if (text == "first cold") {
+        g_camera.cold = true;
+        g_showing = ds2::Drawn::Flat;
         reply = Ok();
     } else if (text == "diagnosis dynamic" || text == "diagnosis clear") {
         g_camera.dynamic = text == "diagnosis dynamic";

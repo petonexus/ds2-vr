@@ -25,6 +25,7 @@ void VrSession::Run() {
     bool again = true;
     while (again) {
         stereo_watch_.Pause();
+        first_pair_.Pause();
         output_ = std::make_unique<Output>();
         own_trial_.Open();
         while ((!ring_.load() || !ring_.load()->Newest()) && !stop_) Sleep(5);

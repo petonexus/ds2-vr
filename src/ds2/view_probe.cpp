@@ -534,13 +534,7 @@ std::string PairCommand(const live::Host& host, std::string_view request) {
             if (!g_dual.requested()) g_scene.reset();  // whatever ended it was told
             g_dual.Cancel("stopped");
         }
-        if (keep) {
-            if (now >= g_run_until) why = "no run to keep";
-            else {
-                g_run_until = now + DualViewTrial::kKeepMs;
-                g_dual.Keep(now);
-            }
-        }
+        if (keep || request.starts_with(kRetryPair)) return KeepPair(request, now);
         if (pulse || run || scene) {
             if (!wanted) why = scene ? "view pair scene kept, or MS [around] [METRES to the subject]" : "view pair pulse [milliseconds [half-width tangent]]";
             else if (!host.stereo_frame) why = "the host cannot confirm a stereo frame";
@@ -578,7 +572,6 @@ std::string PairCommand(const live::Host& host, std::string_view request) {
     }
     core::Json reply;
     reply.Add("ok", why.empty()).Add("why", why);
-    if (keep) return reply.Add("requested", dual.requested()).Text();
     if (run) reply.Add("stereo_block", block);
     if (trial.RetryBuilder(GetTickCount64())) reply.Add("retry_builder", true);
     const auto pulse_status = core::Json().Add("state", dual.state()).Add("requested", dual.requested()).Raw("output", DescribeOutput(output))
@@ -718,7 +711,8 @@ namespace {
 bool ViewProbeCommand(const live::Host& host, std::string_view request, char* answer, std::size_t size) {
     if (request == "view pair" || request == "view pair sample" || request == "view pair pulse" ||
         request.starts_with("view pair pulse ") || request == "view pair off" || request == "view pair run" ||
-        request == "view pair run soon" || request == "view pair keep" || request.starts_with("view pair scene ")) {
+        request == "view pair run soon" || request == "view pair keep" || request.starts_with(kRetryPair) ||
+        request.starts_with("view pair scene ")) {
         const auto reply = PairCommand(host, request);
         std::snprintf(answer, size, "%s", reply.c_str());
         return true;

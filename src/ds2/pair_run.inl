@@ -176,6 +176,30 @@ void BeginRun(const std::optional<SceneView>& scene = {}) {
     g_dual_activity = true;
 }
 
+// Under g_lock. The renderer may have acquired the profile since the last keep, or the run may have changed.
+// Only stop an unleased first-person request. The ordinary path still has to sample, warm up and confirm both eyes.
+constexpr std::string_view kRetryPair = "view pair retry ";
+std::string KeepPair(std::string_view request, std::uint64_t now) {
+    const bool active = now < g_run_until;
+    const bool cold = active && !g_scene && g_dual_id && g_dual.Cold();
+    core::Json reply;
+    if (request.starts_with(kRetryPair)) {
+        if (!cold || request.substr(kRetryPair.size()) != std::to_string(g_dual_id) || !CameraContextClear(g_dual_sites))
+            return reply.Add("ok", false).Add("why", "no matching first-person run waiting for the renderer").Text();
+        g_run_until = 0;
+        g_dual.Cancel("waiting for a new first-person sample");
+        g_dual_activity = false;
+        g_pair = {};
+        return reply.Add("ok", true).Text();
+    }
+    if (active) {
+        g_run_until = now + DualViewTrial::kKeepMs;
+        g_dual.Keep(now);
+    }
+    if (cold) reply.Add("cold_run", std::to_string(g_dual_id));
+    return reply.Add("ok", active).Add("why", active ? "" : "no run to keep").Add("requested", g_dual.requested()).Text();
+}
+
 void ResumeRun(std::uint64_t now) {
     if (now >= g_run_until || g_scene || g_dual.requested() || g_dual.releasing() || !g_route || !g_pair.route) return;
     if (g_dual.submitted() && !g_dual.restored()) {

@@ -81,6 +81,40 @@ void StereoProblems() {
           follow(85150, Stereo) == "stereo recovered", "confirm a repeated refusal and report its recovery");
 }
 
+void FirstPairRetry() {
+    using ds2::FirstPairWatch;
+    FirstPairWatch watch;
+    for (unsigned t = 0; t < 10000; t += 50)
+        Check(!watch.Retry("37", 1 + t / 50, t), "let a slow start finish normally");
+    Check(!watch.Retry("37", 200, 10000), "a repeated picture cannot trigger the retry");
+    Check(watch.Retry("37", 201, 10050), "one attempt after ten seconds of the same idle request");
+    watch.Pause();
+    for (unsigned t = 10100; t <= 22000; t += 50)
+        Check(!watch.Retry("38", t, t), "reopening the display does not rearm the retry");
+    for (const auto invalid : {"", "0", "01", "3x", "7 1", "-9", "18446744073709551616"}) {
+        watch = {};
+        for (unsigned t = 1; t < 12000; t += 100)
+            Check(!watch.Retry(invalid, t, t), "only the renderer's positive run ID is eligible");
+    }
+    for (unsigned interruption = 0; interruption < 6; ++interruption) {
+        watch = {};
+        for (unsigned t = 1000; t < 11000; t += 100)
+            Check(!watch.Retry("1", t, t), "initial interval");
+        if (interruption == 0) watch.Pause();
+        if (interruption == 1) Check(!watch.Retry("", 10950, 10950), "panel or focus loss");
+        if (interruption == 2) Check(!watch.Retry("2", 10950, 10950), "a new request");
+        if (interruption == 3) Check(!watch.Retry("1", 1, 10950), "picture counter reset");
+        if (interruption == 4) Check(!watch.Retry("1", 10950, 9000), "time went backwards");
+        if (interruption == 5) continue;
+        Check(!watch.Retry("1", 11000, 11000), "a discontinuity starts the wait over");
+    }
+    Check(!watch.Retry("1", 11900, 11900), "a long gap between polls restarts the wait");
+    watch = {};
+    for (unsigned t = 100; t < 15000; t += 100)
+        Check(!watch.Retry("1", (std::min)(t, 8000u), t), "frozen native frames belong to ReturnWatch");
+    Check(!watch.Retry("1", 15000, 15000), "the first frame after a freeze does not trigger a retry");
+}
+
 void MovingRoomScreen() {
     ds2::RoomReturn watch;
     using Step = ds2::RoomReturn::Step;
@@ -313,6 +347,7 @@ void SayOnceThatAPageStays() {
 
 int main() {
     StereoProblems();
+    FirstPairRetry();
     MovingRoomScreen();
     SayOnceThatAPageStays();
     AskAgainWhenNoMenuComes();

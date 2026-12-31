@@ -2,6 +2,7 @@
 #pragma once
 
 #include <algorithm>
+#include <charconv>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -52,6 +53,40 @@ private:
     std::uint64_t pictures_ = 0, since_ = 0, stopped_at_ = 0;
     std::uint64_t rest_ = 0, until_ = 0;  // what the next stop waits, and the end of this wait
     bool resting_ = false;
+};
+
+// The first headset request can be renewed without ever acquiring the renderer. Wait through an uninterrupted
+// interval of advancing flat pictures on that exact run. Once spent, the retry stays spent across a resize.
+class FirstPairWatch {
+public:
+    void Pause() { run_ = 0; }
+
+    bool Retry(std::string_view id, std::uint64_t pictures, std::uint64_t now) {
+        if (spent_) return false;
+        std::uint64_t run = 0;
+        if (!id.empty() && id.front() != '0' && id.size() <= 20) {
+            const auto end = id.data() + id.size();
+            const auto parsed = std::from_chars(id.data(), end, run);
+            if (parsed.ec != std::errc{} || parsed.ptr != end) run = 0;
+        }
+        if (!run || run != run_ || now < last_ || now - advanced_ > 500 || pictures < pictures_) {
+            run_ = run;
+            since_ = last_ = advanced_ = now;
+            initial_ = pictures_ = pictures;
+            return false;
+        }
+        last_ = now;
+        if (pictures == pictures_) return false;
+        pictures_ = pictures;
+        advanced_ = now;
+        if (now - since_ < 10000 || pictures - initial_ < ReturnWatch::kFlowing) return false;
+        spent_ = true;
+        return true;
+    }
+
+private:
+    std::uint64_t run_ = 0, since_ = 0, last_ = 0, advanced_ = 0, initial_ = 0, pictures_ = 0;
+    bool spent_ = false;
 };
 
 // After the room terminal, the camera can report first person while only native pictures keep arriving.

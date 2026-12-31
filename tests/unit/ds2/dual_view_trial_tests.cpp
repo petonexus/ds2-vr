@@ -63,6 +63,25 @@ void SettlingProjection() {
     Check(!moved.Left(start, false), "a picture built before the head was taken says nothing about the lens");
 }
 
+void ColdRun() {
+    DualViewTrial trial;
+    auto head = kFlat;
+    head.head = ds2::ViewHead::Tracked;
+    auto frame = Warm(trial, head);
+    Check(!trial.Cold(), "no request yet");
+    Check(trial.Start(head, kFlatProfile, false, 200, 1500, DualViewTrial::kWarmFrames,
+                      decima::kStandardEyeScale, true).empty() && trial.Cold(), "a headset run waiting for a renderer");
+    auto stopped = trial, submitted = trial;
+    stopped.Cancel("menu");
+    submitted.Submitted();
+    Check(!stopped.Cold() && !submitted.Cold(), "a stopped run and a submitted view cannot be retried");
+    ++frame.sequence;
+    Check(trial.Check(frame, 205) && !trial.Confirm(frame, kStereoProfile, false, 205) && !trial.Cold(),
+          "acquisition wins a race with the retry even before the first submission");
+    trial.Cancel("stopped");
+    Check(trial.TakeRelease(210) && !trial.Cold(), "never interrupt a profile restore");
+}
+
 void PulseAndRestore() {
     DualViewTrial trial;
     Check(!trial.Start(kFlat, kFlatProfile, false, 100, 1500).empty(), "a successful sample alone cannot arm a cold route");
@@ -72,6 +91,7 @@ void PulseAndRestore() {
     ++foreign.thread;
     Check(!trial.Start(foreign, kFlatProfile, false, 200, 1500).empty(), "a sample from a different thread cannot arm the route");
     Check(trial.Start(kFlat, kFlatProfile, false, 200, 1500).empty(), "a matching sample and 60 native frames arm the explicit pulse");
+    Check(!trial.Cold(), "an explicit pulse is outside the first-pair watch");
     ++frame.sequence;
     Check(trial.Check(frame, 205) && !trial.Confirm(frame, kStereoProfile, false, 205), "keep the native frame at half size");
     frame.viewport = {0, 0, 3440, 1440};
@@ -558,6 +578,7 @@ void ChangedLens() {
 }  // namespace
 
 int main() {
+    ColdRun();
     SettlingProjection();
     ChangedLens();
     PulseAndRestore();

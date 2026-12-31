@@ -4,6 +4,7 @@
 //   room     a terminal closes, the head returns and the native screen keeps advancing without a stereo pair
 //   diagnosis   stereo cannot start on a moving screen, then a fresh sample can start it
 //   first_pair  the camera tracks the head while only native frames arrive, with no known refusal
+//   first_retry  an accepted request never reaches the renderer until it is sampled again
 //   own_scene  the two failed cameras and the mod's own frames after each return
 //   choice_window, choice_around   reading a separated choice and asking for the full frame at either ear
 //   credits   a film contains its own text, a menu still needs the separate prompt
@@ -607,6 +608,21 @@ void FirstPair(Player& player) {
     Check(Number(bench.Status(), "stereo_unique") > 0, "fresh stereo projections reach the headset");
 }
 
+void FirstRetry(Player& player) {
+    auto& bench = player.bench;
+    bench.WaitScreen();
+    player.HeadOnTheScreen("first person with a renderer that never begins");
+    player.game.Until("a cold run to be kept", [&] { return Number(bench.Heard(), "pair_renewals") >= 2; });
+    const auto before = Number(bench.Heard(), "sample_id");
+    const auto flat = Shot(bench, "before-retry");
+    Check(!flat.projection() && Number(bench.Status(), "pairs") == 0, "no synthetic pair stands in for a slow start");
+    player.game.Until("one retry of the same cold run", [&] { return Number(bench.Heard(), "pair_retries") > 0; }, 16 * kPatience);
+    player.Playing("a fresh sample starts stereo without opening a menu");
+    CheckPair(Shot(bench, "retry-pair"), "both eyes show the first fresh pair");
+    Check(Number(bench.Heard(), "sample_id") > before && Number(bench.Heard(), "pair_retries") == 1 &&
+          Number(bench.Status(), "stereo_unique") > 0, "one retry, a new sample and a fresh stereo projection");
+}
+
 void RoomReturn(Player& player) {
     for (const std::string route : {"room clear", "room projection", "room head", "room delayed",
                                     "room missing", "room stale", "room expired", "room incompatible", "room builder"}) {
@@ -736,11 +752,12 @@ int wmain(int argc, wchar_t** argv) {
     if (name == L"credits") player.Do("chart around");
     if (name == L"diagnosis") player.Do("diagnosis dynamic");
     if (name == L"first_pair") player.Do("showing flat");
+    if (name == L"first_retry") player.Do("first cold");
     player.Do("vr on");
     if (choices) Choices(player, name == L"choice_window");
     else if (name == L"credits") Credits(player);
     else if (own || name == L"menus") SceneFailure(player, true, own);
-    else if (name != L"diagnosis" && name != L"first_pair") player.Playing("the start");
+    else if (name != L"diagnosis" && name != L"first_pair" && name != L"first_retry") player.Playing("the start");
     if (own) {
         SceneFailure(player, false, true);
     } else if (native || external || name == L"fps_plain") {
@@ -755,6 +772,8 @@ int wmain(int argc, wchar_t** argv) {
         Diagnosis(player);
     } else if (name == L"first_pair") {
         FirstPair(player);
+    } else if (name == L"first_retry") {
+        FirstRetry(player);
     } else if (room) {
         RoomReturn(player);
     } else if (name == L"stops") {

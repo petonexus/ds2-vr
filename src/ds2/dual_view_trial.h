@@ -67,6 +67,7 @@ public:
     bool headset() const { return headset_; }  // carried across a screen until a different trial starts
     bool leased() const { return release_; }
     bool releasing() const { return release_ || restore_until_ != 0; }
+    bool Cold() const { return requested() && headset() && !releasing() && !submitted(); }
     bool restored() const { return restored_; }
     bool native_scale() const { return original_.scale == 1.0f; }
     const decima::RenderSettings& original_profile() const { return original_; }

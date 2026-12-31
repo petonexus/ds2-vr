@@ -117,9 +117,17 @@ void VrSession::Lead(std::uint64_t now) {
         if (out.shown.flat && state_ == State::Screen) view = View::Flat;
         if (!out.shown.flat && state_ == State::Eyes) view = View::Stereo;
     }
-    const auto event = stereo_watch_.Follow(now, view, view == View::Flat ? Pictures() : 0, block,
+    const auto pictures = view == View::Flat ? Pictures() : 0;
+    const auto event = stereo_watch_.Follow(now, view, pictures, block,
                                             block.empty() ? 0 : StereoWatch::Sample(pair), stopped);
     if (!event.empty() && ports_.log) ports_.log(event);
+    if (view == View::Flat && !pairs_ && !eyes_after_ && !stopped && ports_.showing(now) == Drawn::Flat) {
+        const auto id = core::JsonString(pair, "cold_run");
+        if (first_pair_.Retry(id, pictures, now)) {
+            const auto retry = ports_.ask("view pair retry " + id);
+            if (Has(retry, "\"ok\": true") && ports_.log) ports_.log("VR: first pair still waiting for renderer, requesting a new sample");
+        }
+    } else first_pair_.Pause();
     if (!ended.empty() && ports_.log) ports_.log("VR: pair ended: " + ended);
     if (changed) SayFirstPerson(first, exploring);
 }
