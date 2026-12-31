@@ -619,6 +619,11 @@ void FirstRetry(Player& player) {
     player.game.Until("one retry of the same cold run", [&] { return Number(bench.Heard(), "pair_retries") > 0; }, 16 * kPatience);
     player.Playing("a fresh sample starts stereo without opening a menu");
     CheckPair(Shot(bench, "retry-pair"), "both eyes show the first fresh pair");
+    const auto log = sim::ReadShared(bench.lab().run / "ds2vr" / "ds2vr.log");
+    const auto retry = log.find("stereo startup retry");
+    Check(log.find("stereo startup tracked") < log.find("stereo startup requested") &&
+          log.find("stereo startup requested") < retry && retry != std::string::npos && log.rfind("stereo startup retry") == retry,
+          "the startup log separates tracking, a requested run and one retry");
     Check(Number(bench.Heard(), "sample_id") > before && Number(bench.Heard(), "pair_retries") == 1 &&
           Number(bench.Status(), "stereo_unique") > 0, "one retry, a new sample and a fresh stereo projection");
 }

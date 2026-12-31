@@ -98,6 +98,19 @@ void VrSession::Lead(std::uint64_t now) {
         }
     }
     const bool first = out.body->head_taken();
+    using StartStep = core::StereoStartup::Step;
+    const auto note = [&](StartStep step) {
+        const auto line = startup_.Once(step);
+        if (!line.empty() && ports_.log) ports_.log(std::string(line));
+    };
+    if (exploring && first && !pairs_ && !eyes_after_) {
+        note(StartStep::Tracked);
+        if (Has(pair, "\"requested\": true")) {
+            note(StartStep::Requested);
+            if (Has(pair, "\"pair_phase\": \"acquired\"")) note(StartStep::Acquired);
+            if (Has(pair, "\"pair_phase\": \"submitted\"")) note(StartStep::Submitted);
+        } else if (attempt == RoomReturn::Attempt::Sampling || sampled || resample) note(StartStep::Sampling);
+    }
     bool changed = false; std::string ended;
     {
         const std::lock_guard lock(report_);
@@ -125,7 +138,7 @@ void VrSession::Lead(std::uint64_t now) {
         const auto id = core::JsonString(pair, "cold_run");
         if (first_pair_.Retry(id, pictures, now)) {
             const auto retry = ports_.ask("view pair retry " + id);
-            if (Has(retry, "\"ok\": true") && ports_.log) ports_.log("VR: first pair still waiting for renderer, requesting a new sample");
+            if (Has(retry, "\"ok\": true")) note(StartStep::Retry);
         }
     } else first_pair_.Pause();
     if (!ended.empty() && ports_.log) ports_.log("VR: pair ended: " + ended);

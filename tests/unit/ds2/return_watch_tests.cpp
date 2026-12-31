@@ -82,6 +82,14 @@ void StereoProblems() {
 }
 
 void FirstPairRetry() {
+    using Step = core::StereoStartup::Step;
+    core::StereoStartup log;
+    for (auto step : {Step::Tracked, Step::Sampling, Step::Requested, Step::Acquired, Step::Submitted, Step::Retry}) {
+        const auto event = log.Once(step);
+        Check(!event.empty() && core::StereoStartup::Event(event) == event && log.Once(step).empty(),
+              "one closed-vocabulary event per observed startup step");
+        Check(core::StereoStartup::Event(std::string(event) + " private").empty(), "never export arbitrary startup text");
+    }
     using ds2::FirstPairWatch;
     FirstPairWatch watch;
     for (unsigned t = 0; t < 10000; t += 50)
@@ -105,10 +113,9 @@ void FirstPairRetry() {
         if (interruption == 2) Check(!watch.Retry("2", 10950, 10950), "a new request");
         if (interruption == 3) Check(!watch.Retry("1", 1, 10950), "picture counter reset");
         if (interruption == 4) Check(!watch.Retry("1", 10950, 9000), "time went backwards");
-        if (interruption == 5) continue;
-        Check(!watch.Retry("1", 11000, 11000), "a discontinuity starts the wait over");
+        const unsigned next = interruption == 5 ? 11900 : 11000;
+        Check(!watch.Retry("1", next, next), "a discontinuity or a long gap starts the wait over");
     }
-    Check(!watch.Retry("1", 11900, 11900), "a long gap between polls restarts the wait");
     watch = {};
     for (unsigned t = 100; t < 15000; t += 100)
         Check(!watch.Retry("1", (std::min)(t, 8000u), t), "frozen native frames belong to ReturnWatch");

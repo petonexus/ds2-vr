@@ -28,6 +28,7 @@
 #include "core/rumble.h"
 #include "core/screen.h"
 #include "core/spray_hand.h"
+#include "core/stereo_issue.h"
 #include "core/vitals.h"
 #include "core/wrist.h"
 #include "ds2/balance_note.h"
@@ -207,6 +208,7 @@ private:
     std::atomic<std::uint64_t> reading_frames_ = 0;
     ReturnWatch back_;
     FirstPairWatch first_pair_;
+    core::StereoStartup startup_;
     StereoWatch stereo_watch_;  // observed on the session thread, including across a resize
     std::uint64_t interrupted_at_ = 0;  // first person was taken back in the world, and no menu has come yet
     PageWatch page_;

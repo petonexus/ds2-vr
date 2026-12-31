@@ -21,7 +21,7 @@ void VrSession::Start(bool soon) {
     xr_failures_ = xr_empty_ = 0, display_period_ns_ = 0;
     pairs_after_wait_ = measured_pairs_ = present_to_copy_us_ = 0;
     turn_image_.Reset(), shown_turn_.Reset();
-    back_ = {}, first_pair_ = {}, interrupted_at_ = 0, away_ = {};
+    back_ = {}, first_pair_ = {}, startup_ = {}, interrupted_at_ = 0, away_ = {};
     ofxr_clock_ = frame_generation_ = false;
     own_frames_ = OwnFrames::Asked(), own_trial_ = {};
     ofxr_waits_ = ofxr_pair_wakes_ = ofxr_head_checks_ = ofxr_heads_ = 0;

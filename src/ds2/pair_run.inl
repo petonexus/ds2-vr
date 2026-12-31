@@ -197,6 +197,8 @@ std::string KeepPair(std::string_view request, std::uint64_t now) {
         g_dual.Keep(now);
     }
     if (cold) reply.Add("cold_run", std::to_string(g_dual_id));
+    else if (active && !g_scene && g_dual.headset() && g_dual.requested() && g_dual.leased())
+        reply.Add("pair_phase", g_dual.submitted() ? "submitted" : "acquired");
     return reply.Add("ok", active).Add("why", active ? "" : "no run to keep").Add("requested", g_dual.requested()).Text();
 }
 

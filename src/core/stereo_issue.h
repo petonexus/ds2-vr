@@ -1,6 +1,7 @@
 // The headset, Player and optional support ZIP share this small, closed log vocabulary.
 #pragma once
 
+#include <array>
 #include <charconv>
 #include <string>
 #include <string_view>
@@ -9,6 +10,31 @@
 #include "core/json.h"
 
 namespace core {
+
+// Observations before the first stereo picture. The panel may interrupt a diagnosis, but the support
+// report can still distinguish head tracking, renderer ownership and a submission. No commands or IDs.
+class StereoStartup {
+public:
+    enum class Step : unsigned { Tracked, Sampling, Requested, Acquired, Submitted, Retry };
+
+    static constexpr std::string_view Event(std::string_view line) {
+        for (auto name : names_) if (line == name) return name;
+        return {};
+    }
+
+    std::string_view Once(Step step) {
+        const auto i = static_cast<unsigned>(step);
+        if (i >= names_.size() || seen_[i]) return {};
+        seen_[i] = true;
+        return names_[i];
+    }
+
+private:
+    static constexpr std::array<std::string_view, 6> names_{
+        "stereo startup tracked", "stereo startup sampling", "stereo startup requested",
+        "stereo startup acquired", "stereo startup submitted", "stereo startup retry"};
+    std::array<bool, names_.size()> seen_{};
+};
 
 struct StereoIssue {
     static constexpr std::string_view kRecovered = "stereo recovered";
