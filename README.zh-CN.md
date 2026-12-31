@@ -2,7 +2,9 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · **简体中文** · [日本語](README.ja.md)
 
-**Alpha 3.1**　这是 Steam 版《死亡搁浅 2：冥滩之上》的免费非官方 VR 模组。你可以用第一人称视角行走，双手搬运货物，用体感控制器驾驶载具。
+**Alpha 4**　这是 Steam 版《死亡搁浅 2：冥滩之上》的免费非官方 VR 模组。你可以用第一人称视角行走，双手搬运货物，用体感控制器驾驶载具。
+
+Alpha 4 新增了可选的实体弹匣插入操作，并改进了立体显示模式的恢复。辅助装弹仍可使用。此版本仍需在实体头显上测试。
 
 在 Player 中打开 [Controls](docs/LIVE.md#customize-the-controllers)，即可自定义 13 项操作。默认使用 Meta Quest 配置，Valve Index 配置仍在试验阶段。你可以撤销更改、在电脑上单独重置各个配置，也可以通过 JSON 文件分享按键布局。新的映射仍需在实体头显上测试。
 

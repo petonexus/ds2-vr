@@ -170,7 +170,7 @@ def picture_and_controls(page):
         assert hint in page, hint
     assert "ready for installation" not in page and "pronto para a instalação" not in page
     home = page.split('id="home"', 1)[1].split('id="picture"', 1)[0]
-    for item in ("R48 · Alpha 3.1", "Back up your saves", "cópia dos saves", "choice text", "texto das escolhas",
+    for item in ("R48 · Alpha 4", "Back up your saves", "cópia dos saves", "choice text", "texto das escolhas",
                  "Picture → Show FPS in VR", "Imagem → Mostrar FPS em VR",
                  'id="menu-guide"'):
         assert item in home, item

@@ -68,7 +68,7 @@ class PlayerPackage(unittest.TestCase):
         for guide in ("LEIA-ME.txt", "README.txt"):
             title, channel = files[guide].decode("utf-8-sig").splitlines()[:2]
             alpha = channel.split(" · ", 1)[0]
-            self.assertEqual(alpha, "Alpha 3.1")
+            self.assertEqual(alpha, "Alpha 4")
             self.assertEqual(package.RELEASE, "R48")
             self.assertIn(f"<strong>{package.RELEASE} · {alpha}</strong>", page)
             self.assertEqual([part.strip() for part in title.split("|")], ["DS2 VR", name.split("-")[2], "abc1234"])
@@ -116,11 +116,11 @@ class PlayerPackage(unittest.TestCase):
                 self.assertIn(term, update)
                 update = update.split(term, 1)[1]
 
-    def test_downgrade_protects_the_alpha_3_profile_before_the_old_player_can_save(self):
+    def test_downgrade_protects_the_alpha_4_profile_before_the_old_player_can_save(self):
         for name, heading, steps in (
-            ("README.txt", "RETURNING TO ALPHA 2.4", ("fit.json", "remove Alpha 3", "Alpha 2.4 Player",
+            ("README.txt", "RETURNING TO ALPHA 2.4", ("fit.json", "remove Alpha 4", "Alpha 2.4 Player",
                                                        "Install", "arm measurements", "aim damping", "lean steering", "compatibility off")),
-            ("LEIA-ME.txt", "VOLTAR À ALPHA 2.4", ("fit.json", "Remova a Alpha 3", "Player da Alpha 2.4",
+            ("LEIA-ME.txt", "VOLTAR À ALPHA 2.4", ("fit.json", "Remova a Alpha 4", "Player da Alpha 2.4",
                                                    "Instalar", "medida dos braços", "inércia da mira", "inclinação na prancha", "controles desligada")),
         ):
             text = (ROOT / "docs/player" / name).read_text(encoding="utf-8")
@@ -170,7 +170,7 @@ class PlayerPackage(unittest.TestCase):
             ("LEIA-ME.txt", "COM O LAUNCHER", ("texto das escolhas", "orelha esquerda", "analógico esquerdo", "cópia", "inglês")),
         ):
             first = files[name].decode("utf-8-sig").split(start)[0]
-            for phrase in ("Alpha 3.1", "D-pad", "RTX 4080 SUPER", "Quest 3", "RTX 5070", "90 Hz", *hints):
+            for phrase in ("Alpha 4", "D-pad", "RTX 4080 SUPER", "Quest 3", "RTX 5070", "90 Hz", *hints):
                 self.assertIn(phrase, first)
 
     def test_terminal_map_and_heading_match_the_player_controls(self):

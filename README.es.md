@@ -2,7 +2,9 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · **Español** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Alpha 3.1**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
+**Alpha 4**　Mod de VR gratuito y no oficial para *Death Stranding 2: On the Beach* en Steam. Lleva carga con las dos manos, consulta tu muñeca y conduce en primera persona.
+
+Alpha 4 añade la inserción física opcional del cargador y mejora el regreso al modo estéreo. La recarga asistida sigue disponible. Esta versión aún necesita pruebas con un visor físico.
 
 Abre [Controls](docs/LIVE.md#customize-the-controllers) en el Player para personalizar 13 funciones. Meta Quest es el perfil predeterminado y Valve Index es experimental. Puedes deshacer cambios, restablecer cada perfil desde el PC y compartir configuraciones en JSON. Las nuevas asignaciones aún requieren pruebas con visores reales.
 

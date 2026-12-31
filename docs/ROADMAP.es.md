@@ -10,7 +10,7 @@ Esta hoja de ruta puede cambiar. A medida que juego, recibo informes de quienes 
 
 ## Ahora · Alfa
 
-Con una compilación anterior de R47 se jugó cerca de una hora con el visor. Alpha 3.1 es la base de código de este trabajo (`1de5609`). Los cambios reunidos en esta rama siguen en pruebas y necesitan validación con el visor. No se ha anunciado ningún lanzamiento de esta rama.
+Con una compilación anterior de R47 se jugó cerca de una hora con el visor. Alpha 3.1 es la base de código de este trabajo (`1de5609`). Los cambios reunidos en esta rama siguen en pruebas y necesitan validación con el visor.
 
 | Prioridad | Próxima prueba | Cómo saber si funciona |
 | --- | --- | --- |

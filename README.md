@@ -2,7 +2,9 @@
 
 **English** · [Português](README.pt-BR.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**Alpha 3.1**　Free, unofficial VR mod for *Death Stranding 2: On the Beach* on Steam. Carry cargo with both hands, check your wrist display and drive in first person.
+**Alpha 4**　Free, unofficial VR mod for *Death Stranding 2: On the Beach* on Steam. Carry cargo with both hands, check your wrist display and drive in first person.
+
+Alpha 4 adds optional physical magazine insertion and improves the return to stereo. Assisted reloads remain available. This build still needs testing on a physical headset.
 
 Open [Controls](docs/LIVE.md#customize-the-controllers) in Player to customize 13 inputs. Meta Quest is the default. Valve Index is experimental. You can undo swaps, reset each profile on your PC and share layouts as JSON. The new mappings still need headset testing.
 

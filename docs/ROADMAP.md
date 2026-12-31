@@ -10,7 +10,7 @@ This roadmap can change. I may add features, revisit priorities and reorder the 
 
 ## Now · Alpha
 
-An earlier R47 build was tested for about an hour in a headset. Alpha 3.1 provides the code base for this work (`1de5609`). The changes combined on this branch are still being tested and need headset validation. No release of this branch has been announced.
+An earlier R47 build was tested for about an hour in a headset. Alpha 3.1 provides the code base for this work (`1de5609`). The changes combined on this branch are still being tested and need headset validation.
 
 | Priority | Next check | What success looks like |
 | --- | --- | --- |

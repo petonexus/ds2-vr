@@ -2,7 +2,9 @@
 
 [English](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**Alpha 3.1**　Steam 版『DEATH STRANDING 2: ON THE BEACH』用の無料の非公式 VR MOD です。一人称視点で歩き、両手で荷物を運び、モーションコントローラーで乗り物を運転できます。
+**Alpha 4**　Steam 版『DEATH STRANDING 2: ON THE BEACH』用の無料の非公式 VR MOD です。一人称視点で歩き、両手で荷物を運び、モーションコントローラーで乗り物を運転できます。
+
+Alpha 4 では、任意で使えるマガジンの物理的な挿入操作を追加し、ステレオ表示への復帰を改善しました。補助付きのリロードも引き続き利用できます。このビルドは実機のヘッドセットでのテストがまだ必要です。
 
 Player の [Controls](docs/LIVE.md#customize-the-controllers) で 13 種類の操作の割り当てを変更できます。既定のプロファイルは Meta Quest です。Valve Index は試験対応です。変更の取り消し、PC からのプロファイルごとの初期化、JSON ファイルでの設定の共有が可能です。新しい割り当ては実機での検証が必要です。
 

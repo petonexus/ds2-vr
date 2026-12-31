@@ -1,14 +1,16 @@
 DS2 VR   |   {release}   |   {commit}
-Alpha 3.1 · VR controls and picture settings   |   A free, unofficial mod for Death Stranding 2 on Steam
+Alpha 4 · Manual reloads and stereo recovery   |   A free, unofficial mod for Death Stranding 2 on Steam
 Instruções em português no arquivo LEIA-ME.txt
 
-WHAT CHANGED IN ALPHA 3.1
-Back up your saves before playing. The new gestures still need headset testing.
+WHAT CHANGED IN ALPHA 4
+Back up your saves before playing.
+Alpha 4 adds optional physical magazine insertion and improves the return to stereo. Assisted
+reloads remain available. This build still needs testing on a physical headset.
 Open Controls in Player to change buttons, triggers, grips and sticks.
 Meta Quest is the default. Valve Index is experimental. Both profiles still need headset testing.
 To change just the Menu button, see MENU BUTTON.
 With the game closed, try Picture → Intermediate for a mix of quality and performance settings.
-The FPS counter now measures original pairs, generated frames and submissions over the same interval.
+The FPS counter measures original pairs, generated frames and submissions over the same interval.
 You can brace before a warning and collect crystals without walking. See BALANCE AND CARGO.
 In Head aiming mode, look up to check the top of a ladder while keeping its base in place.
 Stutters around BT swarms and on elevated roads remain under investigation.
@@ -324,7 +326,8 @@ On the rifle, pull the bolt. The pistol is ready as soon as the magazine is seat
 
 Under Combat and reloading, turn off Automatic reload and select Physical magazine insertion.
 Lift the magazine from below, push it straight into the gun until you feel the click, then open
-your hand. If it catches on the rim, lower it and try again. Pull the bolt on a rifle.
+your hand. On a shotgun the opening is behind the trigger hand. If the magazine catches on the rim,
+lower it and try again. Work the bolt on long guns. For assisted insertion, leave the physical option off.
 
 PRIVATE ROOM
 In VR, check Settings → Comfort → First person in the room. With this off, the room stays flat.
@@ -436,10 +439,10 @@ Keep %LOCALAPPDATA%\ds2vr. It contains your save backups, settings and logs.
 
 RETURNING TO ALPHA 2.4
 Close the game, VR and both Players. If %LOCALAPPDATA%\ds2vr\fit.json exists, keep a copy.
-Use the Alpha 3.1 Player to remove Alpha 3.1, then close it. Open the Alpha 2.4 Player and choose Install.
+Use the Alpha 4 Player to remove Alpha 4, then close it. Open the Alpha 2.4 Player and choose Install.
 Saving settings in 2.4 can drop your arm measurements, aim damping, lean steering, Menu button choice
-and the option to keep controller compatibility off. To recover your settings after reinstalling Alpha 3.1,
-close the game and Player, keep a copy of the current file and restore only the Alpha 3.1 fit.json.
+and the option to keep controller compatibility off. To recover your settings after reinstalling Alpha 4,
+close the game and Player, keep a copy of the current file and restore only the Alpha 4 fit.json.
 
 SWITCHING VERSIONS
 To use the Dev launcher, close the game and click Remove in a Player that recognizes the installed build.
@@ -455,7 +458,7 @@ Close the game and VR. Extract the new ZIP to a separate folder outside the game
 If it shows Previous version, check the build and folder. Click Remove and confirm, then click Install.
 The new Player checks the size and SHA-256 again before removal. This also covers recognized manual installs.
 You can stop after removal. The Player keeps your saves, backups and settings file.
-Alpha 2.4/2.5/2.6 only recorded VR Controller Compatibility when it was on. Alpha 3.1 turns it on by default
+Alpha 2.4/2.5/2.6 only recorded VR Controller Compatibility when it was on. Alpha 4 turns it on by default
 if that setting is missing. To keep it off, go to Home → Headset and controllers before playing,
 uncheck the option and click Save settings.
 If it shows Another DLL, stop. Leave the file in place and check which mod or build installed it.

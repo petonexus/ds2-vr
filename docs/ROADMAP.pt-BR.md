@@ -10,7 +10,7 @@ Este plano pode mudar. Posso acrescentar recursos, rever prioridades e mudar a o
 
 ## Agora · Alpha
 
-Testamos uma versão anterior da R47 por cerca de uma hora no visor. A Alpha 3.1 é a base de código deste trabalho (`1de5609`). As mudanças reunidas nesta branch ainda estão em teste e precisam de validação no visor. Nenhum lançamento desta branch foi anunciado.
+Testamos uma versão anterior da R47 por cerca de uma hora no visor. A Alpha 3.1 é a base de código deste trabalho (`1de5609`). As mudanças reunidas nesta branch ainda estão em teste e precisam de validação no visor.
 
 | Prioridade | Próximo teste | Como reconhecer uma melhoria |
 | --- | --- | --- |
