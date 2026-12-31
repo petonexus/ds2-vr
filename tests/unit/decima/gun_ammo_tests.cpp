@@ -122,7 +122,14 @@ void ReserveForANewTrialGun() {
     Check(!decima::LoadGun(f.player.at(), f.guns, f.types, 19, f.controller.at(), true) && !f.Read()->loaded && !f.Read()->reserve,
           "a different copy of the same model receives no ammunition");
     f.attack.Put(0x118, std::uint8_t{1});
-    Check(!load() && !f.Read()->loaded && !f.Read()->reserve, "do not seed a reserve while the draw can still replace it");
+    Check(load() && spare() == 3 && f.Read()->loaded == 18 && f.Read()->reserve == 3,
+          "seed both stored counts during the draw before an empty gun drops its magazine");
+    std::uint32_t saved_rounds = 0;
+    std::memcpy(&saved_rounds, f.behavior.bytes.data() + 0x2F8, sizeof saved_rounds);
+    f.behavior.Put(0x624, saved_rounds);
+    f.behavior.Put(0x628, spare());
+    Check(!load() && f.Read()->loaded == 18 && f.Read()->reserve == 3,
+          "a refresh after drawing cannot cause a second stock transfer");
     f.attack.Put(0x118, std::uint8_t{2});
     empty();
     Check(load() && f.Read()->loaded == 18 && f.Read()->reserve == 3, "a newly made reload trial gun has stock for both reloads");

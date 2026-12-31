@@ -157,14 +157,14 @@ std::optional<std::uint32_t> LoadGun(Address player, const GunTables& guns, cons
     if (!ReadMemory(behavior + kStoredRounds, stored) || stored > capacity) return {};
     std::optional<AmmoReserve> reserve;
     if (reload_trial) {
-        // The draw copies the game's stored counts over the active ones. Wait until it is ready before
-        // seeding this trial's reserve. The newly made gun must still have no rounds of either kind.
+        // A newly drawn empty gun can drop its magazine as soon as it reaches "ready". Seed the stored
+        // and active counts during the draw if the inventory has already confirmed the exact empty feed.
         reserve = ReadAmmoReserve(behavior);
         if (!reserve || reserve->amount || !WritableCount(reserve->field()) ||
             !WritableCount(behavior + kAmmoCounts + sizeof(std::uint32_t))) return {};
         const auto before = ReadGunAmmo(player, guns, types);
         if (loaded || stored || capacity <= 1 || !before || before->id != model || before->entity != made ||
-            before->state != 2 || before->mode != mode || before->parameters != parameters ||
+            (before->state != 1 && before->state != 2) || before->mode != mode || before->parameters != parameters ||
             before->loaded || before->reserve || before->capacity != capacity || !before->consumes_rounds || !before->consumes_reserve ||
             before->magazine_count != 0u || AmmoPointer(made + kBehavior) != behavior || ReadAmmoReserve(behavior) != reserve) return {};
     }
@@ -174,7 +174,7 @@ std::optional<std::uint32_t> LoadGun(Address player, const GunTables& guns, cons
     if (reserve) {
         // One round for a partial reload, then two for a dry reload and its control shot. Never top up existing stock.
         const auto stock = ReadGunAmmo(player, guns, types);
-        if (!stock || stock->state != 2 || stock->id != model || stock->entity != gun->weapon ||
+        if (!stock || (stock->state != 1 && stock->state != 2) || stock->id != model || stock->entity != gun->weapon ||
             stock->mode != mode || stock->parameters != parameters || !stock->consumes_rounds || !stock->consumes_reserve ||
             stock->loaded != capacity || stock->capacity != capacity || stock->reserve || stock->magazine_count != 0u ||
             AmmoPointer(gun->weapon + kBehavior) != behavior || ReadAmmoReserve(behavior) != reserve ||
