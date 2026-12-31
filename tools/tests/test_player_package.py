@@ -92,8 +92,10 @@ class PlayerPackage(unittest.TestCase):
 
     def test_player_recognizes_the_upgrade_paths_described_in_the_guides(self):
         builds = (ROOT / "tools/player/previous_builds.h").read_text(encoding="utf-8")
+        self.assertIn('{"R48 Alpha 3.1 (1de5609)", 12133888, '
+                      '"deacd13e91c5cec46dd0c6ab2e43f50d268475fd82d87ce9643cea863d99708f"}', builds)
         for commit in ("ee74ae8", "35e6e73", "e9c15dd", "4ba4ac5", "a565ff7",
-                       "d513745", "4d1b8f7", "67583c4", "1cfdf72", "36355c6", "2a88867", "9d2d83c", "e7e9974"):
+                       "d513745", "4d1b8f7", "67583c4", "1cfdf72", "36355c6", "2a88867", "9d2d83c", "e7e9974", "1de5609"):
             self.assertIn(f"({commit})", builds)
             for guide in ("README.txt", "LEIA-ME.txt"):
                 self.assertIn(commit, (ROOT / "docs/player" / guide).read_text(encoding="utf-8"))

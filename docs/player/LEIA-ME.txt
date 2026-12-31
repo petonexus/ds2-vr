@@ -455,7 +455,7 @@ Este Player reconhece a Alpha 2 (dbcf53d), a 2.1 (cc4c1e4), a 2.2 (28da782), a 2
 a prévia da Alpha 2 (35e6e73), a candidata da Alpha 2.4 (e9c15dd), Alpha 2.4 (4ba4ac5) e a Alpha 2.5 (a565ff7).
 O Player também reconhece a candidata local da Alpha 3 (d513745), o teste de estéreo (4d1b8f7)
 e as versões de diagnóstico (67583c4), recuperação do PICO (1cfdf72) e medição de braços (36355c6).
-Alpha 2.6 (9d2d83c) · Alpha 3 (e7e9974) · A prévia dos controles (2a88867).
+Alpha 2.6 (9d2d83c) · Alpha 3 (e7e9974) · Alpha 3.1 (1de5609) · A prévia dos controles (2a88867).
 Feche o jogo e o VR. Extraia o novo ZIP em outra pasta, fora da pasta do jogo, e abra o novo Player.
 Se aparecer Versão anterior, confira a versão e a pasta. Clique em Remover, confirme e depois clique em Instalar.
 O novo Player confere o tamanho e o SHA-256 de novo antes de remover a DLL, mesmo em instalações manuais.
