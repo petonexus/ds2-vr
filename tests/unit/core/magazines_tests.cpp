@@ -137,6 +137,26 @@ void NativeSeat(bool long_gun) {
     early.Draw(1160, sample, room, right, click, long_gun, true);
     Check(core::Length(core::Placed(room, core::Placed(click, in_hand)).position - mounted.position) < .0001f,
           "after a measured approach, the first sample at the stop reaches the real mount");
+    // Two delayed weapon samples can arrive almost together just as the palm stops one centimetre higher.
+    core::MagazineFit delayed;
+    auto low = halfway;
+    low.position.y -= .01f;
+    sample.spare = core::Placed(room, core::Placed(low, in_hand));
+    for (const auto tick : {1000u, 1031u}) {
+        sample.tick = tick;
+        auto hand = halfway;
+        delayed.Draw(tick == 1000 ? 1030 : 1031, sample, room, right, hand, long_gun, true);
+    }
+    for (unsigned t = 1040; t <= 1240; t += 10) {
+        sample.tick = t;
+        sample.spare = core::Placed(room, core::Placed(halfway, in_hand));
+        auto hand = halfway;
+        delayed.Draw(t, sample, room, right, hand, long_gun, true);
+    }
+    auto settled = closed;
+    delayed.Draw(1250, sample, room, right, settled, long_gun, true);
+    Check(core::Length(core::Placed(room, core::Placed(settled, in_hand)).position - mounted.position) < .0001f,
+          "a one-frame palm pause cannot freeze the preceding joint transform for this pickup");
     const auto part = core::Length(draw(1250, halfway).position - halfway.position);
     Check(std::abs(part - .5f * core::Length(fitted.position - end.position)) < .0001f,
           "the glove gives back the fit as the hand pulls down the guide");

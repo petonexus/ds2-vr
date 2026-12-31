@@ -55,9 +55,11 @@ public:
                 pending_ = aim;
                 pending_depth_ = off.z;
                 first_ = seen.tick;
+                still_ = now;
                 return;
             }
-            if (seen.tick - first_ < 30) return;
+            // The engine can publish two old joint readings during one hand update. Both clocks must see the pause.
+            if (seen.tick - first_ < 30 || now - still_ < 30) return;
             target_ = aim;
             start_ = now;
         }
@@ -84,7 +86,7 @@ private:
         left.orientation = Multiply(left.orientation, Between({}, target_->orientation, part));
     }
 
-    std::uint64_t cycle_ = 0, last_ = 0, first_ = 0, start_ = 0;
+    std::uint64_t cycle_ = 0, last_ = 0, first_ = 0, still_ = 0, start_ = 0;
     std::optional<Pose> pending_, target_;
     bool long_gun_ = true;
     float part_ = 0, pending_depth_ = 0;
