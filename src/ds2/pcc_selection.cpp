@@ -77,7 +77,8 @@ void Give(void* inventory) {
     if (g_empty && wanted == g_empty && stock == g_trial_gun.reload_trial) {
         static const auto types = decima::ResolveGunAmmoTables();
         const auto holds = types ? decima::LoadGun(player, g_tables, *types, g_empty, g_trial_gun.weapon, stock) : std::nullopt;
-        if (holds && g_log) g_log(("gun.give: gun " + std::to_string(g_empty) + " is loaded with " + std::to_string(*holds)).c_str());
+        if (holds && g_log) g_log(("gun.give: gun " + std::to_string(g_empty) + " is loaded with " +
+                                  std::to_string(*holds) + (stock ? " and three spare rounds" : "")).c_str());
         if (holds) g_empty = 0;
     }
     if (wanted == g_given) return;

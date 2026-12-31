@@ -4,6 +4,7 @@
 
 #include <algorithm>
 
+#include "decima/ammo_reserve.h"
 #include "decima/memory.h"
 
 namespace decima {
@@ -82,6 +83,24 @@ bool AmmoCodeMatches(Address at, const auto& expected) noexcept {
     return ReadMemory(at, found) && found == expected;
 }
 
+bool WritableCount(Address address) noexcept {
+    MEMORY_BASIC_INFORMATION region{};
+    if (address % alignof(LONG) || !VirtualQuery(reinterpret_cast<const void*>(address), &region, sizeof region) ||
+        region.State != MEM_COMMIT || region.Type != MEM_PRIVATE || region.Protect != PAGE_READWRITE) return false;
+    const auto offset = address - reinterpret_cast<Address>(region.BaseAddress);
+    return region.RegionSize >= sizeof(LONG) && offset <= region.RegionSize - sizeof(LONG);
+}
+
+bool SetCount(Address at, std::uint32_t was, std::uint32_t rounds) noexcept {
+    __try {
+        const auto field = reinterpret_cast<volatile LONG*>(at);
+        return InterlockedCompareExchange(field, static_cast<LONG>(rounds), static_cast<LONG>(was)) == static_cast<LONG>(was);
+    } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION || GetExceptionCode() == EXCEPTION_IN_PAGE_ERROR
+                    ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) {
+        return false;
+    }
+}
+
 }  // namespace
 
 std::optional<GunAmmoTables> ResolveGunAmmoTables() noexcept {
@@ -136,27 +155,35 @@ std::optional<std::uint32_t> LoadGun(Address player, const GunTables& guns, cons
         !ReadMemory(parameters + kCapacity, capacity) || !capacity || capacity > 1000 || loaded > capacity) return {};
     std::uint32_t stored;
     if (!ReadMemory(behavior + kStoredRounds, stored) || stored > capacity) return {};
+    std::optional<AmmoReserve> reserve;
     if (reload_trial) {
+        // The draw copies the game's stored counts over the active ones. Wait until it is ready before
+        // seeding this trial's reserve. The newly made gun must still have no rounds of either kind.
+        reserve = ReadAmmoReserve(behavior);
+        if (!reserve || reserve->amount || !WritableCount(reserve->field()) ||
+            !WritableCount(behavior + kAmmoCounts + sizeof(std::uint32_t))) return {};
         const auto before = ReadGunAmmo(player, guns, types);
         if (loaded || stored || capacity <= 1 || !before || before->id != model || before->entity != made ||
-            (before->state != 1 && before->state != 2) || before->mode != mode || before->parameters != parameters ||
+            before->state != 2 || before->mode != mode || before->parameters != parameters ||
             before->loaded || before->reserve || before->capacity != capacity || !before->consumes_rounds || !before->consumes_reserve ||
-            before->magazine_count != 0u || AmmoPointer(made + kBehavior) != behavior) return {};
+            before->magazine_count != 0u || AmmoPointer(made + kBehavior) != behavior || ReadAmmoReserve(behavior) != reserve) return {};
     }
-    const auto fill = [&](std::size_t at, std::uint32_t was, std::uint32_t rounds) {
-        const auto count = reinterpret_cast<volatile LONG*>(behavior + at);
-        return InterlockedCompareExchange(count, static_cast<LONG>(rounds), static_cast<LONG>(was)) == static_cast<LONG>(was);
-    };
     // The stored count first: the game copies it over the one in use when a weapon comes into the hand.
-    if (!fill(kStoredRounds, stored, capacity) || !fill(kAmmoCounts, loaded, capacity)) return {};
-    if (reload_trial) {
+    if (!WritableCount(behavior + kStoredRounds) || !WritableCount(behavior + kAmmoCounts) ||
+        !SetCount(behavior + kStoredRounds, stored, capacity) || !SetCount(behavior + kAmmoCounts, loaded, capacity)) return {};
+    if (reserve) {
         // One round for a partial reload, then two for a dry reload and its control shot. Never top up existing stock.
         const auto stock = ReadGunAmmo(player, guns, types);
-        if (stock && (stock->state == 1 || stock->state == 2) && stock->id == model && stock->entity == gun->weapon &&
-            stock->mode == mode && stock->parameters == parameters &&
-            stock->consumes_rounds && stock->consumes_reserve && stock->loaded == capacity && stock->capacity == capacity &&
-            !stock->reserve && stock->magazine_count == 0u && AmmoPointer(gun->weapon + kBehavior) == behavior)
-            fill(kAmmoCounts + sizeof(std::uint32_t), 0, 3);
+        if (!stock || stock->state != 2 || stock->id != model || stock->entity != gun->weapon ||
+            stock->mode != mode || stock->parameters != parameters || !stock->consumes_rounds || !stock->consumes_reserve ||
+            stock->loaded != capacity || stock->capacity != capacity || stock->reserve || stock->magazine_count != 0u ||
+            AmmoPointer(gun->weapon + kBehavior) != behavior || ReadAmmoReserve(behavior) != reserve ||
+            !SetCount(reserve->field(), 0, 3)) return {};
+        reserve->amount = 3;
+        if (ReadAmmoReserve(behavior) != reserve || !SetCount(behavior + kAmmoCounts + sizeof(std::uint32_t), 0, 3)) return {};
+        auto expected = *stock;
+        expected.reserve = 3;
+        if (ReadGunAmmo(player, guns, types) != expected) return {};
     }
     return capacity;
 }

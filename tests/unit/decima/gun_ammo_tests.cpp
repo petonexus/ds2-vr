@@ -100,17 +100,58 @@ void ReserveForANewTrialGun() {
     f.attack.Put(0x118, std::uint8_t{2});
     f.weapon.Put(0x2188, std::uint16_t{19});
     f.behavior.Put(0x590, std::uint32_t{0});
+    alignas(8) Object<0x204> reserves;
+    f.behavior.Put(0x2F0, std::int32_t{2});
+    f.behavior.Put(0x68 + 2 * 0x28 + 2, std::uint8_t{13});
+    f.behavior.Put(0x300, reserves.at());
+    reserves.Put(0x200, std::int32_t{2});
+    reserves.Put(0, std::uint8_t{17});
+    reserves.Put(4, std::uint32_t{81});
+    reserves.Put(8, std::uint8_t{13});
     const auto empty = [&] {
         for (auto offset : {0x2F8, 0x624, 0x628}) f.behavior.Put(offset, std::uint32_t{0});
+        reserves.Put(12, std::uint32_t{0});
+    };
+    const auto spare = [&](std::size_t offset = 12) {
+        std::uint32_t count;
+        std::memcpy(&count, reserves.bytes.data() + offset, sizeof count);
+        return count;
     };
     const auto load = [&] { return decima::LoadGun(f.player.at(), f.guns, f.types, 19, f.weapon.at(), true); };
     empty();
     Check(!decima::LoadGun(f.player.at(), f.guns, f.types, 19, f.controller.at(), true) && !f.Read()->loaded && !f.Read()->reserve,
           "a different copy of the same model receives no ammunition");
+    f.attack.Put(0x118, std::uint8_t{1});
+    Check(!load() && !f.Read()->loaded && !f.Read()->reserve, "do not seed a reserve while the draw can still replace it");
+    f.attack.Put(0x118, std::uint8_t{2});
     empty();
     Check(load() && f.Read()->loaded == 18 && f.Read()->reserve == 3, "a newly made reload trial gun has stock for both reloads");
+    Check(spare() == 3 && spare(4) == 81, "the game still sees the test rounds when it refreshes from its tagged inventory");
+    Check(!load() && spare() == 3, "the same trade cannot top itself up");
     empty();
-    Check(decima::LoadGun(f.player.at(), f.guns, f.types, 19, f.weapon.at()) && !f.Read()->reserve, "ordinary trials leave the reserve alone");
+    reserves.Put(12, std::uint32_t{9});
+    Check(!load() && spare() == 9 && !f.Read()->loaded && !f.Read()->reserve, "an existing tagged reserve cannot be touched");
+    empty();
+    for (auto tag : {13, 18}) {
+        reserves.Put(tag == 13 ? 0 : 8, static_cast<std::uint8_t>(tag));
+        Check(!load() && !spare() && spare(4) == 81 && !f.Read()->loaded, "a missing or ambiguous reserve fails before any fill");
+        reserves.Put(0, std::uint8_t{17});
+        reserves.Put(8, std::uint8_t{13});
+    }
+    for (auto count : {-1, 0, 1, 65}) {
+        reserves.Put(0x200, static_cast<std::int32_t>(count));
+        Check(!load() && !spare() && !f.Read()->loaded, "reject an invalid reserve range or a match past its end");
+    }
+    reserves.Put(0x200, std::int32_t{2});
+    f.behavior.Put(0x300, Address{0});
+    Check(!load() && !f.Read()->loaded, "no stock without a readable inventory");
+    f.behavior.Put(0x300, reserves.at());
+    f.behavior.Put(0x2F0, std::int32_t{-1});
+    Check(!load() && !f.Read()->loaded, "an unknown active mode has no reserve");
+    f.behavior.Put(0x2F0, std::int32_t{2});
+    empty();
+    Check(decima::LoadGun(f.player.at(), f.guns, f.types, 19, f.weapon.at()) && !f.Read()->reserve && !spare(),
+          "ordinary trials leave the reserve alone");
     empty();
     f.behavior.Put(0x628, std::uint32_t{1});
     Check(!load() && f.Read()->reserve == 1 && !f.Read()->loaded, "never change a weapon with an existing reserve");

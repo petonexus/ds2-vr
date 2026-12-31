@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstring>
 
+#include "decima/ammo_reserve.h"
 #include "decima/arm_pose.h"
 #include "decima/memory.h"
 
@@ -246,36 +247,11 @@ std::optional<GrenadeStock> ReadGrenadeStock(const Gun& gun) noexcept {
 
 std::optional<GrenadeStock> ReadStoredGrenadeStock(const Gun& gun) noexcept {
     const auto behavior = GrenadeBehavior(gun);
-    constexpr std::size_t kMode = 0x2F0, kFirst = 0x68, kStride = 0x28, kTag = 2;
-    // The native fixed reserve table ends at its count field. Do not follow its -1 fallback on a missing tag.
-    struct Reserve {
-        std::uint8_t tag;
-        std::byte padding[3];
-        std::uint32_t amount;
-    };
-    static_assert(sizeof(Reserve) == 8);
-    constexpr std::size_t kReserveCount = 0x200;
-    std::array<Reserve, kReserveCount / sizeof(Reserve)> entries{};
-    Address table = 0, current = 0;
-    std::int32_t mode = 0, count = 0, verified = 0;
-    std::uint8_t tag = 0;
     std::uint32_t loaded = 0;
-    if (!behavior || !ReadMemory(behavior + kMode, mode) || mode < 0 ||
-        static_cast<std::size_t>(mode) >= (kMode - kFirst) / kStride ||
-        !ReadMemory(behavior + kFirst + kStride * mode + kTag, tag) ||
-        !ReadMemory(behavior + 0x2F8, loaded) || loaded > INT32_MAX ||
-        !ReadMemory(behavior + 0x300, table) || !table || !ReadMemory(table + kReserveCount, count) ||
-        count <= 0 || count > static_cast<int>(entries.size()) ||
-        !ReadMemory(table, entries.data(), sizeof(Reserve) * static_cast<std::size_t>(count))) return {};
-    std::optional<std::uint32_t> reserve;
-    for (int i = 0; i < count; ++i) {
-        if (entries[i].tag != tag) continue;
-        if (reserve || entries[i].amount > INT32_MAX) return {};
-        reserve = entries[i].amount;
-    }
-    if (!reserve || !ReadMemory(behavior + kMode, verified) || verified != mode ||
-        !ReadMemory(behavior + 0x300, current) || current != table || GrenadeBehavior(gun) != behavior) return {};
-    return GrenadeStock{loaded, *reserve};
+    if (!behavior || !ReadMemory(behavior + 0x2F8, loaded) || loaded > INT32_MAX) return {};
+    const auto reserve = ReadAmmoReserve(behavior);
+    if (!reserve || GrenadeBehavior(gun) != behavior) return {};
+    return GrenadeStock{loaded, reserve->amount};
 }
 
 bool GrenadesGone(const Gun& gun) noexcept {
