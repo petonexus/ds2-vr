@@ -25,6 +25,8 @@ class OwnMagazineTrial(unittest.TestCase):
         self.assertEqual({key: gun.steps[key] for key in ("drop", "seat", "rack", "restore")},
                          {"drop": 4, "seat": 4, "rack": 4, "restore": 0})
         self.assertEqual(gun.loaded + gun.reserve + gun.shots, 45)
+        for model in (158, 47):
+            self.assertEqual(gun.notes[f"ammo_{model}"]["dry"]["after"]["model"], model)
         self.assertEqual([row["magazine"]["available"] for row in gun.notes["offered"]], [False, True, True])
 
     def test_no_extra_gun_can_replace_either_required_gun_or_its_magazine(self):
@@ -103,6 +105,56 @@ class OwnMagazineTrial(unittest.TestCase):
 
 
 class CreatedModels(unittest.TestCase):
+    def test_empty_scopes_lower_then_require_a_new_squeeze_before_firing(self):
+        for model in (24, 26, 27):
+            with self.subTest(model=model):
+                gun = ModelPlayer()
+                sim, aim = gun.sim, []
+
+                def watch(*lines):
+                    aim.extend((line, gun.loaded) for line in lines if line.startswith("trigger l "))
+                    if "trigger l 1" in lines:
+                        self.assertEqual(gun.place, "in")
+                    sim(*lines)
+
+                gun.sim = watch
+                self.run_models(gun, (model,))
+                self.assertIn(("trigger l 0", 0), aim)
+                self.assertEqual(aim[-1], ("trigger l 1", 2))
+                self.assertEqual(gun.notes[f"ammo_{model}"]["dry"]["after"]["state"], 4)
+
+    def test_a_lowered_ordinary_rifle_is_not_an_aimed_dry_sample(self):
+        gun = ModelPlayer()
+        ask = gun.ask
+
+        def lowered(*words):
+            reply = ask(*words)
+            if words == ("gun", "ammo") and not reply["loaded"]:
+                reply["state"] = 2
+            return reply
+
+        gun.ask = lowered
+        with self.assertRaises(stages.Unknown):
+            self.run_models(gun, (10,))
+        self.assertEqual(gun.notes["verified_models"], [])
+
+    def test_a_late_pipe_reply_cannot_hold_an_automatic_pistol_for_the_next_round(self):
+        gun = ModelPlayer()
+        sim, pulls = gun.sim, []
+
+        def late(*lines):
+            sim(*lines)
+            for line in lines:
+                if line.startswith("trigger r pull"):
+                    pulls.append(line)
+                elif line == "trigger r 1" and gun.place == "in":
+                    gun.pause(.12)
+
+        gun.sim = late
+        own_magazine_trial.prove_models(gun, (40,))
+        self.assertEqual(pulls, ["trigger r pull 50"] * 3)
+        self.assertEqual(gun.notes["verified_models"], [40])
+
     def run_models(self, gun, models=None):
         original = gun.fit.copy()
         try:

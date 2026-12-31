@@ -45,13 +45,16 @@ class AmmoTrial:
             self.stage.unknown("the native ammunition mode or parameter changed during the comparison")
         return sample
 
-    def ready(self):
+    def ready(self, *, empty_scope=False):
         deadline = self.stage.clock() + 1.5
+        state = 2 if empty_scope else 4
         while self.stage.clock() < deadline:
             sample = self.sample()
-            if sample and sample["state"] == 4:
+            if sample and sample["state"] == state and (not empty_scope or sample["loaded"] == 0):
                 return sample
             self.stage.pause(.05)
+        if empty_scope:
+            self.stage.unknown("the scope did not lower on an empty magazine")
         self.stage.unknown("no stable native ammunition sample with the firearm aimed")
 
     def fire(self, name, *, follow_refill=False):

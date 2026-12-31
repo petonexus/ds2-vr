@@ -82,8 +82,8 @@ def prove(stage, model, kind="long", *, initial=None):
     try:
         proof = OwnMagazine(stage, str(model), kind)
         stage.expect(proof.gun.weapon == model, f"{model}: the requested gun is still in hand on aim")
+        stage.note(**{f"ammo_{model}": proof.ammo.evidence})
         if initial is not None:
-            stage.note(**{f"ammo_{model}": proof.ammo.evidence})
             aimed = proof.ammo.ready()
             slot = stage.ask("gun", "slot")
             stage.expect(slot.get("available") is True and slot.get("state") == 4 and slot.get("model") == model
@@ -278,6 +278,8 @@ class OwnMagazine:
         stage.note(**{f"magazine_{name}": self.rows})
         gun = AimedShots(stage, draw=False, **HANDS)
         self.ammo = AmmoTrial(stage, gun, kinds=(kind,))
+        # Some pistols repeat too. End single-shot pulls in the runtime, independent of pipe latency.
+        self.ammo.pulse_ms = 50
         self.gun = gun
 
     def read(self):
@@ -395,6 +397,10 @@ class OwnMagazine:
             stage.expect(self.felt() >= felt + 2, f"{name}: a trigger pulled on the open bolt gives two taps")
             after = self.bolt()["steps"]
             once += ["click", "slide", "rack"]
+        if start["state"] == 2:
+            # A scoped gun stays down until the bolt has been worked, even with rounds in the magazine.
+            stage.sim("trigger l 1")
+            self.gun.wait(4, "back on aim with the new magazine", 4, shots=start["shots"])
         steps = {key: after[key] - before[key] for key in after}
         stage.note(**{f"steps_{self.name}_{name}": steps})
         stage.expect(all(steps[key] == (key in once) for key in steps if key not in ("take", "back")),
@@ -437,7 +443,12 @@ class OwnMagazine:
         finally:
             stage.sim("trigger r 0")
         stage.picture(f"{picture}-dry", full=True)
-        dry = self.ammo.ready()
+        # BodyFeed drops the scope on the last round even with the aim trigger held.
+        scoped = self.gun.weapon in (24, 26, 27)
+        dry = self.ammo.ready(empty_scope=scoped)
+        if scoped:
+            stage.sim("trigger l 0")
+            stage.note(**{f"lowered_{self.name}": dry})
         stage.expect(dry["shots"] - start["shots"] == start["loaded"] and dry["reserve"] == start["reserve"],
                      "every round of the magazine was a shot and none came from the reserve")
         stage.sim("btn b press 150")

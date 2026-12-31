@@ -218,6 +218,11 @@ class ModelPlayer(MagazinePlayer):
         self.armed = 0
         self.missing = self.already = None
 
+    def shoot(self):
+        super().shoot()
+        if not self.loaded and self.wheel[self.slot] in (24, 26, 27):
+            self.aim = False
+
     def ask(self, *words):
         if words == ("log", "300"):
             return {"lines": self.lines.copy()}
