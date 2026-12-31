@@ -43,7 +43,7 @@ struct Lift {
         hands.grips[1] = right;
         hands.curls[0].grip = grip;
         hands.time += 20;
-        return reload.Press(hands.time, 12, {}, hands, true, rifle, false, true, true, true, false, physical);
+        return reload.Press(hands.time, {12, rifle}, {}, hands, true, false, true, true, true, physical);
     }
     explicit Lift(bool long_gun, bool firm = false) : rifle(long_gun), physical(firm) {
         Send(hip, 0);

@@ -522,7 +522,8 @@ std::optional<ReloadTarget> AimedFirearm(std::string_view reply, bool allow_supp
     const bool long_gun = ActionAnswer(reply, "\"long_gun\": ") == true;
     if (gun && gun->id != *id) return {};
     if ((long_gun && !gun) || (*support && !(allow_support && long_gun))) return {};
-    return ReloadTarget{*id, long_gun, LoadsADrum(reply)};
+    const bool drum = LoadsADrum(reply);
+    return ReloadTarget{*id, long_gun, drum, long_gun && !drum && ActionAnswer(reply, "\"rear_magazine\": ") == true};
 }
 
 std::optional<bool> HandFed(std::string_view reply) {

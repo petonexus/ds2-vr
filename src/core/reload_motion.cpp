@@ -83,8 +83,8 @@ bool ReloadMotion::Outlasts(std::uint64_t now, bool busy) {
     return busy && Carrying(now) && now >= *busy_ && now - *busy_ <= kOfferMs;
 }
 
-bool ReloadMotion::Press(std::uint64_t now, std::uint16_t weapon, const Pose& eyes, const GripSample& hands, bool grip_active,
-                         bool long_gun, bool supporting, bool allow_rack, bool aimed, bool offered, bool drum, bool physical) {
+bool ReloadMotion::Press(std::uint64_t now, ReloadTarget target, const Pose& eyes, const GripSample& hands, bool grip_active,
+                         bool supporting, bool allow_rack, bool aimed, bool offered, bool physical) {
     const auto cancel = [&](const char* why = nullptr) {
         if (why && (carry_ || pending_)) refusal_ = why;
         carry_.reset();
@@ -99,7 +99,7 @@ bool ReloadMotion::Press(std::uint64_t now, std::uint16_t weapon, const Pose& ey
     const bool seated = Seated(now);
     if (last_ && (now < *last_ || (now == *last_ && !seated))) return cancel("repeated_time");
     const auto before = std::exchange(last_, now);
-    const ReloadTarget target{weapon, long_gun, drum};
+    const bool long_gun = target.long_gun, drum = target.drum;
     const bool resumed = std::exchange(pause_, {}).has_value();  // the first sample after a loss, with both hands somewhere new
     const auto longest = seated ? kLostMs : carry_ && !carry_->rack ? kCarryGapMs : kGapMs;
     if (std::exchange(weapon_, target) != target || (before && now - *before > longest && !resumed))
@@ -246,18 +246,25 @@ bool ReloadMotion::Press(std::uint64_t now, std::uint16_t weapon, const Pose& ey
             tick_ = {.28f, 22};
         }
         const auto gap = gun - hand;
-        // The well is below the firing hand and, on a long gun, ahead of it: 10 cm on some and as far as 24 on others. The palm
-        // that seats a magazine stays under it. The maintainer let go 30 and 32 cm ahead, where his gun has its own.
-        const auto& fist = *hands.grips[1];
-        const float ahead = -Rotate(Conjugate(fist.orientation), hand - gun).y;
-        const auto well = gun + Rotate(fist.orientation, long_gun ? Vec3{0, -std::clamp(ahead, .102f, .24f), .084f} : Vec3{0, 0, .062f});
-        // The magazine stands out below the gun, with the palm lower still, so the hand need not come all the way up to it.
-        constexpr float kStandsOut = .08f, kNearWell = .24f;
-        const auto below = Rotate(fist.orientation, {0, 0, 1});
-        const auto slot = well + below * std::clamp(Dot(hand - well, below), 0.f, kStandsOut);
-        const bool ready = elapsed >= 120 && travel >= .15f &&
-            (Length(hand - slot) <= kNearWell || (gap.y >= .09f && gap.y <= .24f && std::hypot(gap.x, gap.z) <= .15f));
+        // Use the same reference for approach, physical contact and the visible spare. The bolt still uses the real fist.
+        const auto fist = MagazineGuide(*hands.grips[1], target.rear);
         const bool firm = physical && !drum;
+        const auto distance = [&](const Pose& grip) {
+            const float ahead = -Rotate(Conjugate(grip.orientation), hand - grip.position).y;
+            const auto offset = long_gun ? Vec3{0, -std::clamp(ahead, .102f, .24f), .084f} : Vec3{0, 0, .062f};
+            const auto well = grip.position + Rotate(grip.orientation, offset);
+            // The magazine stands out beneath the gun, with the palm lower still.
+            constexpr float kStandsOut = .08f;
+            const auto below = Rotate(grip.orientation, {0, 0, 1});
+            const auto slot = well + below * std::clamp(Dot(hand - well, below), 0.f, kStandsOut);
+            return Length(hand - slot);
+        };
+        // Assisted reloads still accept a release ahead of the grip on a gun with a rear magazine.
+        constexpr float kNearWell = .24f;
+        const float to_well = distance(fist);
+        const bool ready = elapsed >= 120 && travel >= .15f &&
+            (to_well <= kNearWell || (!firm && target.rear && distance(*hands.grips[1]) <= kNearWell) ||
+             (gap.y >= .09f && gap.y <= .24f && std::hypot(gap.x, gap.z) <= .15f));
         if (ready && !props_.ready && !firm) tick_ = {.52f, 35};
         props_.ready = ready;
         if (!drum && (firm || left.grip > kOpened)) {
@@ -273,7 +280,7 @@ bool ReloadMotion::Press(std::uint64_t now, std::uint16_t weapon, const Pose& ey
         if (ready) c.ready = now;
         // With nothing in the hand to let go of, the fist that arrives is enough. His four came within 9 to 17 cm of the gun.
         constexpr float kAtDrum = .18f;
-        const bool arrived = drum && ready && Length(hand - slot) <= kAtDrum;
+        const bool arrived = drum && ready && to_well <= kAtDrum;
         if (left.grip > .35f && !arrived) return false;
         // The opening itself can finish a push. In physical mode no old proximity or partial contact can load.
         if (firm) {

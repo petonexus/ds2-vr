@@ -19,6 +19,7 @@ inline constexpr std::uint16_t ids[]{
 
 constexpr bool Pistol(std::uint16_t id) { return id >= 39 && id <= 42; }
 constexpr bool Scoped(std::uint16_t id) { return id == 24 || id == 26 || id == 27; }
+constexpr bool Rear(std::uint16_t id) { return (id >= 28 && id <= 35) || id == 147 || id == 148 || id == 155 || id == 156 || id == 225; }
 
 // Main and secondary behaviours share one weapon entity on these models.
 inline constexpr std::uint16_t dual_mode[]{

@@ -64,6 +64,7 @@ struct Reloader : Attempt {
         extra = std::string(R"(, "own_magazine": ")") + kNames[static_cast<int>(magazine.place())] + R"(", "spare": )" +
                 (loaded || reserve ? "true" : "false");
         if (drum) extra += R"(, "drawn": true)";
+        if (magazine_models::Rear(reloading_model)) extra += R"(, "rear_magazine": true)";
         if (magazine_models::Scoped(reloading_model) && (!loaded || magazine.place() != In)) extra += R"(, "scope_empty": true)";
         if (other_mode) extra = R"(, "launcher": true)";
         Check(!presses && !buttons, "the game's own reload button is never pressed");
@@ -82,12 +83,13 @@ struct Reloader : Attempt {
         Glide(0, 1);
         Go(1, 0, 200);
     }
-    void Insert() {
+    void Insert(bool old_position = false) {
         Go(0, 0, 200);
         Go(0, 1, 100);
         const auto hand = controls.pose.left.grip.pose.position;
         const auto gun = controls.pose.right.grip.pose;
-        const auto stop = core::MagazineMotion::Contact{{}, true}.DrawGrip(!pistol, gun).position;
+        auto stop = core::MagazineMotion::Contact{{}, true}.DrawGrip(!pistol, gun).position;
+        if (magazine_models::Rear(reloading_model) && !old_position) stop = stop + core::Rotate(gun.orientation, {0, .24f, 0});
         const auto below = stop + core::Vec3{0, 0, .14f};
         for (int i = 1; i <= 20; ++i) Frame(0, 1, hand + (below - hand) * (i / 20.f));
         felt = 0;
@@ -131,6 +133,15 @@ struct Reloader : Attempt {
 };
 
 void PhysicalReload() {
+    {
+        Reloader a(0, 14, false, 28);
+        a.feed.SetManualReload(true, true);
+        a.Insert(true);
+        Check(!a.loaded && a.reserve == 90 && std::ranges::count(a.wishes, "seat") == 0,
+              "the forward rifle guide cannot load a shotgun through the wrong side of its grip");
+        a.Insert();
+        Check(a.loaded == 30 && a.reserve == 60 && a.magazine.place() == Bolt, "the rear socket accepts the same spare");
+    }
     for (const bool pistol : {false, true}) {
         Reloader a(0, 20, pistol);
         a.feed.SetManualReload(true, true);
@@ -275,8 +286,8 @@ void AsHeDidIt() {
 // "I practically have to push the magazine inside the gun." The magazine stands out of the gun below, and so does the hand on it.
 // Places in the gun's own axes: to the right, ahead and below the right hand.
 void LetGoNearTheGun() {
-    const auto tried = [](bool pistol, core::Vec3 place, bool passes) {
-        Reloader a(0, 20, pistol);
+    const auto tried = [](bool pistol, core::Vec3 place, bool passes, std::uint16_t model = 12) {
+        Reloader a(0, 20, pistol, model);
         a.Go(0, 0, 200);
         a.Go(0, 1, 100);
         auto& hand = a.controls.pose.left.grip.pose.position;
@@ -296,6 +307,8 @@ void LetGoNearTheGun() {
         walk(hand, hand, 8, 0);
         return std::ranges::count(a.wishes, "seat");
     };
+    Check(tried(false, {0, .32f, .12f}, false, 28) == 1 && tried(false, {0, -.14f, .12f}, false, 28) == 1,
+          "assisted insertion still accepts the familiar release as well as a shotgun's actual well");
     for (const bool pistol : {false, true}) {
         const float ahead = pistol ? 0.f : .12f;
         for (const core::Vec3 place : {core::Vec3{0, ahead, .36f}, core::Vec3{-.10f, ahead, .33f}, core::Vec3{-.23f, ahead, .12f}}) {

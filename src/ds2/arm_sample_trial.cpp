@@ -652,7 +652,8 @@ bool ArmSampleTrial::Observe(const decima::ArmPoseSample& native, const ArmAncho
     } else if (magazine_ && magazine) {
         const core::Pose room{core::FromAxes(anchor.right, anchor.up, anchor.back), anchor.eyes};
         // The guide followed the right controller before the rifle moved aside to clear the head.
-        magazine_fit_.Draw(now, *magazine, room, *drawn[1], *reaching[0], rifle, fit.On(core::FitKey::PhysicalReload));
+        const auto guide = core::MagazineGuide(*drawn[1], rifle && decima::RearMagazine(weapon.id));
+        magazine_fit_.Draw(now, *magazine, room, guide, *reaching[0], rifle, fit.On(core::FitKey::PhysicalReload));
     } else if (!magazine_ && !gripped_) {
         magazine_fit_.Open(now, *drawn[1], *reaching[0]);
     } else magazine_fit_ = {};

@@ -13,6 +13,7 @@ struct ReloadTarget {
     std::uint16_t id;
     bool long_gun;
     bool drum = false;  // a revolver: the hand shows nothing, and its fist loads the gun as it arrives there
+    bool rear = false;  // the well is behind the shooting grip
     bool operator==(const ReloadTarget&) const = default;
 };
 
@@ -31,9 +32,8 @@ class ReloadMotion {
 public:
     // Only for a firearm in the hand, aimed or not. Both poses are in the same space, before a turn by stick.
     // A fore-end stroke needs still feet, but a magazine lift can continue when the player moves.
-    bool Press(std::uint64_t located_ms, std::uint16_t weapon, const Pose& eyes, const GripSample& hands, bool grip_active,
-               bool long_gun = false, bool supporting = false, bool allow_rack = true, bool aimed = true, bool offered = true,
-               bool drum = false, bool physical = false);
+    bool Press(std::uint64_t located_ms, ReloadTarget target, const Pose& eyes, const GripSample& hands, bool grip_active,
+               bool supporting = false, bool allow_rack = true, bool aimed = true, bool offered = true, bool physical = false);
     // Suppress an accidental trigger squeeze after ejection, on the return stroke and during the reload pulse.
     bool GuardTrigger(std::uint64_t located_ms) const {
         return located_ms < until_ || pending_ || pause_ || (carry_ && (props_.drop || (carry_->rack && carry_->rack->back)));
@@ -66,11 +66,11 @@ public:
     // Why the last pickup or seating stopped, once. Null when nothing was refused since.
     const char* TakeRefusal() { return std::exchange(refusal_, nullptr); }
     Magazines Show(const Pose& left, const Pose& right) {
-        return props_.Sample(last_.value_or(0), weapon_.long_gun, left, right);
+        return props_.Sample(last_.value_or(0), weapon_.long_gun, left, MagazineGuide(right, weapon_.rear));
     }
     void GuideMagazine(GripSample& drawn) const {
         if (drawn.magazine && !drawn.paused && props_.contact && drawn.grips[0] && drawn.grips[1])
-            drawn.grips[0] = props_.contact->DrawGrip(weapon_.long_gun, *drawn.grips[1]);
+            drawn.grips[0] = props_.contact->DrawGrip(weapon_.long_gun, MagazineGuide(*drawn.grips[1], weapon_.rear));
     }
     bool Pumped() const { return pumped_; }
     // All pad samples of one short press carry the same deadline.

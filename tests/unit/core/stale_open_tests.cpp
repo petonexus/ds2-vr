@@ -36,7 +36,7 @@ bool Reload(std::uint64_t open_at) {
     const auto sample = [&](std::uint64_t located, float grip) {
         hands.time += 20;
         hands.curls[0].grip = grip;
-        return gesture.Press(located, 43, {}, hands, true);
+        return gesture.Press(located, {43, false}, {}, hands, true);
     };
     sample(1000, 1);
     sample(open_at, 0);

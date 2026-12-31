@@ -212,7 +212,9 @@ std::string Report() {
     if (g_mount.gun && g_mount.spare) {
         const auto held = InFrame(*g_mount.gun, *g_mount.spare);
         const auto turn = core::Multiply(core::Conjugate(g_mount.socket.orientation), held.orientation);
-        json.Add("mount_error_mm", 1000.f * core::Length(held.position - g_mount.socket.position))
+        const auto delta = held.position - g_mount.socket.position;  // right, forward and up in this gun's frame
+        json.Add("mount_error_mm", 1000.f * core::Length(delta))
+            .Add("mount_right_mm", 1000.f * delta.x).Add("mount_forward_mm", 1000.f * delta.y).Add("mount_up_mm", 1000.f * delta.z)
             .Add("mount_rotation_cos", 2.f * turn.w * turn.w - 1.f);
     }
     std::string pieces = "[";

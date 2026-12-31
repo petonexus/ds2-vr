@@ -17,6 +17,12 @@ struct Magazines {
 // As they were `part` of the way from one pair of pictures to the next, for a picture made between them. What only the newest has stays as it is.
 Magazines Between(const Magazines& before, const Magazines& newest, float part);
 
+// The rear well sits 24 cm back along the barrel from the ordinary rifle guide. Move the guide alone.
+inline Pose MagazineGuide(Pose grip, bool rear) {
+    if (rear) grip.position = grip.position + Rotate(grip.orientation, {0, .24f, 0});
+    return grip;
+}
+
 struct MagazineMotion {
     std::uint64_t pickup = 0, drop = 0, seat = 0;
     bool ready = false;

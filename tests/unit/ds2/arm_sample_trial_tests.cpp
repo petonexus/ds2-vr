@@ -515,7 +515,8 @@ void MountedMagazineMovesOnlyTheDrawnWrist(std::uint16_t model) {
     f.input.magazine = true;
     f.input.curls[0].grip = 1;
     f.Frame({}, gun);
-    const auto hand = core::MagazineMotion::Contact{{}, true}.DrawGrip(!pistol, right);
+    auto hand = core::MagazineMotion::Contact{{}, true}.DrawGrip(!pistol, right);
+    if (magazine_models::Rear(model)) hand.position = hand.position + core::Rotate(right.orientation, {0, .24f, 0});
     f.input.grips[0] = hand;
     for (int i = 0; i < 30; ++i) f.Frame({}, gun);
     const auto before = *f.trial.report().current;

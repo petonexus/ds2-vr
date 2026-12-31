@@ -10,6 +10,11 @@
 
 namespace decima {
 
+// The fitted shotgun magazine is behind the shooting grip. All thirteen variants share this mount.
+constexpr bool RearMagazine(std::uint16_t gun) noexcept {
+    return (gun >= 28 && gun <= 35) || gun == 147 || gun == 148 || gun == 155 || gun == 156 || gun == 225;
+}
+
 enum class GunHandle : std::uint8_t {
     ForeEnd,  // the palm lies under it
     Upright,  // a handle that a fist closes around from its side

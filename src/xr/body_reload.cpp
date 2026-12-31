@@ -59,9 +59,9 @@ void BodyFeed::LiftMagazine(Step& s) {
     if (armed_ && s.target && (s.seated || (!s.controllers.input.left.trigger_inactive && s.controllers.input.left.lost_pressure <= .4f)) &&
         !s.controllers.input.right.trigger_inactive && s.controllers.input.right.lost_pressure <= .4f) {
         const auto hands = ReloadHands(s.hands, !Own() || own_->place == core::MagazinePlace::In);
-        s.reload = reload_.Press(s.located, s.target->id, tracked, hands, !s.controllers.input.left.squeeze_inactive,
-                                 s.target->long_gun, aiming_, Idle(s.sticks.left) && !Own(), sight_ || !gun_.id || Own(),
-                                 magazine_.has_value(), s.target->drum, physical_reload_);
+        s.reload = reload_.Press(s.located, *s.target, tracked, hands, !s.controllers.input.left.squeeze_inactive,
+                                 aiming_, Idle(s.sticks.left) && !Own(), sight_ || !gun_.id || Own(),
+                                 magazine_.has_value(), physical_reload_);
         if (const auto* why = reload_.TakeRefusal()) reload_refusal_ = why;
     } else {
         if (s.left_pressed || reload_.Carrying(s.located)) reload_refusal_ = !armed_ ? "no_gun" : !s.target ? "gun_not_ready" : "input_lost";
@@ -151,7 +151,7 @@ void BodyFeed::ShowMagazines(Step& s, const std::optional<core::ReloadTarget>& p
     } else if (show && seating_ && s.located > seating_->last && s.located - seating_->last <= 80 &&
                core::UnreadyFirearm(s.arms) == seating_->target.id && s.arms.find("\"reloading\": true") != s.arms.npos) {
         seating_->last = s.located;
-        magazines_ = seating_->motion.Sample(s.located, seating_->target.long_gun, left, right);
+        magazines_ = seating_->motion.Sample(s.located, seating_->target.long_gun, left, core::MagazineGuide(right, seating_->target.rear));
         if (!magazines_.pickup) seating_.reset();
     } else seating_.reset();
 }

@@ -18,6 +18,7 @@
 #include "decima/grenade_spawn.h"
 #include "decima/gun_aim.h"
 #include "decima/gun_ammo.h"
+#include "decima/gun_holds.h"
 #include "decima/gun_sights.h"
 #include "decima/gun_select.h"
 #include "decima/hand_state.h"
@@ -702,6 +703,7 @@ std::string Run(const live::Host& host, std::string_view request) {
                 controls.Add("firearm", gun.id).Add("sight", core::GunAimed(gun.state)).Add("charging", core::GunCharging(gun.state))
                     .Add("long_gun", g_report.long_gun).Add("launcher", decima::HasOwnReload(gun));
                 if (g_report.upright_handle) controls.Add("upright_handle", true);
+                if (g_report.long_gun && decima::RearMagazine(gun.id) && !decima::HasOwnReload(gun)) controls.Add("rear_magazine", true);
                 if (g_report.heavy_gun) controls.Add("heavy_gun", true);
                 // EDSWeaponId identifies the model. Two copies need separate trigger and magazine gestures.
                 // Compare the entities under the arms lock and send only the change to the headset.
