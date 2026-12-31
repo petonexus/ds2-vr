@@ -34,6 +34,7 @@
 #include "ds2/pcc_selection.h"
 #include "ds2/reload_gate.h"
 #include "ds2/round_count.h"
+#include "ds2/scope_gate.h"
 #include "ds2/sign_action.h"
 #include "ds2/steering.h"
 #include "ds2/view_report.h"
@@ -252,13 +253,24 @@ std::string Describe(const Shot& shot) {
     return json.Text();
 }
 
+// A scope can take over the ordinary walking camera while the gun stays aimed. Only for the read-only
+// trial reports, accept a fresh scope and the exact same tracked weapon in the player's selected slot.
+bool ScopedReading(std::uint64_t now, std::uintptr_t player, const decima::Gun& gun) {
+    if (!g_scope_gate.Showing(now) || !decima::HasScope(gun.id) || !core::GunAimed(gun.state)) return false;
+    const auto tracked = GunInTrackedHand(now);
+    return tracked && tracked->weapon == gun.weapon && tracked->id == gun.id && tracked->state == gun.state &&
+           decima::HeldEquipmentSlot(player, *g_tables, gun).has_value();
+}
+
 std::string GunSlotReport() {
     const auto unavailable = core::Json().Add("ok", true).Add("available", false).Text();
     const auto* actor = PlayerEntity();
-    if (!g_ready || !actor || !Steered(GetTickCount64()) || AnotherCamera()) return unavailable;
+    const auto now = GetTickCount64();
+    if (!g_ready || !actor || AnotherCamera() || (!Steered(now) && !g_scope_gate.Showing(now))) return unavailable;
     const auto player = reinterpret_cast<std::uintptr_t>(actor);
     const auto gun = decima::PlayersGun(player, *g_tables);
-    const auto slot = gun ? decima::OfferedGunSlot(player, *g_tables, *gun) : std::nullopt;
+    if (!gun || (!Steered(now) && !ScopedReading(now, player, *gun))) return unavailable;
+    const auto slot = decima::OfferedGunSlot(player, *g_tables, *gun);
     if (!slot || PlayerEntity() != actor || AnotherCamera()) return unavailable;
     return core::Json().Add("ok", true).Add("available", true).Add("slot", *slot)
         .Add("model", gun->id).Add("state", gun->state).Add("kind", Kind(*gun)).Text();
@@ -270,13 +282,18 @@ std::string AmmoReport() {
     };
     const auto* actor = PlayerEntity();
     const auto now = GetTickCount64();
-    if (!g_ready || !actor || !Steered(now) || AnotherCamera()) return unavailable("no current player in first person");
+    if (!g_ready || !actor) return unavailable("no current player");
+    if (AnotherCamera()) return unavailable("another camera is active");
+    const bool scoped = !Steered(now);
+    if (scoped && !g_scope_gate.Showing(now)) return unavailable("no recent steering or scope");
     static const auto types = decima::ResolveGunAmmoTables();
     if (!types) return unavailable("native ammunition layout is unavailable");
 
     const auto shots = PlayersShots();
     const auto player = reinterpret_cast<std::uintptr_t>(actor);
     const auto ammo = decima::ReadGunAmmo(player, *g_tables, *types);
+    if (scoped && ammo && !ScopedReading(now, player, {ammo->entity, ammo->state, ammo->id}))
+        return unavailable("no matching tracked gun in the scope");
     if (!ammo || PlayerEntity() != actor || AnotherCamera()) return unavailable("no stable supported firearm");
 
     const std::lock_guard guard(g_lock);

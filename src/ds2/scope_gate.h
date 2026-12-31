@@ -29,6 +29,7 @@ public:
     // eyes would see the scope in pieces: it waits for the aim to end.
     static bool Begins(float lens, float last, bool scope) { return !scope || !(last > 0) || lens >= kNarrow * last; }
     void Open(std::uint64_t now) { open_ = now; }  // for each frame in which the mod's scope is open
+    bool Showing(std::uint64_t now) const { return scope_ && Within(open_, now, kFreshMs); }
     bool Narrow(std::uint64_t now) const { return Within(narrow_, now, kFreshMs); }
     bool Allows(std::uint64_t now) const { return Within(open_, now, kLeaveMs) || !Narrow(now) || Within(since_, now, kEnterMs); }
 

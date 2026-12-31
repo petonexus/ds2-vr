@@ -48,7 +48,13 @@ int main() {
     Check(gate.Narrow(1010) && gate.Allows(1010 + Gate::kEnterMs), "the game may narrow its lens a little before the circle");
     for (std::uint64_t at = 1020; at < 1400; at += 10) gate.Lens(.04f, at);
     Check(!gate.Allows(1400), "but without the circle nobody sees the game's own scope with two eyes");
+    Check(!gate.Showing(1400), "a narrow native lens alone cannot identify an active scoped hand");
     gate.Open(1410);
+    Check(gate.Showing(1410) && gate.Showing(1410 + Gate::kFreshMs) && !gate.Showing(1411 + Gate::kFreshMs) &&
+          !gate.Showing(1409), "ammo observations require a fresh scope, not the transition grace period");
+    gate.Carry(false);
+    Check(!gate.Showing(1411), "the scope closes for observation as soon as the scoped gun is gone");
+    gate.Carry(true);
     Check(gate.Allows(1410) && gate.Allows(1410 + Gate::kLeaveMs), "with it, and shortly after it, the pair goes on");
     for (std::uint64_t at = 1420; at <= 1410 + Gate::kLeaveMs; at += 10) gate.Lens(.04f, at);
     Check(!gate.Allows(1411 + Gate::kLeaveMs), "a game that stays in its scope longer loses the pair");
