@@ -3,6 +3,7 @@
 //   menus    a scene at startup, refused and interrupted cameras, a change of route, quick menus and overlapping loads
 //   room     a terminal closes, the head returns and the native screen keeps advancing without a stereo pair
 //   diagnosis   stereo cannot start on a moving screen, then a fresh sample can start it
+//   first_pair  the camera tracks the head while only native frames arrive, with no known refusal
 //   own_scene  the two failed cameras and the mod's own frames after each return
 //   choice_window, choice_around   reading a separated choice and asking for the full frame at either ear
 //   credits   a film contains its own text, a menu still needs the separate prompt
@@ -559,6 +560,53 @@ void Diagnosis(Player& player) {
           after.find("VR: showing stereo") < after.find("stereo recovered"), "one diagnosis followed by confirmed recovery");
 }
 
+// The stand-in accepts the request but keeps presenting flat pictures. Only change the presentation at the end.
+void FirstPair(Player& player) {
+    auto& bench = player.bench;
+    const auto file = bench.lab().run / "ds2vr" / "ds2vr.log";
+    bench.WaitScreen();
+    player.HeadOnTheScreen("first person before the first pair");
+    player.game.Until("a renewed pair request", [&] { return Number(bench.Heard(), "pair_renewals") > 0; });
+    const auto first = CheckScreen(Shot(bench, "first-flat"), "before moving the head");
+    bench.Sim("head pose 0.05 1.65 -0.1 20 0 0");
+    player.game.Until("the camera to follow the headset on the flat screen", [&] {
+        const auto head = Numbers(core::JsonString(bench.Heard(), "head"));
+        return head.size() == 10 && std::abs(head[4]) > 0.1 && std::abs(head[9]) > 0.05;
+    });
+    const auto turned = Shot(bench, "turned-flat");
+    Check(!turned.projection() && Has(turned.record, "\"type\": \"quad\"") && Number(turned.record, "layerCount") == 1,
+          "the compositor still shows a single screen with the head turned");
+    bench.Sim("head pose 0 1.7 0 0 0 0");
+    MorePictures(player);
+    Check(CheckScreen(Shot(bench, "still-flat"), "after moving the head") != first,
+          "both eyes see the same advancing screen while the camera tracks");
+
+    bench.Sim("btn menu press 250");
+    player.game.Until("the panel on the flat picture", [&] { return Has(bench.Status(), "\"panel\": true"); });
+    const auto renewals = Number(bench.Heard(), "pair_renewals");
+    player.game.Until("pair requests to continue behind the panel", [&] { return Number(bench.Heard(), "pair_renewals") > renewals + 3; });
+    const auto closing = GetTickCount64();
+    player.Do("panel close");
+    player.game.Until("the panel to close", [&] { return Has(bench.Status(), "\"panel\": false"); });
+    player.game.Until("a diagnosis after closing the panel", [&] { return Has(sim::ReadShared(file), "stereo issue "); }, 15 * kPatience);
+    const auto log = sim::ReadShared(file), status = bench.Status();
+    const std::string issue = "stereo issue start waiting ";
+    const auto at = log.find(issue);
+    Check(at != std::string::npos && log.find("stereo issue ") == at && log.rfind("stereo issue ") == at &&
+          !Has(log, "stereo recovered"), "one startup warning without blaming a graphics setting");
+    Check(GetTickCount64() - closing >= 10000 && std::stoull(log.substr(at + issue.size())) >= 10000,
+          "closing the panel starts a fresh ten-second wait");
+    Check(Has(status, "\"first_person\": true") && Has(status, "\"state\": \"screen\"") && Number(status, "flat_or_fading") > 0 &&
+          Number(status, "pairs") == 0 && Number(status, "stereo_unique") == 0 && Number(status, "stereo_reused") == 0,
+          "a tracked camera and renewed request still produced zero stereo pairs");
+
+    player.Do("showing pair");
+    player.Playing("the first complete pair arrives");
+    CheckPair(Shot(bench, "first-pair"), "the first stereo frames after a tracked flat start");
+    player.game.Until("confirmed recovery", [&] { return Has(sim::ReadShared(file), "stereo recovered"); });
+    Check(Number(bench.Status(), "stereo_unique") > 0, "fresh stereo projections reach the headset");
+}
+
 void RoomReturn(Player& player) {
     for (const std::string route : {"room clear", "room projection", "room head", "room delayed",
                                     "room missing", "room stale", "room expired", "room incompatible", "room builder"}) {
@@ -687,11 +735,12 @@ int wmain(int argc, wchar_t** argv) {
     if (choices) player.Do(name == L"choice_window" ? "chart window" : "chart around");
     if (name == L"credits") player.Do("chart around");
     if (name == L"diagnosis") player.Do("diagnosis dynamic");
+    if (name == L"first_pair") player.Do("showing flat");
     player.Do("vr on");
     if (choices) Choices(player, name == L"choice_window");
     else if (name == L"credits") Credits(player);
     else if (own || name == L"menus") SceneFailure(player, true, own);
-    else if (name != L"diagnosis") player.Playing("the start");
+    else if (name != L"diagnosis" && name != L"first_pair") player.Playing("the start");
     if (own) {
         SceneFailure(player, false, true);
     } else if (native || external || name == L"fps_plain") {
@@ -704,6 +753,8 @@ int wmain(int argc, wchar_t** argv) {
         Orders(player);
     } else if (name == L"diagnosis") {
         Diagnosis(player);
+    } else if (name == L"first_pair") {
+        FirstPair(player);
     } else if (room) {
         RoomReturn(player);
     } else if (name == L"stops") {
